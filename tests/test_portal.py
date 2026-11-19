@@ -129,6 +129,41 @@ class PortalTests(unittest.TestCase):
                                     headers={**self.headers, "Content-Type": "application/json"})
         self.assertEqual(response.status_code, 413)
 
+    def test_local_parcel_confirmation_uses_its_session_preview(self):
+        target = MagicMock()
+        target.rewards = {"item11_0000101": {"itemId": "item11_0000101", "name": "金钱"}}
+        preview_id = "a" * 32
+        target.preview.return_value = {"id": preview_id, "recipient": {"id": "p_local", "name": "测试角色"},
+                                       "items": [{"itemId": "item11_0000101", "quantity": 2}]}
+        target.send.return_value = {"parcelId": "social-test", "status": "待领取"}
+        base = "/portal-api/admin/parcels"
+        self.assertEqual(self.client.get(base + "/catalog").status_code, 404)
+        with patch("portal.server.LocalParcelAdmin.from_profile", return_value=target):
+            local_app = create_app(replace(self.cfg, local_parcels=True))
+        with (TestClient(local_app, base_url="http://localhost", client=("127.0.0.1", 55000)) as first,
+              TestClient(local_app, base_url="http://localhost", client=("127.0.0.1", 55001)) as second):
+            self.assertEqual(first.get(base + "/catalog").status_code, 401)
+            first_auth = first.post("/portal-api/auth/preview", headers=self.origin).json()
+            second_auth = second.post("/portal-api/auth/preview", headers=self.origin).json()
+            first_headers = {**self.origin, "X-CSRF-Token": first_auth["csrf"]}
+            second_headers = {**self.origin, "X-CSRF-Token": second_auth["csrf"]}
+            self.assertEqual(first.get(base + "/catalog").status_code, 200)
+            self.assertEqual(first.get(base + "/catalog", headers={"X-Forwarded-For": "127.0.0.1"}).status_code, 403)
+            self.assertEqual(first.post(base + "/send", json={"previewId": preview_id},
+                                        headers=first_headers).status_code, 409)
+            draft = {"playerId": "p_local", "items": [{"itemId": "item11_0000101", "quantity": 2}]}
+            self.assertEqual(first.post(base + "/preview", json=draft, headers=self.origin).status_code, 403)
+            self.assertEqual(first.post(base + "/preview", json={**draft, "items": [
+                {"itemId": "item11_0000101", "quantity": True}]}, headers=first_headers).status_code, 422)
+            result = first.post(base + "/preview", json=draft, headers=first_headers)
+            self.assertEqual(result.json()["id"], preview_id)
+            self.assertEqual(second.post(base + "/send", json={"previewId": preview_id},
+                                         headers=second_headers).status_code, 409)
+            target.send.assert_not_called()
+            sent = first.post(base + "/send", json={"previewId": preview_id}, headers=first_headers)
+            self.assertEqual(sent.status_code, 201)
+            target.send.assert_called_once_with(target.preview.return_value, "admin")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from portal.metrics import Telemetry, player_page
+from portal.parcel_admin import LocalParcelAdmin
 from portal.store import ContentStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,11 +77,13 @@ class PortalConfig:
     admin_user: str = "admin"
     admin_hash: str = ""
     allowed_hosts: tuple[str, ...] = ("localhost", "127.0.0.1", "[::1]")
+    local_parcels: bool = False
 
     @classmethod
-    def environment(cls, *, preview: bool) -> "PortalConfig":
+    def environment(cls, *, preview: bool, local_parcels: bool = False) -> "PortalConfig":
         return cls(
             preview=preview,
+            local_parcels=local_parcels,
             content_path=Path(os.getenv("ONI_PORTAL_CONTENT_DB", str(ROOT / "data" / "portal" /
                               ("preview.sqlite3" if preview else "content.sqlite3")))),
             admin_user=os.getenv("ONI_PORTAL_ADMIN_USER", "admin"),
@@ -105,12 +107,43 @@ class NewsBody(BaseModel):
     pinned: bool = False
 
 
+class ParcelItem(BaseModel):
+    itemId: str = Field(min_length=1, max_length=48)
+    quantity: int = Field(strict=True, ge=1, le=2147483647)
+
+
+class ParcelDraft(BaseModel):
+    playerId: str = Field(min_length=1, max_length=64)
+    items: list[ParcelItem] = Field(min_length=1, max_length=100)
+
+
+class ParcelConfirmation(BaseModel):
+    previewId: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
+
+
+def direct_loopback(request: Request) -> bool:
+    try:
+        return bool(
+            request.client and ipaddress.ip_address(request.client.host).is_loopback
+            and request.url.hostname in {"localhost", "127.0.0.1", "::1"}
+            and not any(key in request.headers for key in (
+                "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip"))
+        )
+    except ValueError:
+        return False
+
+
 def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     cfg = cfg or PortalConfig.environment(preview=False)
+    if cfg.local_parcels and not cfg.preview:
+        raise RuntimeError("发包面板仅供本机预览模式使用")
     if not cfg.preview and not re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", cfg.admin_hash):
         raise RuntimeError("Set ONI_PORTAL_ADMIN_PASSWORD_HASH before starting production mode")
     if not cfg.allowed_hosts or "*" in cfg.allowed_hosts:
         raise RuntimeError("ONI_PORTAL_ALLOWED_HOSTS must explicitly list this website's hosts")
+    parcels = LocalParcelAdmin.from_profile() if cfg.local_parcels else None
+    from portal.metrics import Telemetry, player_page
+
     store = ContentStore(cfg.content_path, preview=cfg.preview)
     telemetry = Telemetry(cfg.content_path.parent, preview=cfg.preview)
     sessions: dict[str, dict[str, Any]] = {}
@@ -177,7 +210,8 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
 
     @app.get("/portal-api/public/config")
     def public_config():
-        return {"preview": cfg.preview, "download_url": os.getenv("ONI_PORTAL_DOWNLOAD_URL", "")}
+        return {"preview": cfg.preview, "local_parcels": cfg.local_parcels,
+                "download_url": os.getenv("ONI_PORTAL_DOWNLOAD_URL", "")}
 
     @app.get("/portal-api/public/announcements")
     def public_news(page: int = Query(1, ge=1, le=10_000), size: int = Query(6, ge=1, le=20),
@@ -212,12 +246,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
 
     @app.post("/portal-api/auth/preview")
     def preview_login(request: Request, response: Response):
-        try:
-            local = bool(request.client and ipaddress.ip_address(request.client.host).is_loopback)
-        except ValueError:
-            local = False
-        if (not cfg.preview or not local or request.headers.get("x-forwarded-for") or
-            request.url.hostname not in {"localhost", "127.0.0.1", "::1"}):
+        if not cfg.preview or not direct_loopback(request):
             raise HTTPException(403, "仅允许本机预览登录")
         return issue_session(response)
 
@@ -239,6 +268,57 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
             return player_page(search.strip(), page)
         except Exception:
             raise HTTPException(503, "游戏数据库暂不可用，未读取到玩家数据") from None
+
+    if parcels is not None:
+        def parcel_session(request: Request):
+            if not direct_loopback(request):
+                raise HTTPException(403, "请从本机地址访问发包面板")
+            return authenticated(request)
+
+        @app.get("/portal-api/admin/parcels/players")
+        def parcel_players(search: str = Query("", max_length=64), session=Depends(parcel_session)):
+            try:
+                return parcels.players(search)
+            except Exception:
+                raise HTTPException(503, "本地测试数据库暂不可用") from None
+
+        @app.get("/portal-api/admin/parcels/catalog")
+        def parcel_catalog(session=Depends(parcel_session)):
+            return list(parcels.rewards.values())
+
+        @app.get("/portal-api/admin/parcels/icons/{item}")
+        def parcel_icon(item: str, session=Depends(parcel_session)):
+            path = parcels.icons.get(item)
+            if path is None or not path.is_file():
+                raise HTTPException(404, "道具图标缺失")
+            return FileResponse(path, media_type="image/png")
+
+        @app.post("/portal-api/admin/parcels/preview")
+        def parcel_preview(body: ParcelDraft, request: Request, session=Depends(parcel_session)):
+            try:
+                preview = parcels.preview(body.playerId, [item.model_dump() for item in body.items])
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from None
+            except Exception:
+                raise HTTPException(503, "暂时无法核对本地角色或道具") from None
+            with auth_lock:
+                active = sessions.get(request.cookies.get(COOKIE, ""))
+                if active is None or active["expires"] <= time.time():
+                    raise HTTPException(401, "请重新登录管理后台")
+                active["parcel_preview"] = preview
+            return preview
+
+        @app.post("/portal-api/admin/parcels/send", status_code=201)
+        def parcel_send(body: ParcelConfirmation, session=Depends(parcel_session)):
+            preview = session.get("parcel_preview")
+            if not preview or not hmac.compare_digest(body.previewId, preview["id"]):
+                raise HTTPException(409, "预览已失效，请重新预览")
+            try:
+                return parcels.send(preview, session["username"])
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from None
+            except Exception:
+                raise HTTPException(503, "暂未确认发放结果，可重试同一份预览") from None
 
     @app.get("/portal-api/admin/announcements")
     def admin_news(page: int = Query(1, ge=1, le=10_000), session=Depends(authenticated)):
@@ -266,6 +346,10 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
+    admin_paths = {"admin", "admin/", "admin/login", "admin/announcements", "admin/players", "admin/services"}
+    if parcels is not None:
+        admin_paths.add("admin/parcels")
+
     @app.get("/{path:path}")
     def frontend(path: str):
         if path.startswith("portal-api/"):
@@ -274,7 +358,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
             target = cfg.static_dir / path
             if target.is_file():
                 return FileResponse(target)
-        if path and path not in {"admin", "admin/", "admin/login", "admin/announcements", "admin/players", "admin/services"}:
+        if path and path not in admin_paths:
             if not re.fullmatch(r"news/[0-9]+", path) and path != "news":
                 raise HTTPException(404, "页面不存在")
         index = cfg.static_dir / "index.html"
@@ -288,6 +372,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", action="store_true", help="Local-only preview login; separate content database")
+    parser.add_argument("--local-parcels", action="store_true", help="Enable local test parcel issuance")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18100)
     parser.add_argument("--hash-password", action="store_true")
@@ -300,8 +385,10 @@ def main() -> None:
         return
     if args.preview and args.host not in {"127.0.0.1", "::1", "localhost"}:
         parser.error("--preview can only bind to loopback")
+    if args.local_parcels and not args.preview:
+        parser.error("--local-parcels requires --preview")
     import uvicorn
-    uvicorn.run(create_app(PortalConfig.environment(preview=args.preview)), host=args.host,
+    uvicorn.run(create_app(PortalConfig.environment(preview=args.preview, local_parcels=args.local_parcels)), host=args.host,
                 port=args.port, workers=1, proxy_headers=False, access_log=False,
                 limit_concurrency=24, backlog=32)
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import Icon from './Icon.vue'
+import ParcelPanel from './ParcelPanel.vue'
 
 interface News { id: number; title: string; excerpt: string; body: string; category: string; status: string; pinned: number | boolean; created_at: string; updated_at: string; published_at: string | null; preview: number }
 interface Page<T> { items: T[]; total: number; page: number; size: number }
@@ -16,7 +17,7 @@ interface Overview {
 interface Player { account_key: string; player_id: string; created_at: number; last_seen: number; updated_at: number | null }
 
 const path = ref(location.pathname), session = ref<Session | null>(null), sessionReady = ref(false)
-const config = ref({ preview: false, download_url: '' })
+const config = ref({ preview: false, local_parcels: false, download_url: '' })
 const publicNews = ref<Page<News>>({ items: [], total: 0, page: 1, size: 6 })
 const adminNews = ref<Page<News>>({ items: [], total: 0, page: 1, size: 20 })
 const playerData = ref<Page<Player>>({ items: [], total: 0, page: 1, size: 20 })
@@ -32,8 +33,14 @@ let timer: ReturnType<typeof setInterval> | undefined, messageTimer: ReturnType<
 const isAdmin = computed(() => path.value.startsWith('/admin'))
 const section = computed(() => { const key = path.value.split('/')[2]; return !key || key === 'login' ? 'overview' : key })
 const isArticle = computed(() => /^\/news\/\d+$/.test(path.value))
-const navItems = [{ key: 'overview', label: '运行概览', icon: 'grid' }, { key: 'players', label: '玩家查询', icon: 'users' }, { key: 'announcements', label: '公告管理', icon: 'news' }, { key: 'services', label: '服务状态', icon: 'server' }]
-const currentTitle = computed(() => navItems.find(item => item.key === section.value)?.label || '运行概览')
+const navItems = computed(() => [
+  { key: 'overview', label: '运行概览', icon: 'grid' },
+  { key: 'players', label: '玩家查询', icon: 'users' },
+  ...(config.value.local_parcels ? [{ key: 'parcels', label: '包裹发放', icon: 'download' }] : []),
+  { key: 'announcements', label: '公告管理', icon: 'news' },
+  { key: 'services', label: '服务状态', icon: 'server' },
+])
+const currentTitle = computed(() => navItems.value.find(item => item.key === section.value)?.label || '运行概览')
 const categories = ['全部公告', '项目动态', '更新公告', '维护通知', '开发日志']
 const fmt = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('zh-CN')
 const date = (value?: string | number | null) => value ? new Date(typeof value === 'number' ? value * 1000 : value).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replaceAll('/', '.') : '—'
@@ -77,7 +84,7 @@ async function loadPlayers(page = 1) {
   catch (err) { playerData.value = { items: [], total: 0, page: 1, size: 20 }; playerError.value = (err as Error).message }
 }
 async function refresh() {
-  if (refreshing.value || !session.value || !isAdmin.value) return
+  if (refreshing.value || !session.value || !isAdmin.value || section.value === 'parcels') return
   refreshing.value = true; error.value = ''
   const requestedSection = section.value
   try {
@@ -90,7 +97,13 @@ async function refresh() {
 }
 async function login(preview = false) {
   busy.value = true; error.value = ''
-  try { session.value = await api<Session>(preview ? '/auth/preview' : '/auth/login', { method: 'POST', ...(preview ? {} : { body: JSON.stringify(loginForm) }) }); loginForm.password = ''; navigate('/admin') }
+  try {
+    session.value = await api<Session>(preview ? '/auth/preview' : '/auth/login', {
+      method: 'POST', ...(preview ? {} : { body: JSON.stringify(loginForm) }),
+    })
+    loginForm.password = ''
+    if (section.value !== 'parcels') navigate('/admin')
+  }
   catch (err) { error.value = (err as Error).message }
   finally { busy.value = false }
 }
@@ -201,9 +214,14 @@ onUnmounted(() => { clearInterval(timer); clearTimeout(messageTimer); window.rem
     <aside :inert="editorOpen" class="admin-sidebar" :class="{ open: mobileNav }"><a href="/admin" class="brand" @click.prevent="navigate('/admin')"><span class="brand-seal">魂</span><span class="brand-words">鬼武者魂<small>管理控制台</small></span></a><p class="sidebar-caption">工作空间</p><nav aria-label="管理后台导航"><a v-for="item in navItems" :key="item.key" :href="'/admin' + (item.key === 'overview' ? '' : '/' + item.key)" :class="{ active: section === item.key }" @click.prevent="navigate('/admin' + (item.key === 'overview' ? '' : '/' + item.key))"><Icon :name="item.icon" :size="19" />{{ item.label }}<span v-if="section === item.key" class="nav-active-dot"></span></a></nav><div class="sidebar-bottom"><a href="/" @click.prevent="navigate('/')"><Icon name="external" :size="17" />返回项目官网</a><div class="sidebar-runtime"><span class="live-dot"></span>轻量运行<small>15 秒缓存 · 单进程</small></div></div></aside>
     <div :inert="editorOpen" class="admin-workspace"><header class="admin-topbar"><button class="icon-button mobile-menu" aria-label="切换后台导航" @click="mobileNav = !mobileNav"><Icon name="menu" /></button><div class="breadcrumb">控制台<span>/</span><strong>{{ currentTitle }}</strong></div><div class="admin-user"><span v-if="config.preview" class="environment-badge"><span class="live-dot"></span>本机预览</span><span class="user-avatar">管</span><span>{{ session.username }}</span><button class="icon-button" aria-label="退出登录" title="退出登录" @click="logout()"><Icon name="logout" :size="18" /></button></div></header>
       <main class="admin-main">
-        <div class="admin-page-heading"><div><p class="admin-eyebrow">{{ section === 'announcements' ? 'CONTENT MANAGEMENT' : section === 'players' ? 'PLAYER DIRECTORY' : section === 'services' ? 'SERVICE HEALTH' : 'PROJECT OVERVIEW' }}</p><h1>{{ currentTitle }}</h1><p>{{ section === 'announcements' ? '写下新的进展，让每一次更新被看见。' : section === 'players' ? '只读查看账号与角色，不修改游戏存档。' : section === 'services' ? '从代理到 Stub，查看当前服务的连接状态。' : '从这里，掌握项目的每一次心跳。' }}</p></div><button v-if="section === 'announcements'" class="primary-button" @click="editNews()"><Icon name="plus" :size="17" />新建公告</button><button v-else class="secondary-button" :disabled="refreshing" @click="refresh()"><Icon name="refresh" :size="16" :class="{ spinning: refreshing }" />{{ refreshing ? '刷新中' : '刷新数据' }}</button></div>
+        <div v-if="section === 'parcels'" class="admin-page-heading">
+          <div><h1>包裹发放</h1><p>将多种奖励放入一个包裹，发给本地测试角色。</p></div>
+          <span class="environment-badge"><span class="live-dot"></span>本地测试服</span>
+        </div>
+        <div v-else class="admin-page-heading"><div><p class="admin-eyebrow">{{ section === 'announcements' ? 'CONTENT MANAGEMENT' : section === 'players' ? 'PLAYER DIRECTORY' : section === 'services' ? 'SERVICE HEALTH' : 'PROJECT OVERVIEW' }}</p><h1>{{ currentTitle }}</h1><p>{{ section === 'announcements' ? '写下新的进展，让每一次更新被看见。' : section === 'players' ? '只读查看账号与角色，不修改游戏存档。' : section === 'services' ? '从代理到 Stub，查看当前服务的连接状态。' : '从这里，掌握项目的每一次心跳。' }}</p></div><button v-if="section === 'announcements'" class="primary-button" @click="editNews()"><Icon name="plus" :size="17" />新建公告</button><button v-else class="secondary-button" :disabled="refreshing" @click="refresh()"><Icon name="refresh" :size="16" :class="{ spinning: refreshing }" />{{ refreshing ? '刷新中' : '刷新数据' }}</button></div>
 
-        <template v-if="section === 'overview'">
+        <ParcelPanel v-if="section === 'parcels' && config.local_parcels" :api="api" />
+        <template v-else-if="section === 'overview'">
           <div v-if="!overview" class="admin-loading"><span class="loading-ring"></span>正在读取当前主机与项目数据…</div>
           <template v-else>
             <div v-if="!overview.game.connected" class="notice-banner"><Icon name="info" :size="17" /><span>游戏数据库尚未连接，玩家统计暂不可用。下方主机数据来自{{ config.preview ? '当前预览机器' : '当前服务器' }}。</span><a href="/admin/services" @click.prevent="navigate('/admin/services')">查看服务状态<Icon name="arrow" :size="15" /></a></div>
