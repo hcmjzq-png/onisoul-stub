@@ -53,12 +53,22 @@ class LocalParcelAdmin:
                 message = messages.get(row.get("nameId"), {})
                 entry["name"] = message.get("cn") or message.get("tw") or (
                     entry["label"] if table == "item11" else item)
-                if entry.pop("hasIcon"):
-                    icon = row["iconName"]
+                entry.pop("hasIcon")
+                icon = row.get("iconName")
+                if isinstance(icon, str) and icon:
                     directory = f"{crc32(icon.encode()):08x}"
                     filename = f"{crc32((icon + '_01').encode()):08x}.png"
                     self.icons[item] = web / "client/assets/item" / directory / filename
-                    entry["iconUrl"] = f"/portal-api/admin/parcels/icons/{item}"
+
+    def catalog(self) -> list[dict]:
+        result = []
+        for item, entry in self.rewards.items():
+            row = dict(entry)
+            path = self.icons.get(item)
+            if path is not None and path.is_file():
+                row["iconUrl"] = f"/portal-api/admin/parcels/icons/{item}"
+            result.append(row)
+        return result
 
     def validate_target(self):
         from tools.game_environments import get_json, validate_health

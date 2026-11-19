@@ -40,6 +40,10 @@ SQLite 只存网站内容，不需要增加数据库常驻进程；游戏账号�
 
 本地浏览器实测按角色名和原道具名添加两项奖励，预览数量后提交。现有本地测试库生成 1 个待领取包裹及 1 条发行记录。后台回归覆盖未登录、跨会话预览、无 CSRF 和非本机转发请求。
 
+发放后，游戏的 `inbox/getParcels` 可立即读取待领包裹。主城包裹提示读 `common/periodicInquiry.inboxParcel`，原 PC 客户端的 `PeriodicRounder.cs:13,39–47` 间隔为 900 秒。密书箱提示消费另一字段 `unreadMail`，见 `PoliticFriendBoard.cs:86–119`。本地实测现有角色有 1 件待领取，Stub 轮询回包返回同样的计数。
+
+发包目录和游戏收件箱共用 `/client/assets/item/` 下的 CRC32 PNG。Unity 原生物品栏通过 `InventoryItemInventoryItem.cs:59–69` 与 `Loader.cs:114–144` 请求独立的道具 AssetBundle。当前目录 70 项，21 项有网页 PNG，49 项缺这张图片。按原图名、CRC32 文件名和原生 MD5 包名检查了已知本地资产库与缓存，未找到这 49 项的对应素材。目录根据文件是否存在逐次判断，文件补齐后，重新打开面板即可显示。
+
 ## 数据口径与资源限制
 
 - 统计与玩家查询只读：注册账号来自 `users`，已建角色来自 `players`；活跃角色来自最近 5 分钟且未过期的 `sessions.player_id` 去重。

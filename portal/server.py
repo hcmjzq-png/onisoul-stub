@@ -284,7 +284,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
 
         @app.get("/portal-api/admin/parcels/catalog")
         def parcel_catalog(session=Depends(parcel_session)):
-            return list(parcels.rewards.values())
+            return parcels.catalog()
 
         @app.get("/portal-api/admin/parcels/icons/{item}")
         def parcel_icon(item: str, session=Depends(parcel_session)):

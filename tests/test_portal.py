@@ -131,7 +131,7 @@ class PortalTests(unittest.TestCase):
 
     def test_local_parcel_confirmation_uses_its_session_preview(self):
         target = MagicMock()
-        target.rewards = {"item11_0000101": {"itemId": "item11_0000101", "name": "金钱"}}
+        target.catalog.return_value = [{"itemId": "item11_0000101", "name": "金钱"}]
         preview_id = "a" * 32
         target.preview.return_value = {"id": preview_id, "recipient": {"id": "p_local", "name": "测试角色"},
                                        "items": [{"itemId": "item11_0000101", "quantity": 2}]}
@@ -163,6 +163,18 @@ class PortalTests(unittest.TestCase):
             sent = first.post(base + "/send", json={"previewId": preview_id}, headers=first_headers)
             self.assertEqual(sent.status_code, 201)
             target.send.assert_called_once_with(target.preview.return_value, "admin")
+
+    def test_parcel_catalog_tracks_web_icon_file_availability(self):
+        from portal.parcel_admin import LocalParcelAdmin
+
+        admin = LocalParcelAdmin.__new__(LocalParcelAdmin)
+        item = "item07_0040002"
+        path = Path(self.tmp.name) / "sample.png"
+        admin.rewards = {item: {"itemId": item}}
+        admin.icons = {item: path}
+        self.assertNotIn("iconUrl", admin.catalog()[0])
+        path.write_bytes(b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(admin.catalog()[0]["iconUrl"], "/portal-api/admin/parcels/icons/" + item)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ const props = defineProps<{ api: <T>(url: string, options?: RequestInit) => Prom
 const roleQuery = ref(''), rewardQuery = ref(''), category = ref('全部')
 const roleInput = ref<HTMLInputElement>(), recipient = ref<Recipient | null>(null)
 const players = ref<Recipient[]>([]), catalog = ref<Reward[]>([]), draft = ref<DraftItem[]>([])
+const unreadableIcons = ref(new Set<string>())
 const preview = ref<Preview | null>(null), receipt = ref<Receipt | null>(null)
 const loading = ref(true), finding = ref(false), searched = ref(false), busy = ref(false)
 const roleError = ref(''), catalogError = ref(''), error = ref('')
@@ -29,6 +30,8 @@ const results = computed(() => {
     return matchesCategory && words.some(word => word.toLowerCase().includes(query))
   })
 })
+const hasIcon = (item: Reward) => !!item.iconUrl && !unreadableIcons.value.has(item.itemId)
+const missingIcons = computed(() => results.value.filter(item => !hasIcon(item)).length)
 const canPreview = computed(() => !!recipient.value && draft.value.length > 0 && draft.value.every(item =>
   typeof item.quantity === 'number' && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 2147483647))
 const format = (value: number) => value.toLocaleString('zh-CN')
@@ -36,6 +39,7 @@ const format = (value: number) => value.toLocaleString('zh-CN')
 async function loadCatalog() {
   loading.value = true
   catalogError.value = ''
+    unreadableIcons.value.clear()
   try { catalog.value = await props.api<Reward[]>('/admin/parcels/catalog') }
   catch (err) { catalogError.value = (err as Error).message }
   finally { loading.value = false }
@@ -155,6 +159,9 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
           <button v-for="kind in ['全部', '基础奖励', '消耗品']" :key="kind" type="button"
                   :aria-pressed="category === kind" @click="category = kind">{{ kind }}</button>
         </div>
+        <p v-if="!loading && !catalogError && missingIcons" class="parcel-icon-note">
+          当前结果有 {{ missingIcons }} 项缺少网页图标，游戏收件箱也使用这些图片。
+        </p>
         <p v-if="loading" class="parcel-state" role="status">正在加载道具…</p>
         <p v-else-if="catalogError" class="parcel-error" role="alert">{{ catalogError }} <button class="text-button" @click="loadCatalog">重试</button></p>
         <p v-else-if="!results.length" class="parcel-state" role="status">未找到匹配的奖励</p>
@@ -162,8 +169,9 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
           <li v-for="reward in results" :key="reward.itemId">
             <button type="button" class="catalog-item" :disabled="!editing || selected.has(reward.itemId)"
                     :aria-label="'添加' + reward.name" @click="addReward(reward)">
-              <span class="parcel-icon">
-                <img v-if="reward.iconUrl" :src="reward.iconUrl" alt="" loading="lazy" />
+              <span class="parcel-icon" :title="hasIcon(reward) ? undefined : '缺少网页图标'">
+                <img v-if="hasIcon(reward)" :src="reward.iconUrl" alt="" loading="lazy"
+                     @error="unreadableIcons.add(reward.itemId)" />
                 <Icon v-else name="news" :size="18" />
               </span>
               <span class="item-title"><strong>{{ reward.name }}</strong><small>{{ reward.itemId }}</small></span>
@@ -187,6 +195,9 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
           <div><strong>已发给 {{ receipt.recipient.name }}</strong><span>{{ receipt.status }}</span></div>
         </div>
         <dl class="parcel-receipt-id"><dt>包裹编号</dt><dd>{{ receipt.parcelId }}</dd></dl>
+        <p v-if="receipt.status === '待领取'" class="receipt-note">
+          打开游戏收件箱即可查看。主城包裹提示随原客户端约 15 分钟一次的轮询刷新。
+        </p>
         <div class="draft-actions"><button class="primary-button" @click="receipt = null">新建包裹</button></div>
       </template>
       <template v-else-if="preview">
@@ -265,6 +276,7 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
 .catalog-add.added { color: #285e37; background: #d9e9d7; }
 .parcel-state, .parcel-error { margin: 10px 0 0; color: #556b59; font-size: 13px; }
 .parcel-error { color: #9a3a32; overflow-wrap: anywhere; }
+.parcel-icon-note { margin: 0 0 10px; color: #617463; font-size: 12px; }
 .parcel-draft { position: sticky; top: 20px; overflow: hidden; }
 .draft-header { padding: 17px 20px; background: #edf4eb; border-bottom: 1px solid #dce8d9; }
 .draft-recipient { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 12px; padding: 14px 20px; border-bottom: 1px solid #edf1ec; color: #445e48; font-size: 13px; }
@@ -285,6 +297,7 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
 .parcel-receipt-id { margin: 0 20px; color: #4f6553; }
 .parcel-receipt-id dt { font-size: 13px; }
 .parcel-receipt-id dd { margin: 4px 0; overflow-wrap: anywhere; font: 12px/1.4 Consolas, monospace; }
+.receipt-note { margin: 12px 20px 0; color: #4f6553; font-size: 13px; line-height: 1.6; }
 @media (max-width: 1050px) { .parcel-layout { grid-template-columns: minmax(0, 1fr); } .parcel-draft { position: static; } }
 @media (max-width: 540px) { .parcel-section { padding: 15px; } .parcel-catalog { grid-template-columns: minmax(0, 1fr); } }
 </style>
