@@ -378,6 +378,46 @@ class SocialInboxServicesTest(unittest.TestCase):
         self.assertIn("synthetic-resource-1", self.resolve({"synthetic-resource-1": "reject"})["failed"])
         self.assertEqual(before, self.saved())
 
+    def test_mixed_admin_parcel_grants_experience_and_potion_once(self):
+        item, potion = "item07_0010001", "potion0000101"
+        load_table = self.h.service.catalog.load
+        definitions = {
+            "item07": {item: {"category": "consumable", "parameterId": potion, "enable": True}},
+            "potion": {potion: {"itemID": item}},
+        }
+
+        def load(name):
+            return definitions[name] if name in definitions else load_table(name)
+
+        rewards = {"item11_0000201": 3, "item11_0000501": 9, item: 2}
+        source = {"kind": "administrator", "authority": "test", "reference": "mixed parcel"}
+        player_id = self.h.a["playerId"]
+        with patch.object(self.h.service.catalog, "load", side_effect=load):
+            with self.h.states.transaction((player_id,)) as rows:
+                player = rows[player_id]
+                wood = player["resources"]["wood"]
+                wood["amount"] = wood["maxAmount"]
+                parcel = self.inbox.stage_parcel(
+                    player, issuance_id="mixed", source=source, rewards=rewards, created_time=1000)
+            before = self.saved()
+            listing = self.call("getParcels", start=0, end=-1)
+            self.assertEqual(listing["parcels"][parcel]["rewards"], rewards)
+            self.assertIn(parcel, self.resolve({parcel: "accept"})["failed"])
+            self.assertEqual(self.saved(), before)
+
+            before["resources"]["wood"]["amount"] -= 3
+            self.h.states.save(before, player_id)
+            self.assertEqual(self.resolve({parcel: "accept"})["successful"][parcel]["rewards"], rewards)
+            after = self.saved()
+            self.assertEqual(after["entity"]["exp"], before["entity"]["exp"] + 9)
+            self.assertEqual(after["items"][item], before["items"].get(item, 0) + 2)
+            self.assertEqual(after["resources"]["wood"]["amount"], before["resources"]["wood"]["amount"] + 3)
+            with self.h.states.transaction((player_id,)) as rows:
+                self.assertEqual(self.inbox.stage_parcel(rows[player_id], issuance_id="mixed",
+                    source=source, rewards=rewards, created_time=2000), parcel)
+            self.assertEqual(self.resolve({parcel: "accept"})["successful"][parcel]["rewards"], {})
+            self.assertEqual(self.saved(), after)
+
     def test_reused_ids_are_not_new_parcels_and_no_old_mail_migration(self):
         self.resolve()
         row = self.saved()
