@@ -1,9 +1,8 @@
 """Response shapes that the PC client expects from individual endpoints.
 
-Most endpoints share the ``{succeeded, now, ...}`` envelope. A verified set of
-endpoints instead walks every value in the response root and casts it to a
-Hashtable. Those endpoints must return a bare map, without scalar envelope keys
-such as ``succeeded`` (bool) or ``now`` (double).
+Most endpoints share the ``{succeeded, now, ...}`` envelope. Callbacks that
+enumerate the root as records must receive a bare map, with each value in
+the type expected by that callback.
 """
 from __future__ import annotations
 
@@ -19,9 +18,8 @@ class ResponseShape(str, Enum):
     INDEXED_ROWS = "indexed_rows"
 
 
-# Each entry is backed by a callback that enumerates the response root and casts
-# every value to Hashtable (or to double for getSouls). Empty maps are valid
-# "no records" placeholders where the corresponding consumer permits them.
+# Each entry is backed by a callback that consumes a bare response root.
+# Empty maps are valid "no records" placeholders where the consumer permits them.
 # Shared enumerators are allowed when several endpoints consume through the same
 # helper: `DeckConflateCards.createStatus` is used by common/getCharacters,
 # common/getEquips and common/getTactics.
@@ -50,6 +48,7 @@ BARE_MAP_EVIDENCE: dict[str, str] = {
     # `container` 决定（SessionKeeper.cs:138-141 -> Configs.cs:1317，未知值回落 none），
     # 本 Stub 固定回 "container": "none"，所以生效的是非 ymbga 分支：回 `{}` 判成功。
     "politic/map/setMapName2": "UserStatus.cs:setMapName@0x28F970",
+    "politic/mypage/getCharacterCollection": "mypageLibrary.cs:initUseList@0x32F420",
     "politic/waterborneTrade/getStatus": "PoliticMissionProgressList.cs:updateWaterTradeList@0x2302C0",
     "quest/checkEmergencyQuest": "EmergencyQuestChecker.cs:sendRequest@0x2413CC",
     "quest/getQuestCompleteFlags": "PluginQuestDataManager.cs:onGetStoryProgress@0x1FA5BC",
