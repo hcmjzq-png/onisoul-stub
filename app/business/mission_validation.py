@@ -55,6 +55,22 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
         # Old saves predate server proofs. A finished self-acceptance tutorial has
         # necessarily passed accepted; this does not excuse any building condition.
         return int(current == level or (target == code and level == "accepted" and current == "finished"))
+    if kind == "currentBuildingCount":
+        from app.business.player_services import integer
+
+        map_key = player["entity"].get("currentMapKey")
+        if not map_key or map_key == "none":
+            return 0
+        minimum_level = -1 if level == "any" else int(level)
+        # PC PoliticBuildingList.getBuildingCount filters the active map by
+        # exact type and minimum level. Its grade argument is unused.
+        return sum(
+            1 for record in player["buildings"].values()
+            if record.get("deployedMapKey") == map_key
+            and record.get("buildingTypeId") == target
+            and record.get("status") != "building"
+            and (minimum_level == -1 or integer(record.get("level"), 1) >= minimum_level)
+        )
     if kind not in ("totalBuildingCount", "categoryGradeCount"):
         if kind == "resourceCount" and grade == "any" and level == "any" and target in ("food", "gold", "wood", "iron"):
             from app.business.player_services import integer
