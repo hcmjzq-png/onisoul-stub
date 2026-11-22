@@ -1,4 +1,4 @@
-"""Four-resource parcels, trusted issuance receipts and exactly-once credit.
+"""Reward parcels, trusted issuance receipts and exactly-once credit.
 
 Wire evidence: InboxReader, InboxResolveWorker, PluginRunner_DoReceiveMail and
 RewardProcessor from the original client. socialInbox is our private versioned
@@ -15,12 +15,11 @@ from functools import partial
 from typing import Any
 
 from app.business.player_services import PlayerServices, integer
+from app.business.production_inventory import PLAYER_EXP, RESOURCES, ProductionInventory
 
 
 class SocialInboxServices(PlayerServices):
-    # RewardProcessor.resorucerTables_g; deliberately excludes premium currencies.
-    RESOURCES = {"item11_0000101": "gold", "item11_0000201": "wood",
-                 "item11_0000301": "food", "item11_0000401": "iron"}
+    RESOURCES = RESOURCES
     # Support the bundled plugin's 0..499 request; not an original server limit.
     BATCH_LIMIT = 500
 
@@ -95,6 +94,16 @@ class SocialInboxServices(PlayerServices):
             raise ValueError("no stub response: inbox migration or reused parcel ID requires repair")
         return ledger
 
+    def potion_items(self) -> dict[str, str]:
+        items, potions = self.table("item07"), self.table("potion")
+        return {
+            code: row["parameterId"]
+            for code, row in items.items()
+            if row.get("category") == "consumable"
+            and row.get("enable") is True
+            and potions.get(row.get("parameterId"), {}).get("itemID") == code
+        }
+
     def parcel(self, row: Any) -> dict:
         # Exact private schema prevents unknown expiry/conditions being ignored.
         if not isinstance(row, dict) or set(row) != {"createdTime", "rewards"}:
@@ -106,7 +115,10 @@ class SocialInboxServices(PlayerServices):
         rewards = row["rewards"]
         if not isinstance(rewards, dict) or not rewards:
             raise ValueError("no stub response: materialized parcel rewards required")
-        if any(item not in self.RESOURCES for item in rewards):
+        supported = {*self.RESOURCES, PLAYER_EXP}
+        if any(isinstance(item, str) and item.startswith("item07_") for item in rewards):
+            supported.update(self.potion_items())
+        if rewards.keys() - supported:
             raise ValueError("no stub response: parcel reward category is not implemented")
         return {"createdTime": float(stamp),
                 "rewards": {item: float(integer(amount, 1)) for item, amount in rewards.items()}}
@@ -158,7 +170,7 @@ class SocialInboxServices(PlayerServices):
                 or any(not isinstance(key, str) or not key for key in requests)):
             raise ValueError("responses must be a parcel-ID map of at most 500 entries")
         successful, failed = {}, {}
-        resources = copy.deepcopy(player["resources"])
+        inventory = ProductionInventory(self.service)
         for parcel_id, decision in requests.items():
             try:
                 if decision != "accept":
@@ -171,15 +183,8 @@ class SocialInboxServices(PlayerServices):
                 if parcel_id not in ledger["pending"]:
                     raise ValueError("unknown parcel for this player")
                 row = self.parcel(ledger["pending"][parcel_id])
-                updated = copy.deepcopy(resources)
-                for item, amount in row["rewards"].items():
-                    key = self.RESOURCES[item]
-                    current = updated[key]
-                    total = integer(current["amount"]) + integer(amount, 1)
-                    if total > integer(current["maxAmount"]):
-                        raise ValueError("no stub response: parcel resource overflow is not supported")
-                    current["amount"] = total
-                resources = updated
+                # Inventory validates the whole reward before updating any balance.
+                inventory.grant(player, row["rewards"])
                 del ledger["pending"][parcel_id]
                 ledger["resolved"][parcel_id] = True
                 successful[parcel_id] = {"rewards": row["rewards"]}
@@ -189,5 +194,4 @@ class SocialInboxServices(PlayerServices):
                 failed[parcel_id] = str(exc)
         if ledger != self.ledger(player):
             player["socialInbox"] = ledger
-            player["resources"] = resources
         return {"successful": successful, "failed": failed}
