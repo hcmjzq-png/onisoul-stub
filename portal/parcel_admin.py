@@ -40,7 +40,11 @@ class ParcelAdmin:
                                  for item, potion in sorted(self.inbox.potion_items().items())})
         self.icons = {}
         for table in dict.fromkeys(item.split("_", 1)[0] for item in self.rewards):
-            definitions = self.inbox.table(table)
+            try:
+                definitions = self.inbox.table(table)
+            except ValueError:
+                # Resource rewards are defined by the Stub even without icon metadata.
+                definitions = {}
             try:
                 with (tables / f"{table}Message.json").open(encoding="utf-8-sig") as stream:
                     messages = json.load(stream)["message"]
