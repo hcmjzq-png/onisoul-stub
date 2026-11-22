@@ -219,6 +219,59 @@ class MissionStateTransitionsTest(unittest.TestCase):
         self.save(player)
         self.fails(REFINERY, "finished")
 
+    def test_current_building_count_requires_completed_field_on_active_map(self):
+        code = "po_mission_00033"
+        fields = [f"building200_041_0{grade}_01_1_1" for grade in (1, 2, 3)]
+        reward_id = "reward01_04_00033_01"
+        self.tables["politicMission"].update({
+            "po_mission_00013": {"index": 13},
+            code: {
+                "index": 33, "bootCheckFunc": "clear_mission", "bootCheckData": ["po_mission_00013"],
+                "clearReward": reward_id, "needClearCount": 1, "conditionCount1": 1,
+                "conditionTypes1": ["currentBuildingCount"] * 3, "conditionGrades1": ["any"] * 3,
+                "conditionLevels1": ["2", "1", "1"], "conditionTargets1": fields,
+                "conditionCheckers1": ["eq_greater_than"] * 3, "conditionArgs1": [1] * 3,
+            },
+        })
+        self.tables["reward01_politic"][reward_id] = {
+            "itemId1": "item11_0000101", "count1min": 2000, "ratio1max": 1,
+            "itemId2": "item11_0000501", "count2min": 50, "ratio2max": 1,
+            "itemId3": "item11_0000301", "count3min": 100, "ratio3max": 1,
+        }
+        self.prepare(code)
+        player = self.saved()
+        base = {"buildingTypeId": fields[0], "status": "none", "level": 2,
+                "deployedMapKey": "map001"}
+        other_type = next(key for key in self.service._table("building") if key not in fields)
+        player["buildings"] = {
+            "1": {**base, "level": 1},
+            "2": {**base, "status": "building", "remainedClickCount": 0},
+            "3": {**base, "deployedMapKey": "map002"},
+            "4": {**base, "deployedMapKey": "none"},
+            "5": {**base, "buildingTypeId": other_type},
+        }
+        self.save(player)
+        self.fails(code, "finished")
+
+        player["buildings"]["1"].update(level=3, status="producing")
+        self.save(player)
+        finished = self.change(code, "finished")
+        self.assertTrue(finished["succeeded"], finished)
+        self.assertEqual(finished["reward"], {})
+        self.mount()
+        claimed = self.change(code, "closed")
+        self.assertEqual(claimed["reward"], {
+            "item11_0000101": 2000.0, "item11_0000501": 50.0, "item11_0000301": 100.0,
+        })
+        self.mount()
+        self.assertEqual(self.call("politic/mission/getStatesFromAllMissions")["states"]["33"], "C")
+        after = self.saved()
+        self.assertEqual(after["resources"]["gold"]["amount"], player["resources"]["gold"]["amount"] + 2000)
+        self.assertEqual(after["resources"]["food"]["amount"], player["resources"]["food"]["amount"] + 100)
+        self.assertEqual(after["entity"]["exp"], player["entity"]["exp"] + 50)
+        self.assertEqual(self.change(code, "closed")["reward"], {})
+        self.assertEqual(self.saved(), after)
+
     def test_self_acceptance_and_unknown_predicates_are_not_synthesized(self):
         self.prepare("po_mission_00001")
         self.fails("po_mission_00001", "finished")
