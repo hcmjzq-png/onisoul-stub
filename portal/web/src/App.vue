@@ -17,7 +17,9 @@ interface Overview {
 interface Player { account_key: string; player_id: string; created_at: number; last_seen: number; updated_at: number | null }
 
 const path = ref(location.pathname), session = ref<Session | null>(null), sessionReady = ref(false)
-const config = ref({ preview: false, local_parcels: false, download_url: '' })
+const config = ref({ preview: false, local_parcels: false, cloud_parcels: false, download_url: '' })
+const parcelsEnabled = computed(() => config.value.local_parcels || config.value.cloud_parcels)
+const parcelEnvironment = computed(() => config.value.local_parcels ? '本地测试服' : '云端正式服')
 const publicNews = ref<Page<News>>({ items: [], total: 0, page: 1, size: 6 })
 const adminNews = ref<Page<News>>({ items: [], total: 0, page: 1, size: 20 })
 const playerData = ref<Page<Player>>({ items: [], total: 0, page: 1, size: 20 })
@@ -36,7 +38,7 @@ const isArticle = computed(() => /^\/news\/\d+$/.test(path.value))
 const navItems = computed(() => [
   { key: 'overview', label: '运行概览', icon: 'grid' },
   { key: 'players', label: '玩家查询', icon: 'users' },
-  ...(config.value.local_parcels ? [{ key: 'parcels', label: '包裹发放', icon: 'download' }] : []),
+  ...(parcelsEnabled.value ? [{ key: 'parcels', label: '包裹发放', icon: 'download' }] : []),
   { key: 'announcements', label: '公告管理', icon: 'news' },
   { key: 'services', label: '服务状态', icon: 'server' },
 ])
@@ -215,12 +217,12 @@ onUnmounted(() => { clearInterval(timer); clearTimeout(messageTimer); window.rem
     <div :inert="editorOpen" class="admin-workspace"><header class="admin-topbar"><button class="icon-button mobile-menu" aria-label="切换后台导航" @click="mobileNav = !mobileNav"><Icon name="menu" /></button><div class="breadcrumb">控制台<span>/</span><strong>{{ currentTitle }}</strong></div><div class="admin-user"><span v-if="config.preview" class="environment-badge"><span class="live-dot"></span>本机预览</span><span class="user-avatar">管</span><span>{{ session.username }}</span><button class="icon-button" aria-label="退出登录" title="退出登录" @click="logout()"><Icon name="logout" :size="18" /></button></div></header>
       <main class="admin-main">
         <div v-if="section === 'parcels'" class="admin-page-heading">
-          <div><h1>包裹发放</h1><p>将多种奖励放入一个包裹，发给本地测试角色。</p></div>
-          <span class="environment-badge"><span class="live-dot"></span>本地测试服</span>
+          <div><h1>包裹发放</h1><p>{{ parcelsEnabled ? `将多种奖励放入一个包裹，发给${parcelEnvironment}角色。` : '此后台尚未启用包裹发放。' }}</p></div>
+          <span v-if="parcelsEnabled" class="environment-badge"><span class="live-dot"></span>{{ parcelEnvironment }}</span>
         </div>
         <div v-else class="admin-page-heading"><div><p class="admin-eyebrow">{{ section === 'announcements' ? 'CONTENT MANAGEMENT' : section === 'players' ? 'PLAYER DIRECTORY' : section === 'services' ? 'SERVICE HEALTH' : 'PROJECT OVERVIEW' }}</p><h1>{{ currentTitle }}</h1><p>{{ section === 'announcements' ? '写下新的进展，让每一次更新被看见。' : section === 'players' ? '只读查看账号与角色，不修改游戏存档。' : section === 'services' ? '从代理到 Stub，查看当前服务的连接状态。' : '从这里，掌握项目的每一次心跳。' }}</p></div><button v-if="section === 'announcements'" class="primary-button" @click="editNews()"><Icon name="plus" :size="17" />新建公告</button><button v-else class="secondary-button" :disabled="refreshing" @click="refresh()"><Icon name="refresh" :size="16" :class="{ spinning: refreshing }" />{{ refreshing ? '刷新中' : '刷新数据' }}</button></div>
 
-        <ParcelPanel v-if="section === 'parcels' && config.local_parcels" :api="api" />
+        <ParcelPanel v-if="section === 'parcels' && parcelsEnabled" :api="api" :environment="parcelEnvironment" />
         <template v-else-if="section === 'overview'">
           <div v-if="!overview" class="admin-loading"><span class="loading-ring"></span>正在读取当前主机与项目数据…</div>
           <template v-else>

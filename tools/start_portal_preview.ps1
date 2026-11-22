@@ -11,6 +11,13 @@ if (-not (Test-Path -LiteralPath $taskPython)) { throw '请先创建 .venv 并�
 if (-not (Test-Path -LiteralPath (Join-Path $taskRoot 'portal\web\dist\index.html'))) {
     throw '请先在 portal/web 执行 pnpm install 和 pnpm run build。'
 }
+if ($LocalParcels) {
+    $taskProfilePath = Join-Path $env:LOCALAPPDATA 'OniSoul\environments\profiles.local.json'
+    $taskProfile = Get-Content -LiteralPath $taskProfilePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $taskGameLauncher = Join-Path $taskProfile.repo 'tools\game_environments.py'
+    & $taskProfile.python $taskGameLauncher --config $taskProfilePath --action backend
+    if ($LASTEXITCODE -ne 0) { throw '本地测试服启动失败，请查看上面的错误和测试服日志。' }
+}
 $taskReady = $false
 $taskResponded = $false
 try {

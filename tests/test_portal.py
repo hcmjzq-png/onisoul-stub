@@ -176,6 +176,37 @@ class PortalTests(unittest.TestCase):
         path.write_bytes(b"\x89PNG\r\n\x1a\n")
         self.assertEqual(admin.catalog()[0]["iconUrl"], "/portal-api/admin/parcels/icons/" + item)
 
+    def test_production_parcel_uses_cloud_adapter_and_admin_session(self):
+        instance = "cloud-test-instance"
+        cfg = replace(self.cfg, preview=False, admin_hash=self.admin_hash, parcel_cloud_instance=instance)
+        draft = {"playerId": "p_cloud", "items": [{"itemId": "item11_0000101", "quantity": 2}]}
+        preview_id = "c" * 32
+        base = "/portal-api/admin/parcels"
+        with self.assertRaises(RuntimeError):
+            create_app(replace(self.cfg, parcel_cloud_instance=instance))
+        with (patch("portal.server.CloudParcelAdmin") as cloud,
+              patch("portal.server.LocalParcelAdmin.from_profile") as local):
+            target = cloud.return_value
+            target.preview.return_value = {"id": preview_id, "recipient": {"id": "p_cloud", "name": "正式角色"}}
+            target.send.return_value = {"parcelId": "social-cloud"}
+            app = create_app(cfg)
+        local.assert_not_called()
+        cloud.assert_called_once_with(instance)
+        with TestClient(app, base_url="https://localhost", client=("203.0.113.5", 55000)) as client:
+            origin = {"Origin": "https://localhost"}
+            self.assertTrue(client.get("/portal-api/public/config").json()["cloud_parcels"])
+            self.assertEqual(client.post("/portal-api/auth/preview", headers=origin).status_code, 403)
+            self.assertEqual(client.get(base + "/catalog").status_code, 401)
+            login = client.post("/portal-api/auth/login", headers=origin,
+                                json={"username": "admin", "password": "test-password-at-least-12"})
+            headers = {**origin, "X-CSRF-Token": login.json()["csrf"]}
+            self.assertEqual(client.post(base + "/preview", json=draft, headers=origin).status_code, 403)
+            self.assertEqual(client.post(base + "/preview", json=draft, headers=headers).status_code, 200)
+            self.assertEqual(client.post(base + "/send", json={"previewId": preview_id},
+                                         headers={**headers, "Origin": "https://other.example"}).status_code, 403)
+            self.assertEqual(client.post(base + "/send", json={"previewId": preview_id}, headers=headers).status_code, 201)
+            target.send.assert_called_once_with(target.preview.return_value, "admin")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,7 @@ interface Reward { itemId: string; name: string; alias: string; label: string; i
 interface DraftItem extends Reward { quantity: number | '' }
 interface Preview { id: string; recipient: Recipient; items: (Reward & { quantity: number })[] }
 interface Receipt { parcelId: string; recipient: Recipient; status: string }
-const props = defineProps<{ api: <T>(url: string, options?: RequestInit) => Promise<T> }>()
+const props = defineProps<{ api: <T>(url: string, options?: RequestInit) => Promise<T>; environment: string }>()
 
 const roleQuery = ref(''), rewardQuery = ref(''), category = ref('全部')
 const roleInput = ref<HTMLInputElement>(), recipient = ref<Recipient | null>(null)
@@ -201,7 +201,7 @@ onUnmounted(() => { clearTimeout(searchTimer); searchRevision++ })
         <div class="draft-actions"><button class="primary-button" @click="receipt = null">新建包裹</button></div>
       </template>
       <template v-else-if="preview">
-        <div class="draft-recipient"><span>收件角色</span><strong>{{ preview.recipient.name }}</strong><small>{{ preview.recipient.id }}</small></div>
+        <div class="draft-recipient"><span>{{ props.environment }}收件角色</span><strong>{{ preview.recipient.name }}</strong><small>{{ preview.recipient.id }}</small></div>
         <ul class="draft-items">
           <li v-for="reward in preview.items" :key="reward.itemId">
             <span class="item-title"><strong>{{ reward.name }}</strong><small>{{ reward.itemId }}</small></span>

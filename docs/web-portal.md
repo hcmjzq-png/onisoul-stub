@@ -32,17 +32,23 @@ SQLite 只存网站内容，不需要增加数据库常驻进程；游戏账号�
 
 ### 本地测试服发包
 
-已构建前端后，从项目目录运行 `powershell -File tools/start_portal_preview.ps1 -LocalParcels`。进入 `http://127.0.0.1:18100/admin/parcels` 后，使用本机管理会话。后台从已配置的本地游戏服务端加载发包代码，并在发放前核对现有 Stub 的本地实例身份。
+已构建前端后，双击 `tools/start_local_parcels.cmd`。它启动已有配置的本地测试服和发包后台，就绪后用默认浏览器打开 `http://127.0.0.1:18100/admin/parcels`。点击「进入本地预览」建立本机管理会话。后台从已配置的本地游戏服务端加载发包代码，并在发放前核对现有 Stub 的本地实例身份。
 
 按角色名或 ID 搜索，按道具名称或编号添加多项奖励，填写数量后预览、确认发放。确认接口按预览中的收件人与明细发放一个包裹，重复提交同一预览复用发行编号。游戏奖励字段沿用 [发包协议依据](parcel-admin.md#协议依据)。道具名读取本地表目录里的原版 `item07Message.json` 与 `item11Message.json`，通过物品表 `nameId` 对照。网页的收件人搜索和预览编号属于项目管理字段。
 
-包裹面板只在显式开启的本机模式注册，并要求直连回环地址、管理会话与写入请求的 CSRF 校验。正式网页继续使用原有只读玩家查询。
+本机发包要求直连回环地址、管理会话与写入请求的 CSRF 校验。
 
 本地浏览器实测按角色名和原道具名添加两项奖励，预览数量后提交。现有本地测试库生成 1 个待领取包裹及 1 条发行记录。后台回归覆盖未登录、跨会话预览、无 CSRF 和非本机转发请求。
 
 发放后，游戏的 `inbox/getParcels` 可立即读取待领包裹。主城包裹提示读 `common/periodicInquiry.inboxParcel`，原 PC 客户端的 `PeriodicRounder.cs:13,39–47` 间隔为 900 秒。密书箱提示消费另一字段 `unreadMail`，见 `PoliticFriendBoard.cs:86–119`。本地实测现有角色有 1 件待领取，Stub 轮询回包返回同样的计数。
 
 发包目录和游戏收件箱共用 `/client/assets/item/` 下的 CRC32 PNG。Unity 原生物品栏通过 `InventoryItemInventoryItem.cs:59–69` 与 `Loader.cs:114–144` 请求独立的道具 AssetBundle。当前目录 70 项，21 项有网页 PNG，49 项缺这张图片。按原图名、CRC32 文件名和原生 MD5 包名检查了已知本地资产库与缓存，未找到这 49 项的对应素材。目录根据文件是否存在逐次判断，文件补齐后，重新打开面板即可显示。
+
+### 云端正式服发包
+
+正式管理后台登录后进入「包裹发放」，预览会标明「云端正式服」。收件角色来自 `onisoul_live`，目录沿用正在部署的游戏版本支持的奖励。当前正式 Stub 支持金币、木材、粮食、铁矿四项。
+
+门户通过 `ONI_PORTAL_PARCEL_CLOUD_INSTANCE` 绑定正式 Stub 的实例 ID，在搜索、预览和提交前核对其回环健康接口。正式发包沿用 HTTPS 管理会话、CSRF 校验和同一预览的发行编号。`ONI_DB_USER` / `ONI_DB_PASSWORD` 使用专用发包账号，只授予 `players` 的 `SELECT` 和 `state_json`、`updated_at` 两列的 `UPDATE`，管理统计继续使用 `ONI_PORTAL_DB_*` 的只读账号。关闭发包入口时移除实例 ID 配置并重启门户。
 
 ## 数据口径与资源限制
 

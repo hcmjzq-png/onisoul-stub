@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from portal.parcel_admin import LocalParcelAdmin
+from portal.parcel_admin import CloudParcelAdmin, LocalParcelAdmin
 from portal.store import ContentStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,12 +78,14 @@ class PortalConfig:
     admin_hash: str = ""
     allowed_hosts: tuple[str, ...] = ("localhost", "127.0.0.1", "[::1]")
     local_parcels: bool = False
+    parcel_cloud_instance: str = ""
 
     @classmethod
     def environment(cls, *, preview: bool, local_parcels: bool = False) -> "PortalConfig":
         return cls(
             preview=preview,
             local_parcels=local_parcels,
+            parcel_cloud_instance=os.getenv("ONI_PORTAL_PARCEL_CLOUD_INSTANCE", "") if not preview else "",
             content_path=Path(os.getenv("ONI_PORTAL_CONTENT_DB", str(ROOT / "data" / "portal" /
                               ("preview.sqlite3" if preview else "content.sqlite3")))),
             admin_user=os.getenv("ONI_PORTAL_ADMIN_USER", "admin"),
@@ -113,7 +115,7 @@ class ParcelItem(BaseModel):
 
 
 class ParcelDraft(BaseModel):
-    playerId: str = Field(min_length=1, max_length=64)
+    playerId: str = Field(pattern=r"^[a-z0-9_:-]{1,64}$")
     items: list[ParcelItem] = Field(min_length=1, max_length=100)
 
 
@@ -137,11 +139,17 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     cfg = cfg or PortalConfig.environment(preview=False)
     if cfg.local_parcels and not cfg.preview:
         raise RuntimeError("发包面板仅供本机预览模式使用")
+    if cfg.parcel_cloud_instance and (cfg.preview or not re.fullmatch(r"[A-Za-z0-9_.-]{8,80}", cfg.parcel_cloud_instance)):
+        raise RuntimeError("云端发包需要有效的正式服实例 ID")
     if not cfg.preview and not re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", cfg.admin_hash):
         raise RuntimeError("Set ONI_PORTAL_ADMIN_PASSWORD_HASH before starting production mode")
     if not cfg.allowed_hosts or "*" in cfg.allowed_hosts:
         raise RuntimeError("ONI_PORTAL_ALLOWED_HOSTS must explicitly list this website's hosts")
-    parcels = LocalParcelAdmin.from_profile() if cfg.local_parcels else None
+    parcels = None
+    if cfg.local_parcels:
+        parcels = LocalParcelAdmin.from_profile()
+    elif cfg.parcel_cloud_instance:
+        parcels = CloudParcelAdmin(cfg.parcel_cloud_instance)
     from portal.metrics import Telemetry, player_page
 
     store = ContentStore(cfg.content_path, preview=cfg.preview)
@@ -211,6 +219,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     @app.get("/portal-api/public/config")
     def public_config():
         return {"preview": cfg.preview, "local_parcels": cfg.local_parcels,
+                "cloud_parcels": bool(cfg.parcel_cloud_instance),
                 "download_url": os.getenv("ONI_PORTAL_DOWNLOAD_URL", "")}
 
     @app.get("/portal-api/public/announcements")
@@ -271,7 +280,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
 
     if parcels is not None:
         def parcel_session(request: Request):
-            if not direct_loopback(request):
+            if cfg.local_parcels and not direct_loopback(request):
                 raise HTTPException(403, "请从本机地址访问发包面板")
             return authenticated(request)
 
@@ -280,7 +289,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
             try:
                 return parcels.players(search)
             except Exception:
-                raise HTTPException(503, "本地测试数据库暂不可用") from None
+                raise HTTPException(503, "发包目标服务或数据库暂不可用") from None
 
         @app.get("/portal-api/admin/parcels/catalog")
         def parcel_catalog(session=Depends(parcel_session)):
@@ -300,7 +309,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from None
             except Exception:
-                raise HTTPException(503, "暂时无法核对本地角色或道具") from None
+                raise HTTPException(503, "暂时无法核对角色或道具") from None
             with auth_lock:
                 active = sessions.get(request.cookies.get(COOKIE, ""))
                 if active is None or active["expires"] <= time.time():
