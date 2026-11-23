@@ -204,6 +204,9 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `politic/shop/sellBuildings.buildings/gainGold/buildingCount` | bundle / 待验证 | A 组 evidence.json；InventoryUpdateSaleBuild.createItemObject 按 ItemIdToShopIdTableAccessor.getPrice 得到售价，消费方只读被售建筑键、gainGold 和总数。buildings 值保留原记录为兼容选择，非原服抓包。仅库存空闲建筑、无引用、无溢出整笔出售。 |
 | `deck/sellCharacters.sellPrice/characterIds`、`deck/sellEquips.sellPrice/equipIds` | bundle | C 组 evidence.json；原出售消费者读 sellPrice 和数字键映射的数值实例 ID，价格来自 character/equip.sellPrice。保护/六种编队/头像引用不可出售，重复请求不再次付款。禁止溢出是本服保守边界，原溢出处理待证。 |
 | `politic/lottery/getSouls.<red/blue/purple/yellow/green/black/white>` | bundle / 待验证 | onikujiWork.cs:199-206 遍历所有根值并强转 double，使用裸数值映射。读取现有 souls；未存余额返回零为兼容策略，不证明原服赠送规则、不发魂。 |
+| `politic/lottery/lot.prizes.<抽签序号>.<物品 ID>` | bundle | `onikujiWork.setLot` 遍历奖品映射，将每项的键作为物品 ID、值解为整数数量。 |
+| `politic/lottery/lot.characters.<抽签序号>.baseId/atk/def/int/skills` | bundle | `onikujiWork.setLot` 读取上述字段用于演出。抽卡与原武将栏共用已有武将初始化结构，武将其他字段沿用该结构。本地用相同的序号键集让两个 Hashtable 的枚举顺序一致，原服映射键策略待验证。 |
+| `politic/lottery/lot.id` | bundle / 待验证 | 契约确认字符串，本地用每笔结算生成的唯一字符串作结果标识，原服生成策略待验证。 `succeeded`、`now` 复用 Stub 信封。正式奖池内容、概率、保底和溢出邮送待验证。 |
 | `common/getPlayerCogid.playerId` | bundle / 待验证 | H 组 Configs.GetUserInfo 消费 playerId.ToString。会话 playerId 作为本服身份映射，不声称恢复 COG 平台绑定。 |
 | `plugin/getPluginData.pluginData/pluginTime.pluginTime` | bundle / 待验证 | PluginTaskManager.OnGetServerData；PluginPoliticSetting/PluginBattleSetting/HashAccessor 强类型读取三类设置，DreamSpaceType 必须有可用的 0/1 索引。返回内部 accountProgress 的已保存设置/到期秒数；无记录为空设置和零时长为兼容策略。plugin/setPluginData 仍未接入，不发时长。 |
 | `plugin/getPluginLog.logdatas`、`plugin/addPluginLog` 的 logdata.action/reward/time | bundle / 待验证 | H 组 PluginTaskManager/PluginLog 消费者。仅诊断存储，reward 不作奖励；服务端覆盖 time、按追加序号保存并限制 200 条为本服策略。无 nonce，重试允许重复日志。 |

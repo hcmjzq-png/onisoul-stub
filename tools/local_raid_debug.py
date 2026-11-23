@@ -1,4 +1,4 @@
-"""Windows debug tool for the existing local-test ordinary raid runtime."""
+"""Windows debug tool for the existing local-test OniSoul runtime."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 from time import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     import tkinter as tk
@@ -58,11 +58,15 @@ class RaidDebug:
         from app import db, state
         from app.business.action_points import RECOVER_INTERVAL
         from app.business.gameplay import GameplayService
+        from app.business.local_lottery import LocalLottery, NAMESPACE as lottery_namespace
         from app.business.raid_battles import RaidBattles, STARTER, PURPLE_SOUL
 
         self.db, self.state = db, state
         self.boss, self.soul_item, self.recover_interval = STARTER, PURPLE_SOUL, RECOVER_INTERVAL
-        self.raid = RaidBattles(GameplayService())
+        gameplay = GameplayService()
+        self.lottery_namespace = lottery_namespace
+        self.lottery = LocalLottery(gameplay)
+        self.raid = RaidBattles(gameplay)
         self.definition = self.raid.definition("raidBoss", self.boss)
         self.name = self.raid.message("monsterMessage", self.definition["name"])
 
@@ -70,23 +74,24 @@ class RaidDebug:
         with self.db.connection() as con, con.cursor() as cur:
             cur.execute("""
                 SELECT p.player_id, CONVERT(p.username_key USING utf8mb4) AS name
-                FROM players p LEFT JOIN shared_records r
-                    ON r.namespace = %s AND r.record_key = p.player_id
+                FROM players p
                 WHERE p.username_key IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = p.player_id AND s.expires_at > %s)
-                    OR JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true')
+                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s)
+                        AND r.record_key = p.player_id
+                        AND JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true'))
                 ORDER BY name, p.player_id
-            """, (NAMESPACE, time()))
+            """, (time(), NAMESPACE, self.lottery_namespace))
             return [(row["player_id"], row["name"]) for row in cur.fetchall()]
 
-    def view(self, player_id: str) -> tuple[dict, dict]:
+    def view(self, player_id: str, namespace: str = NAMESPACE) -> tuple[dict, dict]:
         with self.db.connection() as con, con.cursor() as cur:
             cur.execute("""
                 SELECT p.state_json, r.state_json AS checkpoint
                 FROM players p LEFT JOIN shared_records r
                     ON r.namespace = %s AND r.record_key = p.player_id
                 WHERE p.player_id = %s
-            """, (NAMESPACE, player_id))
+            """, (namespace, player_id))
             row = cur.fetchone()
         if row is None:
             raise ValueError("本地角色已不存在。")
@@ -193,17 +198,10 @@ class RaidDebug:
                 "won": feed["log"]["winner"] == "attacker"}
 
 
-def desktop(root: tk.Tk, backend: RaidDebug) -> None:
+def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Callable:
     import tkinter as tk
     from tkinter import ttk
 
-    root.title("鬼武者魂 · 本地测试工具")
-    root.geometry("555x450")
-    root.minsize(535, 435)
-    root.configure(background="#111b28")
-    style = ttk.Style(root)
-    style.configure("TButton", font=("Microsoft YaHei UI", 10))
-    style.configure("TCombobox", font=("Microsoft YaHei UI", 10))
     panel = tk.Frame(root, background="#111b28", padx=22, pady=18)
     panel.pack(fill="both", expand=True)
     panel.columnconfigure(1, weight=1)
@@ -215,11 +213,6 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     label(panel, {"text": "恶鬼出战"}, 19).grid(row=0, columnspan=3, sticky="w")
     label(panel, {"text": f"本地测试服   ·   Lv.1 {backend.name}   ·   出战消耗 {backend.definition['costBp']} 点"},
           color="#a8c0d2").grid(row=1, columnspan=3, sticky="w", pady=(2, 15))
-    label(panel, {"text": "角色"}).grid(row=2, column=0, padx=(0, 10), sticky="w")
-    role = ttk.Combobox(panel, state="readonly")
-    role.grid(row=2, column=1, padx=(0, 10), sticky="ew")
-    ttk.Button(panel, text="刷新角色", command=lambda: load_accounts()).grid(row=2, column=2)
-
     data = tk.Frame(panel, background="#1c2a39", padx=14, pady=10)
     data.grid(row=3, columnspan=3, sticky="ew", pady=(14, 10))
     for column in range(3):
@@ -251,28 +244,6 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         button = ttk.Button(controls, text=title, command=lambda selected=action: change(selected))
         button.pack(side="left", padx=(0, 10))
         buttons.append(button)
-
-    account_ids = []
-
-    def current_id():
-        return account_ids[role.current()] if role.current() >= 0 else None
-
-    def load_accounts():
-        try:
-            selected = current_id()
-            accounts = backend.accounts()
-            account_ids[:] = [pid for pid, _ in accounts]
-            role["values"] = [f"{name}  ({pid})" for pid, name in accounts]
-            if selected in account_ids:
-                role.current(account_ids.index(selected))
-            elif len(accounts) == 1:
-                role.current(0)
-            else:
-                role.set("")
-            feedback.set("")
-            refresh()
-        except Exception as exc:
-            feedback.set(str(exc))
 
     def refresh():
         active = False
@@ -327,11 +298,75 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
             feedback.set(str(exc))
         refresh()
 
+    return refresh
+
+
+def desktop(root: tk.Tk, backend: RaidDebug) -> None:
+    import tkinter as tk
+    from tkinter import ttk
+
+    if __package__:
+        from .local_lottery_debug import lottery_panel
+    else:
+        from local_lottery_debug import lottery_panel
+
+    root.title("鬼武者魂 · 本地测试工具")
+    root.geometry("600x525")
+    root.minsize(565, 500)
+    root.configure(background="#111b28", padx=14, pady=12)
+    style = ttk.Style(root)
+    style.configure("TButton", font=("Microsoft YaHei UI", 10))
+    style.configure("TCombobox", font=("Microsoft YaHei UI", 10))
+    header = tk.Frame(root, background="#111b28")
+    header.pack(fill="x", pady=(0, 9))
+    tk.Label(header, text="角色", fg="#edf3f9", bg="#111b28",
+             font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(0, 10))
+    role = ttk.Combobox(header, state="readonly")
+    role.pack(side="left", fill="x", expand=True)
+    ttk.Button(header, text="刷新角色", command=lambda: load_accounts()).pack(side="left", padx=(10, 0))
+    error = tk.StringVar()
+    tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
+    tabs = ttk.Notebook(root)
+    tabs.pack(fill="both", expand=True)
+    raid_tab, lottery_tab = ttk.Frame(tabs), ttk.Frame(tabs)
+    tabs.add(raid_tab, text="恶鬼罗刹")
+    tabs.add(lottery_tab, text="鬼签抽卡")
+    ids = []
+
+    def current_id():
+        index = role.current()
+        return ids[index] if index >= 0 else None
+
+    panels = (raid_panel(raid_tab, backend, current_id), lottery_panel(lottery_tab, backend, current_id))
+
+    def refresh(_=None):
+        selected = tabs.select()
+        if selected:
+            panels[tabs.index(selected)]()
+
+    def load_accounts():
+        try:
+            selected = current_id()
+            accounts = backend.accounts()
+            ids[:] = [pid for pid, _ in accounts]
+            role["values"] = [f"{name}  ({pid})" for pid, name in accounts]
+            if selected in ids:
+                role.current(ids.index(selected))
+            elif len(ids) == 1:
+                role.current(0)
+            else:
+                role.set("")
+            error.set("")
+            refresh()
+        except Exception as exc:
+            error.set(str(exc))
+
     def poll():
         refresh()
         root.after(2500, poll)
 
-    role.bind("<<ComboboxSelected>>", lambda _: refresh())
+    tabs.bind("<<NotebookTabChanged>>", refresh)
+    role.bind("<<ComboboxSelected>>", refresh)
     load_accounts()
     root.after(2500, poll)
 

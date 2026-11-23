@@ -11,6 +11,7 @@ import argparse
 
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
+from app.business.local_lottery import register as register_local_lottery
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
 from app.business.friend_production import FriendProduction
@@ -36,6 +37,7 @@ def build_registry() -> Registry:
     register_turf_war(registry)
     register_periodic(registry, notification_provider=social.notifications)
     register_local_quest_debug(registry, gameplay)
+    register_local_lottery(registry, gameplay)
     return registry.register_contract_defaults()
 
 
