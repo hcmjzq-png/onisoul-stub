@@ -59,6 +59,6 @@ class InventoryDebugTests(unittest.TestCase):
         with patch.dict(os.environ, env):
             self.assertIsNone(check(API, session))
             self.assertFalse(check(API, None)["succeeded"])
-            self.assertFalse(check("debug/debugDeleteAllCharacter", session)["succeeded"])
+            self.assertFalse(check("debug/resetPlayer", session)["succeeded"])
         with patch.dict(os.environ, {**env, "ONI_ENVIRONMENT": "cloud"}):
             self.assertFalse(check(API, session)["succeeded"])

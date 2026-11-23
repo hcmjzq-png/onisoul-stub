@@ -1,0 +1,191 @@
+"""PC-facing controls for reversible save changes and the remaining debug routes."""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+
+def state_panel(root, backend, current_id):
+    from app.business import local_state_debug as routes
+
+    actions = {
+        "城下町 · 增加建筑经验": (routes.ADD_EXP, "为未满级建筑增加经验。实际升级仍在客户端完成。"),
+        "城下町 · 仓库建筑升阶": (routes.GRADE, "让仓库里有明确后继且空闲的建筑升一阶。"),
+        "城下町 · 清理空闲建筑": (routes.CLEAR, "清理主城空闲建筑，保留城池与运行中的建筑。"),
+        "领主 · 提升等级": (routes.LEVEL, "补足下一等级的经验，按现有任务限制和容量规则升级。"),
+        "编成 · 清理未使用武将": (routes.DELETE_CHARACTERS, "保留头像、编队中的武将以及锁定武将。"),
+        "编成 · 清理未使用装备": (routes.DELETE_EQUIPS, "保留编队中使用的装备以及锁定装备。"),
+        "物语 · 重置巡检": (routes.RESET_QUEST, "清除本地巡检进度和临时解锁。"),
+        "物语 · 标记巡检通关": (routes.COMPLETE_QUEST, "标记领内巡检前两章通关，无通关奖励。"),
+        "物语 · 生成巡检首领": (routes.ENCOUNTER, "选择一处巡检首领，回客户端从物语页面进入战斗。"),
+        "好友 · 处理收到的申请": (routes.FRIEND, "选择当前角色收到的申请。两个角色的好友记录一起更新。"),
+        "收藏 · 添加系列藏品": (routes.COLLECTION, "为所选系列的每种藏品增加指定数量，可在客户端查看收藏。"),
+    }
+    blockers = (
+        ("收藏 · 领取系列奖励", "系列数量可在客户端读取。领取奖励的业务尚未连接。"),
+        ("领主 · 清除移籍冷却", "领主存档尚无可清除的移籍时间。"),
+        ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
+        ("军师 · 租用将过期", "本地军师还没有租期。"),
+        ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
+        ("国力 · 供纳加分 / 清零 / 排名加分开关", "排行榜还未连接共享供纳账本。"),
+        ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
+        ("天下分け目 · 退出战场", "本地客户端当前读取休战状态，缺少已报名战场。"),
+        ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
+        ("登录 · Cog 调试登录", "本地没有 Cog 登录服务。"),
+    )
+
+    note = ttk.Notebook(root)
+    note.pack(fill="both", expand=True, padx=10, pady=8)
+    main, coverage = ttk.Frame(note, padding=12), ttk.Frame(note, padding=12)
+    note.add(main, text="操作与回退")
+    note.add(coverage, text="其余接口状态")
+    text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
+                   font=("Microsoft YaHei UI", 10), relief="flat")
+    scrollbar = ttk.Scrollbar(coverage, command=text.yview)
+    text.configure(yscrollcommand=scrollbar.set)
+    scrollbar.pack(side="right", fill="y")
+    text.pack(fill="both", expand=True)
+    for label, reason in blockers:
+        text.insert("end", f"{label}\n{reason}\n\n")
+    text.configure(state="disabled")
+
+    choice = ttk.Combobox(main, state="readonly", values=list(actions))
+    choice.current(0)
+    choice.pack(fill="x")
+    description, status, feedback = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    ttk.Label(main, textvariable=description, wraplength=490).pack(anchor="w", pady=(10, 8))
+    fields = ttk.Frame(main)
+    fields.pack(fill="x")
+    field_label = ttk.Label(fields)
+    amount = ttk.Spinbox(fields, from_=1, to=2147483647, width=14)
+    amount.set("2147483647")
+    detail = ttk.Combobox(fields, state="readonly", width=24)
+    reply = ttk.Combobox(fields, values=["同意", "拒绝"], state="readonly", width=6)
+    reply.current(0)
+    collection = ttk.Combobox(fields, values=["宝玉", "名物"], state="readonly", width=5)
+    collection.current(0)
+    quantity = ttk.Spinbox(fields, from_=1, to=1000, width=6)
+    quantity.set("1")
+    bar = ttk.Frame(main)
+    bar.pack(fill="x", pady=12)
+    ttk.Separator(main).pack(fill="x")
+    ttk.Label(main, textvariable=status, wraplength=490).pack(anchor="w", pady=(10, 4))
+    ttk.Label(main, textvariable=feedback, wraplength=490, foreground="#8a4a00").pack(anchor="w")
+    targets = []
+    series_ids = []
+
+    def refresh(_event=None):
+        api, desc = actions[choice.get()]
+        description.set(desc)
+        selected_detail = detail.get()
+        for widget in (field_label, amount, detail, reply, collection, quantity):
+            widget.pack_forget()
+        run.configure(state="disabled")
+        restore.configure(state="disabled")
+        keep.configure(state="disabled")
+        pid = current_id()
+        if not pid:
+            status.set("先登录客户端，再选择角色。")
+            return
+        try:
+            player, record = backend.view(pid, backend.state_namespace)
+            active = record.get("active")
+            if api in {routes.ADD_EXP, routes.ENCOUNTER, routes.FRIEND, routes.COLLECTION}:
+                field_label.configure(text={routes.ADD_EXP: "增加经验", routes.ENCOUNTER: "巡检位置",
+                                            routes.FRIEND: "申请人", routes.COLLECTION: "类型 / 系列 / 每种件数"}[api])
+                field_label.pack(side="left", padx=(0, 8))
+            if api == routes.ADD_EXP:
+                amount.pack(side="left")
+            elif api == routes.ENCOUNTER:
+                values = [f"第 {(n - 1) // 10 + 1} 章 · 第 {(n - 1) % 10 + 1} 区" for n in range(1, 21)]
+                detail.configure(values=values)
+                detail.set(selected_detail if selected_detail in values else values[0])
+                detail.pack(side="left")
+            elif api == routes.FRIEND:
+                targets[:] = [target for target, offer in player.get("socialOffers", {}).items()
+                              if offer.get("status") == "receive"]
+                detail.configure(values=targets)
+                detail.set(selected_detail if selected_detail in targets else next(iter(targets), ""))
+                detail.pack(side="left")
+                reply.pack(side="left", padx=8)
+            elif api == routes.COLLECTION:
+                kind = "jewel" if collection.current() == 0 else "artifact"
+                rows = backend.state_debug.collection_table(kind)
+                series_ids[:] = sorted(rows)
+                detail.configure(values=series_ids)
+                detail.set(selected_detail if selected_detail in series_ids else next(iter(series_ids), ""))
+                collection.pack(side="left", padx=(0, 8))
+                detail.pack(side="left")
+                quantity.pack(side="left", padx=8)
+            if active:
+                status.set(f"{record['summary']}。回退会恢复本次操作涉及的存档字段。")
+                restore.configure(state="normal")
+                keep.configure(state="normal")
+            elif not routes.enabled(api):
+                status.set("本机尚未启用这项调试所依赖的游戏功能。")
+            else:
+                entity = player.get("entity", {})
+                latest = f"\n上次结果　{record['summary']}" if record.get("summary") else ""
+                status.set(f"当前存档　等级 {entity.get('level', '—')} · 建筑 {len(player.get('buildings', {}))}"
+                           f" · 武将 {len(player.get('characters', {}))} · 装备 {len(player.get('equips', {}))}{latest}")
+                if api == routes.COLLECTION and not series_ids:
+                    status.set("本地没有可用的收藏系列。")
+                elif api != routes.FRIEND or targets:
+                    run.configure(state="normal")
+                else:
+                    status.set("当前角色没有收到待处理的好友申请。")
+        except Exception as exc:
+            status.set(str(exc))
+
+    def execute():
+        pid = current_id()
+        api, desc = actions[choice.get()]
+        if not messagebox.askokcancel(choice.get(), desc, parent=root):
+            return
+        try:
+            params = {}
+            if api == routes.ADD_EXP:
+                params = {"buildingExp": int(amount.get())}
+            elif api == routes.COMPLETE_QUEST:
+                params = {"questType": "story", "questId": 1}
+            elif api == routes.ENCOUNTER:
+                params = {"playerId": pid, "questType": "story",
+                          "info": {"monsterId": f"q_boss_0001_{detail.current() + 1:02}", "debug": {}}}
+            elif api == routes.FRIEND:
+                params = {"receivePlayerId": pid, "sendPlayerId": detail.get(),
+                          "reply": "ok" if reply.current() == 0 else "excuse"}
+            elif api == routes.COLLECTION:
+                kind = "jewel" if collection.current() == 0 else "artifact"
+                series_id = detail.get()
+                row = backend.state_debug.collection_table(kind)[series_id]
+                params = {"type": kind, "seriesId": series_id,
+                          "ids": {str(index): int(quantity.get()) for index, item in enumerate(row["items"], 1)
+                                  if backend.state_debug.collection_item(item)}}
+            backend.local_request(api, pid, params)
+            feedback.set("已执行。回客户端重新打开相应页面可查看变化。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    def finish(restore_changes):
+        pid = current_id()
+        if not restore_changes and not messagebox.askokcancel(
+                "保留修改", "确认保留本次修改并结束其回退记录？", parent=root):
+            return
+        try:
+            backend.check_server()
+            _, record = backend.view(pid, backend.state_namespace)
+            backend.state_debug.finish(pid, record, restore=restore_changes)
+            feedback.set("已回退。" if restore_changes else "已保留修改。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    run = ttk.Button(bar, text="执行", command=execute)
+    restore = ttk.Button(bar, text="回退本次", command=lambda: finish(True))
+    keep = ttk.Button(bar, text="保留修改", command=lambda: finish(False))
+    for widget in (run, restore, keep):
+        widget.pack(side="left", padx=(0, 8))
+    choice.bind("<<ComboboxSelected>>", refresh)
+    collection.bind("<<ComboboxSelected>>", refresh)
+    return refresh

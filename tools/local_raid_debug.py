@@ -38,6 +38,8 @@ class RaidDebug:
         from app.business.local_lottery import LocalLottery, NAMESPACE as lottery_namespace
         from app.business.local_production_debug import LocalProductionDebug, NAMESPACE as production_namespace
         from app.business.local_raid_debug import NAMESPACE, RaidScenario
+        from app.business.local_state_debug import LocalStateDebug, NAMESPACE as state_namespace
+        from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
 
         self.db = db
@@ -48,6 +50,8 @@ class RaidDebug:
         self.inventory_namespace = inventory_namespace
         self.production_namespace = production_namespace
         self.equipment_namespace = equipment_namespace
+        self.state_namespace = state_namespace
+        self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
         self.lottery = LocalLottery(gameplay)
         self.inventory = LocalInventoryDebug(gameplay)
         self.production = LocalProductionDebug(gameplay)
@@ -74,12 +78,13 @@ class RaidDebug:
                 FROM players p
                 WHERE p.username_key IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = p.player_id AND s.expires_at > %s)
-                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s)
+                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s, %s)
                         AND r.record_key = p.player_id
                         AND JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true'))
                 ORDER BY name, p.player_id
             """, (time(), self.raid_namespace, self.lottery_namespace, self.inventory_namespace,
-                  self.production_namespace, self.equipment_namespace, self.characters.namespace))
+                  self.production_namespace, self.equipment_namespace, self.characters.namespace,
+                  self.state_namespace))
             return [(row["player_id"], row["name"]) for row in cur.fetchall()]
 
     def view(self, player_id: str, namespace: str | None = None) -> tuple[dict, dict]:
@@ -242,12 +247,14 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from .local_lottery_debug import lottery_panel
         from .local_production_panel import production_panel
         from .local_quest_panel import quest_panel
+        from .local_state_panel import state_panel
     else:
         from local_equip_panel import card_panel
         from local_inventory_panel import inventory_panel
         from local_lottery_debug import lottery_panel
         from local_production_panel import production_panel
         from local_quest_panel import quest_panel
+        from local_state_panel import state_panel
 
     root.title("鬼武者魂 · 本地测试工具")
     root.geometry("600x525")
@@ -267,8 +274,8 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
-    raid_tab, lottery_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab = (
-        ttk.Frame(tabs) for _ in range(7))
+    raid_tab, lottery_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab, state_tab = (
+        ttk.Frame(tabs) for _ in range(8))
     tabs.add(raid_tab, text="恶鬼罗刹")
     tabs.add(lottery_tab, text="鬼签抽卡")
     tabs.add(inventory_tab, text="补发物品")
@@ -276,6 +283,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tabs.add(production_tab, text="生产计时")
     tabs.add(equip_tab, text="装备生成")
     tabs.add(character_tab, text="武将生成")
+    tabs.add(state_tab, text="更多调试")
     ids = []
 
     def current_id():
@@ -286,7 +294,8 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
               inventory_panel(inventory_tab, backend, current_id), quest_panel(quest_tab, backend, current_id),
               production_panel(production_tab, backend, current_id),
               card_panel(equip_tab, backend, current_id, backend.equipment),
-              card_panel(character_tab, backend, current_id, backend.characters))
+              card_panel(character_tab, backend, current_id, backend.characters),
+              state_panel(state_tab, backend, current_id))
 
     def refresh(_=None):
         selected = tabs.select()

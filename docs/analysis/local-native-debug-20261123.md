@@ -117,4 +117,40 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 9 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`、`debug/debugCreateCharacter`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地工具有 20 条可用业务接口，包含此前原 PC 验收的 9 条与本批接入的 11 条。两条登录接口已有密钥保护的服务端实现，常规本地配置关闭。另有 11 条业务依赖待接入。鬼签抽卡走正常的 `politic/lottery/lot`。
+
+此前验收的 9 条为 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`、`debug/debugCreateCharacter`。
+
+### 更多调试
+
+在工具中选择当前角色，打开「更多调试 → 操作与回退」，选择操作并确认。执行后重新打开原 PC 的对应页面，从正常业务接口读回。工具显示操作结果，可选择「回退本次」或「保留修改」。回退只更改本次涉及的字段。若客户端之后改动了同一字段，回退保留当前存档和记录。正在进行的操作结束后才可执行下一项。「其余接口状态」页显示哪些游戏业务尚未接入。
+
+以下短名均使用 `debug/` 前缀。请求参数和响应字段来自原版 `WebApiClient` 及下表列出的消费者（bundle）。表中处理范围是本地测试规则，原服状态转换待验证。未观察到读取字段的回调仅返回通用成功信封。
+
+| 接口 | 本地操作与验收 | 原客户端证据 |
+| --- | --- | --- |
+| `debugAddBuildingExp` | 25 座未满级建筑累计经验 780→1155→780，走正常地图读取 | `WebApiClient.debug_AddBuildingExp` 传入 `buildingExp`，原按钮取 `int.MaxValue` |
+| `debugGradeUpBuildings` | 仓库中有唯一后继且空闲的建筑升一阶。升阶、回退已用单测覆盖，本机请求成功，当前角色仓库无合格建筑 | 原 `WebApiClient.debug_GradeUpBuildings` 仅传 `token`，后继复用建筑表 |
+| `clearBuildings` | 正常地图建筑 25→1→25，保留城池与运行中的建筑 | `PoliticDebugMenu.requestClearBuilding` |
+| `debugIncreasePlayerLevel` | 领主等级 4→5→4，走正常角色状态读取，沿用任务解锁规则 | `PoliticDebugMenu.OnGUI` 读取 `kokudaka` |
+| `debugDeleteAllCharacter` | 在调试工具执行清理与回退，原 PC 从城下町重新进入编成后显示 19/400→12/400→19/400，编队五个站位和三维合计一致。保留头像、编队与锁定卡片 | `PoliticDebugMenu.OnGUI` 读取 `enable` |
+| `debugDeleteAllEquip` | 生成一件临时装备后，正常装备栏 1→0→1，随后撤回临时装备 | `WebApiClient.debug_DelteAllEquip` |
+| `resetQuest` | 巡检从第一章第四区 15 步→第一章第一区 0 步→第一章第四区 15 步 | `QuestTypeSelector.OnGUI` |
+| `forceCompleteQuest` | 正常读取巡检前两章完成标志，0→1→0，无通关奖励 | `WebApiClient.forceCompleteQuest` 使用 `questType`、`questId` |
+| `debugCreateQuestEncount` | 正常遭遇查询读回第二章第二区首领，回退后清除。自定义首领属性待接入 | `BattleLogManager.getParameterFromServerForDebug` 读取 `encountId` |
+| `forceFeedbackFriendOffer` | 当前角色仅能处理收到的申请，两端记录事务提交和回退。通过双账号状态单测，当前本机角色无待处理申请 | `WebApiClient.debug_forceFeedbackFriendOffer` 使用 `sendPlayerId`、`receivePlayerId`、`reply` |
+| `addCollections` | 正常收藏查询读到宝玉件数 0→3→0，领奖待接入 | `mypage.debugAddColections` 发送系列内的序号映射，`mypageCollectionSeriesParam.setup` 读取 `items`、`payableCount`、`receiveCount` |
+
+### 登录与业务依赖
+
+| 接口 | 状态 |
+| --- | --- |
+| `debugLogin`、`devLogin` | 已有后端实现，常规本地配置未启用调试密钥 |
+| `debugLoginCog` | 缺 Cog 认证服务 |
+| `clearLastMigrateTime` | 缺正常移籍写入和可读冷却记录 |
+| `debugRentalNavigatorBarelyExpiration` | 缺军师租赁和到期记录 |
+| `debugResetCreditStepCount` | 缺付费卡包购买阶次记录 |
+| `debugRankingNationalPowerAddScoreWithSwitch`、`dedicate`、`resetDedication` | 排行组件尚未连到本地共享供纳账本和现行期次 |
+| `forceProgressGiganticChain`、`forceProgressGiganticPhase` | 缺当前运行的大合战实例、连锁和阶段更新 |
+| `withdrawTurfWar` | 本机客户端读取休战占位，缺已报名战场及退出记录 |
+| `resetPlayer` | 缺按同一角色身份处理跨账号和共享活动引用的完整重置事务 |
