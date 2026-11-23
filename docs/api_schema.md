@@ -207,6 +207,7 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `debug/addItems.succeeded/now` | 待验证 | 原包装请求 `ids` 是物品 ID 到数量的映射，`DebugMakeEquipMenu.debug_ItemsAdd` 的成功回调不读取字段。本地用 Stub 信封，物品变更从正常库存读取。 |
 | `debug/debugGetQuestCompleteFlags.<物语 ID>.<chapter1…chapter5>` | bundle | `QuestDataCache.cacheCompleteFlags` 的正常、调试回包进入同一个缓存，两者共享现有主线完成标记裸映射。 |
 | `debug/debugOpenQuest.addWork` | bundle | `QuestDataCache.openQuest` 的正常、调试分支均读取该布尔值。本地复用 `quest/openQuest` 的回包。 |
+| `debug/debugAccelerateProduceTask.succeeded` | 待验证 | `PoliticDebugMenu.OnGUI` 的 `AccelerateProduce` 按钮只发送 `token`，回调 `m__25F` 没有字段读取。本地沿用通用响应信封。 |
 | `politic/lottery/lot.prizes.<抽签序号>.<物品 ID>` | bundle | `onikujiWork.setLot` 遍历奖品映射，将每项的键作为物品 ID、值解为整数数量。 |
 | `politic/lottery/lot.characters.<抽签序号>.baseId/atk/def/int/skills` | bundle | `onikujiWork.setLot` 读取上述字段用于演出。抽卡与原武将栏共用已有武将初始化结构，武将其他字段沿用该结构。本地用相同的序号键集让两个 Hashtable 的枚举顺序一致，原服映射键策略待验证。 |
 | `politic/lottery/lot.id` | bundle / 待验证 | 契约确认字符串，本地用每笔结算生成的唯一字符串作结果标识，原服生成策略待验证。 `succeeded`、`now` 复用 Stub 信封。正式奖池内容、概率、保底和溢出邮送待验证。 |

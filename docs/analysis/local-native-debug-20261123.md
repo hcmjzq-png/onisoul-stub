@@ -76,3 +76,15 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 点击「准备主线进度」会调用 `debug/debugOpenQuest`，由原有 `quest/openQuest` 判断是否需要新建主线记录，并刷新中文章节表。当前测试角色已初始化，工具显示无需新建，未改写已有章节进度。
 
 原 PC 检查使用 `python -m tools.build_local_native_debug --quest-routes-only`，只让 `QuestDataCache` 的两处调用走客户端内置的调试分支。原 PC 在本地从「物语 → 鬼物语」打开领内巡检的五章列表。代理捕获 `debug/debugOpenQuest` 和 `debug/debugGetQuestCompleteFlags` 的 `story` 请求均为 HTTP 200，开启返回 `addWork: false`，完成标记返回九部。验证后恢复本地客户端原包，工具保留两个按钮。原包 SHA-256 为 `46e2e9149ea50134326e0459288c1c77097fbd262bedc6185f3e7f7559ecf39b`。
+
+## 生产计时
+
+在原客户端开工后，打开工具的「生产计时」页，点击「当前生产立即到期」。工具显示建筑、地图坐标和前后到期时间。重新进入原客户端城下町后可正常收获。收获前可恢复原计时。已有生产被收获、取消或重新安排后，恢复会保留当前存档和本次记录，可以用「保留当前状态并结束」关闭记录。
+
+`PoliticDebugMenu.OnGUI` 的 `AccelerateProduce` 发送 `debug/debugAccelerateProduceTask`，请求只含 `token`，回调无字段读取。原服的加速秒数及范围待验证。本地策略仅处理城下町有结算计划、仍在倒计时的生产，同时更新任务和结算计划的到期时间。加速无需消耗朱魂币、内政点或原料，到期后的收获按正常游戏规则处理。
+
+本地原 PC 开工田地 `(12, 20)` 的 15 分钟配方。工具将 `21:30:02` 改为 `21:15:21`，重新进城后看到收获图标。点击恢复后，原 PC 的 `politic/map/getMapData` 读回 `21:30:02`，收获图标消失。经代理带会话调用调试接口返回 HTTP 200 与 `succeeded: true`，同一批次计时不变；无会话被拒绝。验收任务已清理、10 金已退回，内政点已自然恢复。三项生产计时回归通过。
+
+## 接入进度
+
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 5 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`。工具已有恶鬼出战与鬼签抽卡两套业务流程，恶鬼生成的原生 `debug/debugCreateRaidBossWork` 路由仍待接入，鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。

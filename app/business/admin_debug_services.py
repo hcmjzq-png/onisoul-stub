@@ -37,10 +37,13 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
         return None
     from app.business.local_quest_debug import QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP, enabled
     from app.business.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
+    from app.business.local_production_debug import API as ACCELERATE_PRODUCTION, enabled as production_enabled
 
     if api in {SET_QUEST_STEP, QUEST_FLAGS, QUEST_OPEN} and session and session.get("playerId") and enabled():
         return None
     if api == ADD_ITEMS and session and session.get("playerId") and inventory_enabled():
+        return None
+    if api == ACCELERATE_PRODUCTION and session and session.get("playerId") and production_enabled():
         return None
     message = f"no stub response: {api}; administrative/debug endpoint disabled"
     # GameRestarter.cs:79-99 checks errorReason before invoking success callbacks.
