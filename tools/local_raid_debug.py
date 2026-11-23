@@ -65,13 +65,39 @@ class RaidDebug:
         self.db, self.state = db, state
         self.boss, self.soul_item, self.recover_interval = STARTER, PURPLE_SOUL, RECOVER_INTERVAL
         gameplay = GameplayService()
+        self.catalog = gameplay.catalog
         self.lottery_namespace = lottery_namespace
         self.inventory_namespace = inventory_namespace
         self.lottery = LocalLottery(gameplay)
         self.inventory = LocalInventoryDebug(gameplay)
+        self._quest_registry = None
         self.raid = RaidBattles(gameplay)
         self.definition = self.raid.definition("raidBoss", self.boss)
         self.name = self.raid.message("monsterMessage", self.definition["name"])
+
+    def quest_request(self, api: str, player_id: str, quest_type: str) -> dict:
+        self.check_server()
+        if self._quest_registry is None:
+            from app import paths
+            from app.business.local_original_event import active_release
+            from app.main import build_registry
+
+            self._quest_registry = build_registry(active_release(Path(paths.PC_BUNDLE_DIR).parent))
+        status, body = self._quest_registry.dispatch(api, {"questType": quest_type}, {"playerId": player_id})
+        if status != 200 or body.get("succeeded") is False or body.get("errorReason"):
+            raise ValueError(body.get("errorReason") or body.get("message") or "物语接口暂不可用。")
+        return body
+
+    def story_titles(self) -> dict[str, str]:
+        from app.tables import MissingTableError, UnknownTableError
+
+        index = self.catalog.load("quest_1_index")
+        try:
+            messages = self.catalog.load("quest_1_indexMessage.json")
+        except (MissingTableError, UnknownTableError):
+            messages = {}
+        return {f"quest_1_{row['questNo']:04d}": messages.get(row["questTitle"], {}).get("tw")
+                or f"主线 {row['questNo']}" for row in index.values() if row["chapterNo"] == 1}
 
     def accounts(self) -> list[tuple[str, str]]:
         with self.db.connection() as con, con.cursor() as cur:
@@ -311,9 +337,11 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     if __package__:
         from .local_inventory_panel import inventory_panel
         from .local_lottery_debug import lottery_panel
+        from .local_quest_panel import quest_panel
     else:
         from local_inventory_panel import inventory_panel
         from local_lottery_debug import lottery_panel
+        from local_quest_panel import quest_panel
 
     root.title("鬼武者魂 · 本地测试工具")
     root.geometry("600x525")
@@ -333,10 +361,11 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
-    raid_tab, lottery_tab, inventory_tab = (ttk.Frame(tabs) for _ in range(3))
+    raid_tab, lottery_tab, inventory_tab, quest_tab = (ttk.Frame(tabs) for _ in range(4))
     tabs.add(raid_tab, text="恶鬼罗刹")
     tabs.add(lottery_tab, text="鬼签抽卡")
     tabs.add(inventory_tab, text="补发物品")
+    tabs.add(quest_tab, text="物语进度")
     ids = []
 
     def current_id():
@@ -344,7 +373,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         return ids[index] if index >= 0 else None
 
     panels = (raid_panel(raid_tab, backend, current_id), lottery_panel(lottery_tab, backend, current_id),
-              inventory_panel(inventory_tab, backend, current_id))
+              inventory_panel(inventory_tab, backend, current_id), quest_panel(quest_tab, backend, current_id))
 
     def refresh(_=None):
         selected = tabs.select()

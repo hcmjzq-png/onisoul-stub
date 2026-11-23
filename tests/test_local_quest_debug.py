@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from app import auth
-from app.business.local_quest_debug import PATROL_STATE, SET_QUEST_STEP, advance_patrol_step
+from app.business.local_quest_debug import (NORMAL_FLAGS, PATROL_STATE, QUEST_FLAGS, SET_QUEST_STEP,
+                                            advance_patrol_step, register)
 from app.business.registry import Registry
 
 
@@ -50,3 +51,15 @@ class LocalQuestDebugTest(unittest.TestCase):
             self.assertIsNone(auth.check(SET_QUEST_STEP, session))
             self.assertFalse(auth.check("debug/resetQuest", session)["succeeded"])
             self.assertEqual(registry.dispatch(SET_QUEST_STEP, self.params, session), (200, {"step": 14.0}))
+
+    def test_debug_flags_reuse_original_quest_registry_without_envelope(self):
+        registry = Registry()
+        session = {"playerId": "test"}
+        params = {"questType": "story"}
+        flags = {"quest_1_0001": {"chapter1": 1.0, "chapter2": 0.0}}
+        registry.register(NORMAL_FLAGS, lambda forwarded, owner: flags if (forwarded, owner) == (params, session) else {})
+        with patch("app.business.local_quest_debug.enabled", return_value=True), patch.object(
+                self, "_guard", create=True, side_effect=lambda api, handler: handler):
+            register(registry, self)
+            self.assertEqual(registry.dispatch(QUEST_FLAGS, params, session), (200, flags))
+            self.assertFalse(registry.dispatch(QUEST_FLAGS, params, None)[1]["succeeded"])

@@ -66,3 +66,9 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 在同一工具打开「补发物品」，选药品、魂或城下町资源，填写正整数数量并点击补发。工具展示补发前、补发后与当前库存。点击「撤回本次补发」会恢复这批物品的原库存；涉及的库存已有其他变化时保留存档与记录。
 
 `debug/addItems` 使用客户端 `ids` 物品 ID 到数量映射，复用存档中的生产奖励发放逻辑，仅允许本地已登录角色。当前发放范围是有已安装名称的药品、七色魂及四种城下町资源。使用同一补发记录时，相同请求只生效一次。正常登录会话经本地代理调用返回 HTTP 200 和 `succeeded: true`；无会话被拒绝。原 PC 仓库「道具 → 回复」显示恶鬼中回复药 9 瓶，撤回后重新打开显示 7 瓶。测试未消费药品。
+
+## 物语进度
+
+「物语进度」页的「读取主线完成标记」会按游戏存档列出每部主线和章节状态，标题来自原 `quest_1_index` 和 `quest_1_indexMessage`。`QuestDataCache.cacheCompleteFlags` 的普通与调试分支将同一形状的 Hashtable 交给章节缓存。本地 `debug/debugGetQuestCompleteFlags` 转交现有 `quest/getQuestCompleteFlags`，保留裸映射，适用已安装巡检内容的本地测试端与登录角色。
+
+本地 HTTP 对正常接口及调试接口同时读取该角色，均为 HTTP 200，九部主线的章节标记一致。工具读到新手教学篇第一章已完成、领内巡检篇各章暂无完成标记。调试请求无会话时被拒绝。

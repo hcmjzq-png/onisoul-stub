@@ -8,6 +8,8 @@ from app import environment, paths
 from app.business.player_services import PlayerServices, integer
 
 SET_QUEST_STEP = "debug/setQuestStep"
+QUEST_FLAGS = "debug/debugGetQuestCompleteFlags"
+NORMAL_FLAGS = "quest/getQuestCompleteFlags"
 PATROL_STATE = "patrolStoryV1"
 # The installed patrol preview triggers a normal encounter on step 15.
 BEFORE_ENCOUNTER = 14
@@ -44,3 +46,12 @@ def register(registry, gameplay) -> None:
     debug = PlayerServices(gameplay)
     handler = partial(debug.call, SET_QUEST_STEP, advance_patrol_step)
     registry.register(SET_QUEST_STEP, gameplay._guard(SET_QUEST_STEP, handler))
+
+    has_flags = NORMAL_FLAGS in registry.known()
+
+    def flags(params, session):
+        if not has_flags:
+            return gameplay._failure(QUEST_FLAGS, "本机物语完成标记尚未接入。")
+        return registry.dispatch(NORMAL_FLAGS, params, session)[1]
+
+    registry.register(QUEST_FLAGS, flags)

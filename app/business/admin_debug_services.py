@@ -35,10 +35,10 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
     """Allow each implemented local tool only under its own gate and a resolved session."""
     if api not in DISABLED_ENDPOINTS:
         return None
-    from app.business.local_quest_debug import SET_QUEST_STEP, enabled
+    from app.business.local_quest_debug import QUEST_FLAGS, SET_QUEST_STEP, enabled
     from app.business.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
 
-    if api == SET_QUEST_STEP and session and session.get("playerId") and enabled():
+    if api in {SET_QUEST_STEP, QUEST_FLAGS} and session and session.get("playerId") and enabled():
         return None
     if api == ADD_ITEMS and session and session.get("playerId") and inventory_enabled():
         return None
