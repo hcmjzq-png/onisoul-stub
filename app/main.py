@@ -18,6 +18,7 @@ from app.business.local_lottery import register as register_local_lottery
 from app.business.local_production_debug import register as register_local_production_debug
 from app.business.local_raid_debug import register as register_local_raid_debug
 from app.business.local_state_debug import register as register_local_state_debug
+from app.business.local_turf_campaign import register as register_local_turf_campaign
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
 from app.business.friend_production import FriendProduction
@@ -50,6 +51,7 @@ def build_registry() -> Registry:
     register_local_production_debug(registry, gameplay)
     register_local_raid_debug(registry, gameplay)
     register_local_state_debug(registry, gameplay, social)
+    register_local_turf_campaign(registry, gameplay)
     return registry.register_contract_defaults()
 
 

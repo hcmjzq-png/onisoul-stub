@@ -39,6 +39,7 @@ class RaidDebug:
         from app.business.local_production_debug import LocalProductionDebug, NAMESPACE as production_namespace
         from app.business.local_raid_debug import NAMESPACE, RaidScenario
         from app.business.local_state_debug import LocalStateDebug, NAMESPACE as state_namespace
+        from app.business.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
 
@@ -52,6 +53,7 @@ class RaidDebug:
         self.equipment_namespace = equipment_namespace
         self.state_namespace = state_namespace
         self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
+        self.turf_campaign = LocalTurfCampaign(gameplay)
         self.lottery = LocalLottery(gameplay)
         self.inventory = LocalInventoryDebug(gameplay)
         self.production = LocalProductionDebug(gameplay)

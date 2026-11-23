@@ -16,8 +16,8 @@ class AtomicWarEnrollment(Protocol):
     def __call__(self, event_id: str, player_id: str) -> ContextManager[dict[str, Any]]:
         """Yield {'event': existing event, 'player': existing player} drafts.
 
-        Lock event first, then player; authenticate/select the current player in
-        the caller. Read the country inside this transaction, never from a stale
+        Follow the state store's player-then-shared-record lock order.
+        Read the country inside this transaction, never from a stale
         earlier load. Commit journal and revisions once on normal exit, otherwise
         roll back. No default event, auto-create player or partial commits. The
         adapter belongs to I and MUST use the same store as GameplayService.

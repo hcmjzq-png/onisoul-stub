@@ -152,5 +152,18 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 | `debugResetCreditStepCount` | 缺付费卡包购买阶次记录 |
 | `debugRankingNationalPowerAddScoreWithSwitch`、`dedicate`、`resetDedication` | 排行组件尚未连到本地共享供纳账本和现行期次 |
 | `forceProgressGiganticChain`、`forceProgressGiganticPhase` | 缺当前运行的大合战实例、连锁和阶段更新 |
-| `withdrawTurfWar` | 本机客户端读取休战占位，缺已报名战场及退出记录 |
+| `withdrawTurfWar` | 本地测试场已有报名和所选战场记录。退场写入与原客户端自动重新报名处理待接入 |
 | `resetPlayer` | 缺按同一角色身份处理跨账号和共享活动引用的完整重置事务 |
+
+### 天下割据战状态
+
+「更多调试 → 合战状态」可开启一个 30 分钟的本地测试场。回原 PC 城下町会刷新活动并自动报名，工具可读当前阵营及已选战场。结束测试场会从普通活动查询撤下场次，保留该场报名和选场日志。
+
+| 正常接口 | 客户端证据（bundle）和本地状态 |
+| --- | --- |
+| `common/getEventStatuses` | `TurfWarBriefCache.setup` 及计时方法读取 `status`、`closeWarTime`、`endWarTime`、`updateTime`、`resultCloseTime`。本地时间来自测试场声明，各结束字段使用同一末端时间，原服排期规则待验证 |
+| `turfWar/getWarSituation` | `TurfWarBriefCache.setup` 读取 `selfBelong.team` 和 `selfBelong.battlefield`，取值来自当前场次日志。三处战场及首日规则取原表 `turf_war_battlefield`，分数为零和优势为均衡属于本地报名场的初始状态 |
+| `turfWar/entryWar` | 原 PC 读取到活动开放且未报名时自动调用，消费 `team`。本地按国籍查测试阵营表，东西相间分配是本地规则，原服分组待验证 |
+| `turfWar/entryBattlefield` | `TurfWarWorldMap.onEntryBattlefield` 提交原表战场 ID。报名和选场共用持久日志，相同选择重试沿用原记录 |
+
+原 PC 城下町显示「天下割据战 举行中」，随后自动发送 `turfWar/entryWar`，读回西军。点击活动图标后，首次参战的 `PoliticFSMTurfWarFirst` 请求 `scr2_000004_01`，本地未找到对应 PC 包，`scr/3aa5d48362f476c6602557d5270f117c.unity3d` 返回 404。通过现有本地代理调用正常选场接口后，战况的 `selfBelong.battlefield` 从 `none` 变为 `battlefield_0000101`，工具显示西军、战场 1，活动日志记录报名和选场，角色存档比对一致。测试场已关闭，原客户端选场界面仍待验收。

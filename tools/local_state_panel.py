@@ -1,6 +1,7 @@
 """PC-facing controls for reversible save changes and the remaining debug routes."""
 from __future__ import annotations
 
+from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -29,16 +30,18 @@ def state_panel(root, backend, current_id):
         ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
         ("国力 · 供纳加分 / 清零 / 排名加分开关", "排行榜还未连接共享供纳账本。"),
         ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
-        ("天下分け目 · 退出战场", "本地客户端当前读取休战状态，缺少已报名战场。"),
+        ("天下割据战 · 退出战场", "本地测试场已支持报名和选场。退场及阻止自动重新报名待接入。"),
         ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
         ("登录 · Cog 调试登录", "本地没有 Cog 登录服务。"),
     )
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage = ttk.Frame(note, padding=12), ttk.Frame(note, padding=12)
+    main, coverage, campaign = (ttk.Frame(note, padding=12) for _ in range(3))
     note.add(main, text="操作与回退")
+    note.add(campaign, text="合战状态")
     note.add(coverage, text="其余接口状态")
+    refresh_campaign = turf_panel(campaign, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -75,6 +78,11 @@ def state_panel(root, backend, current_id):
     series_ids = []
 
     def refresh(_event=None):
+        if note.select() == str(campaign):
+            refresh_campaign()
+            return
+        if note.select() != str(main):
+            return
         api, desc = actions[choice.get()]
         description.set(desc)
         selected_detail = detail.get()
@@ -188,4 +196,71 @@ def state_panel(root, backend, current_id):
         widget.pack(side="left", padx=(0, 8))
     choice.bind("<<ComboboxSelected>>", refresh)
     collection.bind("<<ComboboxSelected>>", refresh)
+    note.bind("<<NotebookTabChanged>>", refresh)
+    return refresh
+
+
+def turf_panel(root, backend, current_id):
+    from app.business.war_campaigns_events import replay_turf_war, turf_war_phase
+
+    campaign = backend.turf_campaign
+    status, details, feedback = tk.StringVar(), tk.StringVar(), tk.StringVar()
+    ttk.Label(root, text="开启测试场后，回原客户端城下町，从「天下割据战」入口进入。",
+              wraplength=480).pack(anchor="w")
+    bar = ttk.Frame(root)
+    bar.pack(fill="x", pady=12)
+    ttk.Separator(root).pack(fill="x")
+    ttk.Label(root, textvariable=status).pack(anchor="w", pady=(10, 5))
+    ttk.Label(root, textvariable=details, wraplength=480).pack(anchor="w")
+    ttk.Label(root, textvariable=feedback, wraplength=480, foreground="#8a4a00").pack(anchor="w", pady=(8, 0))
+
+    def refresh():
+        start.configure(state="disabled")
+        stop.configure(state="disabled")
+        try:
+            event = campaign.active()
+            phase = turf_war_phase(event, campaign.clock()) if event else "closed"
+            if phase == "closed":
+                status.set("当前无开放的本地测试合战")
+                details.set("")
+                if current_id():
+                    start.configure(state="normal")
+                return
+            plan = event["plan"]
+            members, _ = replay_turf_war(event)
+            mine = members.get(current_id())
+            end = datetime.fromtimestamp(plan["closesAt"]).strftime("%H:%M:%S")
+            status.set(f"{'准备中' if phase == 'scheduled' else '报名开放'} · {end} 结束")
+            if mine:
+                field = mine["battlefield"]
+                slot = next((index for index, code in enumerate(plan["battlefields"].values(), 1) if code == field), 0)
+                team = {"east": "东军", "west": "西军"}[mine["team"]]
+                details.set(f"当前角色已加入{team} · {'已选择战场 ' + str(slot) if slot else '待选择战场'}")
+            else:
+                details.set("当前角色未报名。客户端读取开放场次后会自动报名。")
+            stop.configure(state="normal")
+        except Exception as exc:
+            status.set(str(exc))
+            details.set("")
+
+    def change(open_campaign):
+        try:
+            backend.check_server()
+            if open_campaign:
+                campaign.start()
+                feedback.set("测试场已创建。几秒后开放报名。")
+            else:
+                event = campaign.active()
+                if not event:
+                    raise ValueError("当前没有可结束的测试场。")
+                campaign.stop(event["plan"]["eventId"])
+                feedback.set("测试场已结束。重新进入城下町可刷新活动状态。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    start = ttk.Button(bar, text="开启 30 分钟测试场", command=lambda: change(True))
+    stop = ttk.Button(bar, text="结束测试场", command=lambda: change(False))
+    start.pack(side="left", padx=(0, 8))
+    stop.pack(side="left")
     return refresh
