@@ -1,4 +1,4 @@
-"""Original Debug Step action for the installed local patrol preview."""
+"""Native quest debug routes for the installed local patrol preview."""
 from __future__ import annotations
 
 from functools import partial
@@ -9,7 +9,9 @@ from app.business.player_services import PlayerServices, integer
 
 SET_QUEST_STEP = "debug/setQuestStep"
 QUEST_FLAGS = "debug/debugGetQuestCompleteFlags"
+QUEST_OPEN = "debug/debugOpenQuest"
 NORMAL_FLAGS = "quest/getQuestCompleteFlags"
+NORMAL_OPEN = "quest/openQuest"
 PATROL_STATE = "patrolStoryV1"
 # The installed patrol preview triggers a normal encounter on step 15.
 BEFORE_ENCOUNTER = 14
@@ -47,11 +49,12 @@ def register(registry, gameplay) -> None:
     handler = partial(debug.call, SET_QUEST_STEP, advance_patrol_step)
     registry.register(SET_QUEST_STEP, gameplay._guard(SET_QUEST_STEP, handler))
 
-    has_flags = NORMAL_FLAGS in registry.known()
+    for api, normal in ((QUEST_FLAGS, NORMAL_FLAGS), (QUEST_OPEN, NORMAL_OPEN)):
+        available = normal in registry.known()
+        registry.register(api, partial(forward, registry, gameplay, api, normal, available))
 
-    def flags(params, session):
-        if not has_flags:
-            return gameplay._failure(QUEST_FLAGS, "本机物语完成标记尚未接入。")
-        return registry.dispatch(NORMAL_FLAGS, params, session)[1]
 
-    registry.register(QUEST_FLAGS, flags)
+def forward(registry, gameplay, api, normal, available, params, session) -> dict:
+    if not available:
+        return gameplay._failure(api, "本机未接入对应的正常物语接口。")
+    return registry.dispatch(normal, params, session)[1]

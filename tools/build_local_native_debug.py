@@ -90,7 +90,40 @@ def patch_assembly(path: Path) -> bytes:
     return bytes(patched)
 
 
-def build(source: Path, output: Path, expected_sha256: str) -> str:
+def patch_quest_routes(path: Path) -> bytes:
+    model = AssemblyModel(path)
+    patched = bytearray(model.data)
+    routes = {
+        ("QuestDataCache/<openQuest>c__AnonStorey291", "<>m__336"):
+            ("get_IsDebugMode", "debug_openQuest", "openQuest"),
+        ("QuestDataCache/<cacheCompleteFlags>c__AnonStorey292/<cacheCompleteFlags>c__AnonStorey293", "<>m__33D"):
+            ("get_debugGetQuestCompleteFlags", "debug_getQuestCompleteFlags", "getQuestCompleteFlags"),
+    }
+    for rid, owner, row in model.iter_method_rows():
+        route = routes.pop((owner, str(row.Name)), None)
+        if route is None:
+            continue
+        getter, debug_call, normal_call = route
+        calls = []
+        for insn in model.body_for_rid(rid).body.instructions:
+            if insn.opcode.name == "callvirt":
+                target = model.resolve_method_token(insn.operand.value)
+                if target is not None:
+                    calls.append((target.owner, target.name, insn))
+        guards = [insn for owner, name, insn in calls
+                  if (owner, name) == ("Configs", getter) and insn.size == 5]
+        api_calls = {name for owner, name, _ in calls if owner == "WebApiClient"}
+        if len(guards) != 1 or not {debug_call, normal_call}.issubset(api_calls):
+            raise ValueError(f"Unexpected call sites for QuestDataCache.{normal_call}")
+        guard = guards[0]
+        # Consume the Configs instance and take the native debug wrapper branch.
+        patched[guard.offset:guard.offset + guard.size] = b"\x26\x17\x00\x00\x00"
+    if routes:
+        raise ValueError(f"Missing quest route delegates: {list(routes)}")
+    return bytes(patched)
+
+
+def build(source: Path, output: Path, expected_sha256: str, *, quest_routes_only: bool = False) -> str:
     if source.resolve() == output.resolve():
         raise ValueError("Choose an output path separate from the input bundle")
     original = source.read_bytes()
@@ -103,7 +136,8 @@ def build(source: Path, output: Path, expected_sha256: str) -> str:
     with TemporaryDirectory() as temp:
         assembly = Path(temp) / entry.name
         assembly.write_bytes(payload[entry.offset:entry.end])
-        patched = patch_assembly(assembly)
+        patch = patch_quest_routes if quest_routes_only else patch_assembly
+        patched = patch(assembly)
     changed, start = replace_entry(payload, entry.name, patched)
     bundle = pack_app(original, changed, start)
     with output.open("xb") as stream:
@@ -116,8 +150,9 @@ def main() -> None:
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--quest-routes-only", action="store_true")
     args = parser.parse_args()
-    print(build(args.source, args.output, args.source_sha256))
+    print(build(args.source, args.output, args.source_sha256, quest_routes_only=args.quest_routes_only))
 
 
 if __name__ == "__main__":

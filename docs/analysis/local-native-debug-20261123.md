@@ -72,3 +72,7 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 「物语进度」页的「读取主线完成标记」会按游戏存档列出每部主线和章节状态，标题来自原 `quest_1_index` 和 `quest_1_indexMessage`。`QuestDataCache.cacheCompleteFlags` 的普通与调试分支将同一形状的 Hashtable 交给章节缓存。本地 `debug/debugGetQuestCompleteFlags` 转交现有 `quest/getQuestCompleteFlags`，保留裸映射，适用已安装巡检内容的本地测试端与登录角色。
 
 本地 HTTP 对正常接口及调试接口同时读取该角色，均为 HTTP 200，九部主线的章节标记一致。工具读到新手教学篇第一章已完成、领内巡检篇各章暂无完成标记。调试请求无会话时被拒绝。
+
+点击「准备主线进度」会调用 `debug/debugOpenQuest`，由原有 `quest/openQuest` 判断是否需要新建主线记录，并刷新中文章节表。当前测试角色已初始化，工具显示无需新建，未改写已有章节进度。
+
+原 PC 检查使用 `python -m tools.build_local_native_debug --quest-routes-only`，只让 `QuestDataCache` 的两处调用走客户端内置的调试分支。原 PC 在本地从「物语 → 鬼物语」打开领内巡检的五章列表。代理捕获 `debug/debugOpenQuest` 和 `debug/debugGetQuestCompleteFlags` 的 `story` 请求均为 HTTP 200，开启返回 `addWork: false`，完成标记返回九部。验证后恢复本地客户端原包，工具保留两个按钮。原包 SHA-256 为 `46e2e9149ea50134326e0459288c1c77097fbd262bedc6185f3e7f7559ecf39b`。

@@ -3,8 +3,10 @@ import unittest
 from unittest.mock import patch
 
 from app import auth
-from app.business.local_quest_debug import (NORMAL_FLAGS, PATROL_STATE, QUEST_FLAGS, SET_QUEST_STEP,
-                                            advance_patrol_step, register)
+from app.business.local_quest_debug import (
+    NORMAL_FLAGS, NORMAL_OPEN, PATROL_STATE, QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP,
+    advance_patrol_step, register,
+)
 from app.business.registry import Registry
 
 
@@ -63,3 +65,23 @@ class LocalQuestDebugTest(unittest.TestCase):
             register(registry, self)
             self.assertEqual(registry.dispatch(QUEST_FLAGS, params, session), (200, flags))
             self.assertFalse(registry.dispatch(QUEST_FLAGS, params, None)[1]["succeeded"])
+
+    def test_debug_open_reuses_original_quest_response_and_checks_session(self):
+        registry = Registry()
+        session = {"playerId": "test"}
+        params = {"questType": "story"}
+        response = {"succeeded": True, "addWork": False}
+        calls = []
+
+        def open_quest(forwarded, owner):
+            calls.append((forwarded, owner))
+            return response
+
+        registry.register(NORMAL_OPEN, open_quest)
+        with patch("app.business.local_quest_debug.enabled", return_value=True), patch.object(
+                self, "_guard", create=True, side_effect=lambda api, handler: handler):
+            register(registry, self)
+            self.assertIsNone(auth.check(QUEST_OPEN, session))
+            self.assertEqual(registry.dispatch(QUEST_OPEN, params, session), (200, response))
+            self.assertFalse(registry.dispatch(QUEST_OPEN, params, None)[1]["succeeded"])
+        self.assertEqual(calls, [(params, session)])
