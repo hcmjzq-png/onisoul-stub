@@ -58,6 +58,7 @@ class RaidDebug:
         from app import db, state
         from app.business.action_points import RECOVER_INTERVAL
         from app.business.gameplay import GameplayService
+        from app.business.local_inventory_debug import LocalInventoryDebug, NAMESPACE as inventory_namespace
         from app.business.local_lottery import LocalLottery, NAMESPACE as lottery_namespace
         from app.business.raid_battles import RaidBattles, STARTER, PURPLE_SOUL
 
@@ -65,7 +66,9 @@ class RaidDebug:
         self.boss, self.soul_item, self.recover_interval = STARTER, PURPLE_SOUL, RECOVER_INTERVAL
         gameplay = GameplayService()
         self.lottery_namespace = lottery_namespace
+        self.inventory_namespace = inventory_namespace
         self.lottery = LocalLottery(gameplay)
+        self.inventory = LocalInventoryDebug(gameplay)
         self.raid = RaidBattles(gameplay)
         self.definition = self.raid.definition("raidBoss", self.boss)
         self.name = self.raid.message("monsterMessage", self.definition["name"])
@@ -77,11 +80,11 @@ class RaidDebug:
                 FROM players p
                 WHERE p.username_key IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = p.player_id AND s.expires_at > %s)
-                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s)
+                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s)
                         AND r.record_key = p.player_id
                         AND JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true'))
                 ORDER BY name, p.player_id
-            """, (time(), NAMESPACE, self.lottery_namespace))
+            """, (time(), NAMESPACE, self.lottery_namespace, self.inventory_namespace))
             return [(row["player_id"], row["name"]) for row in cur.fetchall()]
 
     def view(self, player_id: str, namespace: str = NAMESPACE) -> tuple[dict, dict]:
@@ -306,8 +309,10 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     from tkinter import ttk
 
     if __package__:
+        from .local_inventory_panel import inventory_panel
         from .local_lottery_debug import lottery_panel
     else:
+        from local_inventory_panel import inventory_panel
         from local_lottery_debug import lottery_panel
 
     root.title("鬼武者魂 · 本地测试工具")
@@ -328,16 +333,18 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
-    raid_tab, lottery_tab = ttk.Frame(tabs), ttk.Frame(tabs)
+    raid_tab, lottery_tab, inventory_tab = (ttk.Frame(tabs) for _ in range(3))
     tabs.add(raid_tab, text="恶鬼罗刹")
     tabs.add(lottery_tab, text="鬼签抽卡")
+    tabs.add(inventory_tab, text="补发物品")
     ids = []
 
     def current_id():
         index = role.current()
         return ids[index] if index >= 0 else None
 
-    panels = (raid_panel(raid_tab, backend, current_id), lottery_panel(lottery_tab, backend, current_id))
+    panels = (raid_panel(raid_tab, backend, current_id), lottery_panel(lottery_tab, backend, current_id),
+              inventory_panel(inventory_tab, backend, current_id))
 
     def refresh(_=None):
         selected = tabs.select()

@@ -1,4 +1,4 @@
-"""Research I policy inventory. Debug Step is opt-in on the local patrol runtime.
+"""Research I policy inventory and the enabled local debug exceptions.
 
 The original wrapper is protocol evidence, not administrator authentication.
 In particular forcePresents sends client-selected rewards without a token.
@@ -32,12 +32,15 @@ DISABLED_ENDPOINTS = CONTROLLED_ADMIN | TEST_HELPERS | RETAIN_CLOSED
 
 
 def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | None:
-    """Only a resolved player session on the installed local patrol runtime can jump."""
+    """Allow each implemented local tool only under its own gate and a resolved session."""
     if api not in DISABLED_ENDPOINTS:
         return None
     from app.business.local_quest_debug import SET_QUEST_STEP, enabled
+    from app.business.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
 
     if api == SET_QUEST_STEP and session and session.get("playerId") and enabled():
+        return None
+    if api == ADD_ITEMS and session and session.get("playerId") and inventory_enabled():
         return None
     message = f"no stub response: {api}; administrative/debug endpoint disabled"
     # GameRestarter.cs:79-99 checks errorReason before invoking success callbacks.
