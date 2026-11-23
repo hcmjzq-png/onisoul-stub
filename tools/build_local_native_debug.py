@@ -19,7 +19,8 @@ def patch_assembly(path: Path) -> bytes:
     methods = {
         (owner, str(row.Name)): rid
         for rid, owner, row in model.iter_method_rows()
-        if owner in {"GlobalDebugMenu", "ClockTimer", "PoliticDebugMenu", "BattleTestButtons"}
+        if owner in {"GlobalDebugMenu", "ClockTimer", "PoliticDebugMenu",
+                     "BattleEnvironment", "BattleTestButtons"}
     }
 
     def instructions(owner, name):
@@ -57,7 +58,7 @@ def patch_assembly(path: Path) -> bytes:
     for owner, method in (
         ("GlobalDebugMenu", "Update"), ("ClockTimer", "OnGUI"),
         ("PoliticDebugMenu", "Update"), ("PoliticDebugMenu", "OnGUI"),
-        ("BattleTestButtons", "Start"),
+        ("BattleEnvironment", "Start"), ("BattleTestButtons", "Start"),
     ):
         guard = unique(
             (insn for insn in instructions(owner, method)

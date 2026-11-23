@@ -23,7 +23,8 @@ class LocalNativeDebugTest(unittest.TestCase):
     def test_patch_is_limited_to_original_observation_controls(self):
         source = Path(os.environ["ONI_NATIVE_DEBUG_TEST_BUNDLE"])
         expected = {
-            ("BattleTestButtons", ".ctor"), ("BattleTestButtons", "Start"),
+            ("BattleEnvironment", "Start"), ("BattleTestButtons", ".ctor"),
+            ("BattleTestButtons", "Start"),
             ("ClockTimer", ".ctor"), ("ClockTimer", "OnGUI"),
             ("GlobalDebugMenu", ".cctor"), ("GlobalDebugMenu", "Update"),
             ("PoliticDebugMenu", "OnGUI"), ("PoliticDebugMenu", "Update"),
