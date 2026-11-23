@@ -77,3 +77,17 @@ E 仍需过期清理、通知、可信包裹发行及客户端增量恢复；本
 本组资料/权限判定覆盖 **32/32**；可接入基础设施闭环 **1**（E 双账号事务适配，不等同完整好友玩法）；
 正式注册减少 **0**，正常注册仍 **402 / 71 专用 / 331 占位**；Unity 验收 **0**。
 这里的关闭属于 `no stub response`（无获准实现/授权），不属于 `stub has no assets`。
+
+## 2026-11-23 客户端触发入口复核
+
+对契约中 `call_count=0` 的 11 条 `debug/*`，在原 PC 安装包提取的
+`Assembly-CSharp.dll` 中按方法令牌查找 `call`、`callvirt`、`jmp`、`ldftn`、
+`ldvirtftn` 和 `ldtoken`。11 条的请求包装均存在，未命中上述引用。作为正对照，
+`debug/forceProgressQuest` 命中 `QuestStoryAreaSelector.OnGUI`、
+`QuestStorySelector.OnGUI` 和 `QuestTypeSelector.OnGUI`，`debug/debugAddBuildingExp`
+命中 `PoliticDebugMenu.OnGUI`。
+
+在原主包的 13 个非 DLL 条目、本机现有的 20 个场景包和客户端网页脚本中检索
+11 条的路由和包装方法名，未找到可对应的绑定。本地代理 2026-11-17 至 2026-11-23
+的 7 份抓包也未出现这些请求。检查范围限于这版 PC 程序集、本机已有资源和上述日志，
+其他构建、未取得的场景及运行时拼接入口仍待验证。
