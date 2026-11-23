@@ -107,6 +107,14 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 原 PC 实测生成结城之刀 G1 Lv.1 并选择任运猛击，`debug/debugCreateEquip` 返回 HTTP 200 和 `succeeded: true`。无会话被拒绝，同参数重试后装备仍为一件。原 PC 的 `common/getEquips` 读到本次记录，装备栏显示 `1/100`、攻击 500、防御 0、知略 0 和任运猛击。关闭并重新打开工具后，属性、技能与撤回按钮仍在。点击撤回并重开原 PC 编成，装备栏显示 `0/100`。原卡图 `equip/a61f1f25d73cca9b13a18136c4e0d014.unity3d` 返回 404，原 PC 卡面显示「读取中」，装备名称、属性与技能照常显示。四项装备回归通过。
 
+## 武将生成
+
+在工具的「武将生成」页按名字或原编号搜索。可调整品阶、等级、基础和追加三维，以及三个技能槽和对应习得品阶。生成后，从原客户端城下町重新进入「编成 → 武将」，检查姓名、属性、技能和数量。点击「撤回本件」可撤回仍在武将栏且未改动的本次生成记录。已保护、已编队、设为头像或已移入仓库时保留存档，可用「保留武将并结束」结束记录。
+
+原 `DebugMakeCharacterMenu.OnGUI` 发出数字字符串的 `status`，技能写入 1–3 槽的 `id/learning`。原 `CharacterStatus` 对正常武将档案使用数字字段和技能明细。本地复用正常武将初始化、等级表、装备生成的事务和撤回检查。客户端原菜单的回包仅能确认调用及回调，原服的默认技能和生成规则待验证。撤回后的武将实例编号继续保留，后续鬼签发卡跳过已退役编号。
+
+原 PC 验收生成前田豪姬 G1 Lv.1，将攻击设为 555，技能设为太刀攻击【壹】。工具调用 `debug/debugCreateCharacter` 返回 HTTP 200 和 `succeeded: true`。无会话被拒绝，同参数重试沿用实例 20，武将栏保持 20 张。原 PC 的 `common/getCharacters` 读到该实例，编成显示卡图、攻击 555、防御 465、知略 225 和技能名。撤回并返回后重新打开编成，武将栏回到 19 张。对照前后原始回包，其他武将档案和编队一致。武将、装备和鬼签共 11 项回归通过。
+
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 8 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 9 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`、`debug/debugCreateCharacter`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。

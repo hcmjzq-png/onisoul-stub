@@ -25,7 +25,7 @@ class LocalEquipDebugTest(unittest.TestCase):
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__),
                                     _possession_limits=lambda player: {"equip": {"result": 2}})
         self.equipment = LocalEquipDebug(self.game)
-        transaction = patch("app.business.local_equip_debug.state.atomic", self.atomic)
+        transaction = patch("app.business.local_card_debug.state.atomic", self.atomic)
         transaction.start()
         self.addCleanup(transaction.stop)
 

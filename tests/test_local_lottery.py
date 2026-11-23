@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app.business import local_lottery
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
 
 
 class LocalLotteryTests(unittest.TestCase):
@@ -94,3 +95,9 @@ class LocalLotteryTests(unittest.TestCase):
         self.assertEqual(self.player["souls"]["purple"], 200)
         self.service.restore(self.pid, original=True)
         self.assertEqual(self.player["souls"]["purple"], 900)
+
+    def test_draw_skips_retired_debug_character_ids(self):
+        self.player[CHARACTER_DEBUG_HIGH_WATER] = 15
+        self.service.prepare(self.pid, "oni", 2)
+        self.assertTrue(self.service.draw(self.params, self.session)["succeeded"])
+        self.assertEqual(set(self.player["characters"]), {"5", "16", "17"})

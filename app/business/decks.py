@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 KINDS = ("attack", "defense", "politic", "quest", "strategy", "siege")
+CHARACTER_DEBUG_HIGH_WATER = "localCharacterDebugHighWater"
 
 
 def character_id(value: Any) -> str:

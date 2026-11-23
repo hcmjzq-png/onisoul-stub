@@ -38,6 +38,7 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
     from app.business.local_quest_debug import FORCE_PROGRESS, QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP, enabled
     from app.business.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
     from app.business.local_equip_debug import API as CREATE_EQUIP, enabled as equip_enabled
+    from app.business.local_character_debug import API as CREATE_CHARACTER, enabled as character_enabled
     from app.business.local_production_debug import API as ACCELERATE_PRODUCTION, enabled as production_enabled
     from app.business.local_raid_debug import API as CREATE_RAID, enabled as raid_enabled
 
@@ -46,6 +47,8 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
     if api == ADD_ITEMS and session and session.get("playerId") and inventory_enabled():
         return None
     if api == CREATE_EQUIP and session and session.get("playerId") and equip_enabled():
+        return None
+    if api == CREATE_CHARACTER and session and session.get("playerId") and character_enabled():
         return None
     if api == ACCELERATE_PRODUCTION and session and session.get("playerId") and production_enabled():
         return None

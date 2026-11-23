@@ -11,6 +11,7 @@ import argparse
 
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
+from app.business.local_character_debug import register as register_local_character_debug
 from app.business.local_equip_debug import register as register_local_equip_debug
 from app.business.local_inventory_debug import register as register_local_inventory_debug
 from app.business.local_lottery import register as register_local_lottery
@@ -44,6 +45,7 @@ def build_registry() -> Registry:
     register_local_lottery(registry, gameplay)
     register_local_inventory_debug(registry, gameplay)
     register_local_equip_debug(registry, gameplay)
+    register_local_character_debug(registry, gameplay)
     register_local_production_debug(registry, gameplay)
     register_local_raid_debug(registry, gameplay)
     return registry.register_contract_defaults()

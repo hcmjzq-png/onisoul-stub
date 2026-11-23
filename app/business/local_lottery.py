@@ -108,6 +108,7 @@ class LocalLottery(PlayerServices):
         messages = self.table("item01Message.json")
         owned, stored = player["characters"], player.get("storedCharacters", {})
         index = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
+        index = max(index, player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0))
         grants, characters, prizes, items = {}, {}, {}, []
         for draw_index in range(count):
             item_id = choice(pool["items"])

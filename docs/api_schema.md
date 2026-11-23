@@ -212,6 +212,8 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `debug/forceProgressQuest.succeeded/now` | 待验证 | `QuestStoryAreaSelector.OnGUI` 与 `QuestStorySelector.OnGUI` 证实请求为 `questType,questId,chapter,area,token`。回调重读章节与完成标记。本地沿用通用响应信封。 |
 | `debug/debugCreateEquip.succeeded/now` | 待验证 | `DebugMakeEquipMenu.OnGUI` 使用 `baseId`、`status`、`skills`，回调只恢复按钮。本地沿用通用响应信封。 |
 | `common/getEquips.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/skills` | bundle / 待验证 | `EquipStatus` 读取数字属性和技能槽映射，技能内含 `id/learning/level/exp/visible`。等级上限与经验来自 `equipGrade` 和 `equipLevel`。默认三维下限、追加值零、技能等级 1 与显示状态为本地生成策略。 |
+| `debug/debugCreateCharacter.succeeded/now` | 待验证 | `DebugMakeCharacterMenu.addCharacter` 回调恢复操作状态。本地沿用通用响应信封。菜单传 `baseId`、`status` 与三个技能槽的 `id/learning`。 |
+| `common/getCharacters.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/voice/purchasedVoiceId/skills` | bundle / 待验证 | `CharacterStatus` 读取武将档案和各技能的 `id/learning/level/exp/visible`。本地生成沿用正常武将初始化，品阶和经验使用原等级表。默认 G1 Lv.1、额外属性为零，手选技能从 Lv.1 开始，属于本地生成策略。 |
 | `politic/lottery/lot.prizes.<抽签序号>.<物品 ID>` | bundle | `onikujiWork.setLot` 遍历奖品映射，将每项的键作为物品 ID、值解为整数数量。 |
 | `politic/lottery/lot.characters.<抽签序号>.baseId/atk/def/int/skills` | bundle | `onikujiWork.setLot` 读取上述字段用于演出。抽卡与原武将栏共用已有武将初始化结构，武将其他字段沿用该结构。本地用相同的序号键集让两个 Hashtable 的枚举顺序一致，原服映射键策略待验证。 |
 | `politic/lottery/lot.id` | bundle / 待验证 | 契约确认字符串，本地用每笔结算生成的唯一字符串作结果标识，原服生成策略待验证。 `succeeded`、`now` 复用 Stub 信封。正式奖池内容、概率、保底和溢出邮送待验证。 |
