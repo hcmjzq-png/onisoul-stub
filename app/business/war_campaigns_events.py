@@ -8,6 +8,7 @@ See research-331/results/f-war for version limits and the I-group transaction.
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -97,7 +98,14 @@ def declare_turf_war(*, event_id: str, opens_at: float, closes_at: float,
             "declaredAt": created, "journal": []}
 
 
-def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
+@dataclass(frozen=True)
+class TurfWarRoster:
+    members: dict[str, dict]
+    withdrawn: dict[str, dict]
+    closed: bool
+
+
+def replay_turf_roster(event: Any) -> TurfWarRoster:
     """Validate the whole journal before projecting any member or accepting writes.
 
     No manually seeded query snapshot can substitute for an entry event. The
@@ -115,6 +123,7 @@ def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
     if last >= plan["opensAt"] or not isinstance(event["journal"], list):
         _fail("invalid turfWar journal")
     members: dict[str, dict] = {}
+    withdrawn: dict[str, dict] = {}
     closed = False
     for seq, row in enumerate(event["journal"], 1):
         if (not isinstance(row, dict) or type(row.get("seq")) is not int
@@ -138,7 +147,8 @@ def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
         if kind == "entered":
             country = row.get("country")
             if (set(row) != {"seq", "kind", "at", "playerId", "country"}
-                    or not _text(country) or country not in plan["countryTeams"] or pid in members):
+                    or not _text(country) or country not in plan["countryTeams"]
+                    or pid in members or pid in withdrawn):
                 _fail("invalid or duplicate enrollment")
             members[pid] = {"country": country, "team": plan["countryTeams"][country],
                             "battlefield": "none"}
@@ -149,19 +159,34 @@ def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
                     or pid not in members or members[pid]["battlefield"] != "none"):
                 _fail("invalid or repeated battlefield selection")
             members[pid]["battlefield"] = field
+        elif kind == "withdrawn":
+            if set(row) != {"seq", "kind", "at", "playerId"} or pid not in members:
+                _fail("invalid or repeated withdrawal")
+            withdrawn[pid] = {"member": members.pop(pid), "seq": seq}
+        elif kind == "restored":
+            if (set(row) != {"seq", "kind", "at", "playerId", "withdrawalSeq"}
+                    or type(row["withdrawalSeq"]) is not int
+                    or pid not in withdrawn or withdrawn[pid]["seq"] != row["withdrawalSeq"]):
+                _fail("invalid withdrawal restoration")
+            members[pid] = withdrawn.pop(pid)["member"]
         else:
             _fail("unsupported campaign event kind")
-    return members, closed
+    return TurfWarRoster(members, withdrawn, closed)
 
 
-def turf_war_phase(event: dict, now: float) -> str:
+def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
+    roster = replay_turf_roster(event)
+    return roster.members, roster.closed
+
+
+def turf_war_phase(event: dict, now: float, *, roster: TurfWarRoster | None = None) -> str:
     """INTERNAL phase only; closed does not mean resolved or reward-eligible."""
-    _, closed = replay_turf_war(event)
+    roster = replay_turf_roster(event) if roster is None else roster
     now = timestamp(now)
     last = event["journal"][-1]["at"] if event["journal"] else event["declaredAt"]
     if now < last:
         _fail("campaign time moved backwards")
-    if closed or now >= event["plan"]["closesAt"]:
+    if roster.closed or now >= event["plan"]["closesAt"]:
         return "closed"
     return "scheduled" if now < event["plan"]["opensAt"] else "open"
 

@@ -10,11 +10,13 @@ from uuid import uuid4
 from app import db, environment, state
 from app.business import response_shapes, turf_war
 from app.business.player_services import PlayerServices
-from app.business.war_campaigns_events import declare_turf_war, turf_war_phase
+from app.business.war_campaigns_commands import restore_turf_enrollment, withdraw_turf_war
+from app.business.war_campaigns_events import declare_turf_war, replay_turf_roster, turf_war_phase
 from app.business.war_campaigns_services import WarEnrollmentServices
 from app.business.war_campaigns_views import turf_enrollment
 
 STATUS = "common/getEventStatuses"
+WITHDRAW = "debug/withdrawTurfWar"
 NAMESPACE = "local_turf_campaign_v1"
 ACTIVE = (NAMESPACE, "active")
 WINDOW_SECONDS = 30 * 60
@@ -100,11 +102,18 @@ class LocalTurfCampaign(PlayerServices):
 
     def statuses(self, previous, params, session) -> dict:
         base = previous(params, session)
-        if not self.service._player_id(session) or base.get("succeeded") is False:
+        player_id = self.service._player_id(session)
+        if not player_id or base.get("succeeded") is False:
             return base
         event = self.active()
-        if not event or turf_war_phase(event, self.clock()) != "open":
+        if not event:
             return base
+        roster = replay_turf_roster(event)
+        if turf_war_phase(event, self.clock(), roster=roster) != "open":
+            return base
+        if player_id in roster.withdrawn:
+            # StatusView calls entryWar automatically on open + team=none.
+            return {key: value for key, value in base.items() if key != "turfWar"}
         plan = event["plan"]
         # The local enrollment window has a single end boundary and no result phase.
         return {**base, "turfWar": {"status": "open", "closeWarTime": plan["closesAt"],
@@ -137,6 +146,31 @@ class LocalTurfCampaign(PlayerServices):
                                         atomic=self.atomic_event, clock=self.clock)
         return service.enroll(api, params, session)
 
+    def withdraw(self, params, session) -> dict:
+        player_id = self.service._player_id(session)
+        if not enabled() or not player_id:
+            return self.service._failure(WITHDRAW, "需要登录本地测试服。")
+        if set(params) - {"token"}:
+            return self.service._failure(WITHDRAW, "退场只使用当前角色的会话。")
+        try:
+            event = self.active()
+            if not event:
+                raise ValueError("当前没有开放的本地合战。")
+            with self.atomic_event(event["plan"]["eventId"], player_id) as draft:
+                withdraw_turf_war(draft["event"], draft["player"], player_id, now=self.clock())
+        except ValueError as exc:
+            return self.service._failure(WITHDRAW, str(exc))
+        except state.StateConflictError:
+            return self.service._failure(WITHDRAW, "合战记录同时发生更新，请重试。")
+        return response_shapes.success(WITHDRAW)
+
+    def restore_withdrawal(self, event_id: str, player_id: str, withdrawal_seq: int) -> None:
+        if not enabled():
+            raise ValueError("恢复报名仅可在本地测试服操作。")
+        with self.atomic_event(event_id, player_id) as draft:
+            restore_turf_enrollment(draft["event"], draft["player"], player_id,
+                                    now=self.clock(), withdrawal_seq=withdrawal_seq)
+
 
 def register(registry, gameplay) -> None:
     if not enabled():
@@ -144,5 +178,6 @@ def register(registry, gameplay) -> None:
     campaign = LocalTurfCampaign(gameplay)
     registry.register(STATUS, partial(campaign.statuses, registry._handlers[STATUS]))
     registry.register(turf_war.API, campaign.situation)
+    registry.register(WITHDRAW, campaign.withdraw)
     for api in WarEnrollmentServices.APIS:
         registry.register(api, partial(campaign.enroll, api))

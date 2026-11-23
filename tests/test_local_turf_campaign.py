@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from app import environment, state
+from app import auth, environment, state
 from app.business import local_turf_campaign as turf
 from app.business.gameplay import GameplayService
 from app.business.registry import Registry
-from app.business.war_campaigns_events import replay_turf_war
+from app.business.war_campaigns_events import replay_turf_roster, replay_turf_war
 from app.tables import TableCatalog
 
 
@@ -117,6 +117,53 @@ class LocalTurfCampaignTest(unittest.TestCase):
             other = self.gameplay.register(Registry())
             turf.register(other, self.gameplay)
             self.assertNotIn("turfWar/entryWar", other.known())
+            self.assertNotIn(turf.WITHDRAW, other.known())
+            self.assertFalse(auth.check(turf.WITHDRAW, self.session)["succeeded"])
             self.assertIsNone(self.campaign.active())
             with self.assertRaisesRegex(ValueError, "仅可在本地"):
                 self.campaign.start()
+
+    def test_player_can_withdraw_and_restore_their_own_enrollment(self):
+        event = self.campaign.start()
+        self.now = 103
+        other = {"playerId": "other"}
+        field = min(event["plan"]["battlefields"].values())
+        self.assertIsNone(auth.check(turf.WITHDRAW, self.session))
+        self.assertFalse(self.call(turf.WITHDRAW, session=None)["succeeded"])
+        self.assertFalse(self.call(turf.WITHDRAW)["succeeded"])
+        self.assertEqual(self.call("turfWar/entryWar")["team"], "east")
+        self.assertEqual(self.call("turfWar/entryWar", session=other)["team"], "west")
+        self.assertTrue(self.call("turfWar/entryBattlefield", {"battlefield": field})["succeeded"])
+        self.assertFalse(self.call(turf.WITHDRAW, {"playerId": "other"})["succeeded"])
+        for _ in range(2):
+            self.assertTrue(self.call(turf.WITHDRAW)["succeeded"])
+        after = self.campaign.active()
+        self.assertEqual([row["kind"] for row in after["journal"]], ["entered", "entered", "selected", "withdrawn"])
+        self.assertEqual(self.call(turf.STATUS), self.base({}, self.session))
+        self.assertEqual(self.call(turf.STATUS, session=other)["turfWar"]["status"], "open")
+        self.assertEqual(self.call(turf.turf_war.API)["selfBelong"], {"team": "none", "battlefield": "none"})
+        self.assertEqual(self.call(turf.turf_war.API, session=other)["selfBelong"]["team"], "west")
+        self.assertEqual(self.call("turfWar/entryWar")["team"], "none")
+        self.assertFalse(self.call("turfWar/entryBattlefield", {"battlefield": field})["succeeded"])
+        self.assertEqual(self.campaign.active(), after)
+        receipt = replay_turf_roster(after).withdrawn["local"]
+        self.campaign.restore_withdrawal(event["plan"]["eventId"], "local", receipt["seq"])
+        self.assertEqual(self.call(turf.STATUS)["turfWar"]["status"], "open")
+        self.assertEqual(self.call(turf.turf_war.API)["selfBelong"], {"team": "east", "battlefield": field})
+
+    def test_restore_refuses_stale_withdrawal_and_ended_event(self):
+        event = self.campaign.start()
+        event_id = event["plan"]["eventId"]
+        self.now = 103
+        self.call("turfWar/entryWar")
+        self.call(turf.WITHDRAW)
+        first = replay_turf_roster(self.campaign.active()).withdrawn["local"]["seq"]
+        self.campaign.restore_withdrawal(event_id, "local", first)
+        self.call(turf.WITHDRAW)
+        with self.assertRaisesRegex(ValueError, "退场记录已改变"):
+            self.campaign.restore_withdrawal(event_id, "local", first)
+        second = replay_turf_roster(self.campaign.active()).withdrawn["local"]["seq"]
+        self.now = event["plan"]["closesAt"]
+        with self.assertRaisesRegex(ValueError, "合战已结束"):
+            self.campaign.restore_withdrawal(event_id, "local", second)
+        self.assertFalse(self.call(turf.WITHDRAW)["succeeded"])

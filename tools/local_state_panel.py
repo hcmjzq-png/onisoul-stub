@@ -30,7 +30,6 @@ def state_panel(root, backend, current_id):
         ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
         ("国力 · 供纳加分 / 清零 / 排名加分开关", "排行榜还未连接共享供纳账本。"),
         ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
-        ("天下割据战 · 退出战场", "本地测试场已支持报名和选场。退场及阻止自动重新报名待接入。"),
         ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
         ("登录 · Cog 调试登录", "本地没有 Cog 登录服务。"),
     )
@@ -201,25 +200,42 @@ def state_panel(root, backend, current_id):
 
 
 def turf_panel(root, backend, current_id):
-    from app.business.war_campaigns_events import replay_turf_war, turf_war_phase
+    from app.business.local_turf_campaign import WITHDRAW
+    from app.business.war_campaigns_events import replay_turf_roster, turf_war_phase
 
     campaign = backend.turf_campaign
     status, details, feedback = tk.StringVar(), tk.StringVar(), tk.StringVar()
-    ttk.Label(root, text="开启测试场后，回原客户端城下町，从「天下割据战」入口进入。",
+    ttk.Label(root, text="开启测试场后，回原客户端城下町自动报名。退出本场后，重新进入城下町可查看结果。",
               wraplength=480).pack(anchor="w")
     bar = ttk.Frame(root)
     bar.pack(fill="x", pady=12)
+    actions = ttk.Frame(root)
+    actions.pack(fill="x", pady=(0, 12))
     ttk.Separator(root).pack(fill="x")
     ttk.Label(root, textvariable=status).pack(anchor="w", pady=(10, 5))
     ttk.Label(root, textvariable=details, wraplength=480).pack(anchor="w")
     ttk.Label(root, textvariable=feedback, wraplength=480, foreground="#8a4a00").pack(anchor="w", pady=(8, 0))
 
+    undo = None
+
+    def membership(plan, member):
+        fields = list(plan["battlefields"].values())
+        field = member["battlefield"]
+        team = {"east": "东军", "west": "西军"}[member["team"]]
+        location = f"战场 {fields.index(field) + 1}" if field in fields else "待选择战场"
+        return f"{team} · {location}"
+
     def refresh():
+        nonlocal undo
+        undo = None
         start.configure(state="disabled")
         stop.configure(state="disabled")
+        withdraw.configure(state="disabled")
+        restore.configure(state="disabled")
         try:
             event = campaign.active()
-            phase = turf_war_phase(event, campaign.clock()) if event else "closed"
+            roster = replay_turf_roster(event) if event else None
+            phase = turf_war_phase(event, campaign.clock(), roster=roster) if event else "closed"
             if phase == "closed":
                 status.set("当前无开放的本地测试合战")
                 details.set("")
@@ -227,15 +243,18 @@ def turf_panel(root, backend, current_id):
                     start.configure(state="normal")
                 return
             plan = event["plan"]
-            members, _ = replay_turf_war(event)
-            mine = members.get(current_id())
+            pid = current_id()
+            mine = roster.members.get(pid)
+            prior = roster.withdrawn.get(pid)
             end = datetime.fromtimestamp(plan["closesAt"]).strftime("%H:%M:%S")
             status.set(f"{'准备中' if phase == 'scheduled' else '报名开放'} · {end} 结束")
-            if mine:
-                field = mine["battlefield"]
-                slot = next((index for index, code in enumerate(plan["battlefields"].values(), 1) if code == field), 0)
-                team = {"east": "东军", "west": "西军"}[mine["team"]]
-                details.set(f"当前角色已加入{team} · {'已选择战场 ' + str(slot) if slot else '待选择战场'}")
+            if prior:
+                details.set(f"当前角色已退出本场。可恢复至 {membership(plan, prior['member'])}。")
+                undo = (plan["eventId"], pid, prior["seq"])
+                restore.configure(state="normal")
+            elif mine:
+                details.set(f"当前角色已加入{membership(plan, mine)}。")
+                withdraw.configure(state="normal")
             else:
                 details.set("当前角色未报名。客户端读取开放场次后会自动报名。")
             stop.configure(state="normal")
@@ -248,7 +267,7 @@ def turf_panel(root, backend, current_id):
             backend.check_server()
             if open_campaign:
                 campaign.start()
-                feedback.set("测试场已创建。几秒后开放报名。")
+                feedback.set("测试场已创建。")
             else:
                 event = campaign.active()
                 if not event:
@@ -259,8 +278,31 @@ def turf_panel(root, backend, current_id):
             feedback.set(str(exc))
         refresh()
 
+    def withdraw_current():
+        try:
+            backend.local_request(WITHDRAW, current_id(), {})
+            feedback.set("已退出本场。回原客户端城下町可刷新状态。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    def restore_current():
+        try:
+            if not undo or undo[1] != current_id():
+                raise ValueError("请先选择当前要恢复的角色。")
+            backend.check_server()
+            campaign.restore_withdrawal(*undo)
+            feedback.set("报名和战场已恢复。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
     start = ttk.Button(bar, text="开启 30 分钟测试场", command=lambda: change(True))
     stop = ttk.Button(bar, text="结束测试场", command=lambda: change(False))
+    withdraw = ttk.Button(actions, text="退出本场", command=withdraw_current)
+    restore = ttk.Button(actions, text="恢复退场前", command=restore_current)
     start.pack(side="left", padx=(0, 8))
     stop.pack(side="left")
+    withdraw.pack(side="left", padx=(0, 8))
+    restore.pack(side="left")
     return refresh

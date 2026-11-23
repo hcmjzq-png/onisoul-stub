@@ -117,7 +117,7 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地工具有 20 条可用业务接口，包含此前原 PC 验收的 9 条与本批接入的 11 条。两条登录接口已有密钥保护的服务端实现，常规本地配置关闭。另有 11 条业务依赖待接入。鬼签抽卡走正常的 `politic/lottery/lot`。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地工具有 21 条可用业务接口，含天下割据战退场。两条登录接口已有密钥保护的服务端实现，常规本地配置关闭。另有 10 条业务依赖待接入。鬼签抽卡走正常的 `politic/lottery/lot`。
 
 此前验收的 9 条为 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`、`debug/debugCreateCharacter`。
 
@@ -152,7 +152,6 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 | `debugResetCreditStepCount` | 缺付费卡包购买阶次记录 |
 | `debugRankingNationalPowerAddScoreWithSwitch`、`dedicate`、`resetDedication` | 排行组件尚未连到本地共享供纳账本和现行期次 |
 | `forceProgressGiganticChain`、`forceProgressGiganticPhase` | 缺当前运行的大合战实例、连锁和阶段更新 |
-| `withdrawTurfWar` | 本地测试场已有报名和所选战场记录。退场写入与原客户端自动重新报名处理待接入 |
 | `resetPlayer` | 缺按同一角色身份处理跨账号和共享活动引用的完整重置事务 |
 
 ### 天下割据战状态
@@ -167,3 +166,11 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 | `turfWar/entryBattlefield` | `TurfWarWorldMap.onEntryBattlefield` 提交原表战场 ID。报名和选场共用持久日志，相同选择重试沿用原记录 |
 
 原 PC 城下町显示「天下割据战 举行中」，随后自动发送 `turfWar/entryWar`，读回西军。点击活动图标后，首次参战的 `PoliticFSMTurfWarFirst` 请求 `scr2_000004_01`，本地未找到对应 PC 包，`scr/3aa5d48362f476c6602557d5270f117c.unity3d` 返回 404。通过现有本地代理调用正常选场接口后，战况的 `selfBelong.battlefield` 从 `none` 变为 `battlefield_0000101`，工具显示西军、战场 1，活动日志记录报名和选场，角色存档比对一致。测试场已关闭，原客户端选场界面仍待验收。
+
+### 天下割据战退场
+
+在「更多调试 → 合战状态」选择「退出本场」。当前测试场内可以点「恢复退场前」，恢复该角色的阵营和所选战场。普通战况在退场时返回未参战，工具会保留可恢复的阵营与战场。
+
+`WebApiClient.debug_withdrawTurfWar` 仅传 `token`（bundle），未发现原服回包字段，回包细节待验证。本地返回通用成功信封。原 PC 的 `TurfWarBriefCache.setup` 从活动状态读到 `open` 且从战况读到 `team=none` 时会自动报名。本地退场后仅从该角色的 `common/getEventStatuses` 移除本场，仍带旧状态的报名请求得到 `team=none`。退场和恢复都追加到同一活动日志，恢复按当前场次、角色及同一条退场记录校验。
+
+本地实测从原 PC 自动报名加入西军，经普通选场接口选择战场 1。工具退场返回 HTTP 200 和 `succeeded=true`。原 PC 回城后活动图标消失，代理记录到活动刷新，未发出新的报名请求。向普通报名接口重发旧请求得到 `team=none`，日志无新增报名。恢复后普通活动和战况接口读回开放、西军、战场 1。验收场已关闭。
