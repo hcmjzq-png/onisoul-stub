@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from contextlib import closing
 from http.client import HTTPConnection
 import json
@@ -22,6 +23,7 @@ class RaidDebug:
         from tools.game_environments import Environments, get_json, validate_health
 
         environment = Environments(config_path)
+        self.gateway_logs = environment.logs / "local-test-gateway-capture"
         self.check_server = lambda: validate_health(
             get_json(18082, timeout=2), "local-test", environment.settings["local_instance"])
         self.check_server()
@@ -101,6 +103,11 @@ class RaidDebug:
         if row is None:
             raise ValueError("本地角色已不存在。")
         return json.loads(row["state_json"]), json.loads(row["checkpoint"] or "{}")
+
+    def only_session_player(self, player_id: str) -> bool:
+        with self.db.connection() as con, con.cursor() as cur:
+            cur.execute("SELECT DISTINCT player_id FROM sessions WHERE expires_at > %s", (time(),))
+            return {row["player_id"] for row in cur.fetchall()} == {player_id}
 
     def local_request(self, api: str, player_id: str, params: dict) -> dict:
         self.check_server()
@@ -246,40 +253,44 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     if __package__:
         from .local_equip_panel import card_panel
         from .local_inventory_panel import inventory_panel
-        from .local_lottery_debug import lottery_panel
         from .local_production_panel import production_panel
         from .local_quest_panel import quest_panel
         from .local_state_panel import state_panel
+        from .local_test_workbench import workbench
     else:
         from local_equip_panel import card_panel
         from local_inventory_panel import inventory_panel
-        from local_lottery_debug import lottery_panel
         from local_production_panel import production_panel
         from local_quest_panel import quest_panel
         from local_state_panel import state_panel
+        from local_test_workbench import workbench
 
     root.title("鬼武者魂 · 本地测试工具")
-    root.geometry("600x525")
-    root.minsize(565, 500)
+    root.geometry("660x540")
+    root.minsize(600, 500)
     root.configure(background="#111b28", padx=14, pady=12)
     style = ttk.Style(root)
     style.configure("TButton", font=("Microsoft YaHei UI", 10))
     style.configure("TCombobox", font=("Microsoft YaHei UI", 10))
     header = tk.Frame(root, background="#111b28")
     header.pack(fill="x", pady=(0, 9))
-    tk.Label(header, text="角色", fg="#edf3f9", bg="#111b28",
+    tk.Label(header, text="本地测试服 · 角色", fg="#edf3f9", bg="#111b28",
              font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(0, 10))
     role = ttk.Combobox(header, state="readonly")
     role.pack(side="left", fill="x", expand=True)
     ttk.Button(header, text="刷新角色", command=lambda: load_accounts()).pack(side="left", padx=(10, 0))
     error = tk.StringVar()
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
-    tabs = ttk.Notebook(root)
+    pages = ttk.Notebook(root)
+    pages.pack(fill="both", expand=True)
+    work, individual = ttk.Frame(pages), ttk.Frame(pages)
+    pages.add(work, text="测试工作台")
+    pages.add(individual, text="单项工具")
+    tabs = ttk.Notebook(individual)
     tabs.pack(fill="both", expand=True)
-    raid_tab, lottery_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab, state_tab = (
-        ttk.Frame(tabs) for _ in range(8))
+    raid_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab, state_tab = (
+        ttk.Frame(tabs) for _ in range(7))
     tabs.add(raid_tab, text="恶鬼罗刹")
-    tabs.add(lottery_tab, text="鬼签抽卡")
     tabs.add(inventory_tab, text="补发物品")
     tabs.add(quest_tab, text="物语进度")
     tabs.add(production_tab, text="生产计时")
@@ -290,16 +301,20 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
 
     def current_id():
         index = role.current()
-        return ids[index] if index >= 0 else None
+        return ids[index] if 0 <= index < len(ids) else None
 
-    panels = (raid_panel(raid_tab, backend, current_id), lottery_panel(lottery_tab, backend, current_id),
-              inventory_panel(inventory_tab, backend, current_id), quest_panel(quest_tab, backend, current_id),
+    refresh_workbench = workbench(work, backend, current_id)
+    panels = (raid_panel(raid_tab, backend, current_id), inventory_panel(inventory_tab, backend, current_id),
+              quest_panel(quest_tab, backend, current_id),
               production_panel(production_tab, backend, current_id),
               card_panel(equip_tab, backend, current_id, backend.equipment),
               card_panel(character_tab, backend, current_id, backend.characters),
               state_panel(state_tab, backend, current_id))
 
     def refresh(_=None):
+        if pages.select() == str(work):
+            refresh_workbench()
+            return
         selected = tabs.select()
         if selected:
             panels[tabs.index(selected)]()
@@ -309,7 +324,8 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
             selected = current_id()
             accounts = backend.accounts()
             ids[:] = [pid for pid, _ in accounts]
-            role["values"] = [f"{name}  ({pid})" for pid, name in accounts]
+            names = Counter(name for _, name in accounts)
+            role["values"] = [f"{name}  ({pid})" if names[name] > 1 else name for pid, name in accounts]
             if selected in ids:
                 role.current(ids.index(selected))
             elif len(ids) == 1:
@@ -322,9 +338,12 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
             error.set(str(exc))
 
     def poll():
-        refresh()
-        root.after(2500, poll)
+        try:
+            refresh()
+        finally:
+            root.after(1500, poll)
 
+    pages.bind("<<NotebookTabChanged>>", refresh)
     tabs.bind("<<NotebookTabChanged>>", refresh)
     role.bind("<<ComboboxSelected>>", refresh)
     load_accounts()
@@ -336,7 +355,7 @@ def main() -> int:
     from tkinter import messagebox
 
     default_config = Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json"
-    parser = argparse.ArgumentParser(description="在本地测试服准备和恢复恶鬼出战。")
+    parser = argparse.ArgumentParser(description="打开原 PC 客户端的本地测试工作台。")
     parser.add_argument("--config", type=Path, default=default_config)
     args = parser.parse_args()
     root = tk.Tk()
@@ -344,7 +363,7 @@ def main() -> int:
     try:
         desktop(root, RaidDebug(args.config))
     except Exception as exc:
-        messagebox.showerror("本地恶鬼工具启动失败", str(exc), parent=root)
+        messagebox.showerror("本地测试工具启动失败", str(exc), parent=root)
         root.destroy()
         return 1
     root.deiconify()
