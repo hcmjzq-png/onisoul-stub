@@ -38,14 +38,16 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 在现有本地测试端正常登录，从仓库根目录执行 `powershell -File tools/start_local_raid_debug.ps1`，或在资源管理器中右键该脚本，选择「使用 PowerShell 运行」。选中本地角色后按以下顺序操作。
 
-1. 点「准备恶鬼」。工具保存调试前状态，在本地存档中准备 Lv.1 贝格丹娜，并将恶鬼点补至可出战。
+1. 点「准备恶鬼」。工具调用 `debug/debugCreateRaidBossWork`，Stub 保存调试前状态，准备满血 Lv.1 贝格丹娜，并补足恶鬼点。
 2. 关闭游戏里已打开的恶鬼面板，再从主城打开「恶鬼罗刹」，选择贝格丹娜，点「合战开始」。工具自动显示战前与当前生命、恶鬼点、最近一场累计伤害和结果。
 3. 关闭战果并回到「城下町」，点「恢复战前」后重新打开「恶鬼罗刹」重跑。工具重新分配遭遇编号，避免复用旧结算。技能、暴击等随机过程仍由正常战斗决定。客户端右上角的恶鬼点可能保留旧值，右键黑色页头选 `Reload`，再进主城即可读回存档值。
 4. 测完点「还原原状态」。工具恢复测试前的恶鬼条目、点数，以及本场实际结算的战技消耗和奖励。快照保存在本地库，关闭工具后仍可重新打开恢复。同一轮内请在该场景中完成测试，避开其他消耗恶鬼点或改动同一结算资源的操作。
 
-原客户端的 `debug/debugCreateRaidBossWork` wrapper 是准备场景的入口线索，触发位置和原服回包仍待验证。桌面工具复用当前本地运行版本的普通恶鬼实现，通过本地事务准备或恢复存档。原 PC 通过 `battle/getRaidBossEntries`、`battle/getRaidBossDetail` 与 `battle/executeBattle` 读取、出战和结算。工具的中文状态从同一存档和结算记录计算，无新增协议回包字段。当前需要本地运行版本已有的普通恶鬼处理器。
+原客户端 `WebApiClient.debugCreateRaidBoss` 发送 `token`、`monsterId` 和 `options: {rescue: false}`。原生菜单触发位置和原服回包仍待验证。桌面工具用当前角色的有效会话通过本地代理发送该请求。Stub 仅在本地已安装普通恶鬼处理器的运行版本启用这条路由，当前支持贝格丹娜与关闭救援。满血和补足恶鬼点是本地场景规则，同一场景的请求重试保留原快照和条目。原 PC 通过 `battle/getRaidBossEntries`、`battle/getRaidBossDetail` 与 `battle/executeBattle` 读取、出战和结算。工具从同一份存档读取中文状态及战果。
 
 本机验收用原 PC 完成两次出战。编号 17 的首次战斗将恶鬼生命从 50,000 降至 14,960，点数由 100 降至 80。恢复后编号 19 再次从 50,000 开始，讨伐成功，累计伤害 63,338，实际扣除剩余生命 50,000。两个 `battle/executeBattle` 均为 HTTP 200、`succeeded: true`，各消耗 20 点。关闭并重开工具后读回胜利与原始快照。还原后数据库读到原恶鬼条目、100 点、原有结算记录，讨伐点由 600 恢复至 300，紫魂由 318 恢复至 168。两项回归覆盖新遭遇编号、消耗与奖励恢复，以及同一战技数量被别处更改时保留存档和快照。
+
+接入原生路由后的验收中，工具点击「准备恶鬼」收到 HTTP 200 与 `succeeded: true`，原 PC 读到新条目 22，生命 50,000。重复有效请求沿用条目 22，无会话和开启救援的请求被拒绝。原 PC 完成讨伐，客户端和工具均显示累计伤害 63,338，恶鬼点 100→80，客户端显示获得 150 紫魂和 300 讨伐点。点击「还原原状态」后，存档读回条目 21、100 恶鬼点、168 紫魂和 300 讨伐点，本轮结算已撤回。三项恶鬼回归通过。
 
 ## 本地桌面工具的鬼签抽卡场景
 
@@ -87,4 +89,4 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 5 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`。工具已有恶鬼出战与鬼签抽卡两套业务流程，恶鬼生成的原生 `debug/debugCreateRaidBossWork` 路由仍待接入，鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 6 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。

@@ -3,11 +3,24 @@ from contextlib import contextmanager
 from time import time
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
-from tools.local_raid_debug import NAMESPACE, POINTS, RAIDS, RaidDebug, points, snapshot
+from app.auth import check
+from app.business.local_raid_debug import API, NAMESPACE, POINTS, RAIDS, RaidScenario, points, snapshot
 
 
 class RaidFixture:
+    service = SimpleNamespace(_player_id=lambda session: (session or {}).get("playerId"),
+                              _failure=lambda api, message: {"succeeded": False, "errorReason": message})
+
+    @staticmethod
+    def formation(player):
+        return None
+
+    @staticmethod
+    def definition(kind, boss):
+        return {"costBp": 20}
+
     @staticmethod
     def advance_index(ledger):
         index = ledger["nextIndex"]
@@ -38,14 +51,8 @@ class RaidDebugRestoreTests(unittest.TestCase):
         points(player).update(point=100, confirmTime=0)
         self.record = {"active": True, "original": original, "prepared": snapshot(player), "_revision": 2}
         self.player = player
-        self.backend = RaidDebug.__new__(RaidDebug)
+        self.backend = RaidScenario(RaidFixture(), "boss", "purpleSoul")
         self.backend.state = SimpleNamespace(atomic=self.atomic)
-        self.backend.raid = RaidFixture()
-        self.backend.check_server = lambda: None
-        self.backend.definition = {"costBp": 20}
-        self.backend.recover_interval = 120
-        self.backend.boss = "boss"
-        self.backend.soul_item = "purpleSoul"
 
     @contextmanager
     def atomic(self, *, player_ids, shared_keys):
@@ -101,3 +108,22 @@ class RaidDebugRestoreTests(unittest.TestCase):
             self.backend.restore(self.player_id)
         self.assertEqual(self.player, before)
         self.assertTrue(self.record["active"])
+
+    def test_native_request_prepares_once_and_rejects_unsupported_arguments(self):
+        self.backend.restore(self.player_id, original=True)
+        original = snapshot(self.player)
+        params = {"monsterId": "boss", "options": {"rescue": False}}
+        session = {"playerId": self.player_id}
+        with patch("app.business.local_raid_debug.enabled", return_value=True):
+            self.assertIsNone(check(API, session))
+            self.assertFalse(check(API, None)["succeeded"])
+            for invalid in ({"monsterId": "other"}, {"options": {"rescue": True}}, {"options": {"rescue": 0}}):
+                self.assertFalse(self.backend.request({**params, **invalid}, session)["succeeded"])
+            self.assertEqual(snapshot(self.player), original)
+            self.assertTrue(self.backend.request(params, session)["succeeded"])
+            saved = snapshot(self.player)
+            self.assertTrue(self.backend.request(params, session)["succeeded"])
+            self.assertEqual(snapshot(self.player), saved)
+        self.assertEqual(self.backend.encounter(self.player)["hp"], 100)
+        self.assertEqual(points(self.player)["point"], 100)
+        self.assertEqual(self.record["original"], original)
