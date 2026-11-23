@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 class RaidDebug:
     def __init__(self, config_path: Path) -> None:
         settings = json.loads(config_path.read_text(encoding="utf-8-sig"))
+        self.debug_settings = settings
         sys.path.insert(0, str(Path(settings["repo"]).resolve()))
         from tools.game_environments import Environments, get_json, validate_health
 
@@ -257,6 +258,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from .local_quest_panel import quest_panel
         from .local_state_panel import state_panel
         from .local_test_workbench import workbench
+        from .local_native_panel import native_panel
     else:
         from local_equip_panel import card_panel
         from local_inventory_panel import inventory_panel
@@ -264,6 +266,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from local_quest_panel import quest_panel
         from local_state_panel import state_panel
         from local_test_workbench import workbench
+        from local_native_panel import native_panel
 
     root.title("鬼武者魂 · 本地测试工具")
     root.geometry("660x540")
@@ -283,9 +286,10 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
     pages = ttk.Notebook(root)
     pages.pack(fill="both", expand=True)
-    work, individual = ttk.Frame(pages), ttk.Frame(pages)
+    work, individual, native = ttk.Frame(pages), ttk.Frame(pages), ttk.Frame(pages)
     pages.add(work, text="测试工作台")
     pages.add(individual, text="单项工具")
+    pages.add(native, text="客户端 F8")
     tabs = ttk.Notebook(individual)
     tabs.pack(fill="both", expand=True)
     raid_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab, state_tab = (
@@ -304,6 +308,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         return ids[index] if 0 <= index < len(ids) else None
 
     refresh_workbench = workbench(work, backend, current_id)
+    refresh_native = native_panel(native, backend, current_id)
     panels = (raid_panel(raid_tab, backend, current_id), inventory_panel(inventory_tab, backend, current_id),
               quest_panel(quest_tab, backend, current_id),
               production_panel(production_tab, backend, current_id),
@@ -314,6 +319,9 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     def refresh(_=None):
         if pages.select() == str(work):
             refresh_workbench()
+            return
+        if pages.select() == str(native):
+            refresh_native()
             return
         selected = tabs.select()
         if selected:

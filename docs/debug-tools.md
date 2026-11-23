@@ -1,0 +1,74 @@
+# 本地客户端调试工具
+
+入口是仓库根目录的 `启动调试工具.cmd`，或 `powershell -File tools/start_debug_tools.ps1`。复用已经配置的本地测试服、MySQL、代理和客户端；私有配置取 `%LOCALAPPDATA%/OniSoul/environments/profiles.local.json`。桌面工具保留已有工作台和单项工具，新增「客户端 F8」页，显示安装状态与客户端包回退按钮。
+
+## 游戏内 F8
+
+点一下游戏画面交出键盘焦点，按 `F8` 显隐。原来的 `D` / `R` 热键继续使用。控制台每五秒核对 `127.0.0.1:18082/client/status`，要求服务名、健康状态、`local-test` 和构建时绑定的实例 ID 全部匹配。身份校验失败时禁用操作，并还原本工具已修改的运行期字段。
+
+| 页面 | 操作 | 来源与边界 |
+| --- | --- | --- |
+| Battle | 动态编辑 `BattleEnvironment`、幻魔、bot 的公开布尔、整数、浮点、字符串、枚举字段，以及幻魔 ID 枚举属性 | 字段名与当前值取运行客户端反射，`bundle`；不存在的字段不补造 |
+| Battle | 把环境字段带入下一场；清除预设 | 本工具设计；在原 `BattleEnvironment.Start` 前应用，默认无预设 |
+| Battle | 原生战斗按钮、日志、慢放、恢复速度 | 使用原组件；回放沿用原按钮，不重新请求战斗结算 |
+| Battle | `BattleFullTest.createFeed(isBoss)` 和幻魔 `create` | 使用实际 PC 签名；普通 FullTest 数据生成已实测，Boss 分支待验证 |
+| City | 建筑、生产、农地、物品、编成、错误窗口、造装备、找物品、造武将 | 原生类型存在且主城宿主存在时开放；适配可接受 `PoliticMap` 的 `setup`；玩法写入仍受原接口校验 |
+| Test windows | 脚本、导航、音效、BGM、资源、棋盘、我的页、输入、战斗选择；三个 BattleSandbox 方法 | 只挂载真实存在的 Component 类型；原组件缺场景依赖时仍需补依赖，不能据此称玩法已完成 |
+| Logs | 128 条环形缓冲，关键字与警告/错误筛选 | 构建时检查原包全部 DLL；存在日志回调注册引用则不覆盖，未存在时用公开接口注册，停止后恢复默认 |
+
+`useFullDebug` 绕过战斗 HTTP，原生结算也不发奖励。须在进入战斗前设置，不能拿这场当服务端玩法验收。`Restore tools` 恢复字段原值、移除本工具挂载的组件、还原播放速度和日志回调；关闭 F8 窗口仅隐藏窗口。离开战斗自动恢复本工具改变的播放速度。
+
+造物宿主在 `Awake` 创建的额外 Menu 会纳入同一对象树，Close 与 Restore 一起回收。已有场景自身拥有的组件不销毁。服务端存档变化仍由已有桌面单项工具的差分回退完成；F8 的 Restore 不冒充存档回滚。
+
+F8 或其挂载窗口可见时，复用原 `UIManager.blockInput` 阻断底层游戏按钮与主城拾取，关闭后恢复原值，防止点调试标签时误触下方鬼签等入口。窗口使用独立实色背景并恢复调用前的 GUI 皮肤和绘制深度。
+
+## 构建、安装、回退
+
+构建依赖已有 Python 分析环境、PowerShell 7、.NET 3.5 C# 编译器、同版本客户端 `UnityEngine.dll` / `mscorlib.dll` 和 Mono.Cecil 0.11.6。二进制依赖和构建产物留在忽略的 `work/`，不入仓。Mono.Cecil 从官方 NuGet 固定版本获取。
+
+先确认当前本地代理实际下发的包。存在 `patrol-first-two/active.json` 时，巡检资源覆盖层优先于普通 `web/client/app.unity3d`，不能直接把 web 目录当作生效目录。安装器会再次比对代理完整回包摘要，目标不符就停止。
+
+```powershell
+python -m tools.build_debug_surface --source <实际原包> --source-sha256 <原包摘要> --output <新包路径> --instance <私有配置的local_instance> --csc <csc.exe> --unity <UnityEngine.dll> --mscorlib <mscorlib.dll> --cecil <Mono.Cecil.dll>
+python -m tools.local_debug_surface install --bundle <新包路径>
+python -m tools.local_debug_surface status
+python -m tools.local_debug_surface rollback
+```
+
+新包增加 `OniDebugSurface` 类型，在 `ClockTimer.OnGUI` 与 `BattleEnvironment.Start` 接入。三个造物菜单 OnGUI 的六个原显示判断保留原结果，再检查组件是否由本工具挂载且本地身份已验证；`Configs.IsDebugMode` 本体与其他分支不改。构建器逐个对照其余原指令、局部变量、异常处理边界，校验造物菜单时只剥离这两个指令的受控包装，严格解码新增方法，逐字节核对其余 24 个 UnityWebData 条目。输入包不改，输出拒绝覆盖。
+
+FullTest 选择器还绑定了 Start 回调。原版 `load/save` 会访问 WebPlayer 不允许的本地路径：仅当选择器由本工具挂载时跳过磁盘读取及文件写入，保留 `save` 组装的内存 Hashtable，生成后显示结果并回收窗口。校验时只剥离这段受控读写包装，再比较原始指令；其他实例保留原处理。
+
+安装前检查本地身份、源包与构建摘要；备份和恢复记录先落盘，再原子替换实际资源层的包，最后检查代理下发摘要。不符时自动恢复原包。回退记录保存原目标相对路径；若当前包或备份摘要改变，拒绝覆盖别的改动。安装与回退后在原客户端黑色页头右键 `Reload`，无需重启 Stub。
+
+## 验证记录
+
+2026-11-24：安装/回退、源包/候选摘要冲突、错误环境/实例、覆盖层选择、实际回包不符和替换失败恢复，共 12 项回归通过；二进制回归覆盖旧 Mono 的布尔/浮点等字段签名、两处生命周期接入和六个原生窗口条件包装。其余原指令与 24 个资源条目保留检查通过。
+
+原 PC：F8 显示 `LOCAL TEST / verified`；战斗模式预设 `None → VS → Restore → None`；点击 City 不再误入下方鬼签；建筑调试窗列出建筑类型，同时 `politic/building/getDrafts` 返回 200。原生装备编辑器能显示 ID、阶级、等级、基础攻防知、六路技能输入；Restore 后宿主和菜单一并消失。没有点击生成装备或更改玩家物品。新版桌面入口正常启动，新增 F8 页显示已安装及回退按钮。
+
+日志：原包全部 DLL 未发现日志回调注册引用，公开接口注册成功，128 条缓冲实际显示 `OniDebugSurface log capture started.`，停止恢复默认回调。原客户端仍有既有任务图标资源 404，本轮未改该资源链路。
+
+FullTest：原生下拉列表可选真实武将 ID。本轮分别选择 `chara1_00001_01` 与 `chara1_00002_01`，Start 后选择器回收并返回 F8，显示生成成功。客户端原生 `Debug Battle:` JSON 实测含 `additionalResult/commandResult/information/log/process/result`，其中 process 为 52 项、log 为 13 项；同期代理没有新增战斗 HTTP。只生成本地数据，没有进入服务端结算。
+
+本轮不增加游戏响应字段和 `debug/*` handler。账号沙盒剥空、假榜单接管、尚无玩法状态的服务端调试端点继续保留原状态；本工具不将这些入口改成空成功。
+
+清单分歧（`bundle`）：当前 PC 的 `BattleDebugDataCreator` 只有构造、三项计算、`Awake`、`getDebugLogManager`，没有清单所列 `create/setupBeginBattle/setupRound/setupTactics`。`BattleFullTest.createFeed` 实际需要 `isBoss: bool`，不是无参调用。三个造物菜单的 OnGUI 同时检查 `Configs.IsDebugMode` 与 `GlobalDebugMenu.IsEnableDebug`，只挂载不能显示。WebPlayer 禁止反射读取 Unity 引擎的私有日志回调字段，因此改用构建前检查和公开注册接口。
+
+## 本轮改动位置
+
+| 文件:行号 | 内容 |
+| --- | --- |
+| `启动调试工具.cmd:1` | 双击入口 |
+| `tools/start_debug_tools.ps1:1` | 复用现有本地后端启动桌面工具 |
+| `tools/local_raid_debug.py:19` | 现有桌面壳接入 F8 页 |
+| `tools/local_native_panel.py:13` | 安装状态、使用说明、客户端包回退 |
+| `tools/client_debug_surface.cs:43` | 本地运行期控制台与受控窗口显示条件 |
+| `tools/build_debug_surface.py:60` | 构建、依赖检查与资源保留验证 |
+| `tools/patch_debug_surface.cs:156` | Cecil 注入、生命周期接入与原指令比较 |
+| `tools/patch_debug_surface.ps1:1` | 补丁构建桥 |
+| `tools/local_debug_surface.py:88` | 本地身份、资源覆盖层、摘要保护安装与回退 |
+| `tests/test_debug_surface.py:14` | 安装与恢复回归 |
+| `tests/test_debug_surface_binary.py:14` | 原始类型签名与受控窗口接入回归 |
+| `docs/debug-tools.md:1` | 使用、构建、验收与分歧记录 |
+| `docs/project-status/README.md:3` | 更新系统台账 |
