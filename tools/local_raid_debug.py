@@ -48,22 +48,8 @@ class RaidDebug:
         self.lottery = LocalLottery(gameplay)
         self.inventory = LocalInventoryDebug(gameplay)
         self.production = LocalProductionDebug(gameplay)
-        self._quest_registry = None
         self.scenario = RaidScenario(RaidBattles(gameplay), STARTER, PURPLE_SOUL)
         self.name = self.scenario.raid.message("monsterMessage", self.scenario.definition["name"])
-
-    def quest_request(self, api: str, player_id: str, quest_type: str) -> dict:
-        self.check_server()
-        if self._quest_registry is None:
-            from app import paths
-            from app.business.local_original_event import active_release
-            from app.main import build_registry
-
-            self._quest_registry = build_registry(active_release(Path(paths.PC_BUNDLE_DIR).parent))
-        status, body = self._quest_registry.dispatch(api, {"questType": quest_type}, {"playerId": player_id})
-        if status != 200 or body.get("succeeded") is False or body.get("errorReason"):
-            raise ValueError(body.get("errorReason") or body.get("message") or "物语接口暂不可用。")
-        return body
 
     def story_titles(self) -> dict[str, str]:
         from app.tables import MissingTableError, UnknownTableError
@@ -103,9 +89,7 @@ class RaidDebug:
             raise ValueError("本地角色已不存在。")
         return json.loads(row["state_json"]), json.loads(row["checkpoint"] or "{}")
 
-    def prepare(self, player_id: str) -> None:
-        from app.business.local_raid_debug import API
-
+    def local_request(self, api: str, player_id: str, params: dict) -> dict:
         self.check_server()
         with self.db.connection() as con, con.cursor() as cur:
             cur.execute("""
@@ -115,13 +99,21 @@ class RaidDebug:
             session = cur.fetchone()
         if not session:
             raise ValueError("请先登录本地客户端并进入主城。")
-        payload = {"token": session["token"], "monsterId": self.scenario.boss, "options": {"rescue": False}}
+        payload = {**params, "token": session["token"]}
         with closing(HTTPConnection("127.0.0.1", 18082, timeout=4)) as connection:
-            connection.request("POST", f"/api/{API}", json.dumps(payload), {"Content-Type": "application/json"})
+            connection.request("POST", f"/api/{api}", json.dumps(payload), {"Content-Type": "application/json"})
             with connection.getresponse() as response:
                 status, body = response.status, json.load(response)
-        if status != 200 or body.get("succeeded") is not True:
-            raise ValueError(body.get("errorReason") or "恶鬼生成请求失败。")
+        if status != 200 or body.get("succeeded") is False or body.get("errorReason"):
+            raise ValueError(body.get("errorReason") or body.get("message") or "本地调试请求失败。")
+        return body
+
+    def prepare(self, player_id: str) -> None:
+        from app.business.local_raid_debug import API
+
+        body = self.local_request(API, player_id, {"monsterId": self.scenario.boss, "options": {"rescue": False}})
+        if body.get("succeeded") is not True:
+            raise ValueError("恶鬼生成请求失败。")
 
     def restore(self, player_id: str, *, original: bool = False) -> None:
         self.check_server()

@@ -209,6 +209,7 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `debug/debugOpenQuest.addWork` | bundle | `QuestDataCache.openQuest` 的正常、调试分支均读取该布尔值。本地复用 `quest/openQuest` 的回包。 |
 | `debug/debugAccelerateProduceTask.succeeded` | 待验证 | `PoliticDebugMenu.OnGUI` 的 `AccelerateProduce` 按钮只发送 `token`，回调 `m__25F` 没有字段读取。本地沿用通用响应信封。 |
 | `debug/debugCreateRaidBossWork.succeeded/now` | 待验证 | `WebApiClient.debugCreateRaidBoss` 证实请求参数 `monsterId` 和 `options.rescue=false`，原服回包待验证。本地沿用通用响应信封，恶鬼状态和结果由正常战斗接口提供。 |
+| `debug/forceProgressQuest.succeeded/now` | 待验证 | `QuestStoryAreaSelector.OnGUI` 与 `QuestStorySelector.OnGUI` 证实请求为 `questType,questId,chapter,area,token`。回调重读章节与完成标记。本地沿用通用响应信封。 |
 | `politic/lottery/lot.prizes.<抽签序号>.<物品 ID>` | bundle | `onikujiWork.setLot` 遍历奖品映射，将每项的键作为物品 ID、值解为整数数量。 |
 | `politic/lottery/lot.characters.<抽签序号>.baseId/atk/def/int/skills` | bundle | `onikujiWork.setLot` 读取上述字段用于演出。抽卡与原武将栏共用已有武将初始化结构，武将其他字段沿用该结构。本地用相同的序号键集让两个 Hashtable 的枚举顺序一致，原服映射键策略待验证。 |
 | `politic/lottery/lot.id` | bundle / 待验证 | 契约确认字符串，本地用每笔结算生成的唯一字符串作结果标识，原服生成策略待验证。 `succeeded`、`now` 复用 Stub 信封。正式奖池内容、概率、保底和溢出邮送待验证。 |

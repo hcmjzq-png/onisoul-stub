@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 def quest_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable) -> Callable:
-    from app.business.local_quest_debug import QUEST_FLAGS, QUEST_OPEN
+    from app.business.local_quest_debug import DEBUG_FRONT, FORCE_PROGRESS, PATROL_STATE, QUEST_FLAGS, QUEST_OPEN, revoke_front
 
     panel = tk.Frame(parent, background="#111b28", padx=20, pady=14)
     panel.pack(fill="both", expand=True)
@@ -36,32 +36,62 @@ def quest_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable) -> 
     prepare = ttk.Button(controls, text="准备主线进度")
     button.pack(side="left", padx=(0, 10))
     prepare.pack(side="left")
+    target = tk.Frame(panel, background="#111b28")
+    target.pack(fill="x", pady=(10, 0))
+    tk.Label(target, text="领内巡检篇", fg="#edf3f9", bg="#111b28",
+             font=("Microsoft YaHei UI", 10)).pack(side="left", padx=(0, 8))
+    chapter = ttk.Combobox(target, width=6, state="readonly", values=("第1话", "第2话"))
+    area = ttk.Combobox(target, width=6, state="readonly", values=tuple(f"第{n}章" for n in range(1, 11)))
+    for field in (chapter, area):
+        field.current(0)
+        field.pack(side="left", padx=(0, 6))
+    jump = ttk.Button(target, text="放行到此处")
+    revoke = ttk.Button(target, text="撤销放行")
+    jump.pack(side="left", padx=(0, 6))
+    revoke.pack(side="left")
+    revoke.state(["disabled"])
     displayed_player = None
 
     def refresh() -> None:
         nonlocal displayed_player
         player_id = current_id()
-        for control in (button, prepare):
+        for control in (button, prepare, jump):
             control.state(["!disabled"] if player_id else ["disabled"])
         if displayed_player != player_id:
             results.delete(*results.get_children())
             displayed_player = player_id
-            status.set("" if player_id else "请先登录本地客户端并选择角色。")
+            revoke.state(["disabled"])
+            if player_id:
+                query()
+            else:
+                status.set("请先登录本地客户端并选择角色。")
 
     def query() -> bool:
         results.delete(*results.get_children())
         try:
             titles = backend.story_titles()
-            body = backend.quest_request(QUEST_FLAGS, current_id(), "story")
+            player_id = current_id()
+            body = backend.local_request(QUEST_FLAGS, player_id, {"questType": "story"})
+            player, _ = backend.view(player_id)
+            front = player.get(DEBUG_FRONT)
+            revoke.state(["!disabled"] if front else ["disabled"])
+            patrol = player.get(PATROL_STATE, {}).get("areas", {})
             for name, chapters in sorted(body.items()):
                 if not name.startswith("quest_") or not isinstance(chapters, dict):
                     continue
                 marks = []
                 for column in columns[1:]:
                     value = chapters.get(f"chapter{column}")
-                    marks.append("已完成" if value == 1 else "未标记" if value == 0 else "—")
+                    if value == 1 and name == "quest_1_0001" and front and int(column) < front["chapter"]:
+                        completed = all(patrol.get(f"{column}_{number}", {}).get("complete") for number in range(1, 11))
+                        marks.append("已完成" if completed else "调试放行")
+                    else:
+                        marks.append("已完成" if value == 1 else "未标记" if value == 0 else "—")
                 results.insert("", "end", values=(titles.get(name, name), *marks))
-            status.set("已读取当前角色的完成标记。" if results.get_children() else "该角色暂无主线完成标记。")
+            if front:
+                status.set(f"已放行到第{front['chapter']}话第{front['area']}章。请重新进入原客户端的物语。")
+            else:
+                status.set("已读取当前角色的完成标记。" if results.get_children() else "该角色暂无主线完成标记。")
             return True
         except Exception as exc:
             status.set(str(exc))
@@ -69,7 +99,7 @@ def quest_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable) -> 
 
     def open_story() -> None:
         try:
-            body = backend.quest_request(QUEST_OPEN, current_id(), "story")
+            body = backend.local_request(QUEST_OPEN, current_id(), {"questType": "story"})
             if not query():
                 return
             if body.get("addWork") is True:
@@ -79,6 +109,25 @@ def quest_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable) -> 
         except Exception as exc:
             status.set(str(exc))
 
+    def jump_to() -> None:
+        try:
+            backend.local_request(FORCE_PROGRESS, current_id(), {"questType": "story", "questId": 1,
+                                                                 "chapter": chapter.current() + 1, "area": area.current() + 1})
+            query()
+        except Exception as exc:
+            status.set(str(exc))
+
+    def remove_jump() -> None:
+        try:
+            backend.check_server()
+            revoke_front(current_id())
+            if query():
+                status.set("已撤销调试放行。请重新进入原客户端的物语。")
+        except Exception as exc:
+            status.set(str(exc))
+
     button.configure(command=query)
     prepare.configure(command=open_story)
+    jump.configure(command=jump_to)
+    revoke.configure(command=remove_jump)
     return refresh

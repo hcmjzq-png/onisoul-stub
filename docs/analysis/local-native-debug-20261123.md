@@ -79,6 +79,16 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 原 PC 检查使用 `python -m tools.build_local_native_debug --quest-routes-only`，只让 `QuestDataCache` 的两处调用走客户端内置的调试分支。原 PC 在本地从「物语 → 鬼物语」打开领内巡检的五章列表。代理捕获 `debug/debugOpenQuest` 和 `debug/debugGetQuestCompleteFlags` 的 `story` 请求均为 HTTP 200，开启返回 `addWork: false`，完成标记返回九部。验证后恢复本地客户端原包，工具保留两个按钮。原包 SHA-256 为 `46e2e9149ea50134326e0459288c1c77097fbd262bedc6185f3e7f7559ecf39b`。
 
+### 临时放行领内巡检篇
+
+在「物语进度」页选择第一或第二话及第 1–10 章，点「放行到此处」。重新进入原客户端物语，可以正常选择目标，沿用目标已有的探索进度。工具写入的入口标记显示为「调试放行」。点「撤销放行」只移走临时位置，已经通过正常探索保存的进度继续保留。
+
+`QuestStoryAreaSelector.OnGUI` 发送所选 `area`，`QuestStorySelector.OnGUI` 选择话数时发送 `area: 10`，回调刷新完成标记和章节。`QuestTypeSelector` 的「open random Quest」发送主线 `questId: 1, chapter: 2, area: 1`。原服实际推进与回包规则待验证。本地使用前序解锁条件实现临时放行，只有选中话数的前序章显示放行，正常通关、奖励和物语点继续由既有业务处理。
+
+本地安装包通过 `python -m tools.build_local_native_debug --quest-flags-only --source <app-input> --source-sha256 <sha256> --output <app-output>` 构建。该选项仅让 `QuestDataCache.cacheCompleteFlags` 走原有调试请求，城下町内政任务读取真实的 `quest/getQuestCompleteFlags` 和 `quest/getQuestProgress`。安装后的 SHA-256 为 `a3475b86d6a4fdcd0674990c476228c3fe8db91762f632bc9a480dfc4a0b6dba`。回退时恢复安装前备份的包，重新加载本地 PC，Stub 回退本轮的物语调试模块和鉴权注册。
+
+本地测试选择第二话第三章，`debug/forceProgressQuest` 返回 HTTP 200 和 `succeeded: true`。原 PC 读取调试标记，选择第二话第三章，打开出阵确认时仍为 0/15，物语点为 40。初次用正常完成标记承载放行时，回城误发 `politic/mission/changeState` 并出现「联机中断(1)」。隔离为原生调试标记接口后重跑，放行期间正常回城，内政读取第一话未完成，工具仍显示调试放行。撤销后工具回读真实完成标记，验收时未出阵。七项物语调试回归通过。
+
 ## 生产计时
 
 在原客户端开工后，打开工具的「生产计时」页，点击「当前生产立即到期」。工具显示建筑、地图坐标和前后到期时间。重新进入原客户端城下町后可正常收获。收获前可恢复原计时。已有生产被收获、取消或重新安排后，恢复会保留当前存档和本次记录，可以用「保留当前状态并结束」关闭记录。
@@ -89,4 +99,4 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 6 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 7 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
