@@ -97,6 +97,16 @@ python -m tools.build_local_native_debug --source <app-input> --source-sha256 <s
 
 本地原 PC 开工田地 `(12, 20)` 的 15 分钟配方。工具将 `21:30:02` 改为 `21:15:21`，重新进城后看到收获图标。点击恢复后，原 PC 的 `politic/map/getMapData` 读回 `21:30:02`，收获图标消失。经代理带会话调用调试接口返回 HTTP 200 与 `succeeded: true`，同一批次计时不变；无会话被拒绝。验收任务已清理、10 金已退回，内政点已自然恢复。三项生产计时回归通过。
 
+## 装备生成
+
+在工具的「装备生成」页选择装备，可直接用默认值生成，也可填写品阶、等级、基础与追加三维，以及六个技能槽和对应习得品阶。生成后可查看实际属性和装备栏数量变化。撤回只删除本次生成且未变化的装备，装备在编队中或已受保护时保留存档与记录。「保留装备并结束」可结束当前记录。
+
+原客户端 `DebugMakeEquipMenu.OnGUI` 发送 `baseId`、`status`、`skills`。默认按钮传两个空映射，自定义状态以数字字符串传递，技能以 1–6 的槽位映射保存 `id`、`learning`。本地名称使用原 `item16Message` 和 `equipSkillMessage`。默认 G1 Lv.1，基础三维取原表下限。原服的随机范围、默认技能和成功回包待验证。装备读取走 `common/getEquips`，装备容量和编队引用复用现有业务。相同请求在活动记录内重试沿用同一件，撤回后保留实例编号高水位。
+
+工具生成后，原 PC 从「编成 → 装备」查看。系统原有 `equip` 开关关闭时会提示「此功能尚未开放」。本地构建 `python -m tools.build_local_native_debug --equip-stock-only --source <app-input> --source-sha256 <sha256> --output <app-output>` 仅让原 `DeckScene.changeEquipmentFromButton` 打开装备标签。安装后的 SHA-256 为 `8e02f0e0ec5c6bd294f90dcbe2a3a79a0fdd45149cb41dbcb0e063824ba65a90`。回退时恢复这一轮的安装前备份，再重载本地 PC。
+
+原 PC 实测生成结城之刀 G1 Lv.1 并选择任运猛击，`debug/debugCreateEquip` 返回 HTTP 200 和 `succeeded: true`。无会话被拒绝，同参数重试后装备仍为一件。原 PC 的 `common/getEquips` 读到本次记录，装备栏显示 `1/100`、攻击 500、防御 0、知略 0 和任运猛击。关闭并重新打开工具后，属性、技能与撤回按钮仍在。点击撤回并重开原 PC 编成，装备栏显示 `0/100`。原卡图 `equip/a61f1f25d73cca9b13a18136c4e0d014.unity3d` 返回 404，原 PC 卡面显示「读取中」，装备名称、属性与技能照常显示。四项装备回归通过。
+
 ## 接入进度
 
-[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 7 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。
+[客户端契约清单](api_contract.tsv) 有 33 条 `debug/*`。本地已启用并验收 8 条，分别是 `debug/setQuestStep`、`debug/addItems`、`debug/debugGetQuestCompleteFlags`、`debug/debugOpenQuest`、`debug/debugAccelerateProduceTask`、`debug/debugCreateRaidBossWork`、`debug/forceProgressQuest`、`debug/debugCreateEquip`。鬼签抽卡使用正常的 `politic/lottery/lot`。合战退出、大合战阶段与连锁推进仍需对应的本地参战状态、阶段推进与结算业务。

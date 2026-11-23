@@ -125,8 +125,28 @@ def patch_quest_routes(path: Path, *, flags_only: bool = False) -> bytes:
     return bytes(patched)
 
 
+def patch_equip_stock(path: Path) -> bytes:
+    model = AssemblyModel(path)
+    method = next((rid for rid, owner, row in model.iter_method_rows()
+                   if owner == "DeckScene" and str(row.Name) == "changeEquipmentFromButton"), None)
+    if method is None:
+        raise ValueError("Missing original DeckScene equipment tab")
+    instructions = model.body_for_rid(method).body.instructions
+    for name, index, check, branch in zip(instructions, instructions[1:], instructions[2:], instructions[3:]):
+        target = model.instruction_target(check)
+        if (model.instruction_string(name) == "equip" and index.opcode.name == "ldc.i4.1"
+                and check.opcode.name == "callvirt" and check.size == 5
+                and target and (target.owner, target.name) == ("OnOffTableAccessor", "checkEnable")
+                and branch.opcode.name == "brtrue"):
+            patched = bytearray(model.data)
+            # Keep the native stock flow. Consume the accessor, feature name, and index.
+            patched[check.offset:check.offset + check.size] = b"\x26\x26\x26\x17\x00"
+            return bytes(patched)
+    raise ValueError("Unexpected equipment tab feature check")
+
+
 def build(source: Path, output: Path, expected_sha256: str, *, quest_routes_only: bool = False,
-          quest_flags_only: bool = False) -> str:
+          quest_flags_only: bool = False, equip_stock_only: bool = False) -> str:
     if source.resolve() == output.resolve():
         raise ValueError("Choose an output path separate from the input bundle")
     original = source.read_bytes()
@@ -139,8 +159,12 @@ def build(source: Path, output: Path, expected_sha256: str, *, quest_routes_only
     with TemporaryDirectory() as temp:
         assembly = Path(temp) / entry.name
         assembly.write_bytes(payload[entry.offset:entry.end])
-        patched = (patch_quest_routes(assembly, flags_only=quest_flags_only)
-                   if quest_routes_only or quest_flags_only else patch_assembly(assembly))
+        if quest_routes_only or quest_flags_only:
+            patched = patch_quest_routes(assembly, flags_only=quest_flags_only)
+        elif equip_stock_only:
+            patched = patch_equip_stock(assembly)
+        else:
+            patched = patch_assembly(assembly)
     changed, start = replace_entry(payload, entry.name, patched)
     bundle = pack_app(original, changed, start)
     with output.open("xb") as stream:
@@ -156,9 +180,10 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--quest-routes-only", action="store_true")
     mode.add_argument("--quest-flags-only", action="store_true")
+    mode.add_argument("--equip-stock-only", action="store_true")
     args = parser.parse_args()
     print(build(args.source, args.output, args.source_sha256, quest_routes_only=args.quest_routes_only,
-                quest_flags_only=args.quest_flags_only))
+                quest_flags_only=args.quest_flags_only, equip_stock_only=args.equip_stock_only))
 
 
 if __name__ == "__main__":

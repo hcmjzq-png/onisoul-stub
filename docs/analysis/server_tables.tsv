@@ -24,5 +24,7 @@ item11.json	item11	ItemsTableAccessor	original dynamically named resource and so
 item12.json	item12	ItemsTableAccessor	original dynamically named navigator items
 item15.json	item15	ItemsTableAccessor	original dynamically named cannon shot items
 item16.json	item16	ItemsTableAccessor	original dynamically named equipment items
+item16Message.json	message	MessageTableAccessor	original equipment names for the local debug panel
+equipSkillMessage.json	message	MessageTableAccessor	original equipment skill names for the local debug panel
 skillMessage.json	message	MessageTableAccessor	original skill descriptions including production percentages; load by filename
 monster_story_1.json	monster_story_1	MonsterTableAccessor	original story encounter presentation and HP; no battle rules inferred
