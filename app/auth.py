@@ -22,7 +22,7 @@
     strict （默认）无会话 → 直接拒绝，不执行 handler。
     observe        无会话 → 照旧执行 handler，只累计计数并打印告警，用于排查
                    「客户端到底哪些接口在没登录时会打」。
-研究 I 的 32 个 admin/debug 端点在以上模式与会话判断之前统一关闭。
+研究 I 的 admin/debug 权限独立于 observe 模式。调试跳步仅供本地巡检。
 """
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def check(api: str, session: dict[str, Any] | None, *, has_token: bool = False) 
     """
     from app.business.admin_debug_services import denial
 
-    blocked = denial(api)
+    blocked = denial(api, session)
     if blocked is not None:
         _count(_denied, api)
         return blocked

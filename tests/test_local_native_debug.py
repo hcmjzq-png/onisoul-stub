@@ -28,6 +28,7 @@ class LocalNativeDebugTest(unittest.TestCase):
             ("ClockTimer", ".ctor"), ("ClockTimer", "OnGUI"),
             ("GlobalDebugMenu", ".cctor"), ("GlobalDebugMenu", "Update"),
             ("PoliticDebugMenu", "OnGUI"), ("PoliticDebugMenu", "Update"),
+            ("Quest", "OnGUI"),
         }
         initial = source.read_bytes()
         with TemporaryDirectory() as directory:

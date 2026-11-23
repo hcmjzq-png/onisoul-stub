@@ -47,7 +47,7 @@ class Registry:
         # Defense for non-HTTP callers too; keep disabled endpoints in placeholder counts.
         from app.business.admin_debug_services import denial
 
-        blocked = denial(api)
+        blocked = denial(api, session)
         if blocked is not None:
             return 200, blocked
         try:

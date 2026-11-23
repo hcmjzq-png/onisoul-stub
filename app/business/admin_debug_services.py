@@ -1,4 +1,4 @@
-"""Research I policy inventory. All 32 routes stay closed; no grant/login handler.
+"""Research I policy inventory. Debug Step is opt-in on the local patrol runtime.
 
 The original wrapper is protocol evidence, not administrator authentication.
 In particular forcePresents sends client-selected rewards without a token.
@@ -31,13 +31,13 @@ RETAIN_CLOSED = frozenset({
 DISABLED_ENDPOINTS = CONTROLLED_ADMIN | TEST_HELPERS | RETAIN_CLOSED
 
 
-def denial(api: str) -> dict[str, Any] | None:
-    """Unconditional policy, including observe mode and purported admin sessions.
-
-    No request fields, loopback address, player role or default account can opt in.
-    A future issuer needs an independent trusted principal and issuance ledger.
-    """
+def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """Only a resolved player session on the installed local patrol runtime can jump."""
     if api not in DISABLED_ENDPOINTS:
+        return None
+    from app.business.local_quest_debug import SET_QUEST_STEP, enabled
+
+    if api == SET_QUEST_STEP and session and session.get("playerId") and enabled():
         return None
     message = f"no stub response: {api}; administrative/debug endpoint disabled"
     # GameRestarter.cs:79-99 checks errorReason before invoking success callbacks.

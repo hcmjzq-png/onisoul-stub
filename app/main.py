@@ -17,6 +17,7 @@ from app.business.friend_production import FriendProduction
 from app.business.periodic import register as register_periodic
 from app.business.turf_war import register as register_turf_war
 from app.business.registry import Registry
+from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 
 
@@ -34,6 +35,7 @@ def build_registry() -> Registry:
     SocialInboxServices(gameplay).register(registry)
     register_turf_war(registry)
     register_periodic(registry, notification_provider=social.notifications)
+    register_local_quest_debug(registry, gameplay)
     return registry.register_contract_defaults()
 
 
