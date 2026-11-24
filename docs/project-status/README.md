@@ -1,5 +1,7 @@
 # 鬼武者魂系统进度与验收清单
 
+2026-11-24，`debug/debugAccelerateProduceTask` 已通过原 PC 正常开工、真实 HTTP 加速、地图读回与恢复计时：植林地生产到期 09:29:34 → 09:15:31 → 09:29:34（日志原值），收获图标出现后消失，未收获；9 项回归通过。生产按钮直接写库的绕过已修复，武将卡图与任务图标 404 分列资源待办，见[生产闭环](../analysis/local-production-loop-20261124.md)与[问题台账](../analysis/local-debug-acceptance-issues.md)。
+
 2026-11-24，`debug/addItems` 药品子集经桌面真实 HTTP、MySQL 和原 PC 仓库验收：恶鬼中回复药 `7 → 8 → 7`，8 项回归通过；已修复工具按钮直接写库的绕过。秘丹中回复药图标包 404、其余物品类别未接入分开登记，见[验收问题台账](../analysis/local-debug-acceptance-issues.md)及[物品闭环](../analysis/local-items-loop-20261124.md)。
 
 2026-11-24，`debug/debugCreateCharacter` 已通过原生表生成、存档入库、编成武将页读取与事务撤回：武将 `19 → 20 → 19`，原有状态恢复，版本号和退休编号高水位保留；8 项武将回归通过。新武将小卡、立绘均可见，见[原 PC 武将闭环](../analysis/local-character-loop-20261124.md)。

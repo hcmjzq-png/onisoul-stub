@@ -43,6 +43,8 @@ FullTest 选择器还绑定了 Start 回调。原版 `load/save` 会访问 WebPl
 
 ## 验证记录
 
+2026-11-24，`debug/debugAccelerateProduceTask` 完成原 PC 开工、桌面真实 HTTP 加速、正常地图读回及恢复计时：植林地 15 分钟生产从 09:29:34 提前至 09:15:31，回退后恢复 09:29:34（日志原值），原 PC 收获图标出现再消失；9 项回归通过。已修复生产按钮绕过 HTTP 的调用链，缺失武将卡图与任务图标另记资源问题，见[生产闭环](analysis/local-production-loop-20261124.md)与[问题台账](analysis/local-debug-acceptance-issues.md)。
+
 2026-11-24，修复桌面补发按钮绕过 HTTP 的调用链，`debug/addItems` 经鉴权接口补发并由原 PC 仓库读回，恶鬼中回复药 `7 → 8 → 7`，8 项物品回归通过。详见[物品闭环](analysis/local-items-loop-20261124.md)；缺资源包与代码／协议支持缺口分别维护在[验收问题台账](analysis/local-debug-acceptance-issues.md)。
 
 2026-11-24，原客户端 `debug/debugCreateCharacter` 完成表生成、MySQL 入库、编成页读取与事务撤回：`19/400 → 20/400 → 19/400`，生成武将小卡与立绘可见。原有状态恢复，版本号递增且退休编号高水位保留；新增五项回归，武将测试共 8 项通过。见[武将闭环记录](analysis/local-character-loop-20261124.md)。

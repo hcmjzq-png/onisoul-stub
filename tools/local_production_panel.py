@@ -81,7 +81,13 @@ def production_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable
         refresh()
 
     service = backend.production
-    start.configure(command=lambda: change(service.apply, lambda result: "" if result else "当前没有正在倒计时的生产。"))
+
+    def accelerate(player_id):
+        backend.local_request("debug/debugAccelerateProduceTask", player_id, {})
+        _, record = backend.view(player_id, backend.production_namespace)
+        return record.get("changes", {}) if record.get("active") else {}
+
+    start.configure(command=lambda: change(accelerate, lambda result: "" if result else "当前没有正在倒计时的生产。"))
     restore.configure(command=lambda: change(lambda player: service.finish(player, restore=True),
                                                lambda _: "已恢复原到期时间。"))
     keep.configure(command=lambda: change(lambda player: service.finish(player, restore=False),
