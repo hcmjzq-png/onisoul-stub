@@ -25,10 +25,11 @@ class QuestBattleFormation(PlayerServices):
             raise ValueError(f"stub has no assets: missing {table} message {code}")
         return name
 
-    def formation(self, player: dict) -> tuple[list[Fighter], dict]:
-        deck = player["decks"].get("quest", {}).get("0")
+    def formation(self, player: dict, kind: str = "quest", index: int = 0,
+                  side: str = "attacker") -> tuple[list[Fighter], dict]:
+        deck = player["decks"].get(kind, {}).get(str(index))
         if not deck:
-            raise ValueError("no stub response: quest combat deck is missing")
+            raise ValueError(f"no stub response: {kind} combat deck is missing")
         names: dict[str, set[str]] = {}
         for row in self.table("item01").values():
             if row.get("nameId"):
@@ -52,7 +53,7 @@ class QuestBattleFormation(PlayerServices):
             name = self.message("item01Message", label[0])
             stats = {stat: integer(card[stat], 0, MAX_DURABLE_STAT) +
                      integer(card.get(stat + "Add", 0), 0, MAX_DURABLE_STAT) for stat in STATS.values()}
-            fighter = Fighter("attacker", order, stats, base["attribute"], troop=base["troopClass"],
+            fighter = Fighter(side, order, stats, base["attribute"], troop=base["troopClass"],
                               sex=base["sex"], country=player.get("entity", {}).get("country", ""), grade=grade)
             skills = card.get("skills", {})
             for skill in sorted(skills.values(), key=lambda row: row.get("learning", 0)):

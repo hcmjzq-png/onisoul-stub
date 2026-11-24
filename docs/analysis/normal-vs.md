@@ -1,0 +1,101 @@
+# 普通合战：实现、验收和边界
+
+范围是 `VS_BATTLE` 且 `isTurfWar=false`。使用现有本地 PC、Stub、代理和已有角色；天下割据战、城战、大合战不在此范围。本批原生操作、胜败结算、目标奖励入库、读回、重试和回退闭环通过。原服数值公式与本服兼容规则仍分别标注。
+
+## 服务端
+
+`NormalVs` 接入对手列表、个人战绩、国家战绩、普通战斗、攻防战报、重放、目标进度和领奖。其他战斗类型委托给原处理器。
+
+- 真人对手来自原 `country_setting.neighboringCountries` 指定邻国中，已有且创建完成、有非空防守编成的存档，最多展示八人。同国和非邻国均排除，结算前重新校验双方当前国别。取前128个存档是本服容量策略。按用户后续要求，`local-test` 不足3个对手时用虚拟CPU补齐；普通服务环境不开放本地机器人。
+- 使用本人选中的进攻编成和对手当前的防守编成 0。校验实例归属、锦囊库存、对手资格、费用和请求身份。
+- 出战费用按原 `battleCost` 表 category=1、武将品级及半开等级区间逐人相加，原子扣除金／粮／木／铁。不是恶鬼行动点扣费。
+- 复用技能／锦囊引擎，过滤 VS 战斗类型。只扣实际发动的锦囊；同一锦囊重复布置不能扣出负库存。
+- 双方战绩、积分、资源、锦囊、结算收据、战报和重放同一事务提交。重试重放原收据；换参数复用编号、已挑战的匹配条目、失效对手和他人的重放均拒绝。
+- 原生 `NormRewardWindow` 读取目标进度并领奖，使用 `vsBattle_trophy`、`reward06_trophy` 和通用物品入库。每次点击的请求编号由客户端可靠队列外生成；重试不会推进到下一档。调试显式目标调用同时要求目标 ID 与周标识。
+- 通过相同的有序角色锁与旧编成接口协调，再进入数据库事务，避免并行打开面板时旧 CAS 存档覆盖或失败。
+- 个人日榜／周榜只统计本国玩家的合战胜场；国排名读取各国合战累计胜率。合战排行使用 `localVsV1`，不读恶鬼积分或恶鬼榜。当前本服每胜固定5点，个人历史胜场由既有日期积分除5得到，保留已有战绩；日／周边界仍按下方本服规则。
+
+## 字段来源
+
+下面标为 **bundle** 的是字段及消费方式；不表示原服数值算法已经恢复。
+
+| 字段 | 来源／消费者 |
+| --- | --- |
+| `battleInformation.battleType/rivalId/itemId/isTurfWar/isBot/deckIndex` | **bundle**：`WebApiClient.executeBattle`、`BattleLogManager.setParameter_as_VS`、`vsSetting.executeSkipBattle` |
+| `rivals/bots/updateTime`；对手 `username/country/level/countryRank/record.dailyPoint/gainPoint/deck` | **bundle**：`vsSettingCache.getAdversary`、`AdversaryData` |
+| `deck.0…4.baseId/grade`，空槽 `baseId=empty` | **bundle**：`CardSet.setAdversaryCard`、`SettingCardObj.setCardCharacter`；空槽必须显式清除上一对手预览 |
+| `open/verificationCode/costs/record.won/lost/dailyPoint/weeklyPoint/vsBattlePoint.level/status` | **bundle**：`CountryRanking.setup`、`setupForSkipBattle`、`NormRewardButtons` |
+| 国家 `won/lost/rank/timestamp/neighboring` 及邻国 `countryId/won/lost/rank` | **bundle**：`CountryRanking.setup`，走 `ranking/getRecordOfCountryInBattle` |
+| `log/information/process/result`，逐位置 `roundDecision`，`beginBattle/beginRound/endRound/endBattle`，`attackerParam/defenderParam` | **bundle**：`BattleLogManager` 原普通战斗解析器 |
+| `result.points.attacker/defender` | **bundle**：`BattleLogManager.Result.setup` 与原生结算点数显示 |
+| `information.attacker.resources` 的四资源 `amount/maxAmount` | **bundle**：`ConsumptionResources.setup`、`BattleResultManager`；回传实际扣费后的余额，覆盖本地预扣缓存 |
+| `logs/details`、数字战报 ID、战报 `battleType/type/date/winner/rival/rivalId/country/isBot/decision` | **bundle**：`mypageBattleLogUpdateVs`、`mypageBattleLogObj`、`getVsReplayData(int,…)` |
+| 领奖 `progress/rewards/toInbox/characters/equips` | **bundle**：`NormRewardWindow.recieve`、`RewardProcessor` |
+| `operationId`、调试 `id/week`、匹配有效期／消费标记、内部收据和撤回墓碑 | 本服扩展；不是原服字段证据 |
+
+## 明确的本地规则（原服算法待验证）
+
+逐位置比较技能结算后的攻、防、智之和；同值守方胜，位置胜场较多者胜，胜场相同守方胜。没有把恶鬼 HP 循环套给普通合战。胜方获得 5 合战点、败方 0，日／周积分按 UTC+8、周一换周；目标奖品来自原表。普通战斗不编造额外掉落。`countryRank=none`、排名加分 0、`hierarchy=near` 是兼容占位，不参与胜负或发奖；原服匹配排序、爵位倍率、暴击及完整官位／装备效果尚无恢复证据。`itemId=none`，本批不转移秘宝。
+
+## 问题分开记
+
+本批接入验收发现的服务端问题2项，已修2项、当前范围未修0项；它们是在补齐普通VS时暴露的问题，不冒称原版服务端已有缺陷。原先缺handler属于一组功能缺口，不拆成八个bug。原服公式和完整官位／装备细则仍是规则恢复缺口，不算已修问题。
+
+后续用户核对规则时又发现本PR匹配漏邻国限制1项，已修；服务端代码问题合计3项、已修3项。排行页串恶鬼属于HTML兼容问题，三个合战排行接口原先仍占位属于功能缺口，分别记录在文末。
+
+| 类别 | 现象／根因 | 处理及验证 |
+| --- | --- | --- |
+| 功能缺口 | 普通合战原先没有结算、匹配和战绩 handler | 补齐上述流程；不计为修了多个已有业务 bug |
+| 服务端协议 | 稀疏防守编成只返回有人的位置，客户端保留上一对手卡图 | 明确返回五槽，缺位为 empty；原生切换对手已观察到四个空槽清除；回归覆盖 |
+| 服务端并发 | 原生并行请求 `deck/getDecks` 与合战读取，前者报 `state changed concurrently; retry` 并断线 | 共用有序角色锁；原三条并发读请求重放通过，线程回归覆盖双方锁 |
+| 客户端补丁 | 可靠请求包装器不能访问 nested-private 闭包，旧 Mono 报 `MethodAccessException` | 仅涉及的四个编译器闭包改为程序集内可见；新增程序集检查；原生出战和领奖均通过 |
+| 兼容资源 | `vsSetting`、`vsSettingAssets` 404 | 从固定哈希的归档场景转换；保留原生操作组件；与战斗包共享文件改独立内部名称 |
+| 兼容资源 | `mm_17` 及五组对手卡图 404 | 复制已有 PC 音乐／卡图并重命名，保持各品级资源名，标记 `restored_original=false`；不计为原图恢复 |
+
+资源转换／媒体补丁在 `port_ps3_vs_setting`、`build_vs_compat_media`；请求身份补丁在 `build_vs_client`。主包补丁保留其他 26,752 个方法体及 24 个非目标资源条目，安装器以哈希校验和备份支持回退。选择页重叠已按下方记录修正，兼容图标仍不能据此宣称原版美术完整恢复。
+
+## 本地验收记录
+
+1. 从主城进入原生合战选择页。原生并行读编成、费用与战绩通过；对手切换时四个空槽清除上一对手图片。
+2. 使用原有进攻编成和已留快照的既有副角色。第一场原生显示胜利，金钱 76,137→76,037，战绩 1胜0败，日／周积分5。并发重放两次同一请求，费用、积分和库存没有重复变化。
+3. 战后返回原生目标窗口，显示“防石（大）×1”，点击领取。`item07_0040008` 从0→1，正常 `politic/support_item/getPotions` 读回 `potion0000408.amount=1`。同领奖请求重放不再发奖，下一档保持未达成。
+4. 同一副角色调强用于失败前置。第二场原生显示败北，金钱76,037→75,937，本人1胜1败，周积分仍5；守方获得5点。按最新数字战报ID读回该次败北，重放不重复扣费、改战绩或发奖。正常行动点随时间恢复单独保留，不当作重复结算。
+5. 回退前封存双方实际快照，用 `python -m tools.local_vs_rollback --checkpoint <private-checkpoint>` 原子逆转12项变更；角色数据冲突时整体拒绝覆盖。金额恢复76,137、奖励0、双方测试战绩和副角色编成／属性恢复；保留3个请求墓碑和全局战报编号高水位。旧出战与领奖请求均被拒绝，正常药品和战绩接口读回一致，重载原PC回到原城。
+6. 新增22项测试；58项定向回归通过。全量1090项中1029通过、59跳过，仅2条旧占位总数断言因新接5个原占位接口需更新；更新后只重跑对应两项，均通过。最终覆盖1031项通过、59项原有跳过，没有重跑其余已通过项，跳过不计通过。
+
+主包兼容补丁的哈希回退／重装也已在同一客户端验证。兼容包保留供本机继续操作，不把灰框图标或移植布局记为原美术恢复。私有抓包、存档与角色标识保留在本机，不提交。
+
+## 截图反馈追加：选择页重叠
+
+用户反馈的邻国信息、个人战绩与目标控件压住卡牌，属于兼容场景转换代码问题，单列于上述服务端2项之外；资源包数量仍为8包。
+
+- 根因：`vsSetting.panelPosition_` 仍输出 PS3 的 `Vector3` 类型树。UnityPy 可以回读数值，但 PC Unity 不按该类型恢复字段，运行时使用零向量，整个国家面板及随其重新挂载的目标控件移到中央。改为 PC 的 `Vector3f` 类型树，保留原定位 `(-320,-160,-0.5)`。
+- 局部布局：PC `CountryRanking.setSelfRecord` 写胜场数，归档布局的右对齐数值与积分标题相距过近。仅将 `root/countryRanking/myRecord/recordText` 的横向偏移从213调为150，保留文字、绑定和交互。
+- 共用网页：普通合战也使用 `reward/reward.html`；原来写死恶鬼讨伐标题。改为共用“目标报酬”文案，保留原桥接和实际目标奖品。
+- 原PC验证：邻国区回到左下、个人战绩与积分分开、排行按钮回到右上、卡牌／对手列表不再被覆盖；切换对手仍可操作，目标页打开／返回及共用标题通过。最终客户端留在修复后的合战选择页。
+- 验证：新增 `test_vs_scene_binary`，检查实际生成包的PC字段类型、定位、绑定及数值与标签间距；扩展共用网页回归，共2项定向验证通过。本批仅复核受影响界面，沿用先前战斗／发奖验收结果。
+- 本地替换前保留场景和网页备份，只清理对应场景旧缓存；抓包确认原PC重新取得200新包。最终场景 SHA-256：`9f0dcc7629fdb32e6f5df5a0425eaf7fbf9e541d37a944958a862a408cc4e508`。替代卡图与灰框图标仍是资源兼容项。
+
+## 排行类别及邻国规则核对
+
+原规则为本国玩家竞争本国排名，普通合战对战邻国玩家。依据为[制作人杉浦一德的直接访谈](https://game.watch.impress.co.jp/docs/interview/523851.html)及原 `country_setting.neighboringCountries` 数据；客户端 `CountryRanking.setup` 同样读取邻国表。天下分け目等活动另有跨区域规则，不由普通VS放开国别代替。
+
+- **服务端逻辑**：之前 `rivals` 只检查建角／防守编成，`execute` 只检查匹配资格，漏了国别约束。现在列表过滤、结算再验；伪造同国／非邻国匹配条目、匹配后更换国别均整笔拒绝，不扣资源和锦囊。
+- **功能补齐**：`ranking/getRankersInBattle`、`getDailyRankersInBattle`、`getRankingOfCountriesInBattle` 接入实际合战数据。个人同分并列，支持分页、本期／上期日周榜；国家按实际累计胜率同分并列。
+- **HTML兼容**：原生按钮本来分别调用 `HTMLRankingMediator_Battle`、`HTMLRankingMediator_Country`；共用 `ranking_score.html` 把标题、列名及空榜文案写死成恶鬼。现在按原桥接 `unit=kachi` 或 `unit=percent` 与国家标记／标题名识别合战类别，分别显示胜场、胜率；恶鬼继续按其原始标题名识别，未知类别显示通用排行。
+- **字段来源 bundle**：个人榜 `entries/myRecord/rankers` 来自 `HTMLRankingMediator.commonOutput/send`；国家榜 `entries/myRecord/countries`、记录 `countryId/rank/score` 来自 `HTMLRankingMediator_Country.send`。国家 `score` 为0…1，原客户端乘100保留两位显示。个人榜原客户端 `unit=kachi`，国家 `unit=percent`。日周榜的本国过滤与国家累计统计时段是当前本服口径，原服完整排期仍待恢复。
+- **未恢复**：国家上期榜没有历史快照，返回空榜并显示“上期国家榜尚无归档”；没有把本期数据重复当上期。
+- **定向验证**：新增5项业务回归，合战22项、回退4项、共用网页1项共27项通过；随后仅复跑扩展网页及两条路由总数断言，3项通过。HTTP读回个人日／周榜与实际合战进度一致，国家榜47国、胜率取值正确，上期无归档为空。
+- **原PC排行复核**：用户确认继续后，原生点开国排名，显示合战47国胜率及本国50.00%；原生本周排名显示本国合战周胜场1，抓包确认请求 `ranking/getRankersInBattle`。每日／本周按钮保留原始绑定；原先错的是共用网页类别文案。
+- **本机匹配数据**：当前角色纪伊的原表邻国为 `country24/27/29/39`；本机另外4个角色均属非邻国，过滤后对手为空。旧验收曾使用非邻国副角色，属于修复前的本服兼容前置；其胜败／扣费／发奖证据仍为历史记录，后续出战必须使用邻国角色。
+- **空列表兼容修复**：空匹配不会调用 `StatusSprites.setAll`，导致归档场景里的 `1234567890` 测试积分残留。清空两处积分示例，在原 `TextMesh` 名称位置写“暂无邻国对手”。原PC重载后提示正常，测试数字消失，出战按钮禁用；场景包回归通过。最终场景 SHA-256：`c8cb6c6a290482d35eac4389b56e59c9101c66df019f72c8d0032078b2c93390`，旧包备份保留。
+
+## 本地机器人补位
+
+用户随后要求直接生成机器人供流程继续。`local-test` 真人不足3个时补至3个CPU，使用本人进攻编成0的已有卡图与武将快照、原表邻国及三个数值强度；不额外注册账号或持久化虚拟玩家。机器人本地结算同样扣费、计战绩和胜点，原服机器人的生成／奖励规则未恢复，本实现是明确的本服调试策略。
+
+- **bundle**：`AdversaryData.IsBot` 由 `level<0` 判断；负等级名称通过文案键查询。`bots` 使用原 `item01.nameId`、等级-1和五槽编成，原客户端显示CPU。实际战斗、战报均携带 `isBot=true`。
+- 对手快照存于本次匹配条目，结算使用冻结快照并重新验邻国。虚拟ID只锁本人存档，拒绝真实／机器人身份互换、伪造条目、过期条目和非本地机器人请求。费用、积分、收据和全局战报编号仍同一事务提交；重复请求重放原收据。
+- 新增4项机器人回归；合战26项、回退4项，共30项通过。覆盖本地补位、普通环境关闭、虚拟ID不建SQL玩家、扣费幂等、战报标记和失败回滚。此前网页、路由计数和实际场景包回归结果继续保留。
+- 原PC出现3个CPU对手并可出战，实际胜利结算扣760金，战绩1胜1败→2胜1败、胜点5→10；原生流程还领取一档目标奖，三张强化素材卡使库存20→23。相同出战请求重放，费用与战绩不再变化；数据库玩家数始终5。
+- 用公共回退工具恢复本次15项变更，金额74,517→75,277、卡库存23→20及原战绩／领奖进度恢复，保留2个旧请求墓碑及实例编号高水位。旧机器人出战被拒绝；重新读取仍提供3个CPU。机器人功能和兼容包保留供后续使用。

@@ -63,6 +63,17 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "battle/executeBattle": "普通恶鬼及普通VS结算已接；其他模式仍委托原处理器，见玩法边界",
+    "battle/getRivals2": "普通VS按原邻国表匹配真人；本地不足3补模拟CPU，其他环境关闭CPU",
+    "battle/getSelfRecord": "普通VS实际战绩、费用和目标进度；其他matchingType未扩展",
+    "battle/getVsBattleLogs": "普通VS双方实际战报；其他type未扩展",
+    "battle/getVsReplayData": "普通VS归属校验重放；其他type未扩展",
+    "ranking/getRecordOfCountryInBattle": "普通VS国家实际累计胜率与邻国胜负；同分并列",
+    "ranking/getRankersInBattle": "普通VS本国个人周胜场；与恶鬼排行独立，本服周一起算",
+    "ranking/getDailyRankersInBattle": "普通VS本国个人日胜场；与恶鬼排行独立",
+    "ranking/getRankingOfCountriesInBattle": "普通VS各国累计胜率；上期无归档返回空榜",
+    "trophy/getTrophyProgress": "普通恶鬼及普通VS目标进度；其他access保持既有处理",
+    "trophy/completeTrophy": "普通恶鬼及普通VS原表奖励入库与幂等；其他access保持既有处理",
     "turfWar/getWarSituation": "未参战哨兵兼容回包；不代表战争实现",
     "common/getEventStatuses": "空活动状态；不生产活动",
     "common/getShopsale": "空促销状态；不代表促销实现",

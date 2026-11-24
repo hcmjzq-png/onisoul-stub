@@ -1,14 +1,14 @@
 {
-  "source_commit": "a57747446525c9a179d5cd6127027bf4d3a5808e",
+  "source_commit": "72b18d107606c8cc0df95a058fad1c59ff5956b7",
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 254,
-    "dedicated_handler": 106,
+    "contract_default": 246,
+    "dedicated_handler": 114,
     "disabled": 32,
     "explicit_failure": 10
   },
-  "legacy_placeholder_total": 296,
+  "legacy_placeholder_total": 288,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -69,8 +69,8 @@
       "name": "物语与战斗",
       "registered": 39,
       "runtime_kinds": {
-        "contract_default": 23,
-        "dedicated_handler": 6,
+        "contract_default": 19,
+        "dedicated_handler": 10,
         "explicit_failure": 10
       }
     },
@@ -94,8 +94,8 @@
       "name": "排行与活动",
       "registered": 77,
       "runtime_kinds": {
-        "contract_default": 67,
-        "dedicated_handler": 10
+        "contract_default": 63,
+        "dedicated_handler": 14
       }
     },
     "S12": {

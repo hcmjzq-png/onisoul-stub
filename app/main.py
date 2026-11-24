@@ -26,6 +26,7 @@ from app.business.periodic import register as register_periodic
 from app.business.turf_war import register as register_turf_war
 from app.business.registry import Registry
 from app.business.raid_battles import RaidBattles
+from app.business.normal_vs import NormalVs
 from app.business.patrol_story import register as register_patrol_story
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
@@ -40,6 +41,7 @@ def build_registry() -> Registry:
     gameplay = GameplayService()
     gameplay.register(registry)
     RaidBattles(gameplay).register(registry)
+    NormalVs(gameplay).register(registry)
     social = SocialServices(gameplay, atomic_players=state.atomic_players)
     social.register(registry)
     FriendProduction(gameplay, social).register(registry)
