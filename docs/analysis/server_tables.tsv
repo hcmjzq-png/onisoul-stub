@@ -29,3 +29,4 @@ item16Message.json	message	MessageTableAccessor	original equipment names for the
 equipSkillMessage.json	message	MessageTableAccessor	original equipment skill names for the local debug panel
 skillMessage.json	message	MessageTableAccessor	original skill descriptions including production percentages; load by filename
 monster_story_1.json	monster_story_1	MonsterTableAccessor	original story encounter presentation and HP; no battle rules inferred
+reward04_mypage.json	reward04_mypage	RewardTableAccessor	original collection first/repeat reward groups; local weighted settlement documented separately

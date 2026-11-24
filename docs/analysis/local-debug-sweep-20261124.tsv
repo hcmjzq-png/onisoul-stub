@@ -1,5 +1,5 @@
 api	result	evidence_chain	pc_log_time_raw	rollback	scope	evidence_document	limitation
-debug/addCollections	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T11:06:06 / 11:06:57 / 11:08:30 / 11:10:19	已差分回退	御守详情合计 ×3→×0；纪伊农渔具逐项 ×3/×7→八项全 ×0，原 PC 正常查询及可视数字一致	local-debug-partials-20261124.md	A-008/A-010 图标缺包；系列领奖未实现；C-009 一次切场黑屏根因待验证
+debug/addCollections	限定通过	真实 HTTP→保存/查询→原 PC 消费	12:16:29 / 12:16:57 / 12:20:45 / 12:21:15；回退后正常查询	已差分回退	御守与名物补发、连续领取两套、原子发奖、读回、重试不重发、撤回；武将19→21→19	local-collection-rewards-20261124.md	C-010 已修复；operationId 本地扩展；容量不足整笔拒绝；原服随机算法待验证
 debug/addItems	限定通过	原生或桌面 HTTP→入库→PC 正常读取	11:43:36 / 11:44:29 / 11:45:42 / 11:49:08 / 11:49:47	已回退	通用原表分类发放；图纸 1→2→1，武将 19→20→19、装备 0→1→0、战术 9→11→9，农家入仓后撤回	local-general-items-20261124.md	C-001/C-002 已修复；取得物品不等于后续使用玩法；退休编号保留
 debug/clearBuildings	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:36:56	已差分回退	建筑 25→2→25；保留城池、在产植林地及两个生产任务	local-debug-sweep-20261124.md	—
 debug/clearLastMigrateTime	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺正常移籍冷却状态	local-debug-sweep-20261124.md	C-008

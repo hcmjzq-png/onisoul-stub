@@ -302,28 +302,9 @@ class LocalStateDebug(CityServices):
         return {}, f"{args['series']} 增加 {sum(args['items'].values())} 件，现已持有 {distinct} 种"
 
     def read_collections(self, kind: str, params: dict, session: dict | None) -> dict:
-        api = COLLECTION_APIS[kind]
-        player_id = self.service._player_id(session)
-        if not player_id or not enabled(COLLECTION):
-            return self.service._failure(api, "需要登录本地测试服。")
-        try:
-            category = integer(params.get("category"))
-            page = integer(params.get("page"), 1)
-            page_size = integer(params.get("seriesMax"), 1, 12032)
-            definitions = self.collection_table(kind)
-            matching = sorted(code for code, row in definitions.items() if category == 0 or row["category"] == category)
-            page_count = max(1, (len(matching) + page_size - 1) // page_size)
-            page = min(page, page_count)
-            player = state.load(player_id)
-            series = {}
-            for code in matching[(page - 1) * page_size:page * page_size]:
-                inventory = player.get(COLLECTION_STATE, {}).get(kind, {}).get(code, {})
-                items = {item: float(inventory.get(item, 0) + player.get("items", {}).get(item, 0)) for item in definitions[code]["items"]
-                         if self.collection_item(item)}
-                series[code] = {"items": items, "payableCount": 0.0, "receiveCount": 0.0}
-        except ValueError as exc:
-            return self.service._failure(api, str(exc))
-        return response_shapes.success(api, {"page": float(page), "pageMax": float(page_count), "series": series})
+        from app.business.collection_rewards import CollectionServices
+
+        return CollectionServices(self.service).read(kind, params, session)
 
     @staticmethod
     def delete_cards(player: dict, args: dict, *, kind: str) -> tuple[dict, str]:
@@ -388,5 +369,6 @@ def register(registry, gameplay, social) -> None:
             handler = partial(service.request, api)
             registry.register(api, handler if api == FRIEND else gameplay._guard(api, handler))
     if enabled(COLLECTION):
-        for kind, api in COLLECTION_APIS.items():
-            registry.register(api, partial(service.read_collections, kind))
+        from app.business.collection_rewards import CollectionServices
+
+        CollectionServices(gameplay).register(registry)

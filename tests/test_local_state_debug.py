@@ -27,8 +27,8 @@ class LocalStateDebugTest(unittest.TestCase):
             "monster_story_1": {"q_boss_0001_12": {}},
             "defines": {"friendoffer_expire_time": {"value": 100}, "friend_max": {"value": 99}},
             "jewelSeries": {
-                "series08_01001": {"category": 1, "items": ["item08_0100101", "none", "item08_0100103"]},
-                "series08_02001": {"category": 2, "items": ["item08_0200101"]},
+                "series08_01001": {"category": 1, "needAmount": 2, "items": ["item08_0100101", "none", "item08_0100103"]},
+                "series08_02001": {"category": 2, "needAmount": 1, "items": ["item08_0200101"]},
             },
         }
         self.gameplay = GameplayService(catalog=SimpleNamespace(load=lambda name: self.tables.get(name, {})))
@@ -214,7 +214,8 @@ class LocalStateDebugTest(unittest.TestCase):
         query = {"category": 0, "page": 1, "seriesMax": 1600}
         response = self.service.read_collections("jewel", query, {"playerId": "local"})
         self.assertEqual(response["series"]["series08_01001"]["items"],
-                         {"item08_0100101": 4, "item08_0100103": 2})
+                         {"item08_0100101": 2, "item08_0100103": 0})
+        self.assertEqual(response["series"]["series08_01001"]["payableCount"], 2)
         self.assertEqual(len(response["series"]), 2)
         self.undo()
         result = self.service.read_collections("jewel", query, {"playerId": "local"})
@@ -244,8 +245,11 @@ class LocalStateDebugTest(unittest.TestCase):
         query = {"category": 30, "page": 1, "seriesMax": 1600}
         response = self.service.read_collections("artifact", query, {"playerId": "local"})
         self.assertEqual(response["series"], {"series09_30001": {
-            "items": {"item09_3000101": 3.0, "item09_3000102": 7.0},
-            "payableCount": 0.0, "receiveCount": 0.0}})
+            "items": {"item09_3000101": 0.0, "item09_3000102": 4.0},
+            "payableCount": 3.0, "receiveCount": 0.0}})
+        projected = response["series"]["series09_30001"]
+        self.assertEqual({item: count + projected["payableCount"] for item, count in projected["items"].items()},
+                         {"item09_3000101": 3, "item09_3000102": 7})
         player = self.players["local"]
         player[debug.COLLECTION_STATE]["jewel"]["series08_01001"]["item08_0100101"] += 1
         before[debug.COLLECTION_STATE]["jewel"]["series08_01001"]["item08_0100101"] += 1

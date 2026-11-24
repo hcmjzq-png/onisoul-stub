@@ -2,7 +2,9 @@
 
 2026-11-24 通用物品发放：**bundle**，原 `ItemsTableAccessor` 的 `category/parameterId` 及 `RewardProcessor` 区分武将、装备、战术、图纸、票券、药品、收藏、参数和军师；资源、经验、点数及 credit 的增量／赋值分支来自原 DLL。实际实例编号、容量拒绝、原子批次和退休编号保留属于**本服兼容策略**。`debug/addItems` 沿用 `ids` 与原成功信封，没有增加响应字段；版本 2 收据和 `localEquipDebugHighWater` 为内部状态，见[通用物品闭环](analysis/local-general-items-20261124.md)。
 
-2026-11-24 收藏补验（**bundle：当前运行 DLL IL + 原 PC 实测**）：`politic/mypage/getJewelSeries/getArtifactSeries` 的 `series.<seriesId>.items.<itemId>` 是各项持有数；`receiveCount` 为领取次数。当前本服未接入系列领奖，`payableCount/receiveCount` 保持 0。原 PC 宝玉详情显示系列合计 `SeriesTotalNum`，名物显示逐项 `Num`，物品说明弹窗本身不显示数量。实际御守 ×3→×0、纪伊农渔具逐项 ×3/×7→×0/×0 已核对。首领 HUD 修复只改变资源数组元数据，无新增 HTTP 字段；调试确认信封的原服来源仍为待验证，见[补验](analysis/local-debug-partials-20261124.md)。
+2026-11-24 收藏领奖：**bundle**，原 PC `mypageCollectionSeriesParam.setup/reward` 把可领奖套数加回各件余数；`items` 现返回扣除可领套数后的余数，`payableCount` 为整套数，`receiveCount` 为领取次数。宝玉每件消耗 `max(1, needAmount/items.Count)`、名物每件消耗 1。领奖响应 `series.<id>.payable/receive`、`reward.<itemId>`、`toInbox` 来自原包装及回调。首／重复奖励 ID、分组、固定权重与数量来自原 `reward04_mypage`。同组加权抽一项、数量区间均匀取值属于**本服兼容策略**，原服随机算法**待验证**。
+
+`operationId` 是明确的**本地请求扩展**，并非原协议字段：当前客户端每次点击构造收藏 RPC 闭包时生成 GUID，网络重试复用；服务端在同一事务记录编号、扣件、发奖和领取次数。旧客户端缺编号拒绝，避免把延迟重试当下一套。相同编号回放原结果；撤回后的编号保留作废墓碑。库存容量不足拒绝整笔，不扣藏品；溢出转收件箱暂未实现，`toInbox={}` 仅表示奖品已全部直接入库。内部领取账本、回退差分及退休编号不进入响应。构建、回退顺序和客户端证据见[收藏领奖闭环](analysis/local-collection-rewards-20261124.md)。
 
 2026-11-24，连续调试验收补入 `player_level` 任务前置：原 PC `checkPlayerLevel` 要求阈值 ≤ 玩家等级且阈值 < 原表全局等级上限；`getKokudaka` 条件读取服务端石高（`bundle`）。`deck/setDecks` 对升级后旧客户端提交的连续攻击页前缀，仅保留缺失的空后缀页，属于本服兼容策略；非空页和越界仍拒绝。没有新增响应字段，见[等级调试修复](analysis/local-debug-level-fix-20261124.md)。
 

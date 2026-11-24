@@ -23,7 +23,6 @@ def state_panel(root, backend, current_id):
         "收藏 · 添加系列藏品": (routes.COLLECTION, "为所选系列的每种藏品增加指定数量，可在客户端查看收藏。"),
     }
     blockers = (
-        ("收藏 · 领取系列奖励", "系列数量可在客户端读取。领取奖励的业务尚未连接。"),
         ("领主 · 清除移籍冷却", "领主存档尚无可清除的移籍时间。"),
         ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
         ("军师 · 租用将过期", "本地军师还没有租期。"),
@@ -36,11 +35,13 @@ def state_panel(root, backend, current_id):
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage, campaign = (ttk.Frame(note, padding=12) for _ in range(3))
+    main, coverage, campaign, claims = (ttk.Frame(note, padding=12) for _ in range(4))
     note.add(main, text="操作与回退")
     note.add(campaign, text="合战状态")
+    note.add(claims, text="收藏领奖回退")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
+    refresh_claims = collection_reward_panel(claims, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -77,6 +78,9 @@ def state_panel(root, backend, current_id):
     series_ids = []
 
     def refresh(_event=None):
+        if note.select() == str(claims):
+            refresh_claims()
+            return
         if note.select() == str(campaign):
             refresh_campaign()
             return
@@ -196,6 +200,44 @@ def state_panel(root, backend, current_id):
     choice.bind("<<ComboboxSelected>>", refresh)
     collection.bind("<<ComboboxSelected>>", refresh)
     note.bind("<<NotebookTabChanged>>", refresh)
+    return refresh
+
+
+def collection_reward_panel(root, backend, current_id):
+    status, feedback = tk.StringVar(), tk.StringVar()
+    ttk.Label(root, text="在游戏收藏页领取奖励。这里按相反顺序撤回本轮所有领奖；再撤回补发的藏品。",
+              wraplength=480).pack(anchor="w", pady=(0, 12))
+    ttk.Label(root, textvariable=status, wraplength=480).pack(anchor="w", pady=8)
+
+    def refresh():
+        undo.configure(state="disabled")
+        try:
+            pid = current_id()
+            if not pid:
+                status.set("请先登录本地客户端。")
+                return
+            _, receipt = backend.view(pid, backend.collection_reward_namespace)
+            if receipt.get("active"):
+                status.set(f"本轮已领取 {len(receipt['operations'])} 次。奖品已使用或藏品发生冲突时保留当前存档。")
+                undo.configure(state="normal")
+            else:
+                status.set("当前没有待撤回的收藏领奖。")
+        except Exception as exc:
+            status.set(str(exc))
+
+    def restore():
+        try:
+            backend.check_server()
+            backend.collection_rewards.restore(current_id())
+            feedback.set("已撤回本轮领奖。重新打开收藏和武将面板读回；藏品补发可继续单独回退。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    undo = ttk.Button(root, text="撤回本轮领奖", command=restore)
+    undo.pack(anchor="w", pady=8)
+    ttk.Button(root, text="刷新领奖记录", command=refresh).pack(anchor="w", pady=8)
+    ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
     return refresh
 
 

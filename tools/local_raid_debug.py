@@ -42,6 +42,7 @@ class RaidDebug:
         from app.business.local_production_debug import LocalProductionDebug, NAMESPACE as production_namespace
         from app.business.local_raid_debug import NAMESPACE, RaidScenario
         from app.business.local_state_debug import LocalStateDebug, NAMESPACE as state_namespace
+        from app.business.collection_rewards import CollectionServices, NAMESPACE as collection_reward_namespace
         from app.business.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
@@ -55,6 +56,8 @@ class RaidDebug:
         self.production_namespace = production_namespace
         self.equipment_namespace = equipment_namespace
         self.state_namespace = state_namespace
+        self.collection_reward_namespace = collection_reward_namespace
+        self.collection_rewards = CollectionServices(gameplay)
         self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
         self.turf_campaign = LocalTurfCampaign(gameplay)
         self.lottery = LocalLottery(gameplay)
@@ -83,13 +86,13 @@ class RaidDebug:
                 FROM players p
                 WHERE p.username_key IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = p.player_id AND s.expires_at > %s)
-                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s, %s)
+                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s, %s, %s)
                         AND r.record_key = p.player_id
                         AND JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true'))
                 ORDER BY name, p.player_id
             """, (time(), self.raid_namespace, self.lottery_namespace, self.inventory_namespace,
                   self.production_namespace, self.equipment_namespace, self.characters.namespace,
-                  self.state_namespace))
+                  self.state_namespace, self.collection_reward_namespace))
             return [(row["player_id"], row["name"]) for row in cur.fetchall()]
 
     def view(self, player_id: str, namespace: str | None = None) -> tuple[dict, dict]:
