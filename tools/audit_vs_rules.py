@@ -10,7 +10,7 @@ from pathlib import Path
 from app.tables import TableCatalog
 from app.business.combat_rules import allows_battle_mode, condition_supported
 from app.business.player_skill_effects import skill_description
-from app.business.vs_combat import VsCombat
+from app.business.vs_combat import VsCombat, tactics_rule_status
 from app.business.vs_skill_effects import compile_vs_effects, prepare_equipment_condition
 
 
@@ -48,8 +48,17 @@ def audit(catalog: TableCatalog) -> dict:
                     category={"missing_description": "规则描述缺失", "unimplemented_reward_base": "服务端收益未实现"}
                     .get(status, "代码未实现或原文不完整")))
         catalogs[source] = dict(sorted(counts.items()))
+    counts = Counter()
+    for row in catalog.load("tactics").values():
+        if not allows_battle_mode(row, 1):
+            continue
+        status = tactics_rule_status(row)
+        counts[status] += 1
+        if status not in ("ready", "inactive"):
+            unresolved.append(dict(table="tactics", id=row["id"], status=status, category="服务端兵法书规则未实现"))
+    catalogs["tactics"] = dict(sorted(counts.items()))
     files = ("defines.json", "countryRank.json", "commonEffect.json", "equip.json", "skill.json",
-             "skillMessage.json", "equipSkill.json", "equipSkillMessage.json", "vsBattle_trophy.json")
+             "skillMessage.json", "equipSkill.json", "equipSkillMessage.json", "tactics.json", "vsBattle_trophy.json")
     return dict(scope="static rule coverage; not evidence of settlement completeness or original server parity",
                 catalogs=catalogs, unresolved=unresolved,
                 source_sha256={name: hashlib.sha256((catalog.table_dir / name).read_bytes()).hexdigest() for name in files},

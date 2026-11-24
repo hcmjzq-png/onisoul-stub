@@ -83,6 +83,39 @@ class VsCombatTests(TestCase):
         self.assertEqual(a.stats["int"], 300)
         self.assertFalse(combat.process)
 
+    def test_tactic_trait_changes_affect_following_skill_conditions_and_native_events(self):
+        for field, value, trait, event_name in (("troop", "navy", "countNavy", "troopClass"),
+                                                ("sex", "female", "countFemale", "sex")):
+            with self.subTest(field=field):
+                a, d = fighter("attacker"), fighter("defender")
+                a.tactics = skill("", id="card_change", timing="battle", effect1Target="self",
+                    effect1Action="changeParam", effect1ValueA=field, effect1ValueB=value,
+                    effect2Target="self", effect2Action="paramUpRatio", effect2ValueA="intelligence", effect2ValueB=60)
+                a.skills = [(skill("自身的攻击上升100%。", timing="battle", condition1A="friends",
+                    condition1B=trait, condition2A="value", condition2B=0, sign="higher"), 1)]
+                combat = battle(a, d, seed=3)
+                combat.phase("battle", [a], [d])
+                self.assertEqual((getattr(a, field), a.stats["int"], a.stats["atk"]), (value, 160, 200))
+                event = next(e["value"] for e in combat.process.values() if e["event"] == "changeStaticParam")
+                self.assertEqual(event["paramName"], event_name)
+                self.assertEqual(event["value"], value)
+                self.assertEqual(combat.used_tactics["attacker"], {"1st": "card_change"})
+
+    def test_tactic_skill_up_ratio_changes_real_activation_odds(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.tactics = skill("", id="card_odds", timing="battle", effect1Target="self",
+            effect1Action="skillUpRatio", effect1ValueA=15, effect1ValueB="none")
+        a.skills = [(skill("自身的攻击上升100%。", timing="battle", ratio=70), 1)]
+        combat = battle(a, d, seed=3)  # The skill draw is 75: fails 70%, succeeds after +15.
+        combat.phase("battle", [a], [d])
+        self.assertEqual((a.skill_chance_modifier, a.stats["atk"], combat.skill_count), (15, 200, 1))
+
+    def test_unimplemented_active_tactic_is_not_silently_skipped(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.tactics = skill("", id="card_unknown", effect1Target="self", effect1Action="unknown")
+        with self.assertRaisesRegex(ValueError, "card_unknown.*unsupported_action"):
+            battle(a, d)
+
     def test_random_choice_applies_one_alternative_including_absorption(self):
         a, d = fighter("attacker"), fighter("defender")
         a.skills = [(skill("发动率：{0}\n※可发动以下技能之一。\n甲：自身攻击上升40%。\n乙：吸收对方50%的防御至自身攻击。"), 1)]

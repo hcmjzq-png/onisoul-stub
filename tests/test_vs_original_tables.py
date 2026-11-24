@@ -18,11 +18,28 @@ class VsOriginalTablesTest(TestCase):
         self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 71, "unimplemented_reward_base": 4})
         self.assertEqual(proof["catalogs"]["skill"]["unimplemented_reward_base"], 1)
         self.assertEqual(proof["catalogs"]["skill"]["unsupported_effect"], 1)
+        self.assertEqual(proof["catalogs"]["tactics"], {"inactive": 385, "ready": 200})
         for source, expected in (("skillRefreshG2", 154), ("skillRefreshG4", 205), ("skillRefreshG6", 134)):
             self.assertEqual(proof["catalogs"][source], {"ready": expected}, source)
         # A usable acquisition pool does not erase gaps in the wider catalogue.
         self.assertGreater(proof["catalogs"]["skill"].get("missing_description", 0), 0)
         self.assertTrue(proof["unresolved_settlement"])
+
+    def test_original_troop_and_skill_odds_tactics_apply_all_their_effects(self):
+        catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        for code, troop, intelligence, modifier in (("card1_00126_01", "navy", 160, 0),
+                                                   ("card1_00161_01", "blade", 180, 15),
+                                                   ("card1_00196_01", "blade", 100, 0)):
+            with self.subTest(code=code):
+                a = Fighter("attacker", "1st", {"atk": 100, "def": 100, "int": 100}, "human", troop="blade", sex="male")
+                d = Fighter("defender", "1st", {"atk": 100, "def": 100, "int": 100}, "evil")
+                a.tactics = catalog.load("tactics")[code]
+                combat = VsCombat([a], [d], Random(3), catalog.load("defines"), {"attacker":"human", "defender":"evil"})
+                combat.phase("battle", [a], [d])
+                self.assertEqual((a.troop, a.stats["int"], a.skill_chance_modifier), (troop, intelligence, modifier))
+                if code == "card1_00196_01":
+                    self.assertEqual((a.sex, d.sex, d.stats["def"]), ("male", "female", 75))
+                self.assertEqual(combat.used_tactics["attacker"], {"1st": code})
 
     def test_recovered_three_original_skills_execute_with_original_conditions(self):
         catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))

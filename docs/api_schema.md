@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 兵法书：原 `tactics.effect*Action=changeParam` 的 `troop`／`sex` 更新战斗性状；`changeStaticParam` 的 `type/position/paramName/value` 为 **bundle**，`troop` 对应事件名 `troopClass`，`sex` 保持原名；消费者为 `BattleLogManager.Process.StaticParam.setup` 和 `BattleEventListBase.ShowStaticParamIcon`。`skillUpRatio` 按原表值增加技能发动率修正。只消耗实际发动的兵法书，不永久变更武将；未知有效规则在扣费前拒绝。[静默失效根因与验证](analysis/normal-vs.md#兵法书静默失效修复)。
+
 2026-11-25 连续推进：`deck/getDeckBonus.countryRankId` 为 **bundle**：`DeckBonusIcon.setUp` 取根字段并查原官位说明；已有有效官位才返回。逐卡 `bonus.atk` 会被拼为特殊加成动画名，不能用普通官位15%或装备数值填充；`CardSet.setPlayerCard` 的合计直接读库存武将，不通过本接口改三围。原先4条未解释技能已按明确原文修3条，剩 `skill1_09067_01` 缺方向；收益基数和规则分布缺口仍保留。[记录](analysis/normal-vs.md#连续推进追加)。
 
 2026-11-25 普通合战规则：`information.<side>.honor`、卡片 `bonus.countryRank.{atk,def,int}`、逐局参数的 `critical` 与 `execSkill.id` 的装备 `eskill` 前缀为 **bundle**；真实装备三围／技能、官位攻守比例、对手官位积分、暴击基数和发动上限取安装表。旧三围求和已移除，改攻方攻击比较守方防御；平局、百分比取整、随机均匀分布为**本服选择／待验证**。机器人原表2点，新胜场独立保存；真人5点／near仍是兼容占位，战斗经验与金钱基数未恢复，奖励倍率技能扣费前明确拒绝。原PC战斗、目标奖入库和回退通过，**整套玩法尚未完成**。[实现与未修原因](analysis/normal-vs.md#战斗规则补齐2026-11-25未完成整套玩法)。下方2026-11-24规则记录为历史状态，相关旧算法已由本条替代。

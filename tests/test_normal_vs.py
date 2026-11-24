@@ -123,6 +123,20 @@ class NormalVsTests(TestCase):
                     self.assertIn("unimplemented VS skill rules", self.call(self.vs.execute, self.request())["errorReason"])
                 self.assertEqual((self.rows, self.records), before)
 
+    def test_unimplemented_tactic_rejects_without_debit_or_inventory_consumption(self):
+        formation = self.vs.formation
+        def equipped(*args, **kwargs):
+            fighters, cards = formation(*args, **kwargs)
+            fighters[0].tactics = dict(id="card_unknown", timing="battle", battleType=[1],
+                activateRatio=100, conditionType="normal", sign="none", condition1B="none",
+                effect1Target="self", effect1Action="unknown")
+            return fighters, cards
+        self.rows["actor"]["tactics"]["card_unknown"] = dict(amount=2)
+        before = deepcopy((self.rows, self.records))
+        with patch.object(self.vs, "formation", side_effect=equipped):
+            self.assertIn("unsupported_action", self.call(self.vs.execute, self.request())["errorReason"])
+        self.assertEqual((self.rows, self.records), before)
+
     def test_retries_cannot_change_target_and_new_intent_requires_refresh(self):
         self.call(self.vs.execute, self.request())
         before = deepcopy(self.rows)

@@ -102,6 +102,10 @@ class VsCombat(Combat):
                     if not condition_supported(row) and row.get("condition1B") not in (
                             "playerAttribute", "winCount", "loseCount", "prevDecision") and not str(row.get("condition1B", "")).startswith("kokugi_"):
                         self.unsupported[row["id"]] = "unsupported_condition"
+                if fighter.tactics:
+                    status = tactics_rule_status(fighter.tactics)
+                    if status not in ("ready", "inactive"):
+                        self.unsupported[fighter.tactics["id"]] = status
         if self.unsupported:
             ids = "; ".join(key + " (" + value + ")" for key, value in self.unsupported.items())
             raise ValueError("no stub response: unimplemented VS skill rules: " + ids)
@@ -147,6 +151,11 @@ class VsCombat(Combat):
     @staticmethod
     def supports(effect: tuple) -> bool:
         target, action, a, b = effect
+        if action == "skillUpRatio":
+            return Combat.supports_target(target) and type(a) is int
+        if action == "changeParam" and a in ("troop", "sex"):
+            choices = ("blade", "spear", "bow", "gun", "navy", "troop") if a == "troop" else ("male", "female", "none")
+            return Combat.supports_target(target) and b in choices
         if action == "paramAbsorb":
             return (Combat.supports_target(target) and a in STATS and isinstance(b, tuple)
                     and Combat.supports_target(b[0]) and b[0] != "conditionTarget"
@@ -180,7 +189,15 @@ class VsCombat(Combat):
         super().apply(fighter, rival, row, kind, effects, by_effect)
 
     def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
-        if action == "forceDefeat":
+        if action == "skillUpRatio":
+            super().apply_effect(card, owner, rival, "skillRatio", a, b)
+        elif action == "changeParam" and a in ("troop", "sex"):
+            setattr(card, a, b)
+            # The original tactic table says "troop"; the native battle event
+            # consumes "troopClass" (BattleFullTest.ProcessGenerator).
+            self.add("changeStaticParam", type=card.side, position=card.position,
+                     paramName="troopClass" if a == "troop" else "sex", value=b)
+        elif action == "forceDefeat":
             self.forced_losses.add((card.side, card.position))
         elif action == "randomParamRatio":
             low, high, sign = b
@@ -264,3 +281,14 @@ class VsCombat(Combat):
             self.decisions[side]["won" if won else "lost"] += 1
             self.decisions[side]["previous"] = "win" if won else "lose"
         return winner, dict(values["attacker"], critical=criticals["attacker"]), dict(values["defender"], critical=criticals["defender"])
+
+
+def tactics_rule_status(row: dict) -> str:
+    if not allows_battle_mode(row, SkillBattleMode.VS) or activation_chance(row, 1) <= 0:
+        return "inactive"
+    effects = Combat.structured_effects(row)
+    if not effects:
+        return "missing_effects"
+    if not condition_supported(row):
+        return "unsupported_condition"
+    return "ready" if all(VsCombat.supports(effect) for effect in effects) else "unsupported_action"

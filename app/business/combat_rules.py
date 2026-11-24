@@ -235,6 +235,10 @@ class Combat:
     def effects(self, row: dict) -> tuple:
         if row["id"].startswith("skill"):
             return battle_skill_rule(row, pve=self.pve)[0]
+        return self.structured_effects(row)
+
+    @staticmethod
+    def structured_effects(row: dict) -> tuple:
         return tuple((row.get(f"effect{i}Target"), row.get(f"effect{i}Action"),
                       row.get(f"effect{i}ValueA"), row.get(f"effect{i}ValueB"))
                      for i in (1, 2) if row.get(f"effect{i}Action") not in (None, "none"))
