@@ -57,7 +57,10 @@ class QuestBattleFormation(PlayerServices):
             fighter = Fighter(side, order, stats, base["attribute"], troop=base["troopClass"],
                               sex=base["sex"], country=player.get("entity", {}).get("country", ""), grade=grade)
             skills = card.get("skills", {})
-            for skill in sorted(skills.values(), key=lambda row: row.get("learning", 0)):
+            # Skill slots define activation order; learning is only the grade
+            # gate. The native Skill stores the numeric dictionary key as its
+            # index, including when a local debug card uses a different gate.
+            for _, skill in sorted(skills.items(), key=lambda item: int(item[0])):
                 if skill.get("id") not in (None, "", "none") and skill.get("learning", 0) <= grade:
                     definition = self.definition("skill", skill["id"])
                     if definition.get("type") == "battle":

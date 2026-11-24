@@ -31,6 +31,39 @@ def battle(a, d, seed=0):
 
 
 class VsCombatTests(TestCase):
+    def test_character_skill_slots_control_noncommuting_effects_not_learning_grades(self):
+        p=dict(entity=dict(country="country30"),characters={"1":dict(baseId="card",grade=6,level=1,
+            atk=100,**{"def":10,"int":1},voice=0,skills={
+                "2":dict(id="skill_double",learning=2,level=1),
+                "1":dict(id="skill_swap",learning=6,level=1)})},
+            decks={"attack":{"0":dict(ids={"0":"1"},equip={},tactics={})}})
+        definitions={"skill_swap":skill("自身的攻击与防御互换。",id="skill_swap"),
+                     "skill_double":skill("自身的攻击上升100%。",id="skill_double")}
+        tables={"character":{"card":dict(attribute="human",troopClass="blade",sex="male",characterCode=1)},
+            "item01":{"i":dict(parameterId="card",nameId="NAME")},"item01Message.json":{"NAME":{"tw":"将"}},
+            "skill":definitions,"skillMessage.json":{}}
+        formation=VsFormation(SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__)))
+        # skill_description reads source text from the message table.
+        for code,row in definitions.items():
+            row["desc"]=code
+            tables["skillMessage.json"][code]={"tw":row["_description"]}
+        before=deepcopy(p)
+        attackers,_=formation.formation(p)
+        defender=fighter("defender",**{"def":15})
+        defines=deepcopy(DEFINES)
+        defines["critical_activate_ratio"]["value"]=0
+        combat=VsCombat(attackers,[defender],Random(1),defines,{"attacker":"human","defender":"evil"})
+        combat.phase("round",attackers,[defender])
+        self.assertEqual([e["value"]["id"] for e in combat.process.values() if e["event"]=="execSkill"],
+                         ["skill_swap","skill_double"])
+        self.assertEqual(attackers[0].stats,{"atk":20,"def":100,"int":1})
+        # Sorting by learning would double first, then swap to attack 10 and lose.
+        self.assertEqual(combat.compare_round(attackers[0],defender)[0],"attacker")
+        self.assertEqual(p,before)
+        p["characters"]["1"]["grade"]=2
+        locked,_=formation.formation(p)
+        self.assertEqual([row["id"] for row,level in locked[0].skills],["skill_double"])
+
     def test_missing_direction_is_not_guessed_for_unknown_or_changed_source_rows(self):
         for overrides in ({}, {"id":"skill1_09067_01","group":9066,"changeId":"none"},
                           {"id":"skill1_09067_01","group":999,"changeId":"skill1_09068_01"},
