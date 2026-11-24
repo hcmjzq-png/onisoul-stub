@@ -48,6 +48,8 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
     0:{low:5000,high:99999,listsize:1,itemlist:{0:{name:'large',amount:7,item:'https://wrong.test/icon.png'}}},
     1:{low:300,high:4999,listsize:1,itemlist:{0:{name:'<b>name</b>',amount:3,item:'assets/item/12345678/87654321.png'}}}});
   const first=p.nodes.rows.children[0];
+  assert.match(p.nodes.mine.textContent,/当前点数.*400/);
+  assert.doesNotMatch(p.nodes.status.textContent,/讨伐|恶鬼/); // Shared with ordinary VS.
   assert.match(text(first.children[0]),/300/);assert.match(text(first),/×3/);
   assert.equal(first.children[1].children[0].children[0].src,'../assets/item/12345678/87654321.png');
   assert.equal(p.nodes.rows.children[1].children[1].children[0].children[0].src,'../raid/img/item-frame.png');

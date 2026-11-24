@@ -43,6 +43,16 @@ class VsSettingPort(LotteryScenePort):
                     self.external_ids[self.ps_global_name][obj.path_id] = matches[0]
 
     def native_object(self, obj, dropped):
+        if (obj.type.name == "Transform" and obj.assets_file.name == "BuildPlayer-vsSetting"
+                and obj.path_id == 274):
+            value, schema = super().native_object(obj, dropped)
+            owner = read_tree(obj.assets_file.objects[value["m_GameObject"]["m_PathID"]])[0]
+            if owner["m_Name"] != "recordText":
+                raise ValueError("unexpected original personal-record value transform")
+            # PC setSelfRecord writes a short win count, while the PS3 layout
+            # reserves a longer right-anchored record beside the points label.
+            value["m_LocalPosition"]["x"] = 150.0
+            return value, schema
         if obj.type.name == "Texture2D":
             value = read_tree(obj)[0]
             if value["m_TextureFormat"] in (3, 7, 10, 12):
@@ -53,15 +63,19 @@ class VsSettingPort(LotteryScenePort):
         return super().native_object(obj, dropped)
 
     def managed(self, obj, name):
-        if name not in ("AsyncLoadSprite", "decisiveBattleSituation"):
+        if name not in ("AsyncLoadSprite", "decisiveBattleSituation", "vsSetting"):
             return super().managed(obj, name)
         value = read_managed(obj, managed_schema(self.head, self.from_layout[name], self.from_layout))
         if name == "AsyncLoadSprite":
             value.update(fileName_="", size_=dict(x=0, y=0), camera_=dict(m_FileID=0, m_PathID=0),
                          color_=dict(r=1, g=1, b=1, a=1), isValid_=True, material_=dict(m_FileID=0, m_PathID=0))
-        else:
+        elif name == "decisiveBattleSituation":
             del value["battleFieldId_"]
-        return value, managed_schema(self.head, self.to_layout[name], self.to_layout)
+        # PC Unity expects its native Vector3f type tree for panelPosition_.
+        # A generic PS3 Vector3 silently becomes zero at runtime, placing the
+        # country panel and its reparented reward controls over both decks.
+        return value, managed_schema(self.head, self.to_layout[name], self.to_layout,
+                                     pc=name == "vsSetting")
 
 
 def main():
