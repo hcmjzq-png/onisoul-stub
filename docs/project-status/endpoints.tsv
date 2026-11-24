@@ -26,17 +26,17 @@ S01	auth/login	dedicated_handler	app.business.gameplay	guarded	专用处理器�
 S01	auth/refreshToken	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/registerName	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S08	battle/captchaVsBattle	explicit_failure	app.business.placeholders	placeholder_battle_captchaVsBattle	缺少 challenge validation and battle admission
-S08	battle/executeBattle	dedicated_handler	app.business.raid_battles	handler	专用处理器；支持范围和验收见功能台账
+S08	battle/executeBattle	dedicated_handler	app.business.normal_vs	handler	普通恶鬼及普通VS结算已接；其他模式仍委托原处理器，见玩法边界
 S08	battle/getRaidBossDetail	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRaidBossEntries	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRaidBossLogs	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
-S08	battle/getRivals2	contract_default	app.business.placeholders	placeholder_battle_getRivals2	仅契约默认回包；未实现玩法
-S08	battle/getSelfRecord	contract_default	app.business.placeholders	placeholder_battle_getSelfRecord	仅契约默认回包；未实现玩法
+S08	battle/getRivals2	dedicated_handler	app.business.normal_vs	handler	普通VS已有角色匹配；turfWar仍委托原处理器
+S08	battle/getSelfRecord	dedicated_handler	app.business.normal_vs	handler	普通VS实际战绩、费用和目标进度；其他matchingType未扩展
 S08	battle/getTurfWarReplayData	contract_default	app.business.placeholders	placeholder_battle_getTurfWarReplayData	仅契约默认回包；未实现玩法
 S08	battle/getVcode	contract_default	app.business.placeholders	placeholder_battle_getVcode	仅契约默认回包；未实现玩法
-S08	battle/getVsBattleLogs	contract_default	app.business.placeholders	placeholder_battle_getVsBattleLogs	仅契约默认回包；未实现玩法
+S08	battle/getVsBattleLogs	dedicated_handler	app.business.normal_vs	handler	普通VS双方实际战报；其他type未扩展
 S08	battle/getVsCountryRecords	contract_default	app.business.placeholders	placeholder_battle_getVsCountryRecords	仅契约默认回包；未实现玩法
-S08	battle/getVsReplayData	contract_default	app.business.placeholders	placeholder_battle_getVsReplayData	仅契约默认回包；未实现玩法
+S08	battle/getVsReplayData	dedicated_handler	app.business.normal_vs	handler	普通VS归属校验重放；其他type未扩展
 S08	battle/removeRaidBossWork	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/sendRescueRequest	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S11	common/dedicate	contract_default	app.business.placeholders	placeholder_common_dedicate	仅契约默认回包；未实现玩法
@@ -348,7 +348,7 @@ S11	ranking/getRankersInTurfWar	contract_default	app.business.placeholders	place
 S11	ranking/getRankersOfCountriesInGiganticRaidBoss	contract_default	app.business.placeholders	placeholder_ranking_getRankersOfCountriesInGiganticRaidBoss	仅契约默认回包；未实现玩法
 S11	ranking/getRankersOfMaxDamageInGiganticRaidBoss	contract_default	app.business.placeholders	placeholder_ranking_getRankersOfMaxDamageInGiganticRaidBoss	仅契约默认回包；未实现玩法
 S11	ranking/getRankingOfCountriesInBattle	contract_default	app.business.placeholders	placeholder_ranking_getRankingOfCountriesInBattle	仅契约默认回包；未实现玩法
-S11	ranking/getRecordOfCountryInBattle	contract_default	app.business.placeholders	placeholder_ranking_getRecordOfCountryInBattle	仅契约默认回包；未实现玩法
+S11	ranking/getRecordOfCountryInBattle	dedicated_handler	app.business.normal_vs	handler	普通VS实际国家胜负汇总；原服排名公式未恢复
 S11	ranking/getTopRankersInTurfWar	contract_default	app.business.placeholders	placeholder_ranking_getTopRankersInTurfWar	仅契约默认回包；未实现玩法
 S10	siege/discharge	contract_default	app.business.placeholders	placeholder_siege_discharge	仅契约默认回包；未实现玩法
 S10	siege/enter	contract_default	app.business.placeholders	placeholder_siege_enter	仅契约默认回包；未实现玩法
@@ -390,8 +390,8 @@ S10	strategy/getStrategyStatus	contract_default	app.business.placeholders	placeh
 S10	strategy/getStrategyWinLossRecords	contract_default	app.business.placeholders	placeholder_strategy_getStrategyWinLossRecords	仅契约默认回包；未实现玩法
 S10	strategy/isAlive	contract_default	app.business.placeholders	placeholder_strategy_isAlive	仅契约默认回包；未实现玩法
 S10	strategy/lookStrategyResult	contract_default	app.business.placeholders	placeholder_strategy_lookStrategyResult	仅契约默认回包；未实现玩法
-S03	trophy/completeTrophy	dedicated_handler	app.business.raid_battles	handler	专用处理器；支持范围和验收见功能台账
-S03	trophy/getTrophyProgress	dedicated_handler	app.business.raid_battles	handler	专用处理器；支持范围和验收见功能台账
+S03	trophy/completeTrophy	dedicated_handler	app.business.normal_vs	handler	普通恶鬼及普通VS原表奖励入库与幂等；其他access保持既有处理
+S03	trophy/getTrophyProgress	dedicated_handler	app.business.normal_vs	handler	普通恶鬼及普通VS目标进度；其他access保持既有处理
 S03	trophy/messageWindowTrophy	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S10	turfWar/entryBattlefield	contract_default	app.business.placeholders	placeholder_turfWar_entryBattlefield	仅契约默认回包；未实现玩法
 S10	turfWar/entryWar	contract_default	app.business.placeholders	placeholder_turfWar_entryWar	仅契约默认回包；未实现玩法
