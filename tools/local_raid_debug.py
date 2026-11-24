@@ -47,6 +47,7 @@ class RaidDebug:
         from app.business.local_navigator import LocalNavigator, NAMESPACE as navigator_namespace
         from app.business.local_paid_booster import LocalPaidBooster, NAMESPACE as paid_namespace
         from app.business.local_national_power import LocalNationalPower, NAMESPACE as national_namespace
+        from app.business.local_gigantic import LocalGigantic
         from app.business.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
@@ -70,6 +71,7 @@ class RaidDebug:
         self.paid_booster = LocalPaidBooster(gameplay)
         self.national_namespace = national_namespace
         self.national = LocalNationalPower(gameplay)
+        self.gigantic = LocalGigantic(gameplay)
         self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
         self.turf_campaign = LocalTurfCampaign(gameplay)
         self.lottery = LocalLottery(gameplay)

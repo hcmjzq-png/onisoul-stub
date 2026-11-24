@@ -12,7 +12,7 @@ from tools.local_debug_surface import digest, health, recorded_target, replace, 
 
 
 def record_path(settings, extension="collection-client"):
-    if extension not in ("collection-client", "paid-pack-client", "national-power-client"):
+    if extension not in ("collection-client", "paid-pack-client", "national-power-client", "gigantic-client"):
         raise ValueError("unknown local client extension")
     return Path(settings["runtime_root"]) / "backups" / extension / "installed.local.json"
 
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "rollback"))
     parser.add_argument("--bundle", type=Path)
-    parser.add_argument("--extension", choices=("collection-client", "paid-pack-client", "national-power-client"), default="collection-client")
+    parser.add_argument("--extension", choices=("collection-client", "paid-pack-client", "national-power-client", "gigantic-client"), default="collection-client")
     parser.add_argument("--config", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json")
     args = parser.parse_args()
     if args.action == "install" and args.bundle is None:

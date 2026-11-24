@@ -388,3 +388,6 @@ def register(registry, gameplay, social) -> None:
     from app.business.local_national_power import LocalNationalPower
 
     LocalNationalPower(gameplay).register(registry)
+    from app.business.local_gigantic import LocalGigantic
+
+    LocalGigantic(gameplay).register(registry)

@@ -27,26 +27,27 @@ def state_panel(root, backend, current_id):
     }
     blockers = (
         ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
-        ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
         ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
         ("登录 · Cog 调试登录", "本地没有 Cog 登录服务。"),
     )
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage, campaign, claims, leases, paid, national = (ttk.Frame(note, padding=12) for _ in range(7))
+    main, coverage, campaign, claims, leases, paid, national, gigantic = (ttk.Frame(note, padding=12) for _ in range(8))
     note.add(main, text="操作与回退")
     note.add(campaign, text="合战状态")
     note.add(claims, text="收藏领奖回退")
     note.add(leases, text="军师租约")
     note.add(paid, text="付费阶次")
     note.add(national, text="国力供纳")
+    note.add(gigantic, text="大合战")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
     refresh_claims = collection_reward_panel(claims, backend, current_id)
     refresh_leases = navigator_panel(leases, backend, current_id)
     refresh_paid = paid_pack_panel(paid, backend, current_id)
     refresh_national = national_power_panel(national, backend, current_id)
+    refresh_gigantic = gigantic_panel(gigantic, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -85,6 +86,8 @@ def state_panel(root, backend, current_id):
     def refresh(_event=None):
         if note.select() == str(national):
             refresh_national()
+        if note.select() == str(gigantic):
+            refresh_gigantic()
             return
         if note.select() == str(paid):
             refresh_paid()
@@ -318,6 +321,46 @@ def paid_pack_panel(root, backend, current_id):
     for title, action in (("开启测试", "prepare"), ("恢复购买前", "undo"), ("保留本轮购买", "keep")):
         ttk.Button(bar, text=title, command=lambda selected=action: change(selected)).pack(side="left", padx=(0, 8))
     ttk.Button(root, text="读回购买阶次", command=refresh).pack(anchor="w", pady=8)
+    ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
+    return refresh
+
+
+def gigantic_panel(root, backend, current_id):
+    from uuid import uuid4
+    from app.business.local_gigantic import PHASE, CHAIN
+
+    status, feedback = tk.StringVar(), tk.StringVar()
+    ttk.Label(root, text="开启30分钟本地阶段测试场。原PC按F11，通过正常API报名和读回；此处推进阶段/连锁，逐次撤回后结束。不产生战斗、伤害和结算奖励。", wraplength=480).pack(anchor="w", pady=(0, 10))
+    ttk.Label(root, textvariable=status, wraplength=480).pack(anchor="w", pady=8)
+
+    def refresh():
+        try:
+            ledger, receipt = backend.gigantic.view(current_id())
+            if not ledger.get("active"):
+                status.set("当前没有大合战测试场。")
+                return
+            body = backend.gigantic.projection(ledger)
+            status.set(f"阶段 {body['phase']:g} · 连锁 {body['chain']:g} · HP {body['hp']:g}\n已报名 {len(ledger['participants'])} · 待撤回 {len(receipt.get('batches', []))} 次")
+        except Exception as exc: status.set(str(exc))
+
+    def change(action):
+        try:
+            backend.check_server()
+            pid = current_id()
+            if action == "prepare": backend.gigantic.prepare(pid)
+            elif action == "undo": backend.gigantic.undo(pid)
+            elif action == "finish": backend.gigantic.finish(pid)
+            else: backend.local_request(action, pid, {"operationId": uuid4().hex})
+            feedback.set("已完成。回原PC按读回确认。")
+        except Exception as exc: feedback.set(str(exc))
+        refresh()
+
+    for actions in ((("开启测试场", "prepare"), ("推进阶段", PHASE), ("推进连锁", CHAIN)),
+                    (("撤回最后一步", "undo"), ("结束测试场", "finish"))):
+        bar = ttk.Frame(root); bar.pack(anchor="w", pady=5)
+        for title, action in actions:
+            ttk.Button(bar, text=title, command=lambda selected=action: change(selected)).pack(side="left", padx=(0, 8))
+    ttk.Button(root, text="读回共享账本", command=refresh).pack(anchor="w", pady=8)
     ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
     return refresh
 

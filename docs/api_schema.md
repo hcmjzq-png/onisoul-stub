@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 大合战阶段：正常entry/getInformation和debug阶段／连锁API、HP双精度整数、300秒过期字段为**bundle**。固定原表首领minHp、显式30分钟单参与者场次、从1递增、阶段清空连锁、operationId与回退为**本地兼容语义／原规则待验证**；无战斗时伤害及积分0、未排名-1、奖励lock为**待验证占位**。不结算奖励。[来源与边界](analysis/local-gigantic-progress-20261124.md)。
+
 2026-11-24 国力：common/dedicate、getBriefOfNationalPower和debug/dedicate/resetDedication消费字段、正常排名brief形状来源**bundle**。建筑石高逐个float32原公式；金钱1000为1点、上限石高×10沿用明确金钱模拟规则。30分钟测试期、单参与者、排名加分开关范围、operationId和逆序回退为**本地兼容语义**；官位空串、未覆盖历史名次-1为**待验证占位**。不提供虚构历史排名。[字段来源](analysis/local-national-power-20261124.md)。
 
 2026-11-24 付费卡包：请求boosterPackId/quantity/cost、原价格列、remains、creditStepCount.singleRange/giftRange、receivedGiftExtra及购买items/characters/credit.amount为**bundle**。每抽一阶阈值与错价码值**待验证**；测试奖池、单抽开关、无限本地次数-1、operationId和回退为**本地兼容语义**。仅已准备local-test单抽，容量或余额不足不写入；原过期活动、十连与票券未开放。[来源与边界](analysis/local-paid-pack-steps-20261124.md)。

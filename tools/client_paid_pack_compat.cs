@@ -12,6 +12,8 @@ public class OniPaidPackCompat : MonoBehaviour
     private bool busy;
     private bool buying;
     private bool national;
+    private bool gigantic;
+    private string giantStatus = "Join the test event first.";
     private double dedication;
     private double power;
     private double rankingScore;
@@ -53,8 +55,9 @@ public class OniPaidPackCompat : MonoBehaviour
     private void Update()
     {
         if (!Allowed()) visible = false;
-        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || !visible; national = false; }
-        else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; }
+        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || !visible; national = gigantic = false; }
+        else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = false; }
+        else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = false; }
         if (!visible)
         {
             if (heldInput && input != null) inputField.SetValue(input, previousInput);
@@ -77,11 +80,12 @@ public class OniPaidPackCompat : MonoBehaviour
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, "Local compatibility | F9 pack / F10 national power");
+        window = GUI.Window(7909, window, Draw, "Local compatibility | F9 pack / F10 nation / F11 gigantic");
         GUI.depth = prior;
     }
     private void Draw(int id)
     {
+        if (gigantic) { DrawGigantic(); return; }
         if (national) { DrawNation(); return; }
         GUILayout.Label("Local test pool pack10001 / one character / no real payment");
         GUILayout.Label("Original table prices; one purchase per range is local test policy.");
@@ -140,6 +144,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
                 api == "common/getPlayerParams" ? "OnStatus" :
+                api.StartsWith("giganticRaidBoss/") ? "OnGiganticReply" :
                 (api == "common/dedicate" || api == "common/getBriefOfNationalPower" || api == "ranking/getBriefOfNationalPower")
                 ? "OnNationReply" : "OnReply");
             object format = Enum.Parse(web.GetNestedType("ResponseFormat"), "Json");
@@ -148,6 +153,27 @@ public class OniPaidPackCompat : MonoBehaviour
                 new object[] { api, parameters, callback, format });
         }
         catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+    }
+    private void DrawGigantic()
+    {
+        GUILayout.Label("Local phase/chain event. No battle, damage or settlement reward.");
+        GUILayout.Label(giantStatus);
+        GUI.enabled = !busy;
+        if (GUILayout.Button("Join through normal gigantic raid API")) Send("giganticRaidBoss/entryGiganticRaidBoss",new Hashtable(),false);
+        if (GUILayout.Button("Read normal gigantic raid information")) Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false);
+        GUI.enabled = true;
+        if (GUILayout.Button("Close")) visible = false;
+        GUILayout.Label(message);
+        GUI.DragWindow(new Rect(0,0,window.width,20));
+    }
+    private void OnGiganticReply(object result)
+    {
+        Hashtable body = result as Hashtable;
+        if (body == null) { busy = false; message = "Missing gigantic raid response"; return; }
+        if (!body.ContainsKey("phase")) { Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false); return; }
+        busy = false;
+        giantStatus = "Phase " + body["phase"] + " | Chain " + body["chain"] + " | HP " + body["hp"];
+        message = "Read persisted event: " + body["monsterId"] + "; chain seconds " + body["chainTimeLeft"];
     }
     private void OnNationReply(object result)
     {

@@ -78,3 +78,12 @@ class CollectionClientInstallTest(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(),original)
         for kind in ("collection-client","paid-pack-client"):
             self.assertEqual(installer.record_path(self.settings,kind).read_text(),"existing "+kind)
+
+    def test_gigantic_addon_rolls_back_without_overwriting_national_backup(self):
+        record=installer.record_path(self.settings,"national-power-client")
+        record.parent.mkdir(parents=True);record.write_text("national backup")
+        original=self.target.read_bytes()
+        installer.install(self.settings,self.bundle,extension="gigantic-client")
+        installer.rollback(self.settings,extension="gigantic-client")
+        self.assertEqual(self.target.read_bytes(),original)
+        self.assertEqual(record.read_text(),"national backup")
