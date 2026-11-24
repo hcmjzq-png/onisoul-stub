@@ -108,6 +108,12 @@ class VsOriginalTablesTest(TestCase):
 
     def test_original_pools_compile_and_missing_reward_bases_are_reported(self):
         proof = audit(TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"])))
+        self.assertEqual(proof["reward_sources"]["rows"], 403)
+        self.assertEqual(proof["reward_sources"]["rows_with_parameter"], {
+            "item11_0000101": 4, "item11_0000501": 136, "item11_0000601": 94})
+        self.assertEqual(proof["reward_sources"]["referenced_reward_rows"], {
+            "turf_war_battlefield": 9, "raidBoss": 99})
+        self.assertIn("unresolved", proof["reward_sources"]["ordinary_vs_selection"])
         self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 71, "unimplemented_reward_base": 4})
         self.assertEqual(proof["catalogs"]["skill"]["unimplemented_reward_base"], 1)
         self.assertEqual(proof["catalogs"]["skill"].get("unsupported_effect", 0), 0)

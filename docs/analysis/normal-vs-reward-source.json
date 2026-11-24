@@ -1,0 +1,19 @@
+{
+  "scope": "Original reward data recovery; ordinary VS row selection is unproven",
+  "source": "Existing installed original PC tableAssets bundle; no rewritten game table",
+  "bundle_sha256": "0d9b8aa529e81c157eab58d87abe6bc5c26c90476da1ba597d4ccc7a1b088511",
+  "container_sha256": "20b987a41c5ec8f0b70dfe65bf0383c7acf25cc755f38f5b4d9dbdaa361dc4f7",
+  "file": "reward02_battle.json",
+  "root_key": "reward02_battle",
+  "container_name_offset": 54412788,
+  "script_offset": 54412812,
+  "script_length": 497046,
+  "sha256": "4c85eb356286ef6288dbf3372f25b7e6fe74015f4acbdc29be71ab6bea67defa",
+  "rows": 403,
+  "ordinary_vs_selection": "unresolved: outcome, attack/defense role, player/card level and reward row mapping",
+  "not_proven": [
+    "A reward ID prefix is not proof of the applicable game mode",
+    "A gold or skill-experience amount is not proof of an every-battle award",
+    "The first row must not be used as a fallback ordinary VS policy"
+  ]
+}

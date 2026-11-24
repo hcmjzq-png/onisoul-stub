@@ -29,6 +29,38 @@ def rule_status(row: dict) -> str:
     return "ready"
 
 
+def reward_sources(catalog: TableCatalog) -> dict:
+    """Recovered reward amounts do not prove an ordinary VS row selector."""
+    rewards = catalog.load("reward02_battle")
+    parameter_rows = Counter()
+    for row in rewards.values():
+        # Count each parameter once per reward row, including alternative slots.
+        parameter_rows.update({row.get(f"itemId{i}") for i in range(1, 11)} & {
+            "item11_0000101", "item11_0000501", "item11_0000601"})
+
+    def references(value):
+        if isinstance(value, dict):
+            for child in value.values():
+                yield from references(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from references(child)
+        elif isinstance(value, str) and value.startswith("reward02_"):
+            yield value
+
+    verified_uses = {}
+    for source in ("turf_war_battlefield", "raidBoss"):
+        refs = set(references(catalog.load(source)))
+        missing = refs - rewards.keys()
+        if missing:
+            raise ValueError("battle reward reference missing: " + ", ".join(sorted(missing)))
+        verified_uses[source] = len(refs)
+    return dict(table="reward02_battle", rows=len(rewards),
+                rows_with_parameter=dict(sorted(parameter_rows.items())),
+                referenced_reward_rows=verified_uses,
+                ordinary_vs_selection="unresolved: outcome, role, level and row mapping not recovered")
+
+
 def audit(catalog: TableCatalog) -> dict:
     catalogs, unresolved, inferred = {}, [], []
     for source in ("skill", "equipSkill", "skillRefreshG2", "skillRefreshG4", "skillRefreshG6"):
@@ -64,10 +96,14 @@ def audit(catalog: TableCatalog) -> dict:
     catalogs["tactics"] = dict(sorted(counts.items()))
     files = ("defines.json", "countryRank.json", "commonEffect.json", "equip.json", "skill.json",
              "skillMessage.json", "equipSkill.json", "equipSkillMessage.json", "tactics.json", "vsBattle_trophy.json")
+    reward_proof = reward_sources(catalog)
+    files += ("reward02_battle.json", "turf_war_battlefield.json", "raidBoss.json")
     return dict(scope="static rule coverage; not evidence of settlement completeness or original server parity",
                 catalogs=catalogs, unresolved=unresolved, inferred_rules=inferred,
+                reward_sources=reward_proof,
                 source_sha256={name: hashlib.sha256((catalog.table_dir / name).read_bytes()).hexdigest() for name in files},
-                unresolved_settlement=["original hierarchy threshold combination and equality boundaries", "battle skill experience base awards",
+                unresolved_settlement=["original hierarchy threshold combination and equality boundaries", "ordinary VS reward row/outcome/role/level selection",
+                    "battle skill experience base awards",
                     "battle gold base awards", "national skill grant production", "original equipment ordering and cross-source priority",
                     "original random-range and alternative-selection probability distribution",
                     *(["independent confirmation of inferred source-text repairs"] if inferred else [])])
