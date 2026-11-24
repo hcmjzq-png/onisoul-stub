@@ -1,0 +1,34 @@
+api	result	evidence_chain	pc_log_time_raw	rollback	scope	evidence_document	limitation
+debug/addCollections	部分通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:19:47	已差分回退	首件宝玉 0→1→0，PC 正常系列查询读到 1，系列详情可开；未确认单件数字可视显示	local-debug-sweep-20261124.md	A-008；单件显示待验证；系列领奖未实现
+debug/addItems	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:58:53 / 08:59:17 / 09:00:17	已回退	恶鬼中回复药 7→8→7；真实桌面 HTTP、PC 正常仓库与撤回	local-items-loop-20261124.md	C-001 已修复；C-002 非药品类别未全接入
+debug/clearBuildings	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:36:56	已差分回退	建筑 25→2→25；保留城池、在产植林地及两个生产任务	local-debug-sweep-20261124.md	—
+debug/clearLastMigrateTime	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺正常移籍冷却状态	local-debug-sweep-20261124.md	C-008
+debug/debugAccelerateProduceTask	限定通过	原生或桌面 HTTP→入库→PC 正常读取	09:15:31 / 09:16:17 / 09:17:59	已回退	PC 正常开工→HTTP 加速→地图读回→到期恢复；未收获	local-production-loop-20261124.md	C-003 已修复；原生产继续保留
+debug/debugAddBuildingExp	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:33:26	已差分回退	25 座建筑累计经验 780→1155→780；原 PC 地图读回	local-debug-sweep-20261124.md	—
+debug/debugCreateCharacter	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:43:15	已回退	原 PC 表生成、入库、武将页 19→20→19；卡图与立绘可见	local-character-loop-20261124.md	保留退休实例高水位
+debug/debugCreateEquip	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:29:10	已回退	原 PC 生成、入库、装备页 0→1→0	local-equip-loop-20261124.md	A-002 卡图缺包
+debug/debugCreateQuestEncount	部分通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:13:50 / 2026-11-24T10:13:52	已差分回退	首领入库、正常遭遇查询、原 PC 自动战斗至胜利；战斗和前沿差分清理后撤回	local-debug-sweep-20261124.md	C-006 原生探索 HUD 异常未修；C-007 回退保护已修复
+debug/debugCreateRaidBossWork	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:23:01	已差分回退；保留退休 index	原 PC 贝格丹娜 Lv1 模型与入口可见；HP 50000、原到期和 BP 恢复，未开战	local-debug-sweep-20261124.md	仅入门恶鬼、rescue=false；保留 nextIndex 高水位
+debug/debugDeleteAllCharacter	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:56:57	已差分回退	19→12→19；原 PC 五站位与总值 4301/4523/5176 不变	local-debug-sweep-20261124.md	A-003
+debug/debugDeleteAllEquip	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:04:15 / 2026-11-24T10:05:03	已差分回退	临时装备 1→0→1，撤回前置后回到原始 0；原 PC 双向读回	local-debug-sweep-20261124.md	A-002
+debug/debugGetQuestCompleteFlags	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:05:56	只读无改档	真实 HTTP 调试包装与正常标记一致；原 PC 调试标记消费者可用	local-debug-sweep-20261124.md	只读
+debug/debugGradeUpBuildings	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:35:12	已差分回退	正常收纳田地后 G1 Lv3 exp30→G2 Lv1 exp0→原状，收纳前置也撤销	local-debug-sweep-20261124.md	—
+debug/debugIncreasePlayerLevel	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:51:51	已差分回退	4→5→4；原 PC 重载 5/5，缓存编组页与诱发任务状态均撤回	local-debug-sweep-20261124.md	C-004/C-005 已修复
+debug/debugLogin	策略关闭	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	已有独立密钥保护；当前本地未配置启用密钥，拒绝且无建号	local-debug-sweep-20261124.md	策略关闭，非业务未实现
+debug/debugLoginCog	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺 Cog 认证服务	local-debug-sweep-20261124.md	C-008
+debug/debugOpenQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:05:56	只读无改档	真实 HTTP 调试包装与正常 openQuest 一致，addWork=false；PC 使用正常入口	local-debug-sweep-20261124.md	只读；PC 未由 debugOpenQuest 发起
+debug/debugRankingNationalPowerAddScoreWithSwitch	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺共享供纳账本和现行排名期次	local-debug-sweep-20261124.md	C-008
+debug/debugRentalNavigatorBarelyExpiration	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺军师租赁到期状态	local-debug-sweep-20261124.md	C-008
+debug/debugResetCreditStepCount	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺付费阶梯购买记录	local-debug-sweep-20261124.md	C-008
+debug/dedicate	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺共享供纳账本和现行排名期次	local-debug-sweep-20261124.md	C-008
+debug/devLogin	策略关闭	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	已有独立密钥保护；当前本地未配置启用密钥，拒绝且无建号	local-debug-sweep-20261124.md	策略关闭，非业务未实现
+debug/forceCompleteQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:11:29	已差分回退	前两话真实完成标记 0/0→1/1→0/0；原 PC 两话达，无奖励	local-debug-sweep-20261124.md	限定巡检前两话
+debug/forceFeedbackFriendOffer	前置不足	真实 HTTP 拒绝；未创建其他角色或发送申请	未具备正向前置	玩家和收据完全不变	现有本地角色收到申请数 0；缺失目标拒绝且玩家与收据不变	local-debug-sweep-20261124.md	前置不足；双向处理与撤回仅单测覆盖
+debug/forceProgressGiganticChain	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺正在运行的大合战阶段与连锁状态	local-debug-sweep-20261124.md	C-008
+debug/forceProgressGiganticPhase	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺正在运行的大合战阶段与连锁状态	local-debug-sweep-20261124.md	C-008
+debug/forceProgressQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:07:12	已差分回退	临时放行第二话第三章；前两章达，真实正常完成标记仍为 0；撤销前沿	local-debug-sweep-20261124.md	—
+debug/resetDedication	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺共享供纳账本和现行排名期次	local-debug-sweep-20261124.md	C-008
+debug/resetPlayer	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺全角色与活动引用的同步重置	local-debug-sweep-20261124.md	C-008
+debug/resetQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:09:54	已差分回退	第四章 15 步→第一章 0 步→原进度，原 PC 第一话十章 0/15；旧战斗保留	local-debug-sweep-20261124.md	—
+debug/setQuestStep	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:08:49	已差分回退	第一话第五章 0→14→0；29 截至战前 14；原 PC 回城重进显示 14/15	local-debug-sweep-20261124.md	需刷新章节缓存
+debug/withdrawTurfWar	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:27:27 / 2026-11-24T10:29:14	已差分回退；活动已结束	原 PC 自动报名 west→退场隐藏入口→恢复西军入口；结束本轮活动	local-debug-sweep-20261124.md	A-009 首入脚本缺包，战场选择未验收

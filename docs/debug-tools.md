@@ -2,6 +2,8 @@
 
 入口是仓库根目录的 `启动调试工具.cmd`，或 `powershell -File tools/start_debug_tools.ps1`。复用已经配置的本地测试服、MySQL、代理和客户端；私有配置取 `%LOCALAPPDATA%/OniSoul/environments/profiles.local.json`。桌面工具保留已有工作台和单项工具，新增「客户端 F8」页，显示安装状态与客户端包回退按钮。
 
+2026-11-24，33 条 `debug/*` 均已有结果：18 条限定通过、2 条部分通过、1 条前置不足、10 条业务未实现、2 条登录策略关闭。见[连续验收与待办](analysis/local-debug-sweep-20261124.md)、[逐项矩阵](analysis/local-debug-sweep-20261124.tsv)及分开的[资源明细](analysis/local-debug-assets-20261124.tsv)。这些数量不代表全部玩法完成。物语从城下町重新进入才能刷新章节缓存；首领生成后原生出阵会自动写入战斗和重试收据，之后普通回退拒绝覆盖已推进的区域，可保留修改并结束。当前探索 HUD 适配仍有独立异常。
+
 ## 游戏内 F8
 
 点一下游戏画面交出键盘焦点，按 `F8` 显隐。原来的 `D` / `R` 热键继续使用。控制台每五秒核对 `127.0.0.1:18082/client/status`，要求服务名、健康状态、`local-test` 和构建时绑定的实例 ID 全部匹配。身份校验失败时禁用操作，并还原本工具已修改的运行期字段。

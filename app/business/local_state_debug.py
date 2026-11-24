@@ -163,6 +163,12 @@ class LocalStateDebug(CityServices):
                 "_revision": record.get("_revision", 0), "active": any(changes.values()),
                 "api": api, "args": args, "changes": changes, "result": result, "summary": summary,
             }
+            if api == ENCOUNTER:
+                number = args["number"] - 1
+                area = f"{number // 10 + 1}_{number % 10 + 1}"
+                # Native entry can immediately persist a battle and its retry receipt.
+                # Restoring only step/current would leave that battle without its encounter.
+                unit.records[key]["encounterArea"] = deepcopy(player[local_quest_debug.PATROL_STATE]["areas"][area])
         return result
 
     def finish(self, player_id: str, record: dict, *, restore: bool) -> None:
@@ -174,6 +180,12 @@ class LocalStateDebug(CityServices):
                           expected_records={key: record["_revision"]}) as unit:
             if restore:
                 player = unit.players[player_id]
+                if record["api"] == ENCOUNTER:
+                    number = record["args"]["number"] - 1
+                    area = f"{number // 10 + 1}_{number % 10 + 1}"
+                    actual = player.get(local_quest_debug.PATROL_STATE, {}).get("areas", {}).get(area)
+                    if "encounterArea" not in record or actual != record["encounterArea"]:
+                        raise ValueError("巡检首领已被客户端推进，已保留当前存档和回退记录。")
                 if record["api"] == RESET_QUEST and any(
                         change["path"] == [local_quest_debug.PATROL_STATE]
                         for change in record["changes"][player_id]):

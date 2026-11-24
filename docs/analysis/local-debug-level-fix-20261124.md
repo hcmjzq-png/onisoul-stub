@@ -41,4 +41,4 @@ python -m unittest tests.test_decks_legacy_counts tests.test_local_state_debug -
 python -m unittest tests.test_mission_level_predicates tests.test_mission_state_transitions tests.test_core_gameplay -v
 ```
 
-分别 15 项、33 项通过，共 48 项。剩余接口连续验收仍在进行；此记录只对应已定位的等级流程问题，不代表 33 条调试接口均已完成客户端验收。
+分别 15 项、33 项通过，共 48 项。此记录只对应已定位的等级流程问题；后续 33 条入口已全部给出限定通过、部分通过或阻塞结果，见[最终批量验收](local-debug-sweep-20261124.md)，不代表 33 条玩法全部完成。

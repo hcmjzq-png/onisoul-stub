@@ -220,6 +220,38 @@ class LocalStateDebugTest(unittest.TestCase):
         result = self.service.read_collections("jewel", query, {"playerId": "local"})
         self.assertEqual(sum(result["series"]["series08_01001"]["items"].values()), 0)
 
+    def test_encounter_undo_preserves_native_battle_and_retry_receipt(self):
+        key = debug.local_quest_debug.PATROL_STATE
+        area = {"step": 0, "complete": False, "receipts": {}, "battle": None}
+        self.players["local"][key] = {"version": 1, "areas": {"2_2": deepcopy(area)},
+                                      "current": {"quest": 1, "chapter": 1, "area": 4, "step": 15}}
+        original = deepcopy(self.players["local"])
+        self.request(debug.ENCOUNTER, playerId="local", questType="story",
+                     info={"monsterId": "q_boss_0001_12"})
+        generated = deepcopy(self.players["local"][key]["areas"]["2_2"])
+        for addition in ({"battle": {"result": "won"}}, {"receipts": {"operation": {"step": 15}}},
+                         {"complete": True}):
+            with self.subTest(addition=addition):
+                self.players["local"][key]["areas"]["2_2"] = {**generated, **addition}
+                current, receipt = deepcopy(self.players), deepcopy(self.record)
+                with self.assertRaisesRegex(ValueError, "客户端推进"):
+                    self.undo()
+                self.assertEqual(self.players, current)
+                self.assertEqual(self.record, receipt)
+        self.players["local"][key]["areas"]["2_2"] = generated
+        self.undo()
+        self.assertEqual(self.players["local"], original)
+
+    def test_old_encounter_receipt_without_area_guard_cannot_erase_progress(self):
+        self.request(debug.ENCOUNTER, playerId="local", questType="story",
+                     info={"monsterId": "q_boss_0001_12"})
+        self.record.pop("encounterArea")
+        before = deepcopy(self.players)
+        with self.assertRaisesRegex(ValueError, "客户端推进"):
+            self.undo()
+        self.assertEqual(self.players, before)
+        self.assertTrue(self.record["active"])
+
     def test_friend_reject_updates_both_players_and_undo_restores_offer(self):
         self.players["other"] = {"entity": {"created": True, "playerId": "other"},
                                  "socialOffers": {"local": {"createdAt": 50, "status": "send"}}}
