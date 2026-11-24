@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 连续推进：`deck/getDeckBonus.countryRankId` 为 **bundle**：`DeckBonusIcon.setUp` 取根字段并查原官位说明；已有有效官位才返回。逐卡 `bonus.atk` 会被拼为特殊加成动画名，不能用普通官位15%或装备数值填充；`CardSet.setPlayerCard` 的合计直接读库存武将，不通过本接口改三围。原先4条未解释技能已按明确原文修3条，剩 `skill1_09067_01` 缺方向；收益基数和规则分布缺口仍保留。[记录](analysis/normal-vs.md#连续推进追加)。
+
 2026-11-25 普通合战规则：`information.<side>.honor`、卡片 `bonus.countryRank.{atk,def,int}`、逐局参数的 `critical` 与 `execSkill.id` 的装备 `eskill` 前缀为 **bundle**；真实装备三围／技能、官位攻守比例、对手官位积分、暴击基数和发动上限取安装表。旧三围求和已移除，改攻方攻击比较守方防御；平局、百分比取整、随机均匀分布为**本服选择／待验证**。机器人原表2点，新胜场独立保存；真人5点／near仍是兼容占位，战斗经验与金钱基数未恢复，奖励倍率技能扣费前明确拒绝。原PC战斗、目标奖入库和回退通过，**整套玩法尚未完成**。[实现与未修原因](analysis/normal-vs.md#战斗规则补齐2026-11-25未完成整套玩法)。下方2026-11-24规则记录为历史状态，相关旧算法已由本条替代。
 
 2026-11-24 合战履历协议修复：**bundle** 的strategy/turfWar回调会无守卫读取 `turfWarResultLogCount:double`，即使logs/details为空也必须回0.0；普通VS分支不消费此键。履历的 `type=attack/defense`、五局 `decision=win/lose` 及CPU名称文案键，区别于战斗收据的attacker/defender。旧收据在读取时投影，不改原战绩。`botNameKey`为本服元数据，日期按UTC+8排版为本服选择。[根因、验证和资源分类](analysis/normal-vs.md#履历联机中断修复)。

@@ -164,6 +164,22 @@ class VsCombatTests(TestCase):
         with self.assertRaisesRegex(ValueError, "unimplemented_reward_base"):
             battle(a, d)
 
+    def test_original_wording_targets_critical_effect_seal_and_traditional_back_slot(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.position, d.position = "2nd", "5th"
+        follower = fighter("attacker")
+        follower.position = "3rd"
+        a.skills = [(skill("部队的次锋、大将防御上升90%。部队的次锋、大将攻击致命一击效果减少30%。"), 1),
+                    (skill("对方部队的技能发动率减少10%。封住对方大将的技能。", id="skill_seal"), 1),
+                    (skill("發動率：{0}(不可重複發動)\n自身「後方」1名武將的攻擊力上升100%。\n自身「後方」1名武將的致命一擊發動率上升20%。", id="skill_back"), 1)]
+        combat = VsCombat([a, follower], [d], Random(3), deepcopy(DEFINES), {"attacker": "human", "defender": "evil"})
+        # Execute against the actual enemy roster; the other side's same slot is empty.
+        combat.phase("round", [a], [d])
+        self.assertEqual((a.stats["def"], a.critical_bonus), (190, -30))
+        self.assertTrue(d.sealed)
+        self.assertEqual(d.skill_chance_modifier, -10)
+        self.assertEqual((follower.stats["atk"], follower.critical_chance), (200, 20))
+
     def test_equipment_stats_and_country_rank_are_applied_without_mutating_owned_cards(self):
         p = dict(entity=dict(country="country30"), countryRankId="countryRank_001",
                  characters={"1": dict(baseId="card", grade=1, level=1, atk=100, **{"def": 100, "int": 100}, voice=0)},
@@ -178,3 +194,19 @@ class VsCombatTests(TestCase):
         self.assertEqual(fighters[0].stats, {"atk": 701, "def": 138, "int": 115})
         self.assertEqual(cards["1st"]["bonus"]["countryRank"], {"atk": 91, "def": 18, "int": 15})
         self.assertEqual(p, before)
+
+    def test_deck_bonus_exposes_real_office_without_faking_special_card_bonuses(self):
+        from app.business.player_services import PlayerServices
+        service = PlayerServices(SimpleNamespace(catalog=SimpleNamespace(load=lambda _: {"countryRank_001": {}})))
+        p = dict(countryRankId="countryRank_001", decks={"attack": {"0": {"ids": {"0": "1"}}}})
+        before = deepcopy(p)
+        result = service.deck_bonus(p, {})
+        self.assertEqual(result["countryRankId"], "countryRank_001")
+        self.assertEqual(result["deck"]["attack"]["0"], dict(id="1", bonus={}))
+        self.assertEqual(p, before)
+        for empty in (None, "none", ""):
+            p["countryRankId"] = empty
+            self.assertNotIn("countryRankId", service.deck_bonus(p, {}))
+        p["countryRankId"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "missing countryRank"):
+            service.deck_bonus(p, {})

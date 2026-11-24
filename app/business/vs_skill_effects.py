@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from app.business.player_skill_effects import STAT_LIST, STAT_NAMES, TARGET, clauses, compile_effects, parse_effect, target_code
+from app.business.player_skill_effects import STAT_LIST, STAT_NAMES, TARGET, TRANSLATION, clauses, compile_effects, parse_effect, target_code
 
 RANGE = re.compile(rf"({TARGET})(?:的|之)?({'|'.join(STAT_NAMES)})"
                    r"(上升|增加|提高|减少|下降|降低)(\d+)[~〜～](\d+)%")
@@ -36,9 +36,12 @@ def prepare_equipment_condition(row: dict) -> dict:
 
 
 def compile_vs_effects(row: dict) -> tuple[tuple, str]:
-    description = (row.get("_description", "").replace("相手", "对手").replace("对象命一击", "对象致命一击")
-        .translate(str.maketrans("與換敗後", "和换败后")).replace("智力", "智略").replace("攻击力", "攻击")
+    description = (row.get("_description", "").translate(TRANSLATION)
+        .replace("相手", "对手").replace("对象命一击", "对象致命一击")
+        .translate(str.maketrans("與換敗後複", "和换败后复")).replace("智力", "智略").replace("攻击力", "攻击")
+        .replace("攻击致命一击效果", "致命一击效果")
         .replace("两部队", "双方部队").replace("的技发动率", "的技能发动率").replace("所得到的", "所获得的"))
+    description = re.sub(r"(对方|对手)(先锋|次锋|中坚|副将|大将)", r"\1部队的\2", description)
     ready, status = compile_effects(description)
     if status == "ready":
         return ready, status

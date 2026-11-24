@@ -113,13 +113,18 @@ class PlayerServices:
                 **{key: float(stored.get(key) or 0) for key in
                    ("extendSlot", "extendLimit", "lastOpenDate", "nextOpenLimit")}}
 
-    @staticmethod
-    def deck_bonus(player: dict, params: dict) -> dict:
-        # No ranked or time-limited bonuses have been activated in this service.
-        # A catalogue's existence is not evidence that its event is currently open.
-        return {"deck": {kind: {slot: {"id": value, "bonus": {}}
+    def deck_bonus(self, player: dict, params: dict) -> dict:
+        # Per-card "bonus" drives special after-bonus sprites, not ordinary
+        # equipment/officer totals. Keep it empty without an active producer.
+        result = {"deck": {kind: {slot: {"id": value, "bonus": {}}
                                for slot, value in ((player.get("decks") or {}).get(kind, {}).get("0", {}).get("ids") or {}).items()}
                          for kind in ("attack", "defense", "politic", "quest")}}
+        rank = player.get("countryRankId")
+        if rank and rank != "none":
+            if rank not in self.table("countryRank"):
+                raise ValueError("stub has no assets: missing countryRank entry")
+            result["countryRankId"] = rank
+        return result
 
     def profile(self, player: dict, params: dict) -> dict:
         entity = player["entity"]
