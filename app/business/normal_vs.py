@@ -10,6 +10,7 @@ from collections import Counter
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 from functools import partial
+from fractions import Fraction
 from random import Random
 import re
 from secrets import randbits, token_hex
@@ -152,14 +153,19 @@ class NormalVs(VsFormation):
 
     def rivals(self, player: dict, params: dict, *, rows: dict, **_: Any) -> dict:
         candidates = {}
-        for pid, other in sorted(rows.items()):
+        points = self.record(player)["dailyPoint"]
+        # The official manual matches neighboring players with nearby record
+        # points. Do not let account ID order exclude the closest opponents.
+        ordered = sorted(rows.items(), key=lambda item: (
+            abs(self.record(item[1])["dailyPoint"] - points), item[0]))
+        for pid, other in ordered:
             if pid == player["entity"]["playerId"] or not other.get("entity", {}).get("created"):
                 continue
             if not self.neighbor(player, other):
                 continue
             if not any(v != "empty" for v in other.get("decks", {}).get("defense", {}).get("0", {}).get("ids", {}).values()):
                 continue
-            candidates[pid] = self.preview(other)
+            candidates[pid] = self.preview(other, player)
             if len(candidates) == 8:
                 break
         matching = {pid: dict(ticket=token_hex(16), expires=int(self.clock()) + 600) for pid in candidates}
@@ -170,28 +176,45 @@ class NormalVs(VsFormation):
                 if bot is None:
                     break
                 pid = bot["entity"]["playerId"]
-                bots[pid] = dict(self.preview(bot), username=name_key, level=-1)
+                bots[pid] = dict(self.preview(bot, player), username=name_key, level=-1)
                 matching[pid] = dict(expires=int(self.clock()) + 600, bot=bot)
         self.ledger(player)["matching"] = matching
         return dict(rivals=candidates, bots=bots, updateTime=int(self.clock()) + 600)
 
-    def preview(self, other: dict) -> dict:
+    def preview(self, other: dict, player: dict) -> dict:
         e, cards = other["entity"], other["characters"]
         return dict(username=e["username"], country=e["country"], level=e["level"],
             countryRank=other.get("countryRankId") or "none", record=self.record(other),
-            gainPoint=dict(base=self.base_points(other), countryRankBonus=integer(country_rank(self, other).get("vsBonusPoint", 0)), hierarchy="near"),
+            gainPoint=dict(base=self.base_points(other, player), countryRankBonus=integer(country_rank(self, other).get("vsBonusPoint", 0)),
+                           hierarchy=self.hierarchy(player, other)),
             deck={str(slot): ({k: cards[character_id(cid)][k] for k in ("baseId", "grade")}
                             if (cid := other["decks"]["defense"]["0"]["ids"].get(str(slot), "empty")) != "empty"
                             else dict(baseId="empty", grade=1)) for slot in range(5)})
 
-    def base_points(self, other: dict) -> int:
+    def hierarchy(self, player: dict, other: dict) -> str:
+        own, rival = (integer(self.record(p)["dailyPoint"]) for p in (player, other))
+        thresholds = {key: Fraction(str(self.definition("defines", key).get("value"))) for key in (
+            "high_hierarchy_threshold_rel", "low_hierarchy_threshold_rel", "low_hierarchy_threshold_abs")}
+        high, low, absolute = thresholds.values()
+        if not (0 < low <= 1 <= high and absolute <= 0):
+            raise ValueError("invalid VS hierarchy thresholds")
+        if rival > own * high:
+            return "high"
+        # The table supplies both weak-opponent cutoffs. Requiring both and
+        # treating equality as near are explicit local boundary choices; the
+        # recovered official manual does not specify their combination.
+        if rival < own * low and rival - own < absolute:
+            return "low"
+        return "near"
+
+    def base_points(self, other: dict, player: dict, *, side: str = "attacker") -> int:
         if str(other["entity"]["playerId"]).startswith(BOT_PREFIX):
             return integer(self.table("defines")["battle_point_bot"]["value"])
-        # Historical local receipts use five points for real players. The
-        # original hierarchy reward formula is not in the recovered tables.
-        # Keep this explicitly unresolved policy separate from verified bot
-        # points and countryRank.vsBonusPoint; never call it a restored formula.
-        return 5
+        # Official manual page34: attacker high/near/low = 4/3/1;
+        # defender = 6/5/3. Past receipts keep their historical amounts.
+        points = {"attacker": {"high": 4, "near": 3, "low": 1},
+                  "defender": {"high": 6, "near": 5, "low": 3}}
+        return points[side][self.hierarchy(player, other)]
 
     def make_bot(self, player: dict, index: int) -> tuple[dict | None, str]:
         neighbors = self.definition("country_setting", player["entity"]["country"])["neighboringCountries"]
@@ -348,7 +371,9 @@ class NormalVs(VsFormation):
             for key in RESOURCES}
         won = feed["log"]["winner"] == "attacker"
         reward_rival = other if won else player
-        victory_points = self.base_points(reward_rival) + integer(country_rank(self, reward_rival).get("vsBonusPoint", 0))
+        winner_player = player if won else other
+        victory_points = self.base_points(reward_rival, winner_player, side="attacker" if won else "defender") + integer(
+            country_rank(self, reward_rival).get("vsBonusPoint", 0))
         today = str(datetime.fromtimestamp(self.clock(), TZ).date())
         for target, win in ((player, won), (other, not won)):
             ledger = self.ledger(target)

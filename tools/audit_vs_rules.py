@@ -67,7 +67,7 @@ def audit(catalog: TableCatalog) -> dict:
     return dict(scope="static rule coverage; not evidence of settlement completeness or original server parity",
                 catalogs=catalogs, unresolved=unresolved, inferred_rules=inferred,
                 source_sha256={name: hashlib.sha256((catalog.table_dir / name).read_bytes()).hexdigest() for name in files},
-                unresolved_settlement=["original human hierarchy point formula", "battle skill experience base awards",
+                unresolved_settlement=["original hierarchy threshold combination and equality boundaries", "battle skill experience base awards",
                     "battle gold base awards", "national skill grant production", "original ability ordering",
                     "original random-range and alternative-selection probability distribution",
                     *(["independent confirmation of inferred source-text repairs"] if inferred else [])])
