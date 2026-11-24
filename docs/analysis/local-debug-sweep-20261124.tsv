@@ -1,5 +1,5 @@
 api	result	evidence_chain	pc_log_time_raw	rollback	scope	evidence_document	limitation
-debug/addCollections	部分通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:19:47	已差分回退	首件宝玉 0→1→0，PC 正常系列查询读到 1，系列详情可开；未确认单件数字可视显示	local-debug-sweep-20261124.md	A-008；单件显示待验证；系列领奖未实现
+debug/addCollections	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T11:06:06 / 11:06:57 / 11:08:30 / 11:10:19	已差分回退	御守详情合计 ×3→×0；纪伊农渔具逐项 ×3/×7→八项全 ×0，原 PC 正常查询及可视数字一致	local-debug-partials-20261124.md	A-008/A-010 图标缺包；系列领奖未实现；C-009 一次切场黑屏根因待验证
 debug/addItems	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:58:53 / 08:59:17 / 09:00:17	已回退	恶鬼中回复药 7→8→7；真实桌面 HTTP、PC 正常仓库与撤回	local-items-loop-20261124.md	C-001 已修复；C-002 非药品类别未全接入
 debug/clearBuildings	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:36:56	已差分回退	建筑 25→2→25；保留城池、在产植林地及两个生产任务	local-debug-sweep-20261124.md	—
 debug/clearLastMigrateTime	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺正常移籍冷却状态	local-debug-sweep-20261124.md	C-008
@@ -7,7 +7,7 @@ debug/debugAccelerateProduceTask	限定通过	原生或桌面 HTTP→入库→PC
 debug/debugAddBuildingExp	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:33:26	已差分回退	25 座建筑累计经验 780→1155→780；原 PC 地图读回	local-debug-sweep-20261124.md	—
 debug/debugCreateCharacter	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:43:15	已回退	原 PC 表生成、入库、武将页 19→20→19；卡图与立绘可见	local-character-loop-20261124.md	保留退休实例高水位
 debug/debugCreateEquip	限定通过	原生或桌面 HTTP→入库→PC 正常读取	08:29:10	已回退	原 PC 生成、入库、装备页 0→1→0	local-equip-loop-20261124.md	A-002 卡图缺包
-debug/debugCreateQuestEncount	部分通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:13:50 / 2026-11-24T10:13:52	已差分回退	首领入库、正常遭遇查询、原 PC 自动战斗至胜利；战斗和前沿差分清理后撤回	local-debug-sweep-20261124.md	C-006 原生探索 HUD 异常未修；C-007 回退保护已修复
+debug/debugCreateQuestEncount	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:54:51 / 10:54:54 / 10:55:33 / 10:57:56	已差分回退	首领生成→正常遭遇→原 PC 战斗胜利→返回探索 HUD→正常完成第二章→战斗、前沿及首领差分回退	local-debug-partials-20261124.md	C-006 HUD 已修复；C-007 回退保护保留；仅本地巡检首领子集与预览剧情
 debug/debugCreateRaidBossWork	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:23:01	已差分回退；保留退休 index	原 PC 贝格丹娜 Lv1 模型与入口可见；HP 50000、原到期和 BP 恢复，未开战	local-debug-sweep-20261124.md	仅入门恶鬼、rescue=false；保留 nextIndex 高水位
 debug/debugDeleteAllCharacter	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:56:57	已差分回退	19→12→19；原 PC 五站位与总值 4301/4523/5176 不变	local-debug-sweep-20261124.md	A-003
 debug/debugDeleteAllEquip	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:04:15 / 2026-11-24T10:05:03	已差分回退	临时装备 1→0→1，撤回前置后回到原始 0；原 PC 双向读回	local-debug-sweep-20261124.md	A-002

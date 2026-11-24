@@ -2,7 +2,7 @@
 
 入口是仓库根目录的 `启动调试工具.cmd`，或 `powershell -File tools/start_debug_tools.ps1`。复用已经配置的本地测试服、MySQL、代理和客户端；私有配置取 `%LOCALAPPDATA%/OniSoul/environments/profiles.local.json`。桌面工具保留已有工作台和单项工具，新增「客户端 F8」页，显示安装状态与客户端包回退按钮。
 
-2026-11-24，33 条 `debug/*` 均已有结果：18 条限定通过、2 条部分通过、1 条前置不足、10 条业务未实现、2 条登录策略关闭。见[连续验收与待办](analysis/local-debug-sweep-20261124.md)、[逐项矩阵](analysis/local-debug-sweep-20261124.tsv)及分开的[资源明细](analysis/local-debug-assets-20261124.tsv)。这些数量不代表全部玩法完成。物语从城下町重新进入才能刷新章节缓存；首领生成后原生出阵会自动写入战斗和重试收据，之后普通回退拒绝覆盖已推进的区域，可保留修改并结束。当前探索 HUD 适配仍有独立异常。
+2026-11-24 补验后，33 条 `debug/*` 为 20 条限定通过、0 条部分通过、1 条前置不足、10 条业务未实现、2 条登录策略关闭。首领返回探索 HUD 已修复并跑完正常通关、回退；收藏合计和逐件数量显示已确认。见[两项补验](analysis/local-debug-partials-20261124.md)、[逐项矩阵](analysis/local-debug-sweep-20261124.tsv)及分开的[缺包与代码问题台账](analysis/local-debug-acceptance-issues.md)。累计 52 个唯一缺包 URL，另有一次收藏切场黑屏根因待定位。这些结果不代表全部玩法完成。物语从城下町重新进入才能刷新章节缓存；首领生成后原生出阵会写入战斗和重试收据，之后普通回退拒绝覆盖已推进区域，可保留修改并结束。
 
 ## 游戏内 F8
 
@@ -44,6 +44,8 @@ FullTest 选择器还绑定了 Start 回调。原版 `load/save` 会访问 WebPl
 安装前检查本地身份、源包与构建摘要；备份和恢复记录先落盘，再原子替换实际资源层的包，最后检查代理下发摘要。不符时自动恢复原包。回退记录保存原目标相对路径；若当前包或备份摘要改变，拒绝覆盖别的改动。安装与回退后在原客户端黑色页头右键 `Reload`，无需重启 Stub。
 
 ## 验证记录
+
+2026-11-24，首领 HUD 修复只改已存在资源的两处 `ToggleButton.buttons_` 元数据，427 个对象数据和客户端 DLL 保留。既有本地资源包已安装，原 PC 正常战斗后返回探索并完成第二章；宝玉详情显示合计 ×3、名物显示独立 ×3/×7，回退刷新均归零。新增 4 项 HUD、2 项收藏测试通过。生成工具为 `python -m tools.repair_quest_hud --source <已核对旧包> --output <独立新包>`，依赖可选 UnityPy；只接受补验报告中的旧 SHA，输出拒绝覆盖，不自动安装。运行期旧包及摘要记录位于本地 `backups/quest-hud/`，恢复时核对当前包为已安装 SHA、备份为旧 SHA 后再替换，避免覆盖后续改动。字段语义、抓包时刻、原包摘要和遗留问题见[补验报告](analysis/local-debug-partials-20261124.md)。
 
 2026-11-24，`debug/debugAccelerateProduceTask` 完成原 PC 开工、桌面真实 HTTP 加速、正常地图读回及恢复计时：植林地 15 分钟生产从 09:29:34 提前至 09:15:31，回退后恢复 09:29:34（日志原值），原 PC 收获图标出现再消失；9 项回归通过。已修复生产按钮绕过 HTTP 的调用链，缺失武将卡图与任务图标另记资源问题，见[生产闭环](analysis/local-production-loop-20261124.md)与[问题台账](analysis/local-debug-acceptance-issues.md)。
 

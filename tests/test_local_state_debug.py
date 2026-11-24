@@ -220,6 +220,36 @@ class LocalStateDebugTest(unittest.TestCase):
         result = self.service.read_collections("jewel", query, {"playerId": "local"})
         self.assertEqual(sum(result["series"]["series08_01001"]["items"].values()), 0)
 
+    def test_artifact_counts_stay_individual_and_undo_preserves_other_collections(self):
+        self.tables["artifactSeries"] = {
+            "series09_30001": {"category": 30, "items": ["item09_3000101", "item09_3000102"]},
+            "series09_01001": {"category": 1, "items": ["item09_0100101"]},
+        }
+        player = self.players["local"]
+        player[debug.COLLECTION_STATE] = {"jewel": {"series08_01001": {"item08_0100101": 8}},
+                                          "artifact": {"series09_01001": {"item09_0100101": 2}}}
+        before = deepcopy(player)
+        params = {"type": "artifact", "seriesId": "series09_30001", "ids": {"1": 3, "2": 7}}
+        for _ in range(2):
+            self.assertTrue(self.request(debug.COLLECTION, **params)["succeeded"])
+        query = {"category": 30, "page": 1, "seriesMax": 1600}
+        response = self.service.read_collections("artifact", query, {"playerId": "local"})
+        self.assertEqual(response["series"], {"series09_30001": {
+            "items": {"item09_3000101": 3.0, "item09_3000102": 7.0},
+            "payableCount": 0.0, "receiveCount": 0.0}})
+        player = self.players["local"]
+        player[debug.COLLECTION_STATE]["jewel"]["series08_01001"]["item08_0100101"] += 1
+        before[debug.COLLECTION_STATE]["jewel"]["series08_01001"]["item08_0100101"] += 1
+        self.undo()
+        self.assertEqual(self.players["local"], before)
+
+    def test_collection_mixed_invalid_slot_is_rejected_without_partial_grant(self):
+        before = deepcopy(self.players)
+        result = self.request(debug.COLLECTION, type="jewel", seriesId="series08_01001", ids={"1": 3, "2": 7})
+        self.assertFalse(result["succeeded"])
+        self.assertEqual(self.players, before)
+        self.assertIsNone(self.record)
+
     def test_encounter_undo_preserves_native_battle_and_retry_receipt(self):
         key = debug.local_quest_debug.PATROL_STATE
         area = {"step": 0, "complete": False, "receipts": {}, "battle": None}

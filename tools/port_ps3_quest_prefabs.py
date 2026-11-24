@@ -31,6 +31,19 @@ CAUTION_TEXTS = (
 )
 
 
+def toggle_button_schema(button_nodes):
+    """Reuse the native PC pointer-vector metadata, including its array type."""
+    schema = subgroup(button_nodes, "layers")
+    expected = ((1, "vector", "layers"), (2, "Array", "Array"),
+                (3, "SInt32", "size"), (3, "PPtr<$SpriteRoot>", "data"),
+                (4, "SInt32", "m_FileID"), (4, "SInt32", "m_PathID"))
+    if tuple((n.m_Level, n.m_Type, n.m_Name) for n in schema) != expected:
+        raise ValueError("verified PC UIButton pointer vector required")
+    return [node(n, **({"m_Name": "buttons_"} if i == 0 else
+                      {"m_Type": "PPtr<$UIButton>"} if i == 3 else {}))
+            for i, n in enumerate(schema)]
+
+
 def effect_mesh(tree):
     v = tree["m_VertexData"]
     streams = [v[f"m_Streams[{i}]"] for i in range(4)]
@@ -84,14 +97,9 @@ def convert(ps3, pc_global, pc_app, pc_quest, pc_anim, pc_audio):
             native[pid] = read_tree(glob.objects[pid])[0], o.get_typetree_nodes()
     head = game.objects[242].get_typetree_nodes()
     pptr = subgroup(native[137][1], "camera_")
-    # Array payload consists of two PPtr<UIButton> entries in each source button.
-    # Clone a real PC object-pointer vector layout rather than inventing metadata.
-    pptr_vector = subgroup(game.objects[202].get_typetree_nodes(), "uiCameras")
-    step = next(i for i, x in enumerate(pptr_vector) if x.m_Name == "data")
-    arr = [node(x, m_Name="buttons_") if i == 0 else x for i, x in enumerate(pptr_vector[:step])]
-    arr += [node(x, m_Level=x.m_Level + 2, **({"m_Name": "data", "m_Type": "PPtr<$UIButton>"} if i == 0 else {}))
-            for i, x in enumerate(pptr)]
-    toggle_nodes = head + arr
+    # uiCameras is an EZCameraSettings struct array, not a pointer vector.
+    # Keeping that root type makes Unity drop buttons_ despite a valid byte count.
+    toggle_nodes = head + toggle_button_schema(native[175][1])
 
     def ptr_fields(names):
         return head + [node(n, m_Name=name, m_Type=kind) if i == 0 else n
