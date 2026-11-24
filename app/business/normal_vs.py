@@ -11,6 +11,7 @@ from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from fractions import Fraction
+from itertools import chain
 from random import Random
 import re
 from secrets import randbits, token_hex
@@ -294,13 +295,45 @@ class NormalVs(VsFormation):
 
     def country_records(self, player: dict, params: dict, *, rows: dict, **_: Any) -> dict:
         totals = {code: dict(countryId=code, won=0, lost=0) for code in self.table("country_setting")}
+        now = int(self.clock())
+        start = int(datetime.fromtimestamp(now, TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        seen = {}
         for other in rows.values():
-            if other.get("entity", {}).get("created"):
-                country = other["entity"]["country"]
-                row = totals.setdefault(country, dict(countryId=country, won=0, lost=0))
-                record = self.record(other)
-                row["won"] += record["won"]
-                row["lost"] += record["lost"]
+            if not other.get("entity", {}).get("created"):
+                continue
+            data = other.get("localVsV1", {})
+            # The visible history is capped at 50. Settlement receipts retain
+            # every attack, while defense copies also cover incoming battles.
+            # Count the immutable battle-time countries once per global ID;
+            # account transfers and cumulative counters cannot rewrite today.
+            feeds = chain(data.get("battles", {}).values(),
+                          (r["feed"] for r in data.get("receipts", {}).values()))
+            for feed in feeds:
+                log = feed["log"]
+                try:
+                    timestamp = int(log["time"])
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    raise ValueError("invalid persisted VS country-ranking timestamp") from None
+                if not start <= timestamp <= now:
+                    continue
+                winner = log["winner"]
+                if winner not in ("attacker", "defender"):
+                    raise ValueError("invalid persisted VS battle winner")
+                countries = (log["attackerCountryId"], log["defenderCountryId"])
+                if any(code not in totals for code in countries):
+                    raise ValueError("unknown persisted VS battle country")
+                bot = log.get("isBot") is True or log["defenderId"].startswith(BOT_PREFIX)
+                signature = (timestamp, log["attackerId"], log["defenderId"], *countries, winner, bot)
+                battle_id = str(log["battleId"])
+                if battle_id in seen:
+                    if seen[battle_id] != signature:
+                        raise ValueError("conflicting persisted VS battle copies")
+                    continue
+                seen[battle_id] = signature
+                for side, country in zip(("attacker", "defender"), countries):
+                    if bot and side == "defender":
+                        continue  # Local virtual opponents have no national record.
+                    totals[country]["won" if winner == side else "lost"] += 1
         for row in totals.values():
             total = row["won"] + row["lost"]
             row["score"] = row["won"] / total if total else 0.0

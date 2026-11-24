@@ -59,6 +59,7 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
   assert.equal(p.nodes.title.textContent,'合战国排名');
   assert.equal(p.nodes.subject.textContent,'国家');
   assert.equal(p.nodes.scoreLabel.textContent,'胜率（%）');
+  assert.match(p.nodes.subtitle.textContent,/今日胜率/);
   assert.match(text(p.nodes.mine),/75.00/);
   assert.doesNotMatch(p.nodes.subtitle.textContent,/讨伐|恶鬼/);
   p.nodes.last.onclick();
