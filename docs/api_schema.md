@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 吃石属性：`CharacterStatus`、`EquipStatus` 构造器分别读总三围和可撤回的 `*Add`，为 **bundle**。养成写入总值时已同步包含 Add，普通VS／共用PVE编成只消费总值；不把 Add 再叠加。正常角色读回、战斗初始属性、费用／积分重试和回退已核对；本批未重复原PC播放／领奖。[计算根因与验证](analysis/normal-vs.md#吃石属性重复计入修复)。
+
 2026-11-25 兵法书：原 `tactics.effect*Action=changeParam` 的 `troop`／`sex` 更新战斗性状；`changeStaticParam` 的 `type/position/paramName/value` 为 **bundle**，`troop` 对应事件名 `troopClass`，`sex` 保持原名；消费者为 `BattleLogManager.Process.StaticParam.setup` 和 `BattleEventListBase.ShowStaticParamIcon`。`skillUpRatio` 按原表值增加技能发动率修正。只消耗实际发动的兵法书，不永久变更武将；未知有效规则在扣费前拒绝。[静默失效根因与验证](analysis/normal-vs.md#兵法书静默失效修复)。
 
 2026-11-25 连续推进：`deck/getDeckBonus.countryRankId` 为 **bundle**：`DeckBonusIcon.setUp` 取根字段并查原官位说明；已有有效官位才返回。逐卡 `bonus.atk` 会被拼为特殊加成动画名，不能用普通官位15%或装备数值填充；`CardSet.setPlayerCard` 的合计直接读库存武将，不通过本接口改三围。原先4条未解释技能已按明确原文修3条，剩 `skill1_09067_01` 缺方向；收益基数和规则分布缺口仍保留。[记录](analysis/normal-vs.md#连续推进追加)。

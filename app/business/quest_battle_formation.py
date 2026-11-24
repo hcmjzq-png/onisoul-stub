@@ -51,8 +51,9 @@ class QuestBattleFormation(PlayerServices):
             if not label:
                 raise ValueError(f"stub has no assets: missing card name {base_id}")
             name = self.message("item01Message", label[0])
-            stats = {stat: integer(card[stat], 0, MAX_DURABLE_STAT) +
-                     integer(card.get(stat + "Add", 0), 0, MAX_DURABLE_STAT) for stat in STATS.values()}
+            # Inventory totals already include stones; *Add tracks the part
+            # removable by a bell. Adding it again doubles the same upgrade.
+            stats = {stat: integer(card[stat], 0, MAX_DURABLE_STAT) for stat in STATS.values()}
             fighter = Fighter(side, order, stats, base["attribute"], troop=base["troopClass"],
                               sex=base["sex"], country=player.get("entity", {}).get("country", ""), grade=grade)
             skills = card.get("skills", {})

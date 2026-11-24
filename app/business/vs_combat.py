@@ -36,8 +36,9 @@ class VsFormation(QuestBattleFormation):
                 self.definition("equip", owned["baseId"])
                 grade = integer(owned["grade"], 1, 10)
                 for stat in STATS.values():
-                    fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT) + integer(
-                        owned.get(stat + "Add", 0), 0, MAX_DURABLE_STAT)
+                    # EquipStatus also reads the stored total separately from
+                    # its removable *Add bookkeeping.
+                    fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
                 for skill in sorted(owned.get("skills", {}).values(), key=lambda s: s.get("learning", 0)):
                     if skill.get("id") in (None, "", "none") or skill.get("learning", 0) > grade:
                         continue

@@ -224,8 +224,8 @@ class VsCombatTests(TestCase):
         formation = VsFormation(SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__)))
         before = deepcopy(p)
         fighters, cards = formation.formation(p)
-        self.assertEqual(fighters[0].stats, {"atk": 701, "def": 138, "int": 115})
-        self.assertEqual(cards["1st"]["bonus"]["countryRank"], {"atk": 91, "def": 18, "int": 15})
+        self.assertEqual(fighters[0].stats, {"atk": 690, "def": 138, "int": 115})
+        self.assertEqual(cards["1st"]["bonus"]["countryRank"], {"atk": 90, "def": 18, "int": 15})
         self.assertEqual(p, before)
 
     def test_deck_bonus_exposes_real_office_without_faking_special_card_bonuses(self):
