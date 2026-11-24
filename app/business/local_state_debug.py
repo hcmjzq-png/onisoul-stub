@@ -394,3 +394,6 @@ def register(registry, gameplay, social) -> None:
     from app.business.local_cog_login import LocalCogLogin
 
     LocalCogLogin().register(registry)
+    from app.business.local_player_reset import LocalPlayerReset
+
+    LocalPlayerReset(gameplay).register(registry)

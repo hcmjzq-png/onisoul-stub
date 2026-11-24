@@ -49,6 +49,7 @@ class RaidDebug:
         from app.business.local_national_power import LocalNationalPower, NAMESPACE as national_namespace
         from app.business.local_gigantic import LocalGigantic
         from app.business.local_cog_login import LocalCogLogin
+        from app.business.local_player_reset import LocalPlayerReset
         from app.business.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
@@ -74,6 +75,7 @@ class RaidDebug:
         self.national = LocalNationalPower(gameplay)
         self.gigantic = LocalGigantic(gameplay)
         self.cog_login = LocalCogLogin()
+        self.player_reset = LocalPlayerReset(gameplay)
         self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
         self.turf_campaign = LocalTurfCampaign(gameplay)
         self.lottery = LocalLottery(gameplay)

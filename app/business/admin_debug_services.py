@@ -46,6 +46,7 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
     from app.business.local_national_power import DEBUG_APIS as NATIONAL_DEBUG, enabled as national_enabled
     from app.business.local_gigantic import DEBUG_APIS as GIANT_DEBUG, enabled as giant_enabled
     from app.business.local_cog_login import API as COG_LOGIN, enabled as cog_enabled
+    from app.business.local_player_reset import API as PLAYER_RESET, enabled as reset_enabled
 
     if api in {SET_QUEST_STEP, QUEST_FLAGS, QUEST_OPEN, FORCE_PROGRESS} and session and session.get("playerId") and enabled():
         return None
@@ -69,6 +70,8 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
         return None
     if api == COG_LOGIN and cog_enabled():
         # The handler authenticates a short-lived server-issued local ticket.
+        return None
+    if api == PLAYER_RESET and session and session.get("playerId") and reset_enabled():
         return None
     message = f"no stub response: {api}; administrative/debug endpoint disabled"
     # GameRestarter.cs:79-99 checks errorReason before invoking success callbacks.

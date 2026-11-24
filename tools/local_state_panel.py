@@ -26,13 +26,12 @@ def state_panel(root, backend, current_id):
         "付费卡包 · 重置购买阶次": (routes.RESET_CREDIT_STEP, "清零正常购买累积的阶次。回客户端F9兼容面板刷新价格；可回退本次。"),
     }
     blockers = (
-        ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
         ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
     )
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage, campaign, claims, leases, paid, national, gigantic, cog = (ttk.Frame(note, padding=12) for _ in range(9))
+    main, coverage, campaign, claims, leases, paid, national, gigantic, cog, reset = (ttk.Frame(note, padding=12) for _ in range(10))
     note.add(main, text="操作与回退")
     note.add(campaign, text="合战状态")
     note.add(claims, text="收藏领奖回退")
@@ -41,6 +40,7 @@ def state_panel(root, backend, current_id):
     note.add(national, text="国力供纳")
     note.add(gigantic, text="大合战")
     note.add(cog, text="Cog")
+    note.add(reset, text="角色重置")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
     refresh_claims = collection_reward_panel(claims, backend, current_id)
@@ -49,6 +49,7 @@ def state_panel(root, backend, current_id):
     refresh_national = national_power_panel(national, backend, current_id)
     refresh_gigantic = gigantic_panel(gigantic, backend, current_id)
     refresh_cog = cog_panel(cog, backend, current_id)
+    refresh_reset = player_reset_panel(reset, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -91,6 +92,8 @@ def state_panel(root, backend, current_id):
             refresh_gigantic()
         if note.select() == str(cog):
             refresh_cog()
+        if note.select() == str(reset):
+            refresh_reset()
             return
         if note.select() == str(paid):
             refresh_paid()
@@ -325,6 +328,32 @@ def paid_pack_panel(root, backend, current_id):
         ttk.Button(bar, text=title, command=lambda selected=action: change(selected)).pack(side="left", padx=(0, 8))
     ttk.Button(root, text="读回购买阶次", command=refresh).pack(anchor="w", pady=8)
     ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
+    return refresh
+
+
+def player_reset_panel(root, backend, current_id):
+    from uuid import uuid4
+    from app.business.local_player_reset import API
+    status,feedback=tk.StringVar(),tk.StringVar()
+    ttk.Label(root,text="重建同账号、同名、同国角色，清空城市与成长，使用已有初始化表。先撤回所有活动调试；正常PC编成读回后撤回，实例编号不复用。旧城缓存期间不要操作建筑，撤回后再Reload刷新。",wraplength=480).pack(anchor="w",pady=10)
+    ttk.Label(root,textvariable=status,wraplength=480).pack(anchor="w",pady=10)
+    def refresh():
+        try:
+            pid=current_id();row=backend.player_reset.view(pid);p,_=backend.view(pid)
+            status.set(f"等级 {p['entity']['level']} · 武将 {len(p.get('characters',{}))} · 建筑 {len(p.get('buildings',{}))}\n重置待撤回 {row['active']} · 关联角色 {row['players']} · 检查点 {row['shared']}")
+        except Exception as exc:status.set(str(exc))
+    def change(undo):
+        try:
+            backend.check_server();pid=current_id()
+            if undo:backend.player_reset.restore(pid)
+            else:backend.local_request(API,pid,{"isCreatePlayer":True,"operationId":uuid4().hex})
+            feedback.set("已完成。回原PC重新打开编成读取；最终撤回后Reload。")
+        except Exception as exc:feedback.set(str(exc))
+        refresh()
+    ttk.Button(root,text="重置本地角色（可撤回）",command=lambda:change(False)).pack(anchor="w",pady=8)
+    ttk.Button(root,text="撤回角色重置",command=lambda:change(True)).pack(anchor="w",pady=8)
+    ttk.Button(root,text="读回角色和引用",command=refresh).pack(anchor="w",pady=8)
+    ttk.Label(root,textvariable=feedback,wraplength=480).pack(anchor="w",pady=8)
     return refresh
 
 
