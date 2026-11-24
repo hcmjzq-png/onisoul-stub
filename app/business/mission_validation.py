@@ -10,7 +10,7 @@ def state_of(player: dict, rows: dict, code: str) -> str:
     return next((state for state, value in STATE_TO_LETTER.items() if value == letter), "locked")
 
 
-def eligible(player: dict, rows: dict, code: str) -> bool:
+def eligible(player: dict, rows: dict, code: str, *, level_limit=None) -> bool:
     row = rows[code]
     func = row.get("bootCheckFunc")
     if func == "none":
@@ -18,6 +18,20 @@ def eligible(player: dict, rows: dict, code: str) -> bool:
     if func == "clear_mission" and isinstance(row.get("bootCheckData"), list):
         return all(target in rows and state_of(player, rows, target) == "closed"
                    for target in row["bootCheckData"])
+    if func == "player_level":
+        from app.business.player_services import integer
+
+        data = row.get("bootCheckData")
+        if (not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], str)
+                or not 0 < len(data[0]) <= 10 or not data[0].isascii() or not data[0].isdigit()):
+            return False
+        try:
+            required = integer(int(data[0]), 1)
+            # PoliticMissionProgressList.checkPlayerLevel: required <= level,
+            # and required is strictly below Defines.levelLimit.
+            return required <= integer(player["entity"].get("level"), 1) and required < integer(level_limit, 1)
+        except (ValueError, TypeError, KeyError):
+            return False
     return False
 
 
@@ -46,6 +60,10 @@ def validate_progress(player: dict, rows: dict) -> None:
 
 
 def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str) -> int:
+    if (kind, grade, level, target) == ("getKokudaka", "any", "any", "any"):
+        from app.business.player_services import integer
+
+        return integer(player.get("kokudaka"))
     if (kind, grade, level, target, code) == ("friendFirstClick", "any", "any", "any", FRIEND_TUTORIAL):
         return int(player.get("friendTutorialOpened") is True)
     if kind == "missionStatus":
@@ -108,7 +126,7 @@ def completed(player: dict, rows: dict, buildings: dict, code: str) -> bool:
     return len(clear) >= needed
 
 
-def transition(player: dict, rows: dict, buildings: dict, code: str, target: str) -> str:
+def transition(player: dict, rows: dict, buildings: dict, code: str, target: str, *, level_limit=None) -> str:
     if code == SYSTEM_MISSION or code not in rows or target not in STATE_TO_LETTER:
         raise ValueError("unknown mission or invalid state")
     previous = state_of(player, rows, code)
@@ -117,7 +135,7 @@ def transition(player: dict, rows: dict, buildings: dict, code: str, target: str
     order = list(STATE_TO_LETTER)
     if target == "locked" or order.index(target) < order.index(previous):
         raise ValueError("mission state cannot move backwards")
-    if not eligible(player, rows, code):
+    if not eligible(player, rows, code, level_limit=level_limit):
         raise ValueError("mission prerequisites are not satisfied or not implemented")
     if target in ("finished", "closed"):
         # PoliticMissionProgressStatus.phaseOpened (PC:305-343) goes directly to

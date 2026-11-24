@@ -77,8 +77,25 @@ def validate(value: Any, player: dict, level: dict) -> dict:
     result = {"avatar": {"id": float(avatar_id), "grade": 1.0}}
     for kind, count in counts(player, level).items():
         group = value[kind]
-        if not isinstance(group, dict) or set(group) != {str(i) for i in range(count)}:
+        expected = {str(i) for i in range(count)}
+        if not isinstance(group, dict):
             raise ValueError(f"invalid {kind} deck indexes")
+        if set(group) != expected:
+            # A local debug level-up can unlock attack pages while the PC still
+            # caches its old level. Keep only omitted, empty suffix pages; never
+            # drop an owned formation or accept sparse/out-of-range indexes.
+            if (kind != "attack" or not 0 < len(group) < count
+                    or set(group) != {str(i) for i in range(len(group))}):
+                raise ValueError(f"invalid {kind} deck indexes")
+            group = copy.deepcopy(group)
+            stored = (player.get("decks") or {}).get(kind) or {}
+            for index in expected - group.keys():
+                missing = stored.get(index, empty_deck())
+                if (not isinstance(missing, dict) or set(missing) != {"ids", "equip", "tactics"}
+                        or any(not isinstance(slots, dict) or any(raw != "empty" for raw in slots.values())
+                               for slots in missing.values())):
+                    raise ValueError(f"invalid {kind} deck indexes")
+                group[index] = copy.deepcopy(missing)
         result[kind] = {}
         for index, deck in group.items():
             if not isinstance(deck, dict) or set(deck) != {"ids", "equip", "tactics"}:

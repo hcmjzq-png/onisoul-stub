@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24，连续调试验收补入 `player_level` 任务前置：原 PC `checkPlayerLevel` 要求阈值 ≤ 玩家等级且阈值 < 原表全局等级上限；`getKokudaka` 条件读取服务端石高（`bundle`）。`deck/setDecks` 对升级后旧客户端提交的连续攻击页前缀，仅保留缺失的空后缀页，属于本服兼容策略；非空页和越界仍拒绝。没有新增响应字段，见[等级调试修复](analysis/local-debug-level-fix-20261124.md)。
+
 2026-11-18 石高：主城完工建筑按原 `grade/kokudakaMin/kokudakaMax` 的 float32 插值汇总，
 在登录读取、完工、升级、进化、收纳及再部署后刷新 `kokudaka`。
 `UserStatus.updateKokudaka` 及建筑 FSM 读取已有根字段；道路批量根仍只包含建筑索引。

@@ -160,6 +160,35 @@ class LocalStateDebugTest(unittest.TestCase):
             self.undo()
             self.assertEqual(self.players["local"], before)
 
+    def test_level_undo_includes_new_attack_pages_and_accepts_the_cached_pc_prefix(self):
+        from app.business import decks
+
+        caps = dict(PP=10, MP=10, BP=10, maxGold=100, maxWood=100, maxFood=100, maxIron=100)
+        self.tables["playerLevel"] = {
+            "1": {**caps, "exp": 10, "requirementForNext": "gate", "attackDeckCount": 1},
+            "2": {**caps, "attackDeckCount": 2},
+        }
+        self.tables["politicMission"] = {"gate": {"index": 1}}
+        self.tables["defines"]["level_limit"] = {"value": 2}
+        player = self.players["local"]
+        player["entity"].update(level=1, exp=0, cap=1, maxMapCount=1)
+        player["missions"] = {"1": "C"}
+        player["actionPoints"] = self.gameplay._default_state("local")["actionPoints"]
+        player["resources"] = self.gameplay._default_state("local")["resources"]
+        player["decks"] = decks.initialize(player, self.tables["playerLevel"]["1"], {}, {})
+        player["decks"]["avatar"] = {"id": 1.0, "grade": 1.0}
+        for kind in decks.KINDS:
+            for deck in player["decks"][kind].values():
+                deck.setdefault("tactics", {})
+        before = deepcopy(player)
+        cached = deepcopy(player["decks"])
+        self.assertTrue(self.request(debug.LEVEL)["succeeded"])
+        current = self.players["local"]
+        self.assertEqual(set(current["decks"]["attack"]), {"0", "1"})
+        current["decks"] = decks.validate(cached, current, self.tables["playerLevel"]["2"])
+        self.undo()
+        self.assertEqual(self.players["local"], before)
+
     def test_quest_reset_completion_and_owned_encounter(self):
         params = {"playerId": "local", "questType": "story", "info": {"monsterId": "q_boss_0001_12"}}
         self.assertFalse(self.request(debug.ENCOUNTER, **{**params, "playerId": "other"})["succeeded"])

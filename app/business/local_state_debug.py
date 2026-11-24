@@ -6,7 +6,7 @@ from functools import partial
 import re
 
 from app import environment, state
-from app.business import local_quest_debug, response_shapes
+from app.business import decks, local_quest_debug, response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.city_services import CityServices
 from app.business.player_services import integer
@@ -266,6 +266,12 @@ class LocalStateDebug(CityServices):
         row = self.table("playerLevel").get(str(old), {})
         entity["exp"] = max(integer(entity["exp"]), integer(row.get("exp"), 1))
         result = progression.increase_level(player, {})
+        # Capture newly unlocked pages in the same undo receipt instead of
+        # letting a later normal read persist an untracked empty page.
+        player["decks"] = decks.initialize(
+            player, self.table("playerLevel").get(str(entity["level"]), {}),
+            self.table("beginning_equipment").get(entity.get("country")) or {}, self.table("item01"),
+        )
         return result, f"领主等级 {old} → {entity['level']}"
 
     @staticmethod
