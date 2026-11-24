@@ -79,6 +79,16 @@ def denial_body(api: str, message: str = "authentication required") -> dict[str,
     return body
 
 
+def unavailable_body(api: str) -> dict[str, Any]:
+    """A session-store failure is a service error, not an invalid credential."""
+    from app.business import response_shapes
+
+    message = "session store temporarily unavailable"
+    if response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
+        return {"errorReason": message}
+    return envelope.error(envelope.ERR_INTERNAL, message, {"errorReason": message})
+
+
 def check(api: str, session: dict[str, Any] | None, *, has_token: bool = False) -> dict[str, Any] | None:
     """None 表示放行；返回 dict 表示这次请求应直接拿这个响应体拒绝。
 
