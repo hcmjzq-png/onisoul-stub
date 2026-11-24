@@ -116,12 +116,13 @@ class LotteryScenePort:
                 not ref["m_FileID"] and ref["m_PathID"] in dropped for ref in ptrs(component))]
         return value, schema
 
-    def convert(self, source: Path) -> bytes:
+    def convert(self, source: Path, *, expected_sha: str | None = None) -> bytes:
         import UnityPy
 
-        if sha(source.read_bytes()) != SOURCES[source.stem]:
-            raise ValueError(f"unexpected original lottery checksum: {source.name}")
-        files = load(source, 10).files
+        if sha(source.read_bytes()) != (expected_sha or SOURCES[source.stem]):
+            raise ValueError(f"unexpected original source checksum: {source.name}")
+        files = dict(load(source, 10).files)
+        files.update(getattr(self, "extra_sources", {}))
         sources = {file.name.casefold(): file for file in files.values()}
         sources[self.ps_global_name] = self.ps_global
         dropped, bindings = defaultdict(set), {}
@@ -144,6 +145,10 @@ class LotteryScenePort:
             links = [copy(self.global_link if ref in self.external_ids else self.default_link
                           if ref == "unity default resources" else entry)
                      for ref, entry in zip(references, file.externals)]
+            aliases = getattr(self, "serialized_aliases", {})
+            for ref, link in zip(references, links):
+                if ref in aliases:
+                    link.path = aliases[ref].casefold()
             used, objects, asset = {}, [], None
             for obj in file.objects.values():
                 if obj.path_id in dropped[name]:
@@ -175,8 +180,9 @@ class LotteryScenePort:
                     dict(assemblyName=a, nameSpace=n, className=c, hash=self.scripts[a, n, c]["m_PropertiesHash"])
                     for a, n, c in sorted(used)]
                 objects[index] = (path_id, type_id, type_id, schema, encode(value, schema))
-            built[file.name] = serialize(objects, links)
-            layout[file.name] = {obj[0]: (obj[2], sha(obj[4])) for obj in objects}
+            exported_name = aliases.get(name, file.name)
+            built[exported_name] = serialize(objects, links)
+            layout[exported_name] = {obj[0]: (obj[2], sha(obj[4])) for obj in objects}
 
         result = pack(built, self.template)
         checked, = UnityPy.load(result).files.values()

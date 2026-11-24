@@ -74,6 +74,13 @@ def load(player_id: str = DEFAULT_PLAYER_ID) -> dict[str, Any]:
     return decode_state(row["state_json"], pid)
 
 
+def player_ids() -> tuple[str, ...]:
+    """Discover persisted opponents; callers recheck eligibility under row locks."""
+    with db.connection() as con, con.cursor() as cur:
+        cur.execute("SELECT player_id FROM players ORDER BY player_id LIMIT 128")
+        return tuple(row["player_id"] for row in cur.fetchall())
+
+
 def save(state: dict[str, Any], player_id: str = DEFAULT_PLAYER_ID) -> None:
     """Save a player snapshot using optimistic revision checking."""
     pid = str(player_id or DEFAULT_PLAYER_ID)

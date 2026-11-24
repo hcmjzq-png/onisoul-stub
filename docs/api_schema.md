@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 普通合战：`VS_BATTLE`、对手／费用／战绩、逐位置战斗过程、`result.points`、战报／重放和 `vsBattlePoint` 目标领奖字段为 **bundle**；空位置必须显式 `baseId=empty`，四资源 `amount/maxAmount` 可回传实际扣费余额。逐字段消费者见[普通合战](analysis/normal-vs.md)。逐位置攻防智合计、同值守胜、胜方5点、UTC+8周一换周、匹配范围／有效期为**本服兼容策略／原服规则待验证**；官位无加成、`hierarchy=near` 为**待验证占位**。请求 `operationId`、调试 `id/week`、收据和回退墓碑为本服扩展。原PC已完成胜败结算、正常领奖、入库读回、重试和回退；不扩称天下割据战或原服全部战斗细则恢复。
+
 2026-11-24普通恶鬼罗刹：列表/详情/战报、救援裸表、战斗播放、raidBossPoint的level/status、领奖progress/rewards/toInbox及排名字段来自**bundle**；逐字段消费点见[字段与验收](analysis/raid-gameplay.md)。物语遭遇eventInfo.eventType=8/eventScript及encountInfo.monsterId/monsterLevel/entry.owner/index来自**bundle**：QuestScriptCommand.onEventRaidBoss。遭遇与物语步进收据同次保存。无本人首领时getRaidBossEntries.player返回空映射（**bundle**：RaidBossList.createBossList按hash.Count判断）；查询及结束确认不生成新目标。参战者lastDate为最后攻击的Unix时间，原PC加8小时后按短时间格式显示。原始raidBossLevel曲线及up/down参数已接入；曲线向min/max区间归一化、遇敌率插值、周切换及珍宝兼容池为明确的**待验证／本服策略**。operationId为本服客户端扩展。levels/search、收据及排名事件为内部存储，不冒称原版回包字段。
 
 2026-11-24 resetPlayer：token、isCreatePlayer=true及成功无业务字段来自**bundle**。复用已存在创建工厂和原安装表初始化值；同名同国重建、operationId、双向好友清理、检查点封存、奖励来源墓碑和逆向恢复为**本地兼容策略**。原服重置语义、false分支及完整重建后新手流程**待验证／未覆盖**。实例编号单调保留。[证据](analysis/local-player-reset-20261124.md)。
