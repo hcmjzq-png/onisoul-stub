@@ -43,6 +43,8 @@ FullTest 选择器还绑定了 Start 回调。原版 `load/save` 会访问 WebPl
 
 ## 验证记录
 
+2026-11-24，修复桌面补发按钮绕过 HTTP 的调用链，`debug/addItems` 经鉴权接口补发并由原 PC 仓库读回，恶鬼中回复药 `7 → 8 → 7`，8 项物品回归通过。详见[物品闭环](analysis/local-items-loop-20261124.md)；缺资源包与代码／协议支持缺口分别维护在[验收问题台账](analysis/local-debug-acceptance-issues.md)。
+
 2026-11-24，原客户端 `debug/debugCreateCharacter` 完成表生成、MySQL 入库、编成页读取与事务撤回：`19/400 → 20/400 → 19/400`，生成武将小卡与立绘可见。原有状态恢复，版本号递增且退休编号高水位保留；新增五项回归，武将测试共 8 项通过。见[武将闭环记录](analysis/local-character-loop-20261124.md)。
 
 2026-11-24，原客户端 `debug/debugCreateEquip` 完成生成、实际入库、正常装备页显示及回退闭环：`0/100 → 1/100 → 0/100`，完整玩家状态除 `_revision` 外恢复一致。新增五项回归，装备测试共 9 项通过。请求、时间、字段来源与卡图 404 边界见[装备闭环记录](analysis/local-equip-loop-20261124.md)。

@@ -104,7 +104,8 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
             feedback.set(str(exc))
         refresh()
 
-    add.configure(command=lambda: change(lambda pid: service.apply(pid, {selected_item(): int(amount.get())})))
+    add.configure(command=lambda: change(lambda pid: backend.local_request(
+        "debug/addItems", pid, {"ids": {selected_item(): int(amount.get())}})))
     restore.configure(command=lambda: change(service.restore))
     choice.bind("<<ComboboxSelected>>", refresh)
     return refresh
