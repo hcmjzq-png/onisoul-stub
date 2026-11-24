@@ -14,6 +14,13 @@ class IntegrationPatchTest(unittest.TestCase):
         writes = [api for api in BLOCKED_WRITES if api.startswith(("quest/", "battle/", "giganticRaidBoss/"))]
         self.assertEqual(len(writes), 13)
         for api in writes:
+            if api in ("battle/executeBattle", "battle/removeRaidBossWork", "battle/sendRescueRequest"):
+                self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
+                params = {"battleInformation": {"battleType": "RAIDBOSS_BATTLE"}} if api == "battle/executeBattle" else {}
+                status, body = registry.dispatch(api, params, None)
+                self.assertEqual(status, 200)
+                self.assertEqual(body["errorReason"], "authentication required")
+                continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)
             self.assertFalse(body["succeeded"])
