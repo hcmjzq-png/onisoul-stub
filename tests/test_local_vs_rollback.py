@@ -49,6 +49,16 @@ class VsRollbackTest(TestCase):
             restore(dict(before=self.before, after=self.after), atomic=self.atomic)
         self.assertEqual(self.rows, original)
 
+    def test_equipment_attack_deck_and_office_fixture_restore_without_reverting_other_pages(self):
+        self.after["actor"]["decks"]["attack"] = {"0": {"ids": {"0": "1"}, "equip": {"0": "3"}}}
+        self.after["actor"]["countryRankId"] = "countryRank_001"
+        self.rows = deepcopy(self.after)
+        self.rows["actor"]["decks"]["attack"]["1"] = {"ids": {"0": "1"}}
+        restore(dict(before=self.before, after=self.after), atomic=self.atomic)
+        self.assertNotIn("countryRankId", self.rows["actor"])
+        self.assertNotIn("0", self.rows["actor"]["decks"]["attack"])
+        self.assertEqual(self.rows["actor"]["decks"]["attack"]["1"], {"ids": {"0": "1"}})
+
     def test_mismatched_player_scope_rejected(self):
         with self.assertRaises(ValueError):
             restore(dict(before=self.before, after={}), atomic=self.atomic)

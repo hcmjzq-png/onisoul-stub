@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 普通合战规则：`information.<side>.honor`、卡片 `bonus.countryRank.{atk,def,int}`、逐局参数的 `critical` 与 `execSkill.id` 的装备 `eskill` 前缀为 **bundle**；真实装备三围／技能、官位攻守比例、对手官位积分、暴击基数和发动上限取安装表。旧三围求和已移除，改攻方攻击比较守方防御；平局、百分比取整、随机均匀分布为**本服选择／待验证**。机器人原表2点，新胜场独立保存；真人5点／near仍是兼容占位，战斗经验与金钱基数未恢复，奖励倍率技能扣费前明确拒绝。原PC战斗、目标奖入库和回退通过，**整套玩法尚未完成**。[实现与未修原因](analysis/normal-vs.md#战斗规则补齐2026-11-25未完成整套玩法)。下方2026-11-24规则记录为历史状态，相关旧算法已由本条替代。
+
 2026-11-24 合战履历协议修复：**bundle** 的strategy/turfWar回调会无守卫读取 `turfWarResultLogCount:double`，即使logs/details为空也必须回0.0；普通VS分支不消费此键。履历的 `type=attack/defense`、五局 `decision=win/lose` 及CPU名称文案键，区别于战斗收据的attacker/defender。旧收据在读取时投影，不改原战绩。`botNameKey`为本服元数据，日期按UTC+8排版为本服选择。[根因、验证和资源分类](analysis/normal-vs.md#履历联机中断修复)。
 
 2026-11-24 本地机器人补位：用户要求本地流程有可挑战对象，`local-test` 真人不足3个时补CPU。`bots`、`level<0`、名称文案键及 `isBot=true` 为**bundle**；镜像编成、强度、补位数量和本地计分为**本服调试策略**。快照在本人匹配记录内，虚拟ID不创建SQL玩家；普通服务模式拒绝本地CPU。

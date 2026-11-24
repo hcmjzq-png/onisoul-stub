@@ -44,6 +44,14 @@ class NormalVsTests(TestCase):
         self.records = {SEQUENCE: None}
         self.now = datetime(2026, 11, 24, 12, tzinfo=TZ).timestamp()
         self.tables = {
+            "defines": {key: {"value": value} for key, value in {
+                "critical_activate_ratio": 0, "critical_effect_ratio": 1.5,
+                "skill_activate_up_max": 30, "skill_activate_down_max": 30,
+                "skill_activate_min": 5, "skill_activate_max": 95,
+                "equip_skill_activate_up_max": 30, "equip_skill_activate_down_max": 30,
+                "equip_skill_activate_min": 5, "equip_skill_activate_max": 100,
+                "battle_point_bot": 2}.items()},
+            "commonEffect": {},
             "battleCost": {"cost": dict(category=1, index=1, range=[-1, 11], gold=100, food=10, wood=0, iron=0),
                            "cost2": dict(category=1, index=1, range=[11, -1], gold=200, food=20, wood=0, iron=0)},
             "country_setting": {"country30": {"attribute": "human", "neighboringCountries": ["country31"]},
@@ -100,6 +108,21 @@ class NormalVsTests(TestCase):
         self.assertEqual((self.rows, self.records), before)
         self.assertIn("errorReason", self.call(self.vs.replay, {"battleId": int(bid)}, "outsider"))
 
+    def test_unimplemented_skill_rejects_before_debit_receipt_or_matching_consumption(self):
+        formation = self.vs.formation
+        for text in ("不存在的效果。", "报酬所获得的「技能经验值」增加50%。"):
+            with self.subTest(text=text):
+                def equipped(*args, **kwargs):
+                    fighters, cards = formation(*args, **kwargs)
+                    fighters[0].skills = [(dict(id="unsupported", type="battle", battleType=[1],
+                        timing="round", multiple=True, ratio=100, conditionType="normal", sign="none",
+                        _description=text), 1)]
+                    return fighters, cards
+                before = deepcopy((self.rows, self.records))
+                with patch.object(self.vs, "formation", side_effect=equipped):
+                    self.assertIn("unimplemented VS skill rules", self.call(self.vs.execute, self.request())["errorReason"])
+                self.assertEqual((self.rows, self.records), before)
+
     def test_retries_cannot_change_target_and_new_intent_requires_refresh(self):
         self.call(self.vs.execute, self.request())
         before = deepcopy(self.rows)
@@ -112,7 +135,7 @@ class NormalVsTests(TestCase):
     def test_history_translates_battle_outcome_for_each_viewer_without_changing_replay(self):
         self.rows["actor"]["decks"]["attack"]["0"]["ids"]["0"] = "empty"
         self.rows["rival"]["decks"]["defense"]["0"]["ids"]["0"] = "empty"
-        self.rows["rival"]["characters"]["2"]["atk"] = 10000
+        self.rows["rival"]["characters"]["2"]["def"] = 10000
         feed = self.call(self.vs.execute, self.request())
         bid = feed["log"]["battleId"]
         before = deepcopy((self.rows, self.records))
@@ -326,6 +349,18 @@ class NormalVsTests(TestCase):
         self.assertEqual((self.rows, self.records), before)
         logs = self.call(self.vs.logs, dict(force="attacker"))
         self.assertTrue(logs["logs"][feed["log"]["battleId"]]["isBot"])
+        self.assertEqual(feed["result"]["points"]["attacker"], 2)
+        self.assertEqual(self.ranking()["myRecord"]["score"], 1)  # Wins are not points divided by five.
+
+    def test_country_rank_bonus_points_use_the_opponents_actual_office(self):
+        self.tables["countryRank"] = {"countryRank_001": {"vsBonusPoint": 4}}
+        self.rows["rival"]["countryRankId"] = "countryRank_001"
+        preview = self.call(self.vs.rivals)["rivals"]["rival"]
+        self.assertEqual(preview["countryRank"], "countryRank_001")
+        self.assertEqual(preview["gainPoint"]["countryRankBonus"], 4)
+        feed = self.call(self.vs.execute, self.request())
+        self.assertEqual(feed["result"]["points"]["attacker"], preview["gainPoint"]["base"] + 4)
+        self.assertEqual(self.ranking()["myRecord"]["score"], 1)
 
     def test_cloud_mode_does_not_offer_or_accept_local_robot_snapshots(self):
         bot = next(iter(self.enable_bots()))

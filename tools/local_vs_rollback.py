@@ -26,7 +26,7 @@ def restore(checkpoint: dict, *, atomic: Callable | None = None) -> dict:
     before, after = checkpoint.get("before"), checkpoint.get("after")
     if not isinstance(before, dict) or not before or not isinstance(after, dict) or set(before) != set(after):
         raise ValueError("matching before/after player snapshots required")
-    allowed = {"resources", "tactics", "souls", "items", "characters", "equips", "counters", "localVsV1"}
+    allowed = {"resources", "tactics", "souls", "items", "characters", "equips", "counters", "localVsV1", "countryRankId"}
     changes, identities = {}, {}
     for pid in before:
         changes[pid] = []
@@ -34,9 +34,16 @@ def restore(checkpoint: dict, *, atomic: Callable | None = None) -> dict:
             path = change["path"]
             if path == ["counters", "nextBuildingId"]:
                 continue
-            if (path[0] in allowed or path[:3] == ["decks", "defense", "0"]
-                    or path == ["entity", "exp"]):
+            if path[0] in allowed or path == ["entity", "exp"]:
                 changes[pid].append(change)
+        for kind in ("attack", "defense"):
+            old = before[pid].get("decks", {}).get(kind, {})
+            new = after[pid].get("decks", {}).get(kind, {})
+            # Diff the prepared page directly: a previously absent attack
+            # group must not hide page zero or absorb unrelated new pages.
+            for change in differences({"0": old["0"]} if "0" in old else {},
+                                      {"0": new["0"]} if "0" in new else {}):
+                changes[pid].append(dict(change, path=["decks", kind, *change["path"]]))
         original = before[pid].get("localVsV1", {})
         final = after[pid].get("localVsV1", {})
         identities[pid] = (set(final.get("receipts", {})) - set(original.get("receipts", {}))

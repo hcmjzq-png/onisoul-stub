@@ -1,0 +1,180 @@
+from copy import deepcopy
+from random import Random
+from types import SimpleNamespace
+from unittest import TestCase
+
+from app.business.combat_rules import Fighter
+from app.business.vs_combat import VsCombat, VsFormation
+
+
+DEFINES = {key: {"value": value} for key, value in {
+    "critical_activate_ratio": 0.1, "critical_effect_ratio": 1.5,
+    "skill_activate_up_max": 30, "skill_activate_down_max": 30,
+    "skill_activate_min": 5, "skill_activate_max": 95,
+    "equip_skill_activate_up_max": 30, "equip_skill_activate_down_max": 30,
+    "equip_skill_activate_min": 5, "equip_skill_activate_max": 100,
+}.items()}
+
+
+def fighter(side, **stats):
+    return Fighter(side, "1st", {"atk": 100, "def": 100, "int": 100} | stats, "human")
+
+
+def skill(text, **overrides):
+    return dict(id="skill_test", category="both", type="battle", battleType=[1],
+                timing="round", multiple=True, ratio=100, conditionType="normal", sign="none",
+                _description=text) | overrides
+
+
+def battle(a, d, seed=0):
+    return VsCombat([a], [d], Random(seed), deepcopy(DEFINES), {"attacker": "human", "defender": "evil"})
+
+
+class VsCombatTests(TestCase):
+    def test_faction_bonus_uses_each_players_attribute_and_attack_defense_role(self):
+        a, d = fighter("attacker"), fighter("defender")
+        d.attribute = "evil"
+        combat = battle(a, d)
+        rows = {}
+        for number, category, stat in ((1, "attack", "attack"), (2, "defense", "defense")):
+            rows[str(number)] = dict(id="effect" + str(number), category=category, type="none", rule="none",
+                timing="battle", activateRatio=100, multiple=True, conditionType="normal",
+                condition1A="self", condition1B="playerAttribute", condition2A="self", condition2B="characterAttribute",
+                sign="equal", effect1Target="self", effect1Action="paramUpRatio", effect1ValueA=stat, effect1ValueB=25)
+        combat.apply_factions(rows)
+        self.assertEqual(a.stats, {"atk": 125, "def": 100, "int": 100})
+        self.assertEqual(d.stats, {"atk": 100, "def": 125, "int": 100})
+        self.assertEqual(combat.skill_count, 0)  # Passive faction effects are not learned skills.
+
+    def test_sparse_opponent_does_not_borrow_a_character_from_another_position(self):
+        a, d = fighter("attacker"), fighter("defender")
+        d.position = "3rd"
+        combat = battle(a, d)
+        empty = combat.opponent(d, [a])
+        self.assertEqual(empty.category, "empty")
+        self.assertEqual(combat.targets("rival", d, empty), [])
+
+    def test_equipment_conditions_and_effects_share_actual_skill_execution(self):
+        a, d = fighter("attacker", atk=200), fighter("defender")
+        a.skills = [(skill("发动率：{0}\n自身的攻击上升3～6%。", id="eskill_test", _equipment=True), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertTrue(206 <= a.stats["atk"] <= 212)
+        self.assertEqual(combat.skill_count, 1)
+        self.assertTrue(any(e["event"] == "execSkill" and e["value"]["id"] == "eskill_test" for e in combat.process.values()))
+
+    def test_cross_player_stat_exchange_changes_both_replay_parameters(self):
+        a, d = fighter("attacker", int=300), fighter("defender", **{"def": 20})
+        a.skills = [(skill("自身的智略跟对方的防御互换。"), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertEqual((a.stats["int"], d.stats["def"]), (20, 300))
+        changed = [e["value"]["type"] for e in combat.process.values() if e["event"] == "changeParam"]
+        self.assertIn("attacker", changed)
+        self.assertIn("defender", changed)
+
+    def test_missing_opponent_does_not_crash_swap_or_erase_copied_stat(self):
+        a, d = fighter("attacker", int=300), fighter("defender")
+        d.position = "3rd"
+        combat = battle(a, d)
+        empty = combat.opponent(a, [d])
+        combat.apply_effect(a, a, empty, "crossSwap", "intelligence", ("rival", "defense"))
+        combat.apply_effect(a, a, empty, "copyParam", "intelligence", ("rival", "defense"))
+        self.assertEqual(a.stats["int"], 300)
+        self.assertFalse(combat.process)
+
+    def test_random_choice_applies_one_alternative_including_absorption(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.skills = [(skill("发动率：{0}\n※可发动以下技能之一。\n甲：自身攻击上升40%。\n乙：吸收对方50%的防御至自身攻击。"), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertIn((a.stats["atk"], d.stats["def"]), ((140, 100), (150, 50)))
+
+    def test_equipment_stat_restoration_requires_a_real_debuff(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.skills = [(skill("发动率：{0}\n※自身攻击减少时发动。\n自身的攻击力恢复至战斗开始时。",
+                          id="eskill_restore", _equipment=True), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertEqual(combat.skill_count, 0)
+        combat.apply_effect(a, d, a, "paramDownRatio", "attack", 50)
+        combat.phase("round", [a], [d])
+        self.assertEqual(a.stats["atk"], 100)
+        self.assertNotIn(("attackRatio", "down"), a.effect_flags)
+
+    def test_attack_is_compared_to_defense_not_sum_of_three_stats(self):
+        a, d = fighter("attacker", atk=101, int=0), fighter("defender", atk=999999, **{"def": 100})
+        combat = battle(a, d)
+        combat.defines["critical_activate_ratio"]["value"] = 0
+        self.assertEqual(combat.compare_round(a, d)[0], "attacker")
+        a.stats["atk"], a.stats["int"] = 99, 9999999
+        self.assertEqual(combat.compare_round(a, d)[0], "defender")
+
+    def test_default_and_modified_critical_use_table_rates(self):
+        a, d = fighter("attacker"), fighter("defender", **{"def": 140})
+        combat = battle(a, d)
+        a.critical_chance, d.critical_chance = 90, -10
+        winner, ap, dp = combat.compare_round(a, d)
+        self.assertEqual((winner, ap["atk"], ap["critical"], dp["critical"]), ("attacker", 150, True, False))
+
+    def test_stat_category_does_not_disable_skills_on_either_side_but_mode_still_filters(self):
+        a, d = fighter("attacker"), fighter("defender")
+        d.skills = [(skill("自身的防御上升100%。", category="attack"), 1)]
+        a.skills = [(skill("自身的攻击上升100%。", battleType=[7]), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertEqual((a.stats["atk"], d.stats["def"], combat.skill_count), (100, 200, 1))
+
+    def test_original_over_100_percent_absorption_never_makes_donor_negative(self):
+        a, d = fighter("attacker"), fighter("defender")
+        receiver = fighter("attacker")
+        receiver.position = "3rd"
+        a.position = "2nd"
+        a.skills = [(skill("部队中坚吸收自身150%的智略。", category="etc"), 1)]
+        combat = VsCombat([a, receiver], [d], Random(0), deepcopy(DEFINES), {"attacker": "human", "defender": "evil"})
+        combat.phase("round", [a], [d])
+        self.assertEqual((a.stats["int"], receiver.stats["int"]), (0, 250))
+
+    def test_intentional_loss_is_not_silently_discarded(self):
+        a, d = fighter("attacker", atk=999999), fighter("defender")
+        a.skills = [(skill("故意战败。"), 1)]
+        combat = battle(a, d)
+        combat.phase("round", [a], [d])
+        self.assertEqual(combat.compare_round(a, d)[0], "defender")
+
+    def test_previous_round_and_win_loss_count_conditions_use_live_battle(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.skills = [(skill("自身的攻击上升100%。", condition1A="self", condition1B="loseCount",
+                          condition2A="value", condition2B=0, sign="higher"), 1)]
+        combat = battle(a, d)
+        combat.defines["critical_activate_ratio"]["value"] = 0
+        self.assertEqual(combat.compare_round(a, d)[0], "defender")
+        combat.phase("round", [a], [d])
+        self.assertEqual(combat.compare_round(a, d)[0], "attacker")
+
+    def test_unknown_equipped_skill_prevents_fabricated_settlement(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.skills = [(skill("不存在的效果。"), 1)]
+        with self.assertRaisesRegex(ValueError, "unimplemented VS skill rules"):
+            battle(a, d)
+
+    def test_reward_modifier_without_recovered_base_cannot_silently_settle(self):
+        a, d = fighter("attacker"), fighter("defender")
+        a.skills = [(skill("报酬所获得的「技能经验值」增加50%。"), 1)]
+        with self.assertRaisesRegex(ValueError, "unimplemented_reward_base"):
+            battle(a, d)
+
+    def test_equipment_stats_and_country_rank_are_applied_without_mutating_owned_cards(self):
+        p = dict(entity=dict(country="country30"), countryRankId="countryRank_001",
+                 characters={"1": dict(baseId="card", grade=1, level=1, atk=100, **{"def": 100, "int": 100}, voice=0)},
+                 equips={"3": dict(baseId="equip", grade=1, atk=500, **{"def": 20, "int": 0}, atkAdd=10)},
+                 decks={"attack": {"0": dict(ids={"0": "1"}, equip={"0": "3"}, tactics={})}})
+        tables = {"character": {"card": dict(attribute="human", troopClass="blade", sex="male", characterCode=1)},
+                  "item01": {"i": dict(parameterId="card", nameId="NAME")}, "item01Message.json": {"NAME": {"tw": "将"}},
+                  "equip": {"equip": {}}, "countryRank": {"countryRank_001": {"attackDeckAtk": 15, "attackDeckDef": 15, "attackDeckInt": 15}}}
+        formation = VsFormation(SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__)))
+        before = deepcopy(p)
+        fighters, cards = formation.formation(p)
+        self.assertEqual(fighters[0].stats, {"atk": 701, "def": 138, "int": 115})
+        self.assertEqual(cards["1st"]["bonus"]["countryRank"], {"atk": 91, "def": 18, "int": 15})
+        self.assertEqual(p, before)

@@ -303,19 +303,23 @@ class Combat:
         key = (fighter.side, kind, group)
         if not row.get("multiple") and key in self.fired:
             return
-        chance = activation_chance(row, level)
+        chance = self.chance(row, level, fighter, kind)
         if chance < 0:
             return
-        if kind == "Skill":
-            chance += fighter.skill_chance_modifier
         if self.rng.randrange(100 * chance.denominator) >= chance.numerator:
             return
         self.fired.add(key)
         if kind == "Tactics":
             self.used_tactics[fighter.side][fighter.position] = row["id"]
-        else:
+        elif kind == "Skill":
             self.skill_count += 1
         self.apply(fighter, rival, row, kind, effects, targets)
+
+    def chance(self, row: dict, level: int, fighter: Fighter, kind: str) -> Fraction:
+        chance = activation_chance(row, level)
+        if chance >= 0 and kind == "Skill":
+            chance += fighter.skill_chance_modifier
+        return chance
 
     def targets(self, target: str, fighter: Fighter, rival: Fighter,
                 matching: list[Fighter] | None = None) -> list[Fighter]:
@@ -369,8 +373,7 @@ class Combat:
                 if action == "paramAbsorb":
                     b = 0
                     for member in sources:
-                        amount = member.stats[stat] * percent // 100
-                        member.stats[stat] -= amount
+                        amount = self.absorb(member, stat, percent)
                         b += amount
                         changed.append(member)
                 else:
@@ -390,6 +393,11 @@ class Combat:
                 self.add("changeParam", type=side, position=card.position, param=dict(card.stats))
             self.add("updateTotalParam", type=side, param=self.total(side))
         self.add("endExec" + kind)
+
+    def absorb(self, member: Fighter, stat: str, percent: int) -> int:
+        amount = member.stats[stat] * percent // 100
+        member.stats[stat] -= amount
+        return amount
 
     def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
         if action in ("paramUp", "paramDown"):
