@@ -43,6 +43,11 @@ class ResponseShapeTest(unittest.TestCase):
             with self.subTest(api=api):
                 status, body = registry.dispatch(api, {}, None)
                 self.assertEqual(status, 200)
+                if api in DISABLED_ENDPOINTS:
+                    self.assertIs(body["succeeded"], False)
+                    self.assertIn("disabled", body["errorReason"])
+                    self.assertEqual(placeholders.make_handler(api)({}, None), {})
+                    continue
                 self.assertEqual(body, {})
 
     def test_character_collection_is_an_authenticated_bare_map(self):

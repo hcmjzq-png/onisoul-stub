@@ -17,10 +17,10 @@ SOURCE_SHA = "7997bc2e64bb18807d7792103f3daed1c9666397be64a4c1fb779618c1358734"
 
 
 def repair(blob):
-    import UnityPy
-
     if hashlib.sha256(blob).hexdigest() != SOURCE_SHA:
         raise ValueError("unknown local mypage prefab bundle")
+    import UnityPy
+
     archive, = UnityPy.load(blob).files.values()
     source, = archive.files.values()
     if source.target_platform != 7 or source.header.version != 9 or source.header.endian != "<":

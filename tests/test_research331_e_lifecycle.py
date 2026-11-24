@@ -139,7 +139,8 @@ class Research331ELifecycleTest(unittest.TestCase):
         parcel = self.issue()
         listing = self.h.registry.dispatch("inbox/getParcels", {"start": 0, "end": 0,
             "issuance_id": "evil", "rewards": {"item11_0000101": 999}}, self.h.a)[1]
-        self.assertEqual(set(listing["parcels"][parcel]), {"createdTime", "rewards"})
+        self.assertEqual(set(listing["parcels"][parcel]), {"createdTime", "rewards", "name"})
+        self.assertEqual(listing["parcels"][parcel]["name"], "管理员发放")
         self.assertEqual(listing["totalCount"], 1.)
         self.assertIn("event-001", self.h.states.load(self.h.a["playerId"])["socialInboxIssuances"]["grants"])
 
