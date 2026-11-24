@@ -1,0 +1,5 @@
+# Optional website service, isolated from the existing game Stub requirements.
+-r requirements.txt
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+psutil>=6,<8

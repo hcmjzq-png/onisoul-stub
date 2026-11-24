@@ -1,8 +1,8 @@
 # 响应根形态
 
-`app/business/response_shapes.py` 区分两类接口响应。普通接口使用
-`{succeeded, now, ...}` 信封；裸映射接口的根表会被客户端逐项遍历，每一项再
-`castclass Hashtable`，因此根上不能出现 `succeeded`（bool）或 `now`（double）。
+`app/business/response_shapes.py` 记录各接口的响应形态。普通接口使用
+`{succeeded, now, ...}` 信封。裸映射接口按各自的回调约定消费根表，例如读取
+Hashtable 记录或将每条武将收藏的值解析为整数品级。
 
 空映射 `{}` 可以表示当前无记录，某些写接口也把它作为成功确认；
 不能单凭空映射判断为“未实现”或“玩法完成”，必须核对该端点的原消费形态和处理器。
@@ -29,6 +29,7 @@
 | `friend/getFriends` | `FriendListWindow.cs:getFriendData` |
 | `politic/building/getDrafts` | `UserStatus.cs:setDraftInfo` |
 | `politic/map/setMapName2` | `UserStatus.cs:setMapName`（none 容器分支） |
+| `politic/mypage/getCharacterCollection` | `mypageLibrary.cs:initUseList@0x32F420`，根键为压缩武将编号，根值可解析为整数品级 |
 | `politic/waterborneTrade/getStatus` | `PoliticMissionProgressList.cs:updateWaterTradeList` |
 | `quest/checkEmergencyQuest` | `EmergencyQuestChecker.cs:sendRequest` |
 | `quest/getQuestCompleteFlags` | `PluginQuestDataManager.cs:onGetStoryProgress` |
@@ -62,7 +63,7 @@ python tools/verify_response_shape_evidence.py \
 ```
 
 证据偏移见 `docs/analysis/response_shapes.tsv`，当前运行分类以 `shape_for()` 为准。
-402 个端点中 25 个走裸映射、1 个走编号行、376 个走信封。
+402 个端点中 26 个走裸映射、1 个走编号行、375 个走信封。
 
 ## 不是裸映射
 

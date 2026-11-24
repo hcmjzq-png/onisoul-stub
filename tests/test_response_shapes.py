@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
+from app import auth
 from app.business import contract, placeholders, response_shapes
 from app.business.registry import Registry
 from app.business.admin_debug_services import DISABLED_ENDPOINTS
@@ -42,6 +44,15 @@ class ResponseShapeTest(unittest.TestCase):
                 status, body = registry.dispatch(api, {}, None)
                 self.assertEqual(status, 200)
                 self.assertEqual(body, {})
+
+    def test_character_collection_is_an_authenticated_bare_map(self):
+        api = "politic/mypage/getCharacterCollection"
+        session = {"player_id": "test-player"}
+        self.assertEqual(build_registry().dispatch(api, {}, session), (200, {}))
+        self.assertEqual(response_shapes.success(api, {"12301": 2}), {"12301": 2})
+        with patch.dict("os.environ", {"AUTH_MODE": "strict"}):
+            self.assertEqual(auth.check(api, None), {"errorReason": "authentication required"})
+            self.assertIsNone(auth.check(api, session, has_token=True))
 
     def test_scalar_root_endpoints_keep_typed_contract_keys(self):
         registry = Registry().register_contract_defaults()
