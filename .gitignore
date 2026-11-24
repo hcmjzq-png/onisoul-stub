@@ -27,6 +27,10 @@ assets/pc/web/client/ranking/*
 !assets/pc/web/client/reward/
 assets/pc/web/client/reward/*
 !assets/pc/web/client/reward/reward.html
+!assets/pc/web/client/raid/
+assets/pc/web/client/raid/*
+!assets/pc/web/client/raid/*.css
+!assets/pc/web/client/raid/*.js
 
 # Python
 __pycache__/

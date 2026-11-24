@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from functools import partial
 from random import Random
 import re
@@ -136,22 +137,47 @@ class RaidBattles(QuestBattleFormation):
     def status(current: dict, now: int) -> str:
         return "punish" if current["hp"] <= 0 else ("alive" if now < current["limitDate"] else "escape")
 
-    @staticmethod
-    def scaled(row: dict, field: str, level: int) -> int:
-        # Simulator policy, not a recovered original server formula.
-        low, high = row["min" + field], row["max" + field]
-        return int(low + (high - low) * (min(level, 100) - 1) // 99)
+    def level_row(self, level: int) -> dict:
+        return self.definition("raidBossLevel", str(integer(level, 1, 100)))
+
+    def level_value(self, row: dict, low: int | float, high: int | float,
+                    level: int, kind: str) -> Decimal:
+        # Original table curves select the position in the source min/max range.
+        # This normalization is our documented server policy, not recovered code.
+        field = "param_d" if kind == "drop" else kind + "_" + row[
+            "paramUpType" if kind == "param" else "paymentType"]
+        try:
+            value = Decimal(str(self.level_row(level)[field]))
+            start, end = (Decimal(str(self.level_row(n)[field])) for n in (1, 100))
+            low, high = Decimal(str(low)), Decimal(str(high))
+            if not all(n.is_finite() for n in (value, start, end, low, high)) or not start <= value <= end or start >= end or low > high:
+                raise ValueError("invalid raid level curve")
+            return low + (high - low) * (value - start) / (end - start)
+        except (KeyError, InvalidOperation) as exc:
+            raise ValueError("invalid raid level curve") from exc
+
+    def scaled(self, row: dict, field: str, level: int) -> int:
+        return int(self.level_value(row, row["min" + field], row["max" + field], level, "param"))
+
+    def next_level(self, row: dict, level: int, *, won: bool) -> int:
+        field = ("up_" if won else "down_") + row["levelUpType"]
+        change = integer(self.level_row(level)[field], 0, 100)
+        return min(100, max(1, level + change if won else level - change))
 
     def boss_info(self, row: dict, current: dict, now: int) -> dict:
         level = integer(current.get("level", 1), 1, 100)
-        return dict(id=row["id"], hp=current["hp"], maxHp=self.scaled(row, "Hp", level),
+        # Preserve HP of encounters created before table curves were installed.
+        legacy_max = row["minHp"] + (row["maxHp"] - row["minHp"]) * (level - 1) // 99
+        return dict(id=row["id"], hp=current["hp"], maxHp=current.get("maxHp", max(current["hp"], legacy_max)),
                     level=level, limitDate=current["limitDate"], status=self.status(current, now))
 
     def spawn(self, player: dict, boss: str = STARTER) -> None:
         ledger, row = self.ledger(player), self.definition("raidBoss", boss)
-        level = min(100, integer(ledger.get("defeated", {}).get(boss, 0)) + 1)
+        level = integer(ledger.get("levels", {}).get(boss,
+            min(100, integer(ledger.get("defeated", {}).get(boss, 0)) + 1)), 1, 100)
+        hp = self.scaled(row, "Hp", level)
         ledger["encounters"][boss] = dict(index=self.advance_index(ledger), level=level,
-            hp=self.scaled(row, "Hp", level), limitDate=int(self.clock()) + integer(row["limitTime"], 1))
+            hp=hp, maxHp=hp, limitDate=int(self.clock()) + integer(row["limitTime"], 1))
         ledger["activeBoss"] = boss
 
     def active(self, player: dict) -> tuple[str, dict] | None:
@@ -237,6 +263,9 @@ class RaidBattles(QuestBattleFormation):
         boss, current = matches[0]
         if self.status(current, int(self.clock())) == "alive":
             raise ValueError("raid is still active")
+        if current["hp"] > 0:
+            ledger.setdefault("levels", {})[boss] = self.next_level(
+                self.definition("raidBoss", boss), current.get("level", 1), won=False)
         del ledger["encounters"][boss]
         if ledger.get("activeBoss") == boss:
             ledger.pop("activeBoss")
@@ -283,8 +312,8 @@ class RaidBattles(QuestBattleFormation):
         level = current.get("level", 1)
         def award(field: str) -> int:
             low, high = row[outcome + field]
-            value = low + (high - low) * (min(level, 100) - 1) // 99
-            return int(value * row[outcome + field + role + "Ratio"])
+            value = self.level_value(row, low, high, level, "payment")
+            return int(value * Decimal(str(row[outcome + field + role + "Ratio"])))
         score, souls = award("Point"), award("Soul")
         rewards = {PURPLE_SOUL: souls} if souls else {}
         jewel = self.jewel_drop(row, level, role, rng) if won else None
@@ -310,6 +339,7 @@ class RaidBattles(QuestBattleFormation):
         if won:
             defeated = owner_ledger.setdefault("defeated", {})
             defeated[boss] = integer(defeated.get(boss, 0) + 1)
+            owner_ledger.setdefault("levels", {})[boss] = self.next_level(row, level, won=True)
         feed["result"].update(point=score, payment=rewards)
         records = ledger.setdefault("records", {})
         records["totalWin"] = records.get("totalWin", 0) + int(won)
@@ -324,7 +354,7 @@ class RaidBattles(QuestBattleFormation):
             value["update"] = value["value"] > previous
             records[field] = max(previous, value["value"])
         transition = {"encounter": deepcopy(current), "defeated": deepcopy(owner_ledger.get("defeated")),
-                      "records": deepcopy(records)}
+                      "records": deepcopy(records), "levels": deepcopy(owner_ledger.get("levels"))}
         if ranks is not None:
             transition["rankingBefore"] = deepcopy((ranks[RANK_KEY] or {}).get("players", {}).get(actor))
             self.record_score(player, score, now, ranks)
@@ -336,7 +366,7 @@ class RaidBattles(QuestBattleFormation):
         if not row.get("jewelRatioBase"):
             return None
         low, high = row["jewelRatioBase"]
-        chance = (low + (high - low) * (min(level, 100) - 1) / 99) * row["jewelCoef" + role]
+        chance = self.level_value(row, low, high, level, "drop") * Decimal(str(row["jewelCoef" + role]))
         if rng.randrange(10000) >= min(10000, max(0, int(chance * 100))):
             return None
         # The installed original data lacks reward02 jewel pools. This explicit
@@ -467,6 +497,7 @@ class RaidBattles(QuestBattleFormation):
 
     def resolve(self, player: dict, current: dict, row: dict, now: int, rng: Random) -> tuple[dict, int]:
         level = integer(current.get("level", 1), 1, 100)
+        max_hp = self.boss_info(row, current, now)["maxHp"]
         row = dict(row, **{"min" + stat: self.scaled(row, stat, level) for stat in ("Hp", "Atk", "Def", "Int")})
         fighters, cards = self.formation(player)
         monster_name = self.message("monsterMessage", row["name"])
@@ -481,7 +512,7 @@ class RaidBattles(QuestBattleFormation):
         faction = self.definition("country_setting", entity["country"])["attribute"]
         start_hp, monster_hp = sum(initial.values()), current["hp"]
         player_hp = start_hp
-        combat.health.update(attacker=(player_hp, start_hp), defender=(monster_hp, row["minHp"]))
+        combat.health.update(attacker=(player_hp, start_hp), defender=(monster_hp, max_hp))
         attack_damage, counter_damage = dict.fromkeys(POSITIONS, 0), dict.fromkeys(POSITIONS, 0)
         decision = {}
         combat.add("beginBattle")
@@ -491,7 +522,7 @@ class RaidBattles(QuestBattleFormation):
             cards[fighter.position]["work"] = dict(fighter.stats,
                                                    tactics=fighter.tactics["id"] if fighter.tactics else "empty")
         monster_card = dict(initial_monster, id=row["id"], name=monster_name, category=row["category"],
-                            level=level, attribute=row["attribute"], maxHp=row["minHp"], voice=row["voice"],
+                            level=level, attribute=row["attribute"], maxHp=max_hp, voice=row["voice"],
                             work=dict(monster.stats, tactics="empty"), skills={})
         combat.add("beginTurn", turn=0)
         for fighter in fighters:
@@ -503,7 +534,7 @@ class RaidBattles(QuestBattleFormation):
             damage, critical = fighter.hit(monster, rng)
             attack_damage[order] = damage
             monster_hp -= damage
-            combat.health["defender"] = (max(0, monster_hp), row["minHp"])
+            combat.health["defender"] = (max(0, monster_hp), max_hp)
             combat.add("playerAttack", turn=0, round=order, damage=damage, critical=critical,
                        coef={}, additionalDamage={})
             combat.add("endPlayer")
@@ -535,7 +566,7 @@ class RaidBattles(QuestBattleFormation):
                         totalDamage=damage, roundDamage=attack_damage, characters=cards,
                         positions={order: order for order in POSITIONS})
         defender = dict(category="monster", name=monster_name, level=level, attribute=row["attribute"], country="0",
-                        leaderPosition="monster", maxHp=row["minHp"], initHp=current["hp"],
+                        leaderPosition="monster", maxHp=max_hp, initHp=current["hp"],
                         hp=max(0, monster_hp), defaultTotal=initial_monster, totalParameter=monster.stats,
                         roundDamage=counter_damage, characters={"monster": monster_card},
                         positions=dict.fromkeys(POSITIONS, "monster"))

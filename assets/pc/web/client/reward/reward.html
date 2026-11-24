@@ -1,19 +1,8 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>讨伐奖励一览</title>
-<style>html,body{margin:0;height:100%;background:#181510;color:#eadfcd;font:16px "Microsoft YaHei",sans-serif}main{padding:24px}h1{font-size:25px;color:#e6c083}button{float:right;padding:8px 16px;border:1px solid #9a8058;background:#332b20;color:#f4e8d4;font:inherit;cursor:pointer}table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid #594b35;text-align:left}#status{color:#d1bc99}</style></head>
-<body><main><button id="close">返回游戏</button><h1>讨伐奖励一览</h1><p id="status">正在读取奖励…</p><table><thead><tr><th>目标 / 名次</th><th>奖励</th></tr></thead><tbody id="rows"></tbody></table></main>
-<script>(function(){"use strict";
- var target="__HTMLRewardMediatorObject__";
- function send(method,value){parent.sendMessage(JSON.stringify({directly:1,objectName:target,funcName:method,str:value}));}
- document.getElementById("close").onclick=function(){send("closeFrame","");parent.closeFrame("");};
- window.addEventListener("message",function(e){
-   if(e.source!==parent||e.origin!==location.protocol+"//"+location.host)return;
-   var data;try{data=typeof e.data==="string"?JSON.parse(e.data):e.data;}catch(ignore){return;}
-   var body=document.getElementById("rows");while(body.firstChild)body.removeChild(body.firstChild);
-   for(var i=0;i<data.ranksize;i++){var row=data[String(i)];if(!row)continue;var tr=document.createElement("tr"),range=document.createElement("td"),rewards=document.createElement("td"),names=[];
-     range.textContent=row.high<row.low?"≥ "+String(row.low):String(row.low)+" — "+String(row.high);
-     for(var j=0;j<row.listsize;j++){var item=row.itemlist[String(j)];if(item)names.push(item.name+" × "+item.amount);}
-     rewards.textContent=names.join("、");tr.appendChild(range);tr.appendChild(rewards);body.appendChild(tr);}
-   document.getElementById("status").textContent=data.ranksize?"当前目标 / 名次："+data.myrank:"暂无奖励记录";
- },false);send("request","display");
-}());</script></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>恶鬼罗刹讨伐报酬</title><link rel="stylesheet" href="../raid/raid.css?v=5"></head>
+<body><main class="window rewards">
+<div class="heading"><button id="close" class="close">返回游戏</button><h1>讨伐报酬一览</h1><p>恶鬼罗刹 · 目标达成报酬</p></div>
+<div id="mine" class="mine">正在读取讨伐点数…</div><div id="status" class="status" role="status">正在读取讨伐报酬…</div>
+<div class="scroll"><table><thead><tr><th class="threshold">讨伐目标</th><th>报酬内容</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="footer">报酬以讨伐面板实际可领取状态为准。<button id="refresh">刷新</button></div>
+</main><script src="../raid/bridge.js?v=2"></script><script src="../raid/reward.js?v=2"></script></body></html>

@@ -116,6 +116,8 @@ class RaidScenario:
                     expected["defeated"] = deepcopy(transition["defeated"])
                 if "records" in transition:
                     expected["records"] = deepcopy(transition["records"])
+                if transition.get("levels") is not None:
+                    expected["levels"] = deepcopy(transition["levels"])
             else:
                 encounter.update(hp=defender["hp"], index=self.raid.advance_index(expected))
             expected["receipts"][key] = receipt

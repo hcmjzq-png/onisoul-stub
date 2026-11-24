@@ -26,6 +26,7 @@ from app.business.periodic import register as register_periodic
 from app.business.turf_war import register as register_turf_war
 from app.business.registry import Registry
 from app.business.raid_battles import RaidBattles
+from app.business.patrol_story import register as register_patrol_story
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 
@@ -45,6 +46,7 @@ def build_registry() -> Registry:
     SocialInboxServices(gameplay).register(registry)
     register_turf_war(registry)
     register_periodic(registry, notification_provider=social.notifications)
+    register_patrol_story(registry, gameplay)
     register_local_quest_debug(registry, gameplay)
     register_local_lottery(registry, gameplay)
     register_local_inventory_debug(registry, gameplay)

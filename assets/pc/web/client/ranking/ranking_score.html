@@ -1,34 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>恶鬼罗刹讨伐排名</title>
-<style>
-html,body{margin:0;height:100%;background:#181510;color:#eadfcd;font:16px "Microsoft YaHei",sans-serif}
-main{padding:24px}h1{margin:0 0 20px;font-size:25px;color:#e6c083}button{padding:8px 16px;margin:0 8px 14px 0;border:1px solid #9a8058;background:#332b20;color:#f4e8d4;font:inherit;cursor:pointer}
-#close{float:right}#status{min-height:30px;color:#d1bc99}table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid #594b35;text-align:left}th{color:#e6c083}#mine{margin:16px 0;color:#e6c083}
-</style></head><body><main>
-<button id="close">返回游戏</button><h1>恶鬼罗刹讨伐排名</h1>
-<button id="current">本期</button><button id="last">上期</button><button id="around">我附近</button>
-<div id="status">正在读取排名…</div><div id="mine"></div>
-<table><thead><tr><th>名次</th><th>角色 / 国</th><th>讨伐点数</th></tr></thead><tbody id="rows"></tbody></table>
-</main><script>
-(function(){
- "use strict";
- var target="__HTMLRankingMediatorObject__",term="latest";
- function send(method,value){parent.sendMessage(JSON.stringify({directly:1,objectName:target,funcName:method,str:value}));}
- function read(around){document.getElementById("status").textContent="正在读取排名…";send("requestRanking","display,"+term+",0,100,"+(around?"showAround":""));}
- document.getElementById("current").onclick=function(){term="latest";read(false);};
- document.getElementById("last").onclick=function(){term="pre";read(false);};
- document.getElementById("around").onclick=function(){read(true);};
- document.getElementById("close").onclick=function(){send("closeFrame","");parent.closeFrame("");};
- window.addEventListener("message",function(e){
-   if(e.source!==parent || e.origin!==location.protocol+"//"+location.host)return;
-   var data;try{data=typeof e.data==="string"?JSON.parse(e.data):e.data;}catch(ignore){return;}
-   var body=document.getElementById("rows");while(body.firstChild)body.removeChild(body.firstChild);
-   var count=0;
-   for(var i=0;i<100;i++){var row=data[String(i)];if(!row)continue;var tr=document.createElement("tr");
-     [row.rank,(row.username||row.country||""),row.score].forEach(function(value){var td=document.createElement("td");td.textContent=String(value==null?"":value);tr.appendChild(td);});body.appendChild(tr);count++;}
-   document.getElementById("status").textContent=(term==="pre"?"上期":"本期")+" · "+(count?"共 "+data.entry+" 条记录":"暂无讨伐记录");
-   var mine=data.myrank;document.getElementById("mine").textContent=mine&&mine.myrank?"我的名次："+mine.rank+"　讨伐点数："+mine.score:"尚未上榜";
- },false);
- read(false);
-}());
-</script></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>恶鬼罗刹讨伐排名</title><link rel="stylesheet" href="../raid/raid.css?v=5"></head>
+<body><main id="rankingWindow" class="window">
+<div class="heading"><button id="close" class="close">返回游戏</button><h1>讨伐排名</h1><p id="subtitle">恶鬼罗刹 · 讨伐点数排行</p></div>
+<div class="tabs"><button id="current" class="selected">本期</button><button id="last">上期</button><button id="around">我的名次附近</button><button id="refresh">刷新</button></div>
+<div id="status" class="status" role="status">正在读取讨伐排名…</div><div id="mine" class="mine">正在读取我的名次…</div>
+<div class="scroll"><table><thead><tr><th class="rank">名次</th><th id="subject">角色</th><th class="country">所属国</th><th class="score">讨伐点数</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="footer"><span id="range"></span><button id="next">下一页 ›</button><button id="previous" disabled>‹ 上一页</button></div>
+</main><script src="../raid/bridge.js?v=2"></script><script src="../raid/ranking.js?v=3"></script></body></html>

@@ -9,6 +9,7 @@ from app.business.registry import Registry
 
 
 ROW = dict(id=STARTER, name="boss_name", minHp=100, maxHp=10000, limitTime=7200,
+           paramUpType="normal", paymentType="fast", levelUpType="slow",
            costBp=20, costBpFriend=10, punishPoint=[300, 30000], losePoint=[60, 6000],
            punishSoul=[150, 200], loseSoul=[150, 200],
            punishPointOwnerRatio=1, punishPointFriendRatio=.3,
@@ -37,6 +38,10 @@ class Raids(RaidBattles):
         return [], {}
 
     def definition(self, table, code):
+        if table == "raidBossLevel":
+            level = int(code)
+            return dict(id=level, param_normal=level, payment_fast=level, param_d=level,
+                        up_slow=1, down_slow=3)
         return dict(ROW, id=code)
 
     def resolve(self, player, current, row, now, rng):
@@ -270,8 +275,10 @@ class RaidGameplayTests(TestCase):
         scenario = RaidScenario(self.raid, STARTER, "item11_0001101")
         scenario.state = SimpleNamespace(atomic=self.atomic)
         scenario.prepare("owner")
+        self.raid.damage = 100
         index = self.rows["owner"]["localRaidV1"]["encounters"][STARTER]["index"]
         self.call(self.raid.execute, request("owner", index))
+        self.assertEqual(self.rows["owner"]["localRaidV1"]["levels"][STARTER], 2)
         self.assertIn("owner", self.records[RANK_KEY]["players"])
         scenario.restore("owner", original=True)
         final = deepcopy(self.rows["owner"])
