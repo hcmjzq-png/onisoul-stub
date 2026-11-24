@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 付费卡包：请求boosterPackId/quantity/cost、原价格列、remains、creditStepCount.singleRange/giftRange、receivedGiftExtra及购买items/characters/credit.amount为**bundle**。每抽一阶阈值与错价码值**待验证**；测试奖池、单抽开关、无限本地次数-1、operationId和回退为**本地兼容语义**。仅已准备local-test单抽，容量或余额不足不写入；原过期活动、十连与票券未开放。[来源与边界](analysis/local-paid-pack-steps-20261124.md)。
+
 2026-11-24 军师租约：正常usable/details/hire/activate字段、status、expireAt、credit.amount、原表238/30天和地图嵌套expiredNavigators为**bundle**。60秒临近到期时长为**待验证**，当前本地测试政策；通知字典消费者仅检查Count，最小{id:{}}，租约账本、旧会话指纹及逆向回退为**本地兼容语义**。静态type字段来自本地选择回调，不属于usable HTTP。见[军师来源表](analysis/local-navigator-expiry-20261124.md)。
 
 2026-11-24 移籍冷却（本地普通支付）：migrate表费用480与间隔2592000、状态migratableTime/migratePlans及理由、选国countries/selfCountry层级为 **bundle**。原简表country/rank是回调内层，完整层级已补入。国家排名未知用0占位（**待验证**），仅接入原表 upperRankAllowable=0 的方案，临时按排除当前国家的本地白名单选国；保留城市／卡牌／历史、活动阻止、收据重试及撤回是**本地兼容语义**，不恢复初始赠送。内部migrationV1与作废指纹不进入HTTP响应。见[移籍边界](analysis/local-migration-cooldown-20261124.md)。

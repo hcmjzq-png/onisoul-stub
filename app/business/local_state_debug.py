@@ -14,6 +14,7 @@ from app.business.progression import ProgressionServices
 from app.business.shop_availability import remember_shop_unlocks
 from app.business.local_migration import CLEAR as CLEAR_MIGRATION, LocalMigration
 from app.business.local_navigator import NEAR as NAVIGATOR_NEAR, LocalNavigator
+from app.business.local_paid_booster import RESET as RESET_CREDIT_STEP, LocalPaidBooster
 
 NAMESPACE = "local_state_debug_v1"
 ADD_EXP = "debug/debugAddBuildingExp"
@@ -31,7 +32,7 @@ COLLECTION_APIS = {"artifact": "politic/mypage/getArtifactSeries", "jewel": "pol
 COLLECTION_STATE = "localCollectionDebugV1"
 QUEST_APIS = frozenset({RESET_QUEST, COMPLETE_QUEST, ENCOUNTER})
 APIS = frozenset({ADD_EXP, GRADE, CLEAR, LEVEL, DELETE_CHARACTERS, DELETE_EQUIPS, FRIEND,
-                  COLLECTION, CLEAR_MIGRATION, NAVIGATOR_NEAR}) | QUEST_APIS
+                  COLLECTION, CLEAR_MIGRATION, NAVIGATOR_NEAR, RESET_CREDIT_STEP}) | QUEST_APIS
 
 
 def enabled(api: str) -> bool:
@@ -95,6 +96,7 @@ class LocalStateDebug(CityServices):
             COLLECTION: self.add_collection,
             CLEAR_MIGRATION: LocalMigration.clear,
             NAVIGATOR_NEAR: LocalNavigator(gameplay).near,
+            RESET_CREDIT_STEP: LocalPaidBooster.reset,
         }
 
     def arguments(self, api: str, player_id: str, params: dict) -> dict:
@@ -381,3 +383,5 @@ def register(registry, gameplay, social) -> None:
         LocalMigration(gameplay).register(registry)
     if enabled(NAVIGATOR_NEAR):
         LocalNavigator(gameplay).register(registry)
+    if enabled(RESET_CREDIT_STEP):
+        LocalPaidBooster(gameplay).register(registry)

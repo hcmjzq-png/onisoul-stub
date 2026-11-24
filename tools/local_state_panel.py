@@ -23,10 +23,10 @@ def state_panel(root, backend, current_id):
         "收藏 · 添加系列藏品": (routes.COLLECTION, "为所选系列的每种藏品增加指定数量，可在客户端查看收藏。"),
         "领主 · 清除移籍冷却": (routes.CLEAR_MIGRATION, "清除正常移籍保存的冷却时间；回客户端重新打开领主的移籍页读取。"),
         "军师 · 租用将过期": (routes.NAVIGATOR_NEAR, "把当前有效租约改为60秒后到期。到期后重新进入城下町，确认自动切回和提示，再回退本次。"),
+        "付费卡包 · 重置购买阶次": (routes.RESET_CREDIT_STEP, "清零正常购买累积的阶次。回客户端F9兼容面板刷新价格；可回退本次。"),
     }
     blockers = (
         ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
-        ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
         ("国力 · 供纳加分 / 清零 / 排名加分开关", "排行榜还未连接共享供纳账本。"),
         ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
         ("登录 · 调试登录 / 开发登录", "服务端已有独立密钥控制，当前工具使用正常客户端登录。"),
@@ -35,15 +35,17 @@ def state_panel(root, backend, current_id):
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage, campaign, claims, leases = (ttk.Frame(note, padding=12) for _ in range(5))
+    main, coverage, campaign, claims, leases, paid = (ttk.Frame(note, padding=12) for _ in range(6))
     note.add(main, text="操作与回退")
     note.add(campaign, text="合战状态")
     note.add(claims, text="收藏领奖回退")
     note.add(leases, text="军师租约")
+    note.add(paid, text="付费阶次")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
     refresh_claims = collection_reward_panel(claims, backend, current_id)
     refresh_leases = navigator_panel(leases, backend, current_id)
+    refresh_paid = paid_pack_panel(paid, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -80,6 +82,9 @@ def state_panel(root, backend, current_id):
     series_ids = []
 
     def refresh(_event=None):
+        if note.select() == str(paid):
+            refresh_paid()
+            return
         if note.select() == str(leases):
             refresh_leases()
             return
@@ -268,6 +273,47 @@ def navigator_panel(root, backend, current_id):
     ttk.Button(bar, text="恢复租用前", command=lambda: finish(True)).pack(side="left", padx=(0, 8))
     ttk.Button(bar, text="保留租约", command=lambda: finish(False)).pack(side="left")
     ttk.Button(root, text="读回军师租约", command=refresh).pack(anchor="w", pady=8)
+    ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
+    return refresh
+
+
+def paid_pack_panel(root, backend, current_id):
+    status, feedback = tk.StringVar(), tk.StringVar()
+    ttk.Label(root, text="本地兼容单抽测试池。先补25小判并开启测试，再在原客户端按F9刷新价格、购买；回编成读卡。原活动均过期，测试奖池和每抽一阶为本地规则。",
+              wraplength=480).pack(anchor="w", pady=(0, 10))
+    ttk.Label(root, textvariable=status, wraplength=480).pack(anchor="w", pady=8)
+
+    def refresh():
+        try:
+            pid = current_id()
+            if not pid:
+                status.set("先登录本地客户端。")
+                return
+            body = backend.local_request("politic/boosterPack/getRemains", pid, {})
+            player, receipt = backend.view(pid, backend.paid_namespace)
+            status.set(f"当前单抽阶次 {body['creditStepCount']['singleRange']} · 小判 {player['resources']['credit']['amount']}\n本轮记录：{'活动' if receipt.get('active') else '无'} · 已购买 {len(receipt.get('operations', []))} 次")
+        except Exception as exc:
+            status.set(str(exc))
+
+    def change(action):
+        try:
+            backend.check_server()
+            if action == "prepare":
+                backend.paid_booster.prepare(current_id())
+            else:
+                if action == "keep" and not messagebox.askokcancel("保留购买", "保留本轮扣费、武将和阶次？", parent=root):
+                    return
+                backend.paid_booster.finish(current_id(), restore=action == "undo")
+            feedback.set("已完成。回退顺序：重置阶次→本轮购买→测试小判。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    bar = ttk.Frame(root)
+    bar.pack(anchor="w", pady=8)
+    for title, action in (("开启测试", "prepare"), ("恢复购买前", "undo"), ("保留本轮购买", "keep")):
+        ttk.Button(bar, text=title, command=lambda selected=action: change(selected)).pack(side="left", padx=(0, 8))
+    ttk.Button(root, text="读回购买阶次", command=refresh).pack(anchor="w", pady=8)
     ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
     return refresh
 

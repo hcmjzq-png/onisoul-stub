@@ -45,6 +45,7 @@ class RaidDebug:
         from app.business.collection_rewards import CollectionServices, NAMESPACE as collection_reward_namespace
         from app.business.local_migration import LocalMigration, NAMESPACE as migration_namespace
         from app.business.local_navigator import LocalNavigator, NAMESPACE as navigator_namespace
+        from app.business.local_paid_booster import LocalPaidBooster, NAMESPACE as paid_namespace
         from app.business.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
@@ -64,6 +65,8 @@ class RaidDebug:
         self.migration = LocalMigration(gameplay)
         self.navigator_namespace = navigator_namespace
         self.navigator = LocalNavigator(gameplay)
+        self.paid_namespace = paid_namespace
+        self.paid_booster = LocalPaidBooster(gameplay)
         self.state_debug = LocalStateDebug(gameplay, SocialServices(gameplay))
         self.turf_campaign = LocalTurfCampaign(gameplay)
         self.lottery = LocalLottery(gameplay)
@@ -92,14 +95,14 @@ class RaidDebug:
                 FROM players p
                 WHERE p.username_key IS NOT NULL AND (
                     EXISTS (SELECT 1 FROM sessions s WHERE s.player_id = p.player_id AND s.expires_at > %s)
-                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    OR EXISTS (SELECT 1 FROM shared_records r WHERE r.namespace IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         AND r.record_key = p.player_id
                         AND JSON_UNQUOTE(JSON_EXTRACT(r.state_json, '$.active')) = 'true'))
                 ORDER BY name, p.player_id
             """, (time(), self.raid_namespace, self.lottery_namespace, self.inventory_namespace,
                   self.production_namespace, self.equipment_namespace, self.characters.namespace,
                   self.state_namespace, self.collection_reward_namespace, self.migration_namespace,
-                  self.navigator_namespace))
+                  self.navigator_namespace, self.paid_namespace))
             return [(row["player_id"], row["name"]) for row in cur.fetchall()]
 
     def view(self, player_id: str, namespace: str | None = None) -> tuple[dict, dict]:

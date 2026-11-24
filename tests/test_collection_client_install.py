@@ -55,3 +55,14 @@ class CollectionClientInstallTest(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), original)
         self.assertFalse(installer.record_path(self.settings).exists())
         self.assertEqual(len(list(installer.record_path(self.settings).parent.glob("failed-*.local.json"))), 1)
+
+    def test_paid_addon_keeps_collection_record_and_rolls_back_to_collection_bundle(self):
+        collection = installer.record_path(self.settings)
+        collection.parent.mkdir(parents=True)
+        collection.write_text("existing collection rollback")
+        original = self.target.read_bytes()
+        installer.install(self.settings, self.bundle, extension="paid-pack-client")
+        self.assertEqual(collection.read_text(), "existing collection rollback")
+        installer.rollback(self.settings, extension="paid-pack-client")
+        self.assertEqual(self.target.read_bytes(), original)
+        self.assertEqual(collection.read_text(), "existing collection rollback")

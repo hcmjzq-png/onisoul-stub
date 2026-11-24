@@ -19,7 +19,7 @@ debug/debugLoginCog	业务未实现	真实 HTTP 拒绝；未计入玩法通过	�
 debug/debugOpenQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:05:56	只读无改档	真实 HTTP 调试包装与正常 openQuest 一致，addWork=false；PC 使用正常入口	local-debug-sweep-20261124.md	只读；PC 未由 debugOpenQuest 发起
 debug/debugRankingNationalPowerAddScoreWithSwitch	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺共享供纳账本和现行排名期次	local-debug-sweep-20261124.md	C-008
 debug/debugRentalNavigatorBarelyExpiration	限定通过	正常HTTP租用/启用→入库→PC地图到期/切回/提示→分层回退	13:19:48 / 13:22:26 / 13:26:11 / 13:26:12	已差分回退	原表238小判/30天；本地60秒临近到期；正常读回一次通知	local-navigator-expiry-20261124.md	S-09已修；桌面调用正常租用/启用，原选择场景和战斗减免未验收；到期脚本兼容包
-debug/debugResetCreditStepCount	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺付费阶梯购买记录	local-debug-sweep-20261124.md	C-008
+debug/debugResetCreditStepCount	限定通过	PC兼容UI正常购买/重试→入库→原生编成→重置→正常价读回→回退	13:52:54 / 13:53:17 / 13:54:09；撤回后原生编成19/400	已分层回退	本地单抽阶次A/B价格25/35与武将19→20→19	local-paid-pack-steps-20261124.md	S-10已修；原卡包活动过期，采用明确本地阈值和测试奖池；原场景/十连/票券不在范围
 debug/dedicate	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺共享供纳账本和现行排名期次	local-debug-sweep-20261124.md	C-008
 debug/devLogin	策略关闭	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	已有独立密钥保护；当前本地未配置启用密钥，拒绝且无建号	local-debug-sweep-20261124.md	策略关闭，非业务未实现
 debug/forceCompleteQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:11:29	已差分回退	前两话真实完成标记 0/0→1/1→0/0；原 PC 两话达，无奖励	local-debug-sweep-20261124.md	限定巡检前两话

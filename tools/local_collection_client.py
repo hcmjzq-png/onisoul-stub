@@ -11,11 +11,13 @@ import shutil
 from tools.local_debug_surface import digest, health, recorded_target, replace, served_digest, target_path
 
 
-def record_path(settings):
-    return Path(settings["runtime_root"]) / "backups/collection-client/installed.local.json"
+def record_path(settings, extension="collection-client"):
+    if extension not in ("collection-client", "paid-pack-client"):
+        raise ValueError("unknown local client extension")
+    return Path(settings["runtime_root"]) / "backups" / extension / "installed.local.json"
 
 
-def install(settings, bundle):
+def install(settings, bundle, *, extension="collection-client"):
     health(settings)
     target = target_path(settings)
     manifest = json.loads(bundle.with_suffix(".manifest.json").read_text(encoding="utf-8"))
@@ -23,7 +25,7 @@ def install(settings, bundle):
         raise ValueError("collection candidate or current bundle changed")
     if served_digest() != manifest["source_sha256"]:
         raise ValueError("served client differs from the installation target")
-    record = record_path(settings)
+    record = record_path(settings, extension)
     if record.exists():
         raise ValueError("collection extension already has a rollback record")
     record.parent.mkdir(parents=True, exist_ok=True)
@@ -46,9 +48,9 @@ def install(settings, bundle):
     return {"installed": True, "sha256": manifest["sha256"]}
 
 
-def rollback(settings):
+def rollback(settings, *, extension="collection-client"):
     health(settings)
-    record = record_path(settings)
+    record = record_path(settings, extension)
     value = json.loads(record.read_text(encoding="utf-8"))
     backup, target = Path(value["backup"]), recorded_target(settings, value)
     if not backup.resolve().is_relative_to(record.parent.resolve()) or digest(backup) != value["source_sha256"]:
@@ -66,9 +68,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "rollback"))
     parser.add_argument("--bundle", type=Path)
+    parser.add_argument("--extension", choices=("collection-client", "paid-pack-client"), default="collection-client")
     parser.add_argument("--config", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json")
     args = parser.parse_args()
     if args.action == "install" and args.bundle is None:
         parser.error("install requires --bundle")
     settings = json.loads(args.config.read_text(encoding="utf-8-sig"))
-    print(json.dumps(install(settings, args.bundle) if args.action == "install" else rollback(settings)))
+    print(json.dumps(install(settings, args.bundle, extension=args.extension) if args.action == "install"
+                     else rollback(settings, extension=args.extension)))

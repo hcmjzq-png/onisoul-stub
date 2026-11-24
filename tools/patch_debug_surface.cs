@@ -153,7 +153,7 @@ public static class PatchDebugSurface
         }
         return text.ToString();
     }
-    public static string Run(string original, string helper, string output)
+    public static string Run(string original, string helper, string output, bool paidPack = false)
     {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
         var resolver = new DefaultAssemblyResolver();
@@ -163,10 +163,13 @@ public static class PatchDebugSurface
         target = assembly.MainModule;
         var unchanged = target.Types.SelectMany(All).SelectMany(t => t.Methods)
             .Where(m => !(m.DeclaringType.Name == "ClockTimer" && m.Name == "OnGUI")
-                     && !(m.DeclaringType.Name == "BattleEnvironment" && m.Name == "Start"))
+                     && !(!paidPack && m.DeclaringType.Name == "BattleEnvironment" && m.Name == "Start"))
             .ToDictionary(m => m.FullName, Fingerprint);
         if (assembly.Name.HasPublicKey) throw new InvalidDataException("Signed assembly is unsupported");
-        if (target.Types.Any(t => t.Name == "OniDebugSurface")) throw new InvalidDataException("Debug surface is already installed");
+        if (target.Types.Any(t => t.Name == (paidPack ? "OniPaidPackCompat" : "OniDebugSurface")))
+            throw new InvalidDataException("Selected local client helper is already installed");
+        if (paidPack && !target.Types.Any(t => t.Name == "OniDebugSurface"))
+            throw new InvalidDataException("Paid compatibility UI requires the existing local F8 gate");
         var addition = AssemblyDefinition.ReadAssembly(helper, new ReaderParameters { AssemblyResolver = resolver });
         var inserted = addition.MainModule.Types.Where(t => t.Name != "<Module>").ToArray();
         foreach (var t in inserted.SelectMany(All))
@@ -201,7 +204,21 @@ public static class PatchDebugSurface
         var global = types["ClockTimer"].Methods.Single(m => m.Name == "OnGUI");
         var globalIl = global.Body.GetILProcessor();
         globalIl.InsertBefore(global.Body.Instructions[0], globalIl.Create(OpCodes.Call,
-            types["OniDebugSurface"].Methods.Single(m => m.Name == "Install")));
+            types[paidPack ? "OniPaidPackCompat" : "OniDebugSurface"].Methods.Single(m => m.Name == "Install")));
+        if (paidPack)
+        {
+            target.AssemblyReferences.Where(r => r.Name == addition.Name.Name).ToList()
+                .ForEach(r => target.AssemblyReferences.Remove(r));
+            assembly.Write(output);
+            using (var verified = AssemblyDefinition.ReadAssembly(output, new ReaderParameters { AssemblyResolver = resolver }))
+            {
+                var methods = verified.MainModule.Types.SelectMany(All).SelectMany(t => t.Methods).ToDictionary(m => m.FullName);
+                foreach (var pair in unchanged)
+                    if (!methods.ContainsKey(pair.Key) || Fingerprint(methods[pair.Key]) != pair.Value)
+                        throw new InvalidDataException("Unrelated client method changed: " + pair.Key);
+            }
+            return "Inserted local paid-pack compatibility UI; preserved " + unchanged.Count + " other methods";
+        }
         var battle = types["BattleEnvironment"].Methods.Single(m => m.Name == "Start");
         var battleIl = battle.Body.GetILProcessor();
         var first = battle.Body.Instructions[0];
