@@ -43,6 +43,10 @@ class ResponseShapeTest(unittest.TestCase):
             with self.subTest(api=api):
                 status, body = registry.dispatch(api, {}, None)
                 self.assertEqual(status, 200)
+                if api in placeholders.BLOCKED_WRITES:
+                    self.assertIs(body["succeeded"], False)
+                    self.assertIn("no stub response", body["errorReason"])
+                    continue
                 if api in DISABLED_ENDPOINTS:
                     self.assertIs(body["succeeded"], False)
                     self.assertIn("disabled", body["errorReason"])

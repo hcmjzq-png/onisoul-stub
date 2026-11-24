@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from app.auth import check
-from app.business.local_raid_debug import API, NAMESPACE, POINTS, RAIDS, RaidScenario, points, snapshot
+from app.business.local_raid_debug import API, NAMESPACE, POINTS, RAIDS, RANK_KEY, RaidScenario, points, snapshot
 
 
 class RaidFixture:
@@ -57,9 +57,9 @@ class RaidDebugRestoreTests(unittest.TestCase):
     @contextmanager
     def atomic(self, *, player_ids, shared_keys):
         self.assertEqual(player_ids, (self.player_id,))
-        self.assertEqual(shared_keys, (self.key,))
+        self.assertEqual(shared_keys, (self.key, RANK_KEY))
         unit = SimpleNamespace(players={self.player_id: copy.deepcopy(self.player)},
-                               records={self.key: copy.deepcopy(self.record)})
+                               records={self.key: copy.deepcopy(self.record), RANK_KEY: None})
         yield unit
         self.player, self.record = unit.players[self.player_id], unit.records[self.key]
 
@@ -109,6 +109,17 @@ class RaidDebugRestoreTests(unittest.TestCase):
         self.assertEqual(self.player, before)
         self.assertTrue(self.record["active"])
 
+    def test_rescue_flag_is_reversible_and_conflicting_prepare_preserves_checkpoint(self):
+        self.backend.restore(self.player_id, original=True)
+        self.backend.prepare(self.player_id, rescue=True)
+        self.assertTrue(self.backend.encounter(self.player)["rescue"])
+        before = copy.deepcopy((self.player, self.record))
+        with self.assertRaisesRegex(ValueError, "先恢复"):
+            self.backend.prepare(self.player_id, rescue=False)
+        self.assertEqual((self.player, self.record), before)
+        self.backend.restore(self.player_id, original=True)
+        self.assertNotIn("rescue", self.backend.encounter(self.player))
+
     def test_native_request_prepares_once_and_rejects_unsupported_arguments(self):
         self.backend.restore(self.player_id, original=True)
         original = snapshot(self.player)
@@ -117,7 +128,7 @@ class RaidDebugRestoreTests(unittest.TestCase):
         with patch("app.business.local_raid_debug.enabled", return_value=True):
             self.assertIsNone(check(API, session))
             self.assertFalse(check(API, None)["succeeded"])
-            for invalid in ({"monsterId": "other"}, {"options": {"rescue": True}}, {"options": {"rescue": 0}}):
+            for invalid in ({"monsterId": "other"}, {"options": {"rescue": 0}}):
                 self.assertFalse(self.backend.request({**params, **invalid}, session)["succeeded"])
             self.assertEqual(snapshot(self.player), original)
             self.assertTrue(self.backend.request(params, session)["succeeded"])

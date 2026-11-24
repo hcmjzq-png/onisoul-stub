@@ -24,6 +24,8 @@ class ResponseShape(str, Enum):
 # helper: `DeckConflateCards.createStatus` is used by common/getCharacters,
 # common/getEquips and common/getTactics.
 BARE_MAP_EVIDENCE: dict[str, str] = {
+    "battle/sendRescueRequest": "RaidBossScene.cs:helpAppeal casts the root map and counts recipients",
+    "battle/getRaidBossLogs": "mypageRasetsu.cs:init iterates root entries as log records",
     "deck/getCharactersInStore": "DeckConflateCards_StrageCharacter.cs:setup",
     "auction/auctionCardSale": "AuctionDataManager.cs:OnGetMySellingCards@0x294278",
     "auction/auctionResourceSale": "AuctionDataManager.cs:OnGetMySellingResources@0x2951B8",

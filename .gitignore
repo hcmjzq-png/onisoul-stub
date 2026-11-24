@@ -20,6 +20,17 @@ assets/pc/web/client/*
 assets/pc/web/client/inbox/*
 !assets/pc/web/client/inbox/inbox.html
 !assets/pc/web/client/inbox/inbox-v6.js
+# Authored raid ranking/reward compatibility pages.
+!assets/pc/web/client/ranking/
+assets/pc/web/client/ranking/*
+!assets/pc/web/client/ranking/ranking_score.html
+!assets/pc/web/client/reward/
+assets/pc/web/client/reward/*
+!assets/pc/web/client/reward/reward.html
+!assets/pc/web/client/raid/
+assets/pc/web/client/raid/*
+!assets/pc/web/client/raid/*.css
+!assets/pc/web/client/raid/*.js
 
 # Python
 __pycache__/
