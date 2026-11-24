@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 装备条件：`eskill1_10013_01` 仅在技能封印后解除自身封印，条件及100%发动率来自 **bundle** 原表。装备说明中的未知 `※` 条件不再略过，而在战斗扣费前拒绝；不是新增客户端字段。[纠正与验证范围](analysis/normal-vs.md#装备解封条件纠正)。
+
 2026-11-25 吃石属性：`CharacterStatus`、`EquipStatus` 构造器分别读总三围和可撤回的 `*Add`，为 **bundle**。养成写入总值时已同步包含 Add，普通VS／共用PVE编成只消费总值；不把 Add 再叠加。正常角色读回、战斗初始属性、费用／积分重试和回退已核对；本批未重复原PC播放／领奖。[计算根因与验证](analysis/normal-vs.md#吃石属性重复计入修复)。
 
 2026-11-25 兵法书：原 `tactics.effect*Action=changeParam` 的 `troop`／`sex` 更新战斗性状；`changeStaticParam` 的 `type/position/paramName/value` 为 **bundle**，`troop` 对应事件名 `troopClass`，`sex` 保持原名；消费者为 `BattleLogManager.Process.StaticParam.setup` 和 `BattleEventListBase.ShowStaticParamIcon`。`skillUpRatio` 按原表值增加技能发动率修正。只消耗实际发动的兵法书，不永久变更武将；未知有效规则在扣费前拒绝。[静默失效根因与验证](analysis/normal-vs.md#兵法书静默失效修复)。

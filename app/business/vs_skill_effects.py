@@ -25,17 +25,28 @@ def prepare_equipment_condition(row: dict) -> dict:
     text = row.get("_description", "")
     condition = dict(conditionType="normal", condition1A="none", condition1B="none",
                      condition2A="none", condition2B="none", sign="none")
-    if "自身的智略比对手高时发动" in text:
-        condition.update(condition1A="self", condition1B="intelligence", condition2A="rival",
-                         condition2B="intelligence", sign="higher")
-    elif "自身攻击减少时发动" in text:
-        condition.update(condition1A="self", condition1B="activeEffect", condition2A="attackRatio", condition2B="down")
+    conditions = {
+        "自身的智略比对手高时发动": dict(condition1A="self", condition1B="intelligence",
+            condition2A="rival", condition2B="intelligence", sign="higher"),
+        "自身攻击减少时发动": dict(condition1A="self", condition1B="activeEffect",
+            condition2A="attackRatio", condition2B="down"),
+        "自身技能被封住时发动": dict(condition1A="self", condition1B="activeEffect",
+            condition2A="skillCancel", condition2B="active"),
+    }
+    notes = [clause.removeprefix("※") for clause in clauses(text) if clause.startswith("※")]
+    prepared = not notes or len(notes) == 1 and notes[0] in conditions
+    if prepared and notes:
+        condition.update(conditions[notes[0]])
     if match := re.search(r"自身发动「([^」]+)」时", text):
         condition["_activationName"] = match[1]
-    return dict(row, **condition, _conditionPrepared=True, group="equip:" + str(row.get("group", row["id"])))
+    return dict(row, **condition, _conditionPrepared=prepared, group="equip:" + str(row.get("group", row["id"])))
 
 
 def compile_vs_effects(row: dict) -> tuple[tuple, str]:
+    if row.get("_equipment") and not row.get("_conditionPrepared"):
+        row = prepare_equipment_condition(row)
+        if not row["_conditionPrepared"]:
+            return (), "unsupported_equipment_condition"
     description = (row.get("_description", "").translate(TRANSLATION)
         .replace("相手", "对手").replace("对象命一击", "对象致命一击")
         .translate(str.maketrans("與換敗後複", "和换败后复")).replace("智力", "智略").replace("攻击力", "攻击")

@@ -13,6 +13,23 @@ from tools.audit_vs_rules import audit
 
 @skipUnless(os.environ.get("ONI_VS_TABLE_DIR"), "requires installed original combat tables")
 class VsOriginalTablesTest(TestCase):
+    def test_original_seal_recovery_equipment_requires_a_seal_and_can_act_through_it(self):
+        catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        row = catalog.load("equipSkill")["eskill1_10013_01"]
+        a = Fighter("attacker", "1st", {"atk": 100, "def": 100, "int": 100}, "human")
+        d = Fighter("defender", "1st", {"atk": 100, "def": 100, "int": 100}, "evil")
+        a.skills = [(dict(row, _equipment=True, _description=skill_description(
+            catalog.load("equipSkillMessage.json"), row)), 1)]
+        combat = VsCombat([a], [d], Random(3), catalog.load("defines"),
+                          {"attacker": "human", "defender": "evil"})
+        combat.phase("round", [a], [d])
+        self.assertEqual(combat.skill_count, 0)
+        self.assertFalse(any(e["event"] == "execSkill" for e in combat.process.values()))
+        a.sealed = True
+        combat.phase("round", [a], [d])
+        self.assertFalse(a.sealed)
+        self.assertEqual(combat.skill_count, 1)
+
     def test_original_pools_compile_and_missing_reward_bases_are_reported(self):
         proof = audit(TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"])))
         self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 71, "unimplemented_reward_base": 4})

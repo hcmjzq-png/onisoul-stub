@@ -110,13 +110,14 @@ class NormalVsTests(TestCase):
 
     def test_unimplemented_skill_rejects_before_debit_receipt_or_matching_consumption(self):
         formation = self.vs.formation
-        for text in ("不存在的效果。", "报酬所获得的「技能经验值」增加50%。"):
+        for text in ("不存在的效果。", "报酬所获得的「技能经验值」增加50%。",
+                     "※尚未支持的条件时发动。\n自身的攻击上升10%。"):
             with self.subTest(text=text):
                 def equipped(*args, **kwargs):
                     fighters, cards = formation(*args, **kwargs)
                     fighters[0].skills = [(dict(id="unsupported", type="battle", battleType=[1],
                         timing="round", multiple=True, ratio=100, conditionType="normal", sign="none",
-                        _description=text), 1)]
+                        _equipment=text.startswith("※"), _description=text), 1)]
                     return fighters, cards
                 before = deepcopy((self.rows, self.records))
                 with patch.object(self.vs, "formation", side_effect=equipped):
