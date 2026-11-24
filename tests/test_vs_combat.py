@@ -31,6 +31,34 @@ def battle(a, d, seed=0):
 
 
 class VsCombatTests(TestCase):
+    def test_equipment_group_numbers_do_not_block_unrelated_character_skills(self):
+        for equipment_first in (False,True):
+            with self.subTest(equipment_first=equipment_first):
+                a,d=fighter("attacker"),fighter("defender")
+                hero=skill("自身的攻击上升40%。",id="skill_hero",group=2004,multiple=False)
+                gear=skill("自身的攻击上升10%。",id="eskill_gear",group=2004,
+                           multiple=False,_equipment=True)
+                a.skills=[(r,1) for r in ([gear,hero] if equipment_first else [hero,gear])]
+                combat=battle(a,d,seed=3)
+                combat.phase("round",[a],[d])
+                self.assertEqual(a.stats["atk"],154)
+                self.assertEqual(combat.skill_count,2)
+                self.assertEqual({e["value"]["id"] for e in combat.process.values() if e["event"]=="execSkill"},
+                                 {"skill_hero","eskill_gear"})
+
+    def test_group_evolutions_still_deduplicate_within_each_skill_source_and_side(self):
+        a,d=fighter("attacker"),fighter("defender")
+        follower=fighter("attacker");follower.position="2nd"
+        for card in (a,follower,d):
+            card.skills=[(skill("自身的攻击上升40%。",id="skill_"+card.position,group=2004,multiple=False),1),
+                         (skill("自身的攻击上升10%。",id="eskill_"+card.position,group=2004,
+                                multiple=False,_equipment=True),1)]
+        combat=VsCombat([a,follower],[d],Random(3),deepcopy(DEFINES),
+                        {"attacker":"human","defender":"evil"})
+        combat.phase("round",[a,follower],[d])
+        self.assertEqual((a.stats["atk"],follower.stats["atk"],d.stats["atk"]),(154,100,154))
+        self.assertEqual(combat.skill_count,4)
+
     def test_character_skill_slots_control_noncommuting_effects_not_learning_grades(self):
         p=dict(entity=dict(country="country30"),characters={"1":dict(baseId="card",grade=6,level=1,
             atk=100,**{"def":10,"int":1},voice=0,skills={

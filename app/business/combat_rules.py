@@ -144,7 +144,7 @@ class Combat:
         self.rng = rng
         self.mode = mode
         self.pve = pve
-        self.fired: set[tuple[str, str, int | str]] = set()
+        self.fired: set[tuple[str, str, str, int | str]] = set()
         self.used_tactics: dict[str, dict[str, str]] = {"attacker": {}, "defender": {}}
         self.process: dict[str, dict] = {}
         self.skill_count = 0
@@ -304,7 +304,11 @@ class Combat:
         if not any(targets):
             return
         group = row.get("group") or row["id"]
-        key = (fighter.side, kind, group)
+        # skill and equipSkill assign independent numeric group IDs. Only
+        # same-source evolutions are duplicate skills; an equipment skill must
+        # not be blocked by an unrelated character skill with the same number.
+        source = "equipSkill" if row.get("_equipment") else "skill"
+        key = (fighter.side, kind, source, group)
         if not row.get("multiple") and key in self.fired:
             return
         chance = self.chance(row, level, fighter, kind)
