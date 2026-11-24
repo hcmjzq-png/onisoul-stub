@@ -14,6 +14,33 @@ from tools.audit_vs_rules import audit
 
 @skipUnless(os.environ.get("ONI_VS_TABLE_DIR"), "requires installed original combat tables")
 class VsOriginalTablesTest(TestCase):
+    def test_original_equipment_requirement_uses_character_grade_in_both_formations(self):
+        catalog=TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        item=next(r for r in catalog.load("item01").values()
+                  if r.get("nameId") and r.get("parameterId") in catalog.load("character"))
+        gear=catalog.load("equip")["equip_00013_01"]
+        self.assertEqual(gear["equipGrade"],3)
+        player=dict(entity=dict(country="country30"),characters={"1":dict(
+            baseId=item["parameterId"],grade=2,level=1,atk=100,**{"def":100,"int":100},voice=1,skills={})},
+            equips={"2":dict(baseId=gear["id"],grade=10,atk=gear["atkMin"],**{"def":0,"int":0},
+                skills={"1":dict(id="eskill1_01003_01",learning=1,level=1)})},
+            decks={kind:{"0":dict(ids={"0":"1"},equip={"0":"2"},tactics={})}
+                   for kind in ("attack","defense")})
+        formation=VsFormation(SimpleNamespace(catalog=catalog))
+        for kind in ("attack","defense"):
+            for character_grade,equipment_grade,enabled in ((2,10,False),(3,1,True)):
+                with self.subTest(kind=kind,character_grade=character_grade,equipment_grade=equipment_grade):
+                    p=deepcopy(player)
+                    p["characters"]["1"]["grade"]=character_grade
+                    p["equips"]["2"]["grade"]=equipment_grade
+                    before=deepcopy(p)
+                    fighters,cards=formation.formation(p,kind,side="attacker" if kind=="attack" else "defender")
+                    self.assertEqual(fighters[0].stats["atk"],100+(gear["atkMin"] if enabled else 0))
+                    self.assertEqual([row["id"] for row,level in fighters[0].skills],
+                                     ["eskill1_01003_01"] if enabled else [])
+                    self.assertEqual(cards["1st"]["atk"],fighters[0].stats["atk"])
+                    self.assertEqual(p,before)
+
     def test_original_defense_book_is_shared_including_when_the_first_post_is_empty(self):
         catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
         item = next(r for r in catalog.load("item01").values()

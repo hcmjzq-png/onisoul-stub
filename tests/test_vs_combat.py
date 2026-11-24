@@ -238,13 +238,52 @@ class VsCombatTests(TestCase):
                  decks={"attack": {"0": dict(ids={"0": "1"}, equip={"0": "3"}, tactics={})}})
         tables = {"character": {"card": dict(attribute="human", troopClass="blade", sex="male", characterCode=1)},
                   "item01": {"i": dict(parameterId="card", nameId="NAME")}, "item01Message.json": {"NAME": {"tw": "将"}},
-                  "equip": {"equip": {}}, "countryRank": {"countryRank_001": {"attackDeckAtk": 15, "attackDeckDef": 15, "attackDeckInt": 15}}}
+                  "equip": {"equip": {"equipGrade": 1}}, "countryRank": {"countryRank_001": {"attackDeckAtk": 15, "attackDeckDef": 15, "attackDeckInt": 15}}}
         formation = VsFormation(SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__)))
         before = deepcopy(p)
         fighters, cards = formation.formation(p)
         self.assertEqual(fighters[0].stats, {"atk": 690, "def": 138, "int": 115})
         self.assertEqual(cards["1st"]["bonus"]["countryRank"], {"atk": 90, "def": 18, "int": 15})
         self.assertEqual(p, before)
+
+    def test_equipment_character_grade_gate_disables_stats_and_skills_but_keeps_office(self):
+        p = dict(entity=dict(country="country30"), countryRankId="office",
+            characters={"1": dict(baseId="card",grade=2,level=1,atk=100,**{"def":100,"int":100},voice=0)},
+            equips={"3": dict(baseId="gear",grade=10,atk=500,**{"def":20,"int":10},
+                skills={"1": dict(id="missing-rule",learning=1,level=1)})},
+            decks={"attack":{"0":dict(ids={"0":"1"},equip={"0":"3"},tactics={})}})
+        tables = {"character":{"card":dict(attribute="human",troopClass="blade",sex="male",characterCode=1)},
+            "item01":{"i":dict(parameterId="card",nameId="NAME")},"item01Message.json":{"NAME":{"tw":"将"}},
+            "equip":{"gear":{"equipGrade":3}},"countryRank":{"office":{"attackDeckAtk":15}}}
+        formation=VsFormation(SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__)))
+        before=deepcopy(p)
+        fighters,cards=formation.formation(p)
+        self.assertEqual(fighters[0].stats,{"atk":115,"def":100,"int":100})
+        self.assertEqual(fighters[0].skills,[])
+        self.assertEqual(cards["1st"]["bonus"]["countryRank"],{"atk":15,"def":0,"int":0})
+        self.assertEqual(p,before)
+        # At exactly G3 the equipment works even at its own G1; an equipment
+        # skill's learning grade still refers to the equipment's evolution.
+        p["characters"]["1"]["grade"]=3
+        p["equips"]["3"]["grade"]=1
+        p["equips"]["3"]["skills"]={"1":dict(id="active",learning=1,level=1),
+                                      "2":dict(id="not-yet-learned",learning=2,level=1)}
+        tables["equipSkill"]={"active":dict(id="active",type="battle")}
+        tables["equipSkillMessage.json"]={}
+        fighters,cards=formation.formation(p)
+        self.assertEqual(fighters[0].stats,{"atk":690,"def":120,"int":110})
+        self.assertEqual([row["id"] for row,level in fighters[0].skills],["active"])
+        self.assertEqual(cards["1st"]["atk"],600)
+        # Inactive ownership and duplicate constraints still apply.
+        p["characters"]["1"]["grade"]=2
+        p["characters"]["2"]=deepcopy(p["characters"]["1"])
+        p["decks"]["attack"]["0"]["ids"]["1"]="2"
+        p["decks"]["attack"]["0"]["equip"]["1"]="3"
+        with self.assertRaisesRegex(ValueError,"duplicate"):
+            formation.formation(p)
+        p["equips"]={}
+        with self.assertRaisesRegex(ValueError,"ownership"):
+            formation.formation(p)
 
     def test_deck_bonus_exposes_real_office_without_faking_special_card_bonuses(self):
         from app.business.player_services import PlayerServices

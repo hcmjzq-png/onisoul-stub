@@ -36,20 +36,25 @@ class VsFormation(QuestBattleFormation):
                     raise ValueError("invalid VS equipment ownership or duplicate assignment")
                 used_equipment.add(equipment)
                 owned = player["equips"][equipment]
-                self.definition("equip", owned["baseId"])
+                definition = self.definition("equip", owned["baseId"])
                 grade = integer(owned["grade"], 1, 10)
-                for stat in STATS.values():
-                    # EquipStatus also reads the stored total separately from
-                    # its removable *Add bookkeeping.
-                    fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
-                for skill in sorted(owned.get("skills", {}).values(), key=lambda s: s.get("learning", 0)):
-                    if skill.get("id") in (None, "", "none") or skill.get("learning", 0) > grade:
-                        continue
-                    row = self.definition("equipSkill", skill["id"])
-                    if row.get("type") == "battle":
-                        fighter.skills.append((dict(row, _equipment=True,
-                            _description=skill_description(self.table("equipSkillMessage.json"), row)),
-                            integer(skill["level"], 1)))
+                # EquipStatus.EquipGrade comes from equip.equipGrade, and the
+                # native panel compares it to CharacterStatus.Grade. This is
+                # separate from the equipment's own evolution grade. Below the
+                # requirement it remains assigned but grants no stats or skills.
+                if fighter.grade >= integer(definition.get("equipGrade"), 1, 10):
+                    for stat in STATS.values():
+                        # EquipStatus reads the stored total separately from
+                        # its removable *Add bookkeeping.
+                        fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
+                    for skill in sorted(owned.get("skills", {}).values(), key=lambda s: s.get("learning", 0)):
+                        if skill.get("id") in (None, "", "none") or skill.get("learning", 0) > grade:
+                            continue
+                        row = self.definition("equipSkill", skill["id"])
+                        if row.get("type") == "battle":
+                            fighter.skills.append((dict(row, _equipment=True,
+                                _description=skill_description(self.table("equipSkillMessage.json"), row)),
+                                integer(skill["level"], 1)))
             base = dict(fighter.stats)
             for stat in STATS.values():
                 percent = integer(rank.get(kind + "Deck" + stat.capitalize(), 0))
