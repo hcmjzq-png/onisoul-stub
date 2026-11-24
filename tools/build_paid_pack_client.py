@@ -14,7 +14,7 @@ from tools.oni_il import AssemblyModel
 from tools.repair_unityweb_lzma import layout
 
 
-def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh):
+def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=False):
     blob = source.read_bytes()
     if hashlib.sha256(blob).hexdigest() != expected:
         raise ValueError("paid-pack source checksum mismatch")
@@ -35,7 +35,7 @@ def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh):
         patched = stage/"paid.dll"
         result = subprocess.run([pwsh, "-NoProfile", "-File", str(root/"patch_paid_pack_client.ps1"),
             "-Original", str(stage/"Assembly-CSharp.dll"), "-Helper", str(helper), "-Output", str(patched),
-            "-CecilPath", str(cecil.resolve())], capture_output=True, text=True)
+            "-CecilPath", str(cecil.resolve()), *(["-Replace"] if replace else [])], capture_output=True, text=True)
         if result.returncode: raise ValueError(result.stdout + result.stderr)
         model = AssemblyModel(patched)
         helpers = [(rid, row) for rid, owner, row in model.iter_method_rows() if owner == "OniPaidPackCompat"]
@@ -62,5 +62,6 @@ if __name__ == "__main__":
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--pwsh", default="pwsh")
+    parser.add_argument("--replace", action="store_true")
     args=parser.parse_args()
-    print(json.dumps(build(args.source,args.output,args.source_sha256,args.csc,args.unity,args.mscorlib,args.cecil,args.pwsh)))
+    print(json.dumps(build(args.source,args.output,args.source_sha256,args.csc,args.unity,args.mscorlib,args.cecil,args.pwsh,args.replace)))

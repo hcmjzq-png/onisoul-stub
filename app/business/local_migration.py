@@ -22,6 +22,7 @@ LEDGER = "migrationV1"
 RETIRED = "localMigrationUndoneV1"
 NAMESPACE = "local_migration_v1"
 TURF_ACTIVE = ("local_turf_campaign_v1", "active")
+NATIONAL_ACTIVE = ("local_national_power_v1", "active")
 
 
 class LocalMigration(PlayerServices):
@@ -106,7 +107,7 @@ class LocalMigration(PlayerServices):
             raise ValueError("migration requires an original default navigator/color")
         fingerprint = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()
         key = (NAMESPACE, player_id)
-        with state.atomic(player_ids=(player_id,), shared_keys=(key, TURF_ACTIVE)) as unit:
+        with state.atomic(player_ids=(player_id,), shared_keys=(key, TURF_ACTIVE, NATIONAL_ACTIVE)) as unit:
             player, record = unit.players[player_id], unit.records[key] or {}
             if record.get("active"):
                 if record["args"] == args:
@@ -117,6 +118,9 @@ class LocalMigration(PlayerServices):
             event = unit.records[TURF_ACTIVE] or {}
             if event.get("eventId") and event.get("closesAt", 0) > self.clock():
                 raise ValueError("migration unavailable: openEvents")
+            national = unit.records[NATIONAL_ACTIVE] or {}
+            if national.get("active") and national.get("owner") == player_id:
+                raise ValueError("migration unavailable: active national-power test")
             if not player.get("entity", {}).get("created"):
                 raise ValueError("created player required")
             if args["countryId"] == player["entity"]["country"]:

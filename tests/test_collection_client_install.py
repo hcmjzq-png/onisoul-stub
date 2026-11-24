@@ -66,3 +66,15 @@ class CollectionClientInstallTest(unittest.TestCase):
         installer.rollback(self.settings, extension="paid-pack-client")
         self.assertEqual(self.target.read_bytes(), original)
         self.assertEqual(collection.read_text(), "existing collection rollback")
+
+    def test_national_addon_keeps_paid_and_collection_records(self):
+        for kind in ("collection-client","paid-pack-client"):
+            record=installer.record_path(self.settings,kind)
+            record.parent.mkdir(parents=True)
+            record.write_text("existing "+kind)
+        original=self.target.read_bytes()
+        installer.install(self.settings,self.bundle,extension="national-power-client")
+        installer.rollback(self.settings,extension="national-power-client")
+        self.assertEqual(self.target.read_bytes(),original)
+        for kind in ("collection-client","paid-pack-client"):
+            self.assertEqual(installer.record_path(self.settings,kind).read_text(),"existing "+kind)

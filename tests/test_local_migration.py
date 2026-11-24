@@ -64,6 +64,12 @@ class LocalMigrationTest(unittest.TestCase):
         self.assertEqual(status["migratableTime"], 1300.0)
         self.assertEqual(status["migratePlans"]["migrate_0001"]["reason"], {"0": "canNotMigrateYet"})
 
+    def test_active_shared_national_ledger_prevents_country_transfer(self):
+        self.records[migration.NATIONAL_ACTIVE] = {"active":True,"owner":"local"}
+        before = deepcopy(self.player)
+        self.assertFalse(self.request()["succeeded"])
+        self.assertEqual(self.player,before)
+
     def test_debug_clear_readback_then_both_undos_restore_save(self):
         before = deepcopy(self.player)
         self.request()

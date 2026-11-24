@@ -11,6 +11,11 @@ public class OniPaidPackCompat : MonoBehaviour
     private bool visible;
     private bool busy;
     private bool buying;
+    private bool national;
+    private double dedication;
+    private double power;
+    private double rankingScore;
+    private Hashtable lastDonation;
     private string range = "rangeA";
     private string message = "Refresh the server price before buying.";
     private Hashtable lastPurchase;
@@ -48,7 +53,8 @@ public class OniPaidPackCompat : MonoBehaviour
     private void Update()
     {
         if (!Allowed()) visible = false;
-        else if (Input.GetKeyDown(KeyCode.F9)) visible = !visible;
+        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || !visible; national = false; }
+        else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; }
         if (!visible)
         {
             if (heldInput && input != null) inputField.SetValue(input, previousInput);
@@ -71,11 +77,12 @@ public class OniPaidPackCompat : MonoBehaviour
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, "Local paid pack compatibility | F9");
+        window = GUI.Window(7909, window, Draw, "Local compatibility | F9 pack / F10 national power");
         GUI.depth = prior;
     }
     private void Draw(int id)
     {
+        if (national) { DrawNation(); return; }
         GUILayout.Label("Local test pool pack10001 / one character / no real payment");
         GUILayout.Label("Original table prices; one purchase per range is local test policy.");
         GUILayout.Label("Current range: " + range + "   Price: " + Price());
@@ -97,6 +104,27 @@ public class OniPaidPackCompat : MonoBehaviour
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0, 0, window.width, 20));
     }
+    private void DrawNation()
+    {
+        GUILayout.Label("Local gold-only / no-war test period. Desktop tool opens the period.");
+        GUILayout.Label("Dedication " + dedication + "   National power " + power + "   Ranking score " + rankingScore);
+        GUI.enabled = !busy;
+        if (GUILayout.Button("Read national power and ranking")) Send("common/getBriefOfNationalPower",new Hashtable(),false);
+        if (GUILayout.Button("Donate 1000 gold through normal API"))
+        {
+            lastDonation = new Hashtable();
+            Hashtable article = new Hashtable(); article["item11_0000101"] = 1000;
+            lastDonation["category"] = "gold"; lastDonation["article"] = article;
+            lastDonation["operationId"] = Guid.NewGuid().ToString("N");
+            Send("common/dedicate",lastDonation,false);
+        }
+        GUI.enabled = !busy && lastDonation != null;
+        if (GUILayout.Button("Retry same donation")) Send("common/dedicate",lastDonation,false);
+        GUI.enabled = true;
+        if (GUILayout.Button("Close")) visible = false;
+        GUILayout.Label(message);
+        GUI.DragWindow(new Rect(0,0,window.width,20));
+    }
     private void Send(string api, Hashtable args, bool purchase)
     {
         try
@@ -111,13 +139,32 @@ public class OniPaidPackCompat : MonoBehaviour
             parameters["token"] = token;
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
-                api == "common/getPlayerParams" ? "OnStatus" : "OnReply");
+                api == "common/getPlayerParams" ? "OnStatus" :
+                (api == "common/dedicate" || api == "common/getBriefOfNationalPower" || api == "ranking/getBriefOfNationalPower")
+                ? "OnNationReply" : "OnReply");
             object format = Enum.Parse(web.GetNestedType("ResponseFormat"), "Json");
             busy = true; buying = purchase; message = "Waiting for normal HTTP response...";
             web.GetMethod("httpCall", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(client,
                 new object[] { api, parameters, callback, format });
         }
         catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+    }
+    private void OnNationReply(object result)
+    {
+        Hashtable body = result as Hashtable;
+        if (body == null) { busy = false; message = "Missing national power response"; return; }
+        if (body.ContainsKey("brief"))
+        {
+            rankingScore = Convert.ToDouble(((Hashtable)body["brief"])["score"]);
+            Send("common/getPlayerParams",new Hashtable(),false);
+        }
+        else if (body.ContainsKey("gainPoint")) Send("common/getBriefOfNationalPower",new Hashtable(),false);
+        else
+        {
+            dedication = Convert.ToDouble(body["dedication"]);
+            power = Convert.ToDouble(body["nationalPower"]);
+            Send("ranking/getBriefOfNationalPower",new Hashtable(),false);
+        }
     }
     private void OnReply(object result)
     {
@@ -145,8 +192,9 @@ public class OniPaidPackCompat : MonoBehaviour
             object owner = Type("Singleton`1").MakeGenericType(status).GetProperty("Instance").GetValue(null, null);
             status.GetMethod("updateResources").Invoke(owner, new object[] { body["resources"] });
             status.GetMethod("updateCharacterCount").Invoke(owner, new object[] { body });
-            message = "Server readback synchronized HUD and character count. Range " + range
-                + ". Close and reopen native Formation to read inventory.";
+            message = national ? "Read back shared national power, ranking and gold balance."
+                : "Server readback synchronized HUD and character count. Range " + range
+                  + ". Close and reopen native Formation to read inventory.";
         }
         catch (Exception error) { message = error.GetBaseException().Message; }
     }

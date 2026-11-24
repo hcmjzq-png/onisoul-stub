@@ -153,7 +153,7 @@ public static class PatchDebugSurface
         }
         return text.ToString();
     }
-    public static string Run(string original, string helper, string output, bool paidPack = false)
+    public static string Run(string original, string helper, string output, bool paidPack = false, bool replace = false)
     {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
         var resolver = new DefaultAssemblyResolver();
@@ -163,9 +163,23 @@ public static class PatchDebugSurface
         target = assembly.MainModule;
         var unchanged = target.Types.SelectMany(All).SelectMany(t => t.Methods)
             .Where(m => !(m.DeclaringType.Name == "ClockTimer" && m.Name == "OnGUI")
-                     && !(!paidPack && m.DeclaringType.Name == "BattleEnvironment" && m.Name == "Start"))
+                     && !(!paidPack && m.DeclaringType.Name == "BattleEnvironment" && m.Name == "Start")
+                     && !(replace && m.DeclaringType.Name == "OniPaidPackCompat"))
             .ToDictionary(m => m.FullName, Fingerprint);
         if (assembly.Name.HasPublicKey) throw new InvalidDataException("Signed assembly is unsupported");
+        if (replace)
+        {
+            if (!paidPack) throw new InvalidDataException("Replacement requires local compatibility mode");
+            var prior = target.Types.Single(t => t.Name == "OniPaidPackCompat");
+            var calls = target.Types.SelectMany(All).Where(t => t != prior).SelectMany(t => t.Methods).Where(m => m.HasBody)
+                .SelectMany(m => m.Body.Instructions.Where(i => (i.Operand as MethodReference)?.DeclaringType.FullName == prior.FullName)
+                    .Select(i => new { Method = m, Instruction = i })).ToArray();
+            if (calls.Length != 1 || calls[0].Method.DeclaringType.Name != "ClockTimer" || calls[0].Method.Name != "OnGUI"
+                || ((MethodReference)calls[0].Instruction.Operand).Name != "Install")
+                throw new InvalidDataException("Unexpected compatibility helper callers");
+            calls[0].Method.Body.GetILProcessor().Remove(calls[0].Instruction);
+            target.Types.Remove(prior);
+        }
         if (target.Types.Any(t => t.Name == (paidPack ? "OniPaidPackCompat" : "OniDebugSurface")))
             throw new InvalidDataException("Selected local client helper is already installed");
         if (paidPack && !target.Types.Any(t => t.Name == "OniDebugSurface"))

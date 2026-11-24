@@ -385,3 +385,6 @@ def register(registry, gameplay, social) -> None:
         LocalNavigator(gameplay).register(registry)
     if enabled(RESET_CREDIT_STEP):
         LocalPaidBooster(gameplay).register(registry)
+    from app.business.local_national_power import LocalNationalPower
+
+    LocalNationalPower(gameplay).register(registry)

@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 国力：common/dedicate、getBriefOfNationalPower和debug/dedicate/resetDedication消费字段、正常排名brief形状来源**bundle**。建筑石高逐个float32原公式；金钱1000为1点、上限石高×10沿用明确金钱模拟规则。30分钟测试期、单参与者、排名加分开关范围、operationId和逆序回退为**本地兼容语义**；官位空串、未覆盖历史名次-1为**待验证占位**。不提供虚构历史排名。[字段来源](analysis/local-national-power-20261124.md)。
+
 2026-11-24 付费卡包：请求boosterPackId/quantity/cost、原价格列、remains、creditStepCount.singleRange/giftRange、receivedGiftExtra及购买items/characters/credit.amount为**bundle**。每抽一阶阈值与错价码值**待验证**；测试奖池、单抽开关、无限本地次数-1、operationId和回退为**本地兼容语义**。仅已准备local-test单抽，容量或余额不足不写入；原过期活动、十连与票券未开放。[来源与边界](analysis/local-paid-pack-steps-20261124.md)。
 
 2026-11-24 军师租约：正常usable/details/hire/activate字段、status、expireAt、credit.amount、原表238/30天和地图嵌套expiredNavigators为**bundle**。60秒临近到期时长为**待验证**，当前本地测试政策；通知字典消费者仅检查Count，最小{id:{}}，租约账本、旧会话指纹及逆向回退为**本地兼容语义**。静态type字段来自本地选择回调，不属于usable HTTP。见[军师来源表](analysis/local-navigator-expiry-20261124.md)。
