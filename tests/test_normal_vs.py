@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime
+from functools import partial
 from random import Random
 from types import SimpleNamespace
 from unittest import TestCase
@@ -39,12 +40,15 @@ class Battles(NormalVs):
 class NormalVsTests(TestCase):
     def setUp(self):
         self.rows = {"actor": player("actor", 200), "rival": player("rival"), "outsider": player("outsider")}
+        self.rows["rival"]["entity"]["country"] = "country31"
         self.records = {SEQUENCE: None}
         self.now = datetime(2026, 11, 24, 12, tzinfo=TZ).timestamp()
         self.tables = {
             "battleCost": {"cost": dict(category=1, index=1, range=[-1, 11], gold=100, food=10, wood=0, iron=0),
                            "cost2": dict(category=1, index=1, range=[11, -1], gold=200, food=20, wood=0, iron=0)},
-            "country_setting": {"country30": {"attribute": "human"}},
+            "country_setting": {"country30": {"attribute": "human", "neighboringCountries": ["country31"]},
+                                "country31": {"attribute": "human", "neighboringCountries": ["country30"]},
+                                "country47": {"attribute": "human", "neighboringCountries": []}},
             "vsBattle_trophy": {"vsBattlePoint_001": dict(id="vsBattlePoint_001", clearAmount=5, clearReward="reward"),
                                 "vsBattlePoint_002": dict(id="vsBattlePoint_002", clearAmount=10, clearReward="reward")},
             "reward06_trophy": {"reward": dict(group1="none", itemId1="item11_0001201", ratio1min=100,
@@ -54,7 +58,8 @@ class NormalVsTests(TestCase):
             _prepare_state=lambda p, pid: deepcopy(p), _failure=lambda api, msg: {"errorReason": msg},
             _resolve_country_rewards=lambda amounts, country: amounts,
             catalog=SimpleNamespace(load=lambda name: self.tables[name]))
-        self.vs = Battles(self.service, atomic=self.atomic, discover=lambda: tuple(self.rows), clock=lambda: self.now)
+        self.vs = Battles(self.service, atomic=self.atomic, discover=lambda: tuple(self.rows), clock=lambda: self.now,
+                          local_bots=False)
         self.vs.rivals(self.rows["actor"], {}, rows=self.rows)
 
     @contextmanager
@@ -235,6 +240,122 @@ class NormalVsTests(TestCase):
         self.assertEqual(deck["0"], dict(baseId="empty", grade=1))
         self.assertEqual(deck["4"], dict(baseId="card", grade=1))
 
+    def test_only_neighbors_match_and_forged_same_or_distant_country_intents_do_not_debit(self):
+        self.rows["far"] = player("far")
+        self.rows["far"]["entity"]["country"] = "country47"
+        self.assertEqual(set(self.call(self.vs.rivals)["rivals"]), {"rival"})
+        for pid in ("outsider", "far"):
+            self.rows["actor"]["localVsV1"]["matching"][pid] = dict(expires=self.now + 600)
+            before = deepcopy((self.rows, self.records))
+            result = self.call(self.vs.execute, self.request(rivalId=pid))
+            self.assertIn("neighboring country", result["errorReason"])
+            self.assertEqual((self.rows, self.records), before)
+
+    def test_country_change_after_matching_is_checked_again_at_settlement(self):
+        self.rows["rival"]["entity"]["country"] = "country30"
+        before = deepcopy((self.rows, self.records))
+        self.assertIn("neighboring country", self.call(self.vs.execute, self.request())["errorReason"])
+        self.assertEqual((self.rows, self.records), before)
+
+    def enable_bots(self):
+        self.vs.local_bots = True
+        self.tables["item01"] = {"card": dict(parameterId="card", nameId="CARD_NAME")}
+        self.tables["item01Message.json"] = {"CARD_NAME": dict(tw="守将")}
+        return self.call(self.vs.rivals)["bots"]
+
+    def test_local_bots_fill_three_opponents_with_frozen_neighbor_decks_and_native_name_keys(self):
+        bots = self.enable_bots()
+        self.assertEqual(len(bots), 2)  # One real neighbor plus two robots.
+        for pid, preview in bots.items():
+            self.assertLess(preview["level"], 0)  # AdversaryData.IsBot.
+            self.assertEqual(preview["country"], "country31")
+            self.assertEqual(preview["username"], "CARD_NAME")
+            snapshot = self.rows["actor"]["localVsV1"]["matching"][pid]["bot"]
+            self.assertEqual(len(snapshot["characters"]), 5)
+            self.assertNotIn(pid, self.rows)
+        snapshot = deepcopy(self.rows["actor"]["localVsV1"]["matching"])
+        self.rows["actor"]["characters"]["1"]["atk"] = 99999
+        self.assertEqual(self.rows["actor"]["localVsV1"]["matching"], snapshot)
+
+    def test_robot_battle_commits_only_actor_once_and_replay_keeps_bot_identity(self):
+        bot = next(iter(self.enable_bots()))
+        original_ids, other = set(self.rows), deepcopy(self.rows["rival"])
+        args = self.request(rivalId=bot, isBot=True)
+        feed = self.call(self.vs.execute, args)
+        self.assertTrue(feed["log"]["isBot"])
+        self.assertEqual(feed["log"]["winner"], "attacker")
+        self.assertEqual(self.rows["actor"]["resources"]["gold"]["amount"], 9500)
+        self.assertEqual(set(self.rows), original_ids)
+        self.assertEqual(self.rows["rival"], other)
+        before = deepcopy((self.rows, self.records))
+        self.assertEqual(self.call(self.vs.execute, args), feed)
+        self.assertEqual((self.rows, self.records), before)
+        self.assertIn("errorReason", self.call(self.vs.execute, self.request(rivalId=bot, isBot=False)))
+        self.assertEqual((self.rows, self.records), before)
+        logs = self.call(self.vs.logs, dict(force="attacker"))
+        self.assertTrue(logs["logs"][feed["log"]["battleId"]]["isBot"])
+
+    def test_cloud_mode_does_not_offer_or_accept_local_robot_snapshots(self):
+        bot = next(iter(self.enable_bots()))
+        self.vs.local_bots = False
+        before = deepcopy((self.rows, self.records))
+        self.assertIn("errorReason", self.call(self.vs.execute, self.request(rivalId=bot, isBot=True)))
+        self.assertEqual((self.rows, self.records), before)
+        self.assertEqual(self.call(self.vs.rivals)["bots"], {})
+        for role, expected in (("cloud", False), ("local-test", True)):
+            with patch("app.business.normal_vs.environment.identity", return_value={"environment": role}):
+                self.assertEqual(Battles(self.service).local_bots, expected)
+
+    def test_robot_failure_after_mutation_rolls_back_actor_and_sequence(self):
+        bot = next(iter(self.enable_bots()))
+        def fail(player, other, index, rng):
+            player["resources"]["gold"]["amount"] = 0
+            raise ValueError("injected robot failure")
+        self.vs.resolve = fail
+        before = deepcopy((self.rows, self.records))
+        self.assertIn("errorReason", self.call(self.vs.execute, self.request(rivalId=bot, isBot=True)))
+        self.assertEqual((self.rows, self.records), before)
+
+    def ranking(self, *, daily=False, national=False, **params):
+        api = "ranking/" + ("getRankingOfCountriesInBattle" if national else
+                            "getDailyRankersInBattle" if daily else "getRankersInBattle")
+        return self.vs.call(api, partial(self.vs.ranking, daily=daily, national=national),
+                            dict(term="current", startIndex=0, endIndex=49) | params, {"playerId": "actor"})
+
+    def test_personal_ranking_uses_local_vs_wins_same_country_daily_weekly_and_previous(self):
+        self.rows["actor"]["localVsV1"]["days"] = {"2026-11-24": 10, "2026-11-23": 5, "2026-11-22": 20}
+        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 15}}
+        self.rows["rival"]["localVsV1"] = {"days": {"2026-11-24": 5000}}
+        self.rows["actor"]["raidBossPoint"] = 999999
+        before = deepcopy(self.rows["rival"])
+        weekly = self.ranking()
+        self.assertEqual(weekly["entries"], 2)
+        self.assertEqual(weekly["myRecord"]["score"], 3)
+        self.assertEqual(weekly["myRecord"]["rank"], 1)
+        self.assertEqual(self.ranking(daily=True)["myRecord"]["score"], 2)
+        previous = self.ranking(term="last")
+        self.assertEqual(previous["myRecord"]["score"], 4)
+        self.assertEqual(self.rows["rival"], before)
+
+    def test_ranking_pagination_and_invalid_parameters(self):
+        self.rows["actor"]["localVsV1"]["days"] = {"2026-11-24": 5}
+        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 10}}
+        page = self.ranking(startIndex=0, endIndex=0)
+        self.assertEqual(page["entries"], 2)
+        self.assertEqual(len(page["rankers"]), 1)
+        self.assertEqual(page["myRecord"]["rank"], 2)
+        for params in (dict(term="bad"), dict(startIndex=-1), dict(endIndex=100)):
+            self.assertIn("errorReason", self.ranking(**params))
+
+    def test_country_ranking_uses_vs_win_ratio_with_ties_and_no_fabricated_previous_snapshot(self):
+        self.rows["actor"]["localVsV1"].update(won=3, lost=1)
+        self.rows["rival"]["localVsV1"] = dict(won=2, lost=8, days={})
+        ranking = self.ranking(national=True)
+        self.assertEqual(ranking["countries"]["0"]["countryId"], "country30")
+        self.assertEqual(ranking["myRecord"]["score"], .75)
+        self.assertEqual(ranking["countries"]["1"]["score"], .2)
+        self.assertEqual(self.ranking(national=True, term="last")["countries"], {})
+
     def test_self_record_costs_and_country_totals_read_actual_settlement(self):
         self.call(self.vs.execute, self.request())
         record = self.call(self.vs.self_record)
@@ -243,7 +364,7 @@ class NormalVsTests(TestCase):
         self.assertEqual(record["costs"]["0"]["gold"], 500)
         self.assertEqual(record["vsBattlePoint"]["status"], "complete")
         country = self.call(self.vs.country_record)
-        self.assertEqual((country["won"], country["lost"]), (1, 1))
+        self.assertEqual((country["won"], country["lost"]), (1, 0))
 
     def test_other_battle_types_and_turf_war_keep_existing_handlers(self):
         registry = Registry()

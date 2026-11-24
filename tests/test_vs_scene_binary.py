@@ -35,3 +35,18 @@ class VsSceneBinaryTest(unittest.TestCase):
         # Right edge of the wins value must leave space before the next label.
         self.assertGreaterEqual(points_label["m_LocalPosition"]["x"] -
                                 (record_label["m_LocalPosition"]["x"] + record["m_LocalPosition"]["x"]), 24)
+        status, = [obj.read_typetree() for obj in scene.objects.values() if obj.type.name == "MonoBehaviour"
+                   and "gainPoint_" in obj.read_typetree() and "name_" in obj.read_typetree()]
+        self.assertEqual(scene.objects[status["name_"]["m_PathID"]].read_typetree()["m_Text"], "暂无邻国对手")
+        for field in ("gainPoint_", "point_"):
+            self.assertEqual(scene.objects[status[field]["m_PathID"]].read_typetree()["text"], "")
+        buttons = {}
+        for obj in scene.objects.values():
+            if obj.type.name != "MonoBehaviour":
+                continue
+            row = obj.read_typetree()
+            if "methodToInvoke" in row:
+                owner = scene.objects[row["m_GameObject"]["m_PathID"]].read_typetree()["m_Name"]
+                buttons[owner] = row["methodToInvoke"]
+        self.assertEqual(buttons["upper"], "viewTopPlayerRanking")  # PC weekly span=0.
+        self.assertEqual(buttons["player"], "viewPlayerRanking")    # PC daily span=1.

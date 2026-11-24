@@ -43,6 +43,11 @@ class VsSettingPort(LotteryScenePort):
                     self.external_ids[self.ps_global_name][obj.path_id] = matches[0]
 
     def native_object(self, obj, dropped):
+        if (obj.type.name == "TextMesh" and obj.assets_file.name == "BuildPlayer-vsSetting"
+                and obj.path_id == 567):
+            value, schema = super().native_object(obj, dropped)
+            value["m_Text"] = "暂无邻国对手"
+            return value, schema
         if (obj.type.name == "Transform" and obj.assets_file.name == "BuildPlayer-vsSetting"
                 and obj.path_id == 274):
             value, schema = super().native_object(obj, dropped)
@@ -63,6 +68,13 @@ class VsSettingPort(LotteryScenePort):
         return super().native_object(obj, dropped)
 
     def managed(self, obj, name):
+        if (name == "SpriteText" and obj.assets_file.name == "BuildPlayer-vsSetting"
+                and obj.path_id in (597, 609)):
+            value, schema = super().managed(obj, name)
+            # Empty matching never calls StatusSprites.setAll. Replace the
+            # archived editor examples, which otherwise show 1234567890 points.
+            value["text"] = ""
+            return value, schema
         if name not in ("AsyncLoadSprite", "decisiveBattleSituation", "vsSetting"):
             return super().managed(obj, name)
         value = read_managed(obj, managed_schema(self.head, self.from_layout[name], self.from_layout))

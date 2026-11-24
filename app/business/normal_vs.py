@@ -9,13 +9,14 @@ from copy import deepcopy
 from collections import Counter
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from random import Random
 import re
 from secrets import randbits, token_hex
 from time import time
 from typing import Any, Callable
 
-from app import state
+from app import environment, state
 from app.business import response_shapes
 from app.business.collection_rewards import CollectionServices
 from app.business.combat_rules import Combat, POSITIONS, SkillBattleMode
@@ -23,20 +24,23 @@ from app.business.decks import character_id
 from app.business.item_delivery import ItemDelivery
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
-from app.business.quest_battle_formation import QuestBattleFormation
+from app.business.quest_battle_formation import MAX_DURABLE_STAT, QuestBattleFormation
 
 EXECUTE = "battle/executeBattle"
 TZ = timezone(timedelta(hours=8))
 RESOURCES = ("gold", "food", "wood", "iron")
 SEQUENCE = ("normal_vs_v1", "sequence")
 UNDONE = "normalVsUndoneV1"
+BOT_PREFIX = "local-vs-bot-"
 
 
 class NormalVs(QuestBattleFormation):
     def __init__(self, service: Any, *, atomic: Callable | None = None,
-                 discover: Callable | None = None, clock: Callable = time) -> None:
+                 discover: Callable | None = None, clock: Callable = time, local_bots: bool | None = None) -> None:
         super().__init__(service)
         self.atomic, self.discover, self.clock = atomic or state.atomic, discover or state.player_ids, clock
+        self.local_bots = (environment.identity().get("environment") == "local-test"
+                           if local_bots is None else local_bots)
 
     def register(self, registry: Any) -> None:
         endpoints = {
@@ -54,6 +58,10 @@ class NormalVs(QuestBattleFormation):
         for api, (action, selector) in endpoints.items():
             previous = registry._handlers.get(api, make_handler(api))
             registry.register(api, self.delegate(api, action, selector, previous))
+        for api, daily, national in (("ranking/getRankersInBattle", False, False),
+                                     ("ranking/getDailyRankersInBattle", True, False),
+                                     ("ranking/getRankingOfCountriesInBattle", False, True)):
+            registry.register(api, partial(self.call, api, partial(self.ranking, daily=daily, national=national)))
 
     def delegate(self, api: str, action: Callable, selector: Callable, previous: Callable) -> Callable:
         def handler(params: dict, session: dict | None) -> dict:
@@ -69,9 +77,14 @@ class NormalVs(QuestBattleFormation):
             rival = info.get("rivalId", actor) if isinstance(info, dict) else actor
             if not isinstance(rival, str) or not rival:
                 raise ValueError("invalid rivalId")
+            if rival.startswith(BOT_PREFIX):
+                # Virtual opponents are bound to this actor's matching snapshot;
+                # never load/create a SQL player row for their IDs.
+                rival = actor
             # Reads that discover opponents also acquire ordered row locks. No
             # nested actor lock or stale defense-deck snapshot during settlement.
-            ids = self.discover() if action in (self.rivals, self.country_records, self.country_record) else ()
+            ids = self.discover() if (api.startswith("ranking/") or action in
+                                     (self.rivals, self.country_records, self.country_record)) else ()
             selected = tuple(sorted({actor, rival, *ids}))
             # The legacy deck/character APIs use service locks plus CAS saves.
             # Coordinate with them before taking ordered database locks, or a
@@ -141,22 +154,112 @@ class NormalVs(QuestBattleFormation):
         for pid, other in sorted(rows.items()):
             if pid == player["entity"]["playerId"] or not other.get("entity", {}).get("created"):
                 continue
+            if not self.neighbor(player, other):
+                continue
             if not any(v != "empty" for v in other.get("decks", {}).get("defense", {}).get("0", {}).get("ids", {}).values()):
                 continue
-            e, cards = other["entity"], other["characters"]
-            candidates[pid] = dict(username=e["username"], country=e["country"], level=e["level"],
-                countryRank="none", record=self.record(other), gainPoint=dict(base=5, countryRankBonus=0, hierarchy="near"),
-                deck={str(slot): ({k: cards[character_id(cid)][k] for k in ("baseId", "grade")}
-                                if (cid := other["decks"]["defense"]["0"]["ids"].get(str(slot), "empty")) != "empty"
-                                else dict(baseId="empty", grade=1)) for slot in range(5)})
+            candidates[pid] = self.preview(other)
             if len(candidates) == 8:
                 break
-        self.ledger(player)["matching"] = {pid: dict(ticket=token_hex(16), expires=int(self.clock()) + 600)
-                                            for pid in candidates}
-        return dict(rivals=candidates, bots={}, updateTime=int(self.clock()) + 600)
+        matching = {pid: dict(ticket=token_hex(16), expires=int(self.clock()) + 600) for pid in candidates}
+        bots = {}
+        if self.local_bots and len(candidates) < 3:
+            for index in range(3 - len(candidates)):
+                bot, name_key = self.make_bot(player, index)
+                if bot is None:
+                    break
+                pid = bot["entity"]["playerId"]
+                bots[pid] = dict(self.preview(bot), username=name_key, level=-1)
+                matching[pid] = dict(expires=int(self.clock()) + 600, bot=bot)
+        self.ledger(player)["matching"] = matching
+        return dict(rivals=candidates, bots=bots, updateTime=int(self.clock()) + 600)
+
+    def preview(self, other: dict) -> dict:
+        e, cards = other["entity"], other["characters"]
+        return dict(username=e["username"], country=e["country"], level=e["level"],
+            countryRank="none", record=self.record(other), gainPoint=dict(base=5, countryRankBonus=0, hierarchy="near"),
+            deck={str(slot): ({k: cards[character_id(cid)][k] for k in ("baseId", "grade")}
+                            if (cid := other["decks"]["defense"]["0"]["ids"].get(str(slot), "empty")) != "empty"
+                            else dict(baseId="empty", grade=1)) for slot in range(5)})
+
+    def make_bot(self, player: dict, index: int) -> tuple[dict | None, str]:
+        neighbors = self.definition("country_setting", player["entity"]["country"])["neighboringCountries"]
+        deck = deepcopy(player["decks"]["attack"].get("0", {}))
+        ids = [character_id(cid) for cid in deck.get("ids", {}).values() if cid != "empty"]
+        if not neighbors or not ids:
+            return None, ""
+        cards = {cid: deepcopy(player["characters"][cid]) for cid in ids}
+        named = cards[ids[index % len(ids)]]["baseId"]
+        names = sorted(r["nameId"] for r in self.table("item01").values()
+                       if r.get("parameterId") == named and r.get("nameId"))
+        if not names:
+            raise ValueError("stub has no assets: missing local robot name")
+        name_key = names[0]
+        for card in cards.values():
+            for key in ("atk", "def", "int", "atkAdd", "defAdd", "intAdd"):
+                card[key] = min(MAX_DURABLE_STAT, integer(card.get(key, 0)) * (3, 5, 7)[index] // 5)
+            card["skills"] = {}
+        deck["tactics"], deck["equip"] = {}, {}
+        entity = dict(player["entity"], playerId=BOT_PREFIX + str(index + 1),
+                      username=self.message("item01Message", name_key) + "（本地机器人）",
+                      country=neighbors[index % len(neighbors)])
+        return dict(entity=entity, characters=cards, decks={"defense": {"0": deck}}, tactics={}), name_key
+
+    def neighbor(self, player: dict, other: dict) -> bool:
+        country = player["entity"]["country"]
+        rival_country = other.get("entity", {}).get("country")
+        return (rival_country != country and rival_country in
+                self.definition("country_setting", country)["neighboringCountries"])
+
+    @staticmethod
+    def rank_rows(rows: list[dict], identity: str) -> list[dict]:
+        rows.sort(key=lambda r: (-r["score"], r[identity]))
+        previous, rank = None, 0
+        for index, row in enumerate(rows, 1):
+            if row["score"] != previous:
+                rank = index
+            row["rank"], previous = rank, row["score"]
+        return rows
+
+    def ranking(self, player: dict, params: dict, *, rows: dict, daily: bool, national: bool, **_: Any) -> dict:
+        term = params.get("term")
+        if term not in ("current", "last"):
+            raise ValueError("term must be current or last")
+        mine_id = player["entity"]["country"] if national else player["entity"]["playerId"]
+        if national:
+            # The original country mediator consumes a 0..1 win ratio, while
+            # personal Battle rankings consume wins (unit=kachi), not raid points.
+            # No previous-country snapshot exists; never reuse current as last.
+            ranked = [] if term == "last" else list(self.country_records(player, params, rows=rows).values())
+            mine = next((r for r in ranked if r["countryId"] == mine_id), {"rank": -1})
+            return dict(entries=len(ranked), myRecord=deepcopy(mine),
+                        countries={str(i): r for i, r in enumerate(ranked)})
+        day = datetime.fromtimestamp(self.clock(), TZ).date()
+        begin = day if daily else day - timedelta(days=day.weekday())
+        length = timedelta(days=1 if daily else 7)
+        if term == "last":
+            begin -= length
+        ranked = []
+        for other in rows.values():
+            entity = other.get("entity", {})
+            if not entity.get("created") or entity.get("country") != player["entity"]["country"]:
+                continue
+            # Every win in localVsV1 has always granted exactly five points.
+            # This preserves existing dated results without inventing history.
+            score = sum(v // 5 for d, v in other.get("localVsV1", {}).get("days", {}).items()
+                        if str(begin) <= d < str(begin + length))
+            if score:
+                ranked.append(dict(playerId=entity["playerId"], username=entity["username"],
+                                   country=entity["country"], score=score))
+        self.rank_rows(ranked, "playerId")
+        mine = next((r for r in ranked if r["playerId"] == mine_id), {"rank": -1})
+        start = integer(params.get("startIndex"), 0)
+        end = integer(params.get("endIndex"), start, start + 99)
+        return dict(entries=len(ranked), myRecord=deepcopy(mine),
+                    rankers={str(i): r for i, r in enumerate(ranked[start:end + 1])})
 
     def country_records(self, player: dict, params: dict, *, rows: dict, **_: Any) -> dict:
-        totals = {}
+        totals = {code: dict(countryId=code, won=0, lost=0) for code in self.table("country_setting")}
         for other in rows.values():
             if other.get("entity", {}).get("created"):
                 country = other["entity"]["country"]
@@ -164,9 +267,10 @@ class NormalVs(QuestBattleFormation):
                 record = self.record(other)
                 row["won"] += record["won"]
                 row["lost"] += record["lost"]
-        for rank, row in enumerate(sorted(totals.values(), key=lambda r: (-r["won"], r["countryId"])), 1):
-            row["rank"] = rank
-        return totals
+        for row in totals.values():
+            total = row["won"] + row["lost"]
+            row["score"] = row["won"] / total if total else 0.0
+        return {row["countryId"]: row for row in self.rank_rows(list(totals.values()), "countryId")}
 
     def country_record(self, player: dict, params: dict, *, rows: dict, **_: Any) -> dict:
         totals = self.country_records(player, params, rows=rows)
@@ -189,8 +293,10 @@ class NormalVs(QuestBattleFormation):
         if operation in player.get(UNDONE, {}):
             raise ValueError("battle test operation was undone")
         actor, rival = player["entity"]["playerId"], info.get("rivalId")
-        if rival == actor or info.get("isBot") is not False or info.get("itemId") != "none":
-            raise ValueError("ordinary battle requires another player and itemId=none")
+        is_bot = info.get("isBot")
+        if (rival == actor or type(is_bot) is not bool or info.get("itemId") != "none"
+                or is_bot != str(rival).startswith(BOT_PREFIX) or is_bot and not self.local_bots):
+            raise ValueError("invalid opponent type; local robot requires local-test and itemId=none")
         deck = info.get("deckIndex")
         if not isinstance(deck, dict) or set(deck) != {"attacker", "defender"}:
             raise ValueError("invalid deckIndex")
@@ -201,19 +307,24 @@ class NormalVs(QuestBattleFormation):
         data = self.ledger(player)
         previous = data["receipts"].get(operation)
         if previous:
-            if previous["request"] != signature:
+            if previous["request"] != signature or previous["feed"]["log"]["isBot"] != is_bot:
                 raise ValueError("operationId was reused for a different battle")
             return deepcopy(previous["feed"])
         matching = data.get("matching", {}).get(rival)
         if not matching or matching["expires"] <= self.clock() or matching.get("consumed"):
             raise ValueError("opponent expired or already challenged; refresh opponents")
-        other = rows[rival]
+        other = deepcopy(matching.get("bot")) if is_bot else rows[rival]
+        if not isinstance(other, dict):
+            raise ValueError("local robot matching snapshot required; refresh opponents")
+        if not self.neighbor(player, other):
+            raise ValueError("ordinary battle requires a neighboring country opponent; refresh opponents")
         self.ledger(other)
         costs = self.costs(player, index)
         for key, count in costs.items():
             if player["resources"][key]["amount"] < count:
                 raise ValueError("insufficient battle resource: " + key)
         feed = self.resolve(player, other, index, Random(randbits(128)))
+        feed["log"]["isBot"] = is_bot
         for key, count in costs.items():
             player["resources"][key]["amount"] -= count
         feed["information"]["attacker"]["resources"] = {
@@ -308,7 +419,7 @@ class NormalVs(QuestBattleFormation):
             rival_side = "defender" if force == "attacker" else "attacker"
             logs[bid] = dict(battleType="Vs", type=force, date=row["time"], winner=row["winner"],
                 rival=row[rival_side + "Name"], rivalId=row[rival_side + "Id"],
-                country=row[rival_side + "CountryId"], isBot=False, decision=deepcopy(row["decision"]))
+                country=row[rival_side + "CountryId"], isBot=row.get("isBot", False), decision=deepcopy(row["decision"]))
         return dict(logs=logs, details={str(i): int(bid) for i, bid in enumerate(logs)})
 
     def replay(self, player: dict, params: dict, **_: Any) -> dict:
