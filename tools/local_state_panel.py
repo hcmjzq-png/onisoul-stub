@@ -22,10 +22,10 @@ def state_panel(root, backend, current_id):
         "好友 · 处理收到的申请": (routes.FRIEND, "选择当前角色收到的申请。两个角色的好友记录一起更新。"),
         "收藏 · 添加系列藏品": (routes.COLLECTION, "为所选系列的每种藏品增加指定数量，可在客户端查看收藏。"),
         "领主 · 清除移籍冷却": (routes.CLEAR_MIGRATION, "清除正常移籍保存的冷却时间；回客户端重新打开领主的移籍页读取。"),
+        "军师 · 租用将过期": (routes.NAVIGATOR_NEAR, "把当前有效租约改为60秒后到期。到期后重新进入城下町，确认自动切回和提示，再回退本次。"),
     }
     blockers = (
         ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
-        ("军师 · 租用将过期", "本地军师还没有租期。"),
         ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
         ("国力 · 供纳加分 / 清零 / 排名加分开关", "排行榜还未连接共享供纳账本。"),
         ("大合战 · 推进阶段 / 连锁", "缺少实际运行的大合战和战斗阶段。"),
@@ -35,13 +35,15 @@ def state_panel(root, backend, current_id):
 
     note = ttk.Notebook(root)
     note.pack(fill="both", expand=True, padx=10, pady=8)
-    main, coverage, campaign, claims = (ttk.Frame(note, padding=12) for _ in range(4))
+    main, coverage, campaign, claims, leases = (ttk.Frame(note, padding=12) for _ in range(5))
     note.add(main, text="操作与回退")
     note.add(campaign, text="合战状态")
     note.add(claims, text="收藏领奖回退")
+    note.add(leases, text="军师租约")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
     refresh_claims = collection_reward_panel(claims, backend, current_id)
+    refresh_leases = navigator_panel(leases, backend, current_id)
     text = tk.Text(coverage, wrap="word", width=48, height=13, padx=8, pady=8,
                    font=("Microsoft YaHei UI", 10), relief="flat")
     scrollbar = ttk.Scrollbar(coverage, command=text.yview)
@@ -78,6 +80,9 @@ def state_panel(root, backend, current_id):
     series_ids = []
 
     def refresh(_event=None):
+        if note.select() == str(leases):
+            refresh_leases()
+            return
         if note.select() == str(claims):
             refresh_claims()
             return
@@ -213,6 +218,57 @@ def state_panel(root, backend, current_id):
     choice.bind("<<ComboboxSelected>>", refresh)
     collection.bind("<<ComboboxSelected>>", refresh)
     note.bind("<<NotebookTabChanged>>", refresh)
+    return refresh
+
+
+def navigator_panel(root, backend, current_id):
+    status, feedback = tk.StringVar(), tk.StringVar()
+    args = {"navigatorId": "navi8001101", "colorIndex": "color1"}
+    ttk.Label(root, text="莫莉卡 · 原表价格238小判，租期30天。先用物品发放补足测试小判；结束时先回退临近到期，再恢复租用前，最后撤回补发。",
+              wraplength=480).pack(anchor="w", pady=(0, 10))
+    ttk.Label(root, textvariable=status, wraplength=480).pack(anchor="w", pady=8)
+    bar = ttk.Frame(root)
+    bar.pack(anchor="w", pady=8)
+
+    def refresh():
+        try:
+            pid = current_id()
+            if not pid:
+                status.set("先登录本地客户端。")
+                return
+            body = backend.local_request("navigator/getNavigatorDetails", pid, {"navigatorId": args["navigatorId"]})
+            player, receipt = backend.view(pid, backend.navigator_namespace)
+            detail = body["navigatorDetails"]["color1"]
+            expiry = datetime.fromtimestamp(detail["expireAt"]).strftime("%Y-%m-%d %H:%M:%S") if detail["expireAt"] else "无"
+            status.set(f"状态 {detail['status']} · 到期 {expiry}\n当前军师 {player['navigator']['id']} · 小判 {player['resources']['credit']['amount']}\n本轮租约回退记录：{'活动' if receipt.get('active') else '无'}")
+        except Exception as exc:
+            status.set(str(exc))
+
+    def request(api):
+        try:
+            backend.local_request("navigator/" + api, current_id(), args)
+            feedback.set("已完成正常军师请求。回客户端重新进入城下町读取。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    def finish(restore):
+        if not restore and not messagebox.askokcancel("保留租约", "保留本轮小判扣费、租期和军师选择？", parent=root):
+            return
+        try:
+            backend.check_server()
+            backend.navigator.finish(current_id(), restore=restore)
+            feedback.set("已恢复租用前存档。" if restore else "已保留本轮租约。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
+    for title, api in (("租用莫莉卡", "hireNavigator"), ("启用莫莉卡", "activateNavigator")):
+        ttk.Button(bar, text=title, command=lambda selected=api: request(selected)).pack(side="left", padx=(0, 8))
+    ttk.Button(bar, text="恢复租用前", command=lambda: finish(True)).pack(side="left", padx=(0, 8))
+    ttk.Button(bar, text="保留租约", command=lambda: finish(False)).pack(side="left")
+    ttk.Button(root, text="读回军师租约", command=refresh).pack(anchor="w", pady=8)
+    ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
     return refresh
 
 

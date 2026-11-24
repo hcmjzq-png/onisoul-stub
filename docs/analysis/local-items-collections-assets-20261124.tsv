@@ -44,3 +44,4 @@ item	/client/pc/jp/assets/item/ec2ab718a9f28517756b413d2ea5e55e.unity3d	2026-11-
 item	/client/pc/jp/assets/item/f24c0eb1cfe40e2f4306f018aa16ba6c.unity3d	2026-11-24T12:12:22	2026-11-24T12:22:18	20	True	缺资源包；本轮未阻断操作
 mission	/client/pc/jp/assets/mission/9c9ac7d3dee3977e3124be60da89740d.unity3d	2026-11-24T11:48:13	2026-11-24T12:19:28	35	True	缺资源包；本轮未阻断操作
 scene	/client/pc/jp/assets/scene/878a1c92a3e4729b0bc48bc26dfe5f13.unity3d	2026-11-24T12:33:30	2026-11-24T12:33:30	5	False	缺资源包；国政进入阻塞，移籍从既有领主页继续
+scr	/client/pc/jp/assets/scr/268747d7eda788d61616b9244151ff2f.unity3d	2026-11-24T13:22:28	2026-11-24T13:22:28	5	False	已制作军师到期提示兼容包；13:26:12 PC取得200并继续城下町
