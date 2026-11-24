@@ -4,10 +4,12 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from app import state
 from app.auth import check
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
 from app.business.gameplay import GameplayService
-from app.business.local_character_debug import API, NAMESPACE, LocalCharacterDebug
+from app.business.local_character_debug import API, NAMESPACE, LocalCharacterDebug, register
+from app.business.registry import Registry
 
 
 class LocalCharacterDebugTest(unittest.TestCase):
@@ -23,10 +25,10 @@ class LocalCharacterDebugTest(unittest.TestCase):
                      "characterGrade": {"1": {"levelCap": 2}, "2": {"levelCap": 3}},
                      "characterLevel": {"1_1": {"exp": 0}, "1_2": {"exp": 31}},
                      "skill": {self.skill: {}}}
-        game = SimpleNamespace(catalog=SimpleNamespace(load=catalogue.__getitem__),
-                               _possession_limits=lambda _: {"character": {"result": 2}},
-                               _new_character=GameplayService._new_character)
-        self.debug = LocalCharacterDebug(game)
+        self.game = SimpleNamespace(catalog=SimpleNamespace(load=catalogue.__getitem__),
+                                    _possession_limits=lambda _: {"character": {"result": 2}},
+                                    _new_character=GameplayService._new_character)
+        self.debug = LocalCharacterDebug(self.game)
         self.params = {"baseId": self.base, "status": {"level": "2", "atk": "888"},
                        "skills": {"3": {"id": self.skill, "learning": "2"}}}
         transaction = patch("app.business.local_card_debug.state.atomic", self.atomic)
@@ -40,6 +42,107 @@ class LocalCharacterDebugTest(unittest.TestCase):
         unit = SimpleNamespace(players={"test": deepcopy(self.player)}, records={self.key: deepcopy(self.receipt)})
         yield unit
         self.player, self.receipt = unit.players["test"], unit.records[self.key]
+
+    @contextmanager
+    def routes(self):
+        """Exercise real registration, guards and the normal character projection."""
+        game = GameplayService(catalog=self.game.catalog)
+
+        def load(player_id):
+            self.assertEqual(player_id, "test")
+            return deepcopy(self.player), False
+
+        with (patch("app.business.local_card_debug.environment.identity", return_value={"environment": "local-test"}),
+              patch.object(game, "_load", side_effect=load),
+              patch.object(game, "_save", side_effect=AssertionError("inventory read must not write")),
+              patch.object(game, "_possession_limits", side_effect=self.game._possession_limits)):
+            registry = Registry()
+            register(registry, game)
+            registry.register("common/getCharacters", game._guard("common/getCharacters", game.get_characters))
+            yield registry
+
+    def test_native_default_request_commits_and_recall_restores_the_normal_inventory(self):
+        # PC DebugMakeCharacterMenu table button, captured 2026-11-24.
+        params = {"baseId": self.base, "status": {}, "skills": {}}
+        original = deepcopy(self.player)
+        session = {"playerId": "test"}
+        with self.routes() as registry:
+            status, ack = registry.dispatch(API, params, session)
+            self.assertEqual(status, 200)
+            self.assertEqual(set(ack), {"succeeded", "now"})
+            self.assertIs(ack["succeeded"], True)
+            self.assertIsInstance(ack["now"], float)
+            status, inventory = registry.dispatch("common/getCharacters", {}, session)
+            self.assertEqual(status, 200)
+            self.assertEqual(inventory, {**original["characters"], "12": self.receipt["character"]})
+            card = inventory["12"]
+            self.assertEqual((card["grade"], card["level"], card["exp"], card["atk"], card["def"], card["int"]),
+                             (1, 1, 0, 100, 110, 120))
+            self.assertEqual((card["voice"], card["purchasedVoiceId"], card["skills"]), ("original", "", {}))
+            self.assertEqual(self.player["counters"]["characterCount"], 2)
+            self.debug.finish("test", remove=True)
+            self.assertEqual(registry.dispatch("common/getCharacters", {}, session), (200, original["characters"]))
+        self.assertEqual(self.player, {**original, CHARACTER_DEBUG_HIGH_WATER: 12})
+        self.assertFalse(self.receipt["active"])
+        self.assertEqual(self.receipt["lastId"], 12)
+
+    def test_registered_native_request_rejects_missing_session_and_nonlocal_environment(self):
+        original = deepcopy(self.player)
+        with self.routes() as registry:
+            _, denied = registry.dispatch(API, self.params, None)
+            self.assertIs(denied["succeeded"], False)
+            with patch("app.business.local_card_debug.environment.identity", return_value={"environment": "cloud"}):
+                _, denied = registry.dispatch(API, self.params, {"playerId": "test"})
+                self.assertIs(denied["succeeded"], False)
+        self.assertEqual(self.player, original)
+        self.assertIsNone(self.receipt)
+
+    def test_commit_conflict_leaves_no_character_receipt_or_reserved_number(self):
+        original = deepcopy(self.player)
+
+        @contextmanager
+        def conflict(**keys):
+            with self.atomic(**keys) as unit:
+                yield unit
+                raise state.StateConflictError("concurrent save")
+
+        with self.routes() as registry, patch("app.business.local_card_debug.state.atomic", conflict):
+            status, body = registry.dispatch(API, self.params, {"playerId": "test"})
+        self.assertEqual(status, 200)
+        self.assertIs(body["succeeded"], False)
+        self.assertIn("retry", body["errorReason"])
+        self.assertEqual(self.player, original)
+        self.assertIsNone(self.receipt)
+
+    def test_recall_preserves_later_changes_to_other_characters_storage_resources_and_decks(self):
+        self.debug.create("test", self.params)
+        instance = str(self.receipt["lastId"])
+        self.player["characters"]["5"]["level"] = 3
+        self.player["characters"]["19"] = {"baseId": "another-request"}
+        self.player["storedCharacters"]["20"] = {"baseId": "newly-stored"}
+        self.player["counters"].update(characterCount=3, equipCount=7)
+        self.player["resources"] = {"gold": {"amount": 1234}}
+        self.player["protectedCards"] = {"characters": ["19"]}
+        self.player["decks"] = {"avatar": {"id": "19"}}
+        expected = deepcopy(self.player)
+        expected["characters"].pop(instance)
+        expected["counters"]["characterCount"] = 2
+        self.debug.finish("test", remove=True)
+        self.assertEqual(self.player, expected)
+        self.assertFalse(self.receipt["active"])
+
+    def test_a_fresh_handler_respects_the_persisted_high_water_after_recall(self):
+        self.player[CHARACTER_DEBUG_HIGH_WATER] = 20
+        self.receipt = {"_revision": 2, "active": False, "lastId": 18}
+        self.debug.create("test", self.params)
+        self.assertEqual(self.receipt["lastId"], 21)
+        self.debug.finish("test", remove=True)
+        fresh = LocalCharacterDebug(self.game)
+        fresh.create("test", self.params)
+        self.assertEqual(set(self.player["characters"]), {"5", "22"})
+        self.assertEqual(self.player[CHARACTER_DEBUG_HIGH_WATER], 22)
+        self.assertEqual(self.receipt["lastId"], 22)
+        self.assertEqual(self.player["counters"]["characterCount"], 2)
 
     def test_native_status_and_skills_use_the_normal_card_shape(self):
         card = self.debug.blueprint(self.base, {}, {})
