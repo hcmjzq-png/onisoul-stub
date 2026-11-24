@@ -21,9 +21,9 @@ def state_panel(root, backend, current_id):
         "物语 · 生成巡检首领": (routes.ENCOUNTER, "选择一处巡检首领，回客户端从物语页面进入战斗。"),
         "好友 · 处理收到的申请": (routes.FRIEND, "选择当前角色收到的申请。两个角色的好友记录一起更新。"),
         "收藏 · 添加系列藏品": (routes.COLLECTION, "为所选系列的每种藏品增加指定数量，可在客户端查看收藏。"),
+        "领主 · 清除移籍冷却": (routes.CLEAR_MIGRATION, "清除正常移籍保存的冷却时间；回客户端重新打开领主的移籍页读取。"),
     }
     blockers = (
-        ("领主 · 清除移籍冷却", "领主存档尚无可清除的移籍时间。"),
         ("领主 · 重置角色", "全角色重置需要同步清理其他角色和活动引用。"),
         ("军师 · 租用将过期", "本地军师还没有租期。"),
         ("付费卡包 · 重置购买阶次", "本地尚无付费卡包的阶梯购买记录。"),
@@ -192,11 +192,24 @@ def state_panel(root, backend, current_id):
             feedback.set(str(exc))
         refresh()
 
+    def finish_migration(restore=True):
+        if not restore and not messagebox.askokcancel("保留移籍", "保留当前国家、军师、费用与冷却，结束本轮移籍回退记录？", parent=root):
+            return
+        try:
+            backend.check_server()
+            backend.migration.finish(current_id(), restore=restore)
+            feedback.set("已恢复移籍前国家、军师、小判和冷却。重新打开客户端页面读取。" if restore else "已保留移籍并结束本轮回退记录。")
+        except Exception as exc:
+            feedback.set(str(exc))
+        refresh()
+
     run = ttk.Button(bar, text="执行", command=execute)
     restore = ttk.Button(bar, text="回退本次", command=lambda: finish(True))
     keep = ttk.Button(bar, text="保留修改", command=lambda: finish(False))
     for widget in (run, restore, keep):
         widget.pack(side="left", padx=(0, 8))
+    ttk.Button(bar, text="恢复移籍前", command=finish_migration).pack(side="left", padx=(0, 8))
+    ttk.Button(bar, text="保留移籍", command=lambda: finish_migration(False)).pack(side="left")
     choice.bind("<<ComboboxSelected>>", refresh)
     collection.bind("<<ComboboxSelected>>", refresh)
     note.bind("<<NotebookTabChanged>>", refresh)

@@ -12,6 +12,7 @@ from app.business.city_services import CityServices
 from app.business.player_services import integer
 from app.business.progression import ProgressionServices
 from app.business.shop_availability import remember_shop_unlocks
+from app.business.local_migration import CLEAR as CLEAR_MIGRATION, LocalMigration
 
 NAMESPACE = "local_state_debug_v1"
 ADD_EXP = "debug/debugAddBuildingExp"
@@ -28,7 +29,7 @@ COLLECTION = "debug/addCollections"
 COLLECTION_APIS = {"artifact": "politic/mypage/getArtifactSeries", "jewel": "politic/mypage/getJewelSeries"}
 COLLECTION_STATE = "localCollectionDebugV1"
 QUEST_APIS = frozenset({RESET_QUEST, COMPLETE_QUEST, ENCOUNTER})
-APIS = frozenset({ADD_EXP, GRADE, CLEAR, LEVEL, DELETE_CHARACTERS, DELETE_EQUIPS, FRIEND, COLLECTION}) | QUEST_APIS
+APIS = frozenset({ADD_EXP, GRADE, CLEAR, LEVEL, DELETE_CHARACTERS, DELETE_EQUIPS, FRIEND, COLLECTION, CLEAR_MIGRATION}) | QUEST_APIS
 
 
 def enabled(api: str) -> bool:
@@ -90,6 +91,7 @@ class LocalStateDebug(CityServices):
             DELETE_EQUIPS: partial(self.delete_cards, kind="equips"),
             RESET_QUEST: self.reset_quest, COMPLETE_QUEST: self.complete_quest, ENCOUNTER: self.encounter,
             COLLECTION: self.add_collection,
+            CLEAR_MIGRATION: LocalMigration.clear,
         }
 
     def arguments(self, api: str, player_id: str, params: dict) -> dict:
@@ -372,3 +374,5 @@ def register(registry, gameplay, social) -> None:
         from app.business.collection_rewards import CollectionServices
 
         CollectionServices(gameplay).register(registry)
+    if enabled(CLEAR_MIGRATION):
+        LocalMigration(gameplay).register(registry)

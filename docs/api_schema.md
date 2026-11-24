@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 移籍冷却（本地普通支付）：migrate表费用480与间隔2592000、状态migratableTime/migratePlans及理由、选国countries/selfCountry层级为 **bundle**。原简表country/rank是回调内层，完整层级已补入。国家排名未知用0占位（**待验证**），仅接入原表 upperRankAllowable=0 的方案，临时按排除当前国家的本地白名单选国；保留城市／卡牌／历史、活动阻止、收据重试及撤回是**本地兼容语义**，不恢复初始赠送。内部migrationV1与作废指纹不进入HTTP响应。见[移籍边界](analysis/local-migration-cooldown-20261124.md)。
+
 2026-11-24 通用物品发放：**bundle**，原 `ItemsTableAccessor` 的 `category/parameterId` 及 `RewardProcessor` 区分武将、装备、战术、图纸、票券、药品、收藏、参数和军师；资源、经验、点数及 credit 的增量／赋值分支来自原 DLL。实际实例编号、容量拒绝、原子批次和退休编号保留属于**本服兼容策略**。`debug/addItems` 沿用 `ids` 与原成功信封，没有增加响应字段；版本 2 收据和 `localEquipDebugHighWater` 为内部状态，见[通用物品闭环](analysis/local-general-items-20261124.md)。
 
 2026-11-24 收藏领奖：**bundle**，原 PC `mypageCollectionSeriesParam.setup/reward` 把可领奖套数加回各件余数；`items` 现返回扣除可领套数后的余数，`payableCount` 为整套数，`receiveCount` 为领取次数。宝玉每件消耗 `max(1, needAmount/items.Count)`、名物每件消耗 1。领奖响应 `series.<id>.payable/receive`、`reward.<itemId>`、`toInbox` 来自原包装及回调。首／重复奖励 ID、分组、固定权重与数量来自原 `reward04_mypage`。同组加权抽一项、数量区间均匀取值属于**本服兼容策略**，原服随机算法**待验证**。
