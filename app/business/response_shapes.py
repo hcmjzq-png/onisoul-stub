@@ -52,6 +52,7 @@ BARE_MAP_EVIDENCE: dict[str, str] = {
     "politic/waterborneTrade/getStatus": "PoliticMissionProgressList.cs:updateWaterTradeList@0x2302C0",
     "quest/checkEmergencyQuest": "EmergencyQuestChecker.cs:sendRequest@0x2413CC",
     "quest/getQuestCompleteFlags": "PluginQuestDataManager.cs:onGetStoryProgress@0x1FA5BC",
+    "debug/debugGetQuestCompleteFlags": "QuestDataCache.cs:cacheCompleteFlags (same Hashtable as normal route)",
     "quest/getQuestProgress": "QuestDataCache.cs:setQuestParameter@0x243180",
     "trophy/getTrophyProgress": "TrophyWindow.cs:load; mypageTrophyUpdate.cs:OnEnable (root rows)",
 }

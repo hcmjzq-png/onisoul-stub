@@ -917,7 +917,8 @@ class GameplayService:
         for code, row in rows.items():
             if (code != SYSTEM_MISSION
                     and mission_validation.state_of(player, rows, code) in ("locked", "opened")
-                    and mission_validation.eligible(player, rows, code)):
+                    and mission_validation.eligible(player, rows, code,
+                        level_limit=self._table("defines").get("level_limit", {}).get("value"))):
                 # phaseOpened queues getAcceptUnlocks BEFORE makeUpdateStatusList.
                 # Acknowledge eligible accept flags, but commit them only when
                 # changeState accepts the mission. This does not start a mission.
@@ -1031,6 +1032,7 @@ class GameplayService:
             try:
                 previous = mission_validation.transition(
                     player, self.missions.rows(), self._table("building"), mission_id, new_state,
+                    level_limit=self._table("defines").get("level_limit", {}).get("value"),
                 )
             except (ValueError, TypeError) as exc:
                 # _load returns a copy; failed batches never persist partial changes/rewards.

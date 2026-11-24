@@ -11,12 +11,21 @@ import argparse
 
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
+from app.business.local_character_debug import register as register_local_character_debug
+from app.business.local_equip_debug import register as register_local_equip_debug
+from app.business.local_inventory_debug import register as register_local_inventory_debug
+from app.business.local_lottery import register as register_local_lottery
+from app.business.local_production_debug import register as register_local_production_debug
+from app.business.local_raid_debug import register as register_local_raid_debug
+from app.business.local_state_debug import register as register_local_state_debug
+from app.business.local_turf_campaign import register as register_local_turf_campaign
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
 from app.business.friend_production import FriendProduction
 from app.business.periodic import register as register_periodic
 from app.business.turf_war import register as register_turf_war
 from app.business.registry import Registry
+from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 
 
@@ -34,6 +43,15 @@ def build_registry() -> Registry:
     SocialInboxServices(gameplay).register(registry)
     register_turf_war(registry)
     register_periodic(registry, notification_provider=social.notifications)
+    register_local_quest_debug(registry, gameplay)
+    register_local_lottery(registry, gameplay)
+    register_local_inventory_debug(registry, gameplay)
+    register_local_equip_debug(registry, gameplay)
+    register_local_character_debug(registry, gameplay)
+    register_local_production_debug(registry, gameplay)
+    register_local_raid_debug(registry, gameplay)
+    register_local_state_debug(registry, gameplay, social)
+    register_local_turf_campaign(registry, gameplay)
     return registry.register_contract_defaults()
 
 

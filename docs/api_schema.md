@@ -1,5 +1,29 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 resetPlayer：token、isCreatePlayer=true及成功无业务字段来自**bundle**。复用已存在创建工厂和原安装表初始化值；同名同国重建、operationId、双向好友清理、检查点封存、奖励来源墓碑和逆向恢复为**本地兼容策略**。原服重置语义、false分支及完整重建后新手流程**待验证／未覆盖**。实例编号单调保留。[证据](analysis/local-player-reset-20261124.md)。
+
+2026-11-24 Cog：loginId/password、token/now/playerId/isCreatedPlayer和原SessionKeeper更新流程为**bundle**。已登录角色申请120秒本地短票据、同角色会话交换和吊销为**本地兼容语义**；外部Cog认证协议**待验证／未接入**。仅local-test有预认证例外，handler校验服务器保存的随机票据，云端仍关闭。[证据](analysis/local-cog-login-20261124.md)。
+
+2026-11-24 大合战阶段：正常entry/getInformation和debug阶段／连锁API、HP双精度整数、300秒过期字段为**bundle**。固定原表首领minHp、显式30分钟单参与者场次、从1递增、阶段清空连锁、operationId与回退为**本地兼容语义／原规则待验证**；无战斗时伤害及积分0、未排名-1、奖励lock为**待验证占位**。不结算奖励。[来源与边界](analysis/local-gigantic-progress-20261124.md)。
+
+2026-11-24 国力：common/dedicate、getBriefOfNationalPower和debug/dedicate/resetDedication消费字段、正常排名brief形状来源**bundle**。建筑石高逐个float32原公式；金钱1000为1点、上限石高×10沿用明确金钱模拟规则。30分钟测试期、单参与者、排名加分开关范围、operationId和逆序回退为**本地兼容语义**；官位空串、未覆盖历史名次-1为**待验证占位**。不提供虚构历史排名。[字段来源](analysis/local-national-power-20261124.md)。
+
+2026-11-24 付费卡包：请求boosterPackId/quantity/cost、原价格列、remains、creditStepCount.singleRange/giftRange、receivedGiftExtra及购买items/characters/credit.amount为**bundle**。每抽一阶阈值与错价码值**待验证**；测试奖池、单抽开关、无限本地次数-1、operationId和回退为**本地兼容语义**。仅已准备local-test单抽，容量或余额不足不写入；原过期活动、十连与票券未开放。[来源与边界](analysis/local-paid-pack-steps-20261124.md)。
+
+2026-11-24 军师租约：正常usable/details/hire/activate字段、status、expireAt、credit.amount、原表238/30天和地图嵌套expiredNavigators为**bundle**。60秒临近到期时长为**待验证**，当前本地测试政策；通知字典消费者仅检查Count，最小{id:{}}，租约账本、旧会话指纹及逆向回退为**本地兼容语义**。静态type字段来自本地选择回调，不属于usable HTTP。见[军师来源表](analysis/local-navigator-expiry-20261124.md)。
+
+2026-11-24 移籍冷却（本地普通支付）：migrate表费用480与间隔2592000、状态migratableTime/migratePlans及理由、选国countries/selfCountry层级为 **bundle**。原简表country/rank是回调内层，完整层级已补入。国家排名未知用0占位（**待验证**），仅接入原表 upperRankAllowable=0 的方案，临时按排除当前国家的本地白名单选国；保留城市／卡牌／历史、活动阻止、收据重试及撤回是**本地兼容语义**，不恢复初始赠送。内部migrationV1与作废指纹不进入HTTP响应。见[移籍边界](analysis/local-migration-cooldown-20261124.md)。
+
+2026-11-24 通用物品发放：**bundle**，原 `ItemsTableAccessor` 的 `category/parameterId` 及 `RewardProcessor` 区分武将、装备、战术、图纸、票券、药品、收藏、参数和军师；资源、经验、点数及 credit 的增量／赋值分支来自原 DLL。实际实例编号、容量拒绝、原子批次和退休编号保留属于**本服兼容策略**。`debug/addItems` 沿用 `ids` 与原成功信封，没有增加响应字段；版本 2 收据和 `localEquipDebugHighWater` 为内部状态，见[通用物品闭环](analysis/local-general-items-20261124.md)。
+
+2026-11-24 收藏领奖：**bundle**，原 PC `mypageCollectionSeriesParam.setup/reward` 把可领奖套数加回各件余数；`items` 现返回扣除可领套数后的余数，`payableCount` 为整套数，`receiveCount` 为领取次数。宝玉每件消耗 `max(1, needAmount/items.Count)`、名物每件消耗 1。领奖响应 `series.<id>.payable/receive`、`reward.<itemId>`、`toInbox` 来自原包装及回调。首／重复奖励 ID、分组、固定权重与数量来自原 `reward04_mypage`。同组加权抽一项、数量区间均匀取值属于**本服兼容策略**，原服随机算法**待验证**。
+
+`operationId` 是明确的**本地请求扩展**，并非原协议字段：当前客户端每次点击构造收藏 RPC 闭包时生成 GUID，网络重试复用；服务端在同一事务记录编号、扣件、发奖和领取次数。旧客户端缺编号拒绝，避免把延迟重试当下一套。相同编号回放原结果；撤回后的编号保留作废墓碑。库存容量不足拒绝整笔，不扣藏品；溢出转收件箱暂未实现，`toInbox={}` 仅表示奖品已全部直接入库。内部领取账本、回退差分及退休编号不进入响应。构建、回退顺序和客户端证据见[收藏领奖闭环](analysis/local-collection-rewards-20261124.md)。
+
+2026-11-24，连续调试验收补入 `player_level` 任务前置：原 PC `checkPlayerLevel` 要求阈值 ≤ 玩家等级且阈值 < 原表全局等级上限；`getKokudaka` 条件读取服务端石高（`bundle`）。`deck/setDecks` 对升级后旧客户端提交的连续攻击页前缀，仅保留缺失的空后缀页，属于本服兼容策略；非空页和越界仍拒绝。没有新增响应字段，见[等级调试修复](analysis/local-debug-level-fix-20261124.md)。
+
+同日批量验收确认：原 PC 首领出阵立即保存正常战斗与重试记录（`bundle`，实际客户端请求／存档）。`local_state_debug_v1.encounterArea` 是本服内部完整区域快照，回退时用于拒绝覆盖后续进度，不属于任何 HTTP 响应；无完整旧快照时保留存档与回退记录。其余调试确认信封的原服字段仍保持“待验证”，成功回包不扩展为原服规则证明。全部 33 条的实际范围见[验收矩阵](analysis/local-debug-sweep-20261124.tsv)。
+
 2026-11-18 石高：主城完工建筑按原 `grade/kokudakaMin/kokudakaMax` 的 float32 插值汇总，
 在登录读取、完工、升级、进化、收纳及再部署后刷新 `kokudaka`。
 `UserStatus.updateKokudaka` 及建筑 FSM 读取已有根字段；道路批量根仍只包含建筑索引。
@@ -204,6 +228,19 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `politic/shop/sellBuildings.buildings/gainGold/buildingCount` | bundle / 待验证 | A 组 evidence.json；InventoryUpdateSaleBuild.createItemObject 按 ItemIdToShopIdTableAccessor.getPrice 得到售价，消费方只读被售建筑键、gainGold 和总数。buildings 值保留原记录为兼容选择，非原服抓包。仅库存空闲建筑、无引用、无溢出整笔出售。 |
 | `deck/sellCharacters.sellPrice/characterIds`、`deck/sellEquips.sellPrice/equipIds` | bundle | C 组 evidence.json；原出售消费者读 sellPrice 和数字键映射的数值实例 ID，价格来自 character/equip.sellPrice。保护/六种编队/头像引用不可出售，重复请求不再次付款。禁止溢出是本服保守边界，原溢出处理待证。 |
 | `politic/lottery/getSouls.<red/blue/purple/yellow/green/black/white>` | bundle / 待验证 | onikujiWork.cs:199-206 遍历所有根值并强转 double，使用裸数值映射。读取现有 souls；未存余额返回零为兼容策略，不证明原服赠送规则、不发魂。 |
+| `debug/addItems.succeeded/now` | 待验证 | 原包装请求 `ids` 是物品 ID 到数量的映射，`DebugMakeEquipMenu.debug_ItemsAdd` 的成功回调不读取字段。本地用 Stub 信封，物品变更从正常库存读取。 |
+| `debug/debugGetQuestCompleteFlags.<物语 ID>.<chapter1…chapter5>` | bundle | `QuestDataCache.cacheCompleteFlags` 的正常、调试回包进入同一个缓存，两者共享现有主线完成标记裸映射。 |
+| `debug/debugOpenQuest.addWork` | bundle | `QuestDataCache.openQuest` 的正常、调试分支均读取该布尔值。本地复用 `quest/openQuest` 的回包。 |
+| `debug/debugAccelerateProduceTask.succeeded` | 待验证 | `PoliticDebugMenu.OnGUI` 的 `AccelerateProduce` 按钮只发送 `token`，回调 `m__25F` 没有字段读取。本地沿用通用响应信封。 |
+| `debug/debugCreateRaidBossWork.succeeded/now` | 待验证 | `WebApiClient.debugCreateRaidBoss` 证实请求参数 `monsterId` 和 `options.rescue=false`，原服回包待验证。本地沿用通用响应信封，恶鬼状态和结果由正常战斗接口提供。 |
+| `debug/forceProgressQuest.succeeded/now` | 待验证 | `QuestStoryAreaSelector.OnGUI` 与 `QuestStorySelector.OnGUI` 证实请求为 `questType,questId,chapter,area,token`。回调重读章节与完成标记。本地沿用通用响应信封。 |
+| `debug/debugCreateEquip.succeeded/now` | 待验证 | `DebugMakeEquipMenu.OnGUI` 使用 `baseId`、`status`、`skills`，回调只恢复按钮。本地沿用通用响应信封。 |
+| `common/getEquips.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/skills` | bundle / 待验证 | `EquipStatus` 读取数字属性和技能槽映射，技能内含 `id/learning/level/exp/visible`。等级上限与经验来自 `equipGrade` 和 `equipLevel`。默认三维下限、追加值零、技能等级 1 与显示状态为本地生成策略。 |
+| `debug/debugCreateCharacter.succeeded/now` | 待验证 | `DebugMakeCharacterMenu.addCharacter` 回调恢复操作状态。本地沿用通用响应信封。菜单传 `baseId`、`status` 与三个技能槽的 `id/learning`。 |
+| `common/getCharacters.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/voice/purchasedVoiceId/skills` | bundle / 待验证 | `CharacterStatus` 读取武将档案和各技能的 `id/learning/level/exp/visible`。本地生成沿用正常武将初始化，品阶和经验使用原等级表。默认 G1 Lv.1、额外属性为零，手选技能从 Lv.1 开始，属于本地生成策略。 |
+| `politic/lottery/lot.prizes.<抽签序号>.<物品 ID>` | bundle | `onikujiWork.setLot` 遍历奖品映射，将每项的键作为物品 ID、值解为整数数量。 |
+| `politic/lottery/lot.characters.<抽签序号>.baseId/atk/def/int/skills` | bundle | `onikujiWork.setLot` 读取上述字段用于演出。抽卡与原武将栏共用已有武将初始化结构，武将其他字段沿用该结构。本地用相同的序号键集让两个 Hashtable 的枚举顺序一致，原服映射键策略待验证。 |
+| `politic/lottery/lot.id` | bundle / 待验证 | 契约确认字符串，本地用每笔结算生成的唯一字符串作结果标识，原服生成策略待验证。 `succeeded`、`now` 复用 Stub 信封。正式奖池内容、概率、保底和溢出邮送待验证。 |
 | `common/getPlayerCogid.playerId` | bundle / 待验证 | H 组 Configs.GetUserInfo 消费 playerId.ToString。会话 playerId 作为本服身份映射，不声称恢复 COG 平台绑定。 |
 | `plugin/getPluginData.pluginData/pluginTime.pluginTime` | bundle / 待验证 | PluginTaskManager.OnGetServerData；PluginPoliticSetting/PluginBattleSetting/HashAccessor 强类型读取三类设置，DreamSpaceType 必须有可用的 0/1 索引。返回内部 accountProgress 的已保存设置/到期秒数；无记录为空设置和零时长为兼容策略。plugin/setPluginData 仍未接入，不发时长。 |
 | `plugin/getPluginLog.logdatas`、`plugin/addPluginLog` 的 logdata.action/reward/time | bundle / 待验证 | H 组 PluginTaskManager/PluginLog 消费者。仅诊断存储，reward 不作奖励；服务端覆盖 time、按追加序号保存并限制 200 条为本服策略。无 nonce，重试允许重复日志。 |

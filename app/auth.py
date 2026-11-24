@@ -8,8 +8,8 @@
     debug/devLogin             WebApiClient.cs:372 / :2118，BootUp.cs:129、SceneResources.cs:125
                                —— 启动期自动登录，登录本身就是拿 token。
     debug/debugLogin           WebApiClient.cs:444，SceneResources.cs:132
-    debug/debugLoginCog        WebApiClient.cs:462 是登录包装；研究 I 明确保留关闭，
-                               客户端调用存在并不证明具备安全登录实现。
+    debug/debugLoginCog        WebApiClient.cs:462 是登录包装；仅local-test允许
+                               已登录角色申请的120秒本地票据交换，外部Cog认证未接入。
     auth/login                 WebApiClient.cs:405
     auth/gameLogin             WebApiClient.cs:417
     auth/guestLogin            WebApiClient.cs:480
@@ -22,7 +22,7 @@
     strict （默认）无会话 → 直接拒绝，不执行 handler。
     observe        无会话 → 照旧执行 handler，只累计计数并打印告警，用于排查
                    「客户端到底哪些接口在没登录时会打」。
-研究 I 的 32 个 admin/debug 端点在以上模式与会话判断之前统一关闭。
+研究 I 的 admin/debug 权限独立于 observe 模式。调试跳步仅供本地巡检。
 """
 from __future__ import annotations
 
@@ -60,6 +60,10 @@ def mode() -> str:
 
 
 def is_pre_auth(api: str) -> bool:
+    if api == "debug/debugLoginCog":
+        from app.business.local_cog_login import enabled
+
+        return enabled()
     return api in PRE_AUTH_APIS
 
 
@@ -79,6 +83,16 @@ def denial_body(api: str, message: str = "authentication required") -> dict[str,
     return body
 
 
+def unavailable_body(api: str) -> dict[str, Any]:
+    """A session-store failure is a service error, not an invalid credential."""
+    from app.business import response_shapes
+
+    message = "session store temporarily unavailable"
+    if response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
+        return {"errorReason": message}
+    return envelope.error(envelope.ERR_INTERNAL, message, {"errorReason": message})
+
+
 def check(api: str, session: dict[str, Any] | None, *, has_token: bool = False) -> dict[str, Any] | None:
     """None 表示放行；返回 dict 表示这次请求应直接拿这个响应体拒绝。
 
@@ -87,7 +101,7 @@ def check(api: str, session: dict[str, Any] | None, *, has_token: bool = False) 
     """
     from app.business.admin_debug_services import denial
 
-    blocked = denial(api)
+    blocked = denial(api, session)
     if blocked is not None:
         _count(_denied, api)
         return blocked

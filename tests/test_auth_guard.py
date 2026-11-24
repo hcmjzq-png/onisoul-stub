@@ -111,6 +111,15 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["message"], "invalid token")
 
+    def test_session_storage_error_is_503_and_never_an_invalid_token(self):
+        with mock.patch.object(http_server.sessions, "resolve", side_effect=RuntimeError("store unavailable")):
+            for api in ("politic/shop/getShopItems", "politic/waterborneTrade/getStatus"):
+                status, body = self._post(api, {"token": "test-session"})
+                self.assertEqual(status,503)
+                self.assertEqual(body["errorReason"],"session store temporarily unavailable")
+                self.assertNotIn("invalid token",str(body))
+        self.assertEqual(auth.report()["strict_denied"],{})
+
     def test_pre_auth_endpoint_still_answers(self):
         status, body = self._post("common/getRevisions", {})
         self.assertEqual(status, 200)

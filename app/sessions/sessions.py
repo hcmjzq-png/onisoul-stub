@@ -84,17 +84,30 @@ def resolve(token: str | None, *, touch: bool = True) -> dict[str, Any] | None:
     token = str(token or "").strip()
     if not token:
         return None
+    for attempt in range(3):
+        try:
+            return _resolve_once(token, touch=touch)
+        except Exception as exc:
+            # InnoDB has rolled these transactions back. Connection/COMMIT
+            # failures have an unknown outcome and must not be replayed.
+            if attempt == 2 or not db.retryable_transaction_error(exc):
+                raise
+
+
+def _resolve_once(token: str, *, touch: bool) -> dict[str, Any] | None:
     now = time.time()
     with db.connection() as con:
         with con.cursor() as cur:
-            cur.execute("DELETE FROM sessions WHERE expires_at <= %s", (now,))
+            # Only lock this session before updating it. The previous global
+            # expiry DELETE + shared read converted simultaneous logins into
+            # conflicting lock upgrades. list_sessions owns expiry cleanup.
             cur.execute(
                 """
                 SELECT token, account_key, player_id, created_at, last_seen, expires_at
                   FROM sessions
-                 WHERE token = %s
-                """,
-                (token,),
+                 WHERE token = %s AND expires_at > %s
+                """ + (" FOR UPDATE" if touch else ""),
+                (token, now),
             )
             row = cur.fetchone()
             if row is None:

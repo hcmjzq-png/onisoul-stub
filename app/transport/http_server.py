@@ -313,10 +313,11 @@ def make_handler(
                 session = sessions.resolve(token) if token else None
             except Exception as exc:
                 print(
-                    f"[stub][auth] 会话解析失败 {api}: {type(exc).__name__}",
+                    f"[stub][auth] 会话解析失败 {api}: {type(exc).__name__}; code={exc.args[0] if exc.args and isinstance(exc.args[0], int) else 'unknown'}",
                     file=sys.stderr,
                 )
-                session = None
+                _json_response(self, 503, auth.unavailable_body(api), head_only=head_only)
+                return
 
             denial = auth.check(api, session, has_token=bool(token))
             if denial is not None:
