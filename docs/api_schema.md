@@ -1,6 +1,6 @@
 # 本批服务端字段来源与边界
 
-2026-11-24普通恶鬼罗刹：列表/详情/战报、救援裸表、战斗播放、raidBossPoint的level/status、领奖progress/rewards/toInbox及排名字段来自**bundle**；逐字段消费点见[字段与验收](analysis/raid-gameplay.md)。operationId为本服客户端扩展；等级插值、周一CST切换及缺失珍宝池的兼容规则均明确标注**待验证**，不称为原服公式。所有内部收据、参战账本及排行事件仅为本服存储字段。
+2026-11-24普通恶鬼罗刹：列表/详情/战报、救援裸表、战斗播放、raidBossPoint的level/status、领奖progress/rewards/toInbox及排名字段来自**bundle**；逐字段消费点见[字段与验收](analysis/raid-gameplay.md)。无本人首领时getRaidBossEntries.player返回空映射（**bundle**：RaidBossList.createBossList按hash.Count判断）；查询及结束确认不生成新目标。参战者lastDate为最后攻击的Unix时间，原PC加8小时后按短时间格式显示。operationId为本服客户端扩展；等级插值、周一CST切换及缺失珍宝池的兼容规则均明确标注**待验证**，不称为原服公式。所有内部收据、参战账本及排行事件仅为本服存储字段。
 
 2026-11-24 resetPlayer：token、isCreatePlayer=true及成功无业务字段来自**bundle**。复用已存在创建工厂和原安装表初始化值；同名同国重建、operationId、双向好友清理、检查点封存、奖励来源墓碑和逆向恢复为**本地兼容策略**。原服重置语义、false分支及完整重建后新手流程**待验证／未覆盖**。实例编号单调保留。[证据](analysis/local-player-reset-20261124.md)。
 

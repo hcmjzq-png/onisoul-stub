@@ -180,9 +180,7 @@ class RaidBattles(QuestBattleFormation):
                     raidBossInfo=self.boss_info(self.definition("raidBoss", boss), current, int(self.clock())))
 
     def entries(self, player: dict, params: dict, *, rows: dict | None = None, ranks: dict | None = None) -> dict:
-        if not self.active(player):
-            self.spawn(player)
-        boss, current = self.active(player)
+        own = self.active(player)
         friends = {}
         for pid, friend in (rows or {}).items():
             if pid != player["entity"]["playerId"] and pid in player.get("friends", {}):
@@ -192,7 +190,7 @@ class RaidBattles(QuestBattleFormation):
                     friends[pid] = self.wrapper(friend, *active)
         total = integer(player.get("raidBossPoint", 0))
         mine = self.mine_rank(player, ranks, daily=True) if ranks else {"rank": -1}
-        return dict(now=int(self.clock()), player=self.wrapper(player, boss, current), friend=friends,
+        return dict(now=int(self.clock()), player=self.wrapper(player, *own) if own else {}, friend=friends,
                     score=mine.get("score", 0), normScore=total, rank=mine["rank"])
 
     @staticmethod
@@ -240,7 +238,8 @@ class RaidBattles(QuestBattleFormation):
         if self.status(current, int(self.clock())) == "alive":
             raise ValueError("raid is still active")
         del ledger["encounters"][boss]
-        self.spawn(player, boss)  # only a kill raises this species' next level
+        if ledger.get("activeBoss") == boss:
+            ledger.pop("activeBoss")
         return {}
 
     def execute(self, player: dict, params: dict, *, rows: dict | None = None, ranks: dict | None = None) -> dict:

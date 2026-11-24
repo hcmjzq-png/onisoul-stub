@@ -94,10 +94,58 @@ class RaidGameplayTests(TestCase):
         self.assertEqual(p["localRaidV1"]["encounters"][STARTER]["participants"]["owner"]["totalDamage"], 100)
         self.assertEqual(self.records[RANK_KEY]["players"]["owner"]["score"], 360)
         self.call(self.raid.remove, {"ownerId": "owner", "index": 3})
-        fresh = self.rows["owner"]["localRaidV1"]["encounters"][STARTER]
-        self.assertEqual((fresh["level"], fresh["hp"]), (2, 200))
+        ledger = self.rows["owner"]["localRaidV1"]
+        self.assertEqual(ledger["encounters"], {})
+        self.assertNotIn("activeBoss", ledger)
+        self.assertEqual(ledger["defeated"][STARTER], 1)
+        saved = deepcopy(self.rows)
         self.call(self.raid.remove, {"ownerId": "owner", "index": 3})
-        self.assertEqual(self.rows["owner"]["localRaidV1"]["encounters"][STARTER], fresh)
+        self.assertEqual(self.rows, saved)
+
+    def test_empty_list_does_not_create_encounter_or_consume_index(self):
+        p = self.rows["outsider"]
+        ledger = self.raid.ledger(p)
+        before = deepcopy(ledger)
+        for _ in range(2):
+            result = self.raid.entries(p, {})
+            self.assertEqual(result["player"], {})
+            self.assertEqual(result["friend"], {})
+        self.assertEqual(ledger, before)
+
+    def test_expired_confirmation_clears_without_respawn_and_keeps_friends(self):
+        p = self.rows["owner"]
+        p["localRaidV1"]["encounters"][STARTER]["limitDate"] = 1
+        self.rows["owner"]["friends"] = {"friend": {}}
+        self.rows["friend"]["friends"] = {"owner": {}}
+        self.raid.spawn(self.rows["friend"])
+        self.rows["friend"]["localRaidV1"]["encounters"][STARTER]["rescue"] = True
+        before = deepcopy(p)
+        self.assertEqual(self.raid.entries(p, {})["player"]["raidBossInfo"]["status"], "escape")
+        self.raid.remove(p, {"ownerId": "owner", "index": 1})
+        for _ in range(2):
+            result = self.raid.entries(p, {}, rows=self.rows)
+            self.assertEqual(result["player"], {})
+            self.assertIn("friend", result["friend"])
+        self.assertEqual(p["localRaidV1"]["nextIndex"], before["localRaidV1"]["nextIndex"])
+        self.assertEqual(p["actionPoints"], before["actionPoints"])
+        self.assertNotIn("defeated", p["localRaidV1"])
+
+    def test_live_encounter_cannot_be_cleared(self):
+        before = deepcopy(self.rows)
+        self.assertIn("errorReason", self.call(self.raid.remove, {"ownerId": "owner", "index": 1}))
+        self.assertEqual(self.rows, before)
+
+    def test_legacy_current_migrates_once_and_stays_empty_after_confirmation(self):
+        p = self.rows["outsider"]
+        p["localRaidV1"] = dict(nextIndex=8, receipts={},
+                               current=dict(index=7, hp=75, limitDate=1))
+        first = self.raid.entries(p, {})["player"]
+        self.assertEqual(first["entry"], {"owner": "outsider", "index": 7})
+        self.assertEqual(first["raidBossInfo"]["status"], "escape")
+        self.assertNotIn("current", p["localRaidV1"])
+        self.raid.remove(p, {"entry": first["entry"]})
+        self.assertEqual(self.raid.entries(p, {})["player"], {})
+        self.assertEqual(p["localRaidV1"]["nextIndex"], 8)
 
     def test_rescue_authorization_request_cost_and_single_shared_hp(self):
         self.rows["owner"]["friends"] = {"friend": {}}
