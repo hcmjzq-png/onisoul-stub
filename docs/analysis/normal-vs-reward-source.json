@@ -10,6 +10,16 @@
   "script_length": 497046,
   "sha256": "4c85eb356286ef6288dbf3372f25b7e6fe74015f4acbdc29be71ab6bea67defa",
   "rows": 403,
+  "additional_schedule_check": {
+    "file": "crontab.json",
+    "script_offset": 60435820,
+    "script_length": 3665,
+    "sha256": "55059c8567bb46c8a3bd8269468574b061771f999ba27d1bf9385f5a23e3d5d4",
+    "format": "Named TextAsset with unquoted comment values; not valid JSON",
+    "switch_to_new_daily_of_battle": ["00", "00", "*", "*", "*"],
+    "switch_to_new_ranking_of_battle": ["00", "*/5", "*", "*", "*"],
+    "limitation": "Job invocations only, without job bodies or timezone; five-hour invocation does not establish a weekly production cutover"
+  },
   "ordinary_vs_selection": "unresolved: outcome, attack/defense role, player/card level and reward row mapping",
   "not_proven": [
     "A reward ID prefix is not proof of the applicable game mode",
