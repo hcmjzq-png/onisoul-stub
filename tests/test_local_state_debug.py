@@ -308,6 +308,37 @@ class LocalStateDebugTest(unittest.TestCase):
         self.undo()
         self.assertEqual(self.players, before)
 
+    def incoming_friend(self):
+        self.tables["playerLevel"]={"1":{"friend":2}}
+        self.players["local"]["entity"]["level"]=1
+        self.players["other"]={"entity":{"playerId":"other","created":True,"level":1},
+                               "socialOffers":{"local":{"createdAt":50,"status":"send"}}}
+        self.players["local"]["socialOffers"]={"other":{"createdAt":50,"status":"receive"}}
+        return {"sendPlayerId":"other","receivePlayerId":"local","reply":"ok"}
+
+    def test_friend_accept_retry_updates_both_sides_once_and_undo_restores_incoming(self):
+        params=self.incoming_friend();before=deepcopy(self.players)
+        self.assertTrue(self.request(debug.FRIEND,**params)["succeeded"])
+        self.assertIn("other",self.players["local"]["friends"])
+        self.assertIn("local",self.players["other"]["friends"])
+        after=deepcopy(self.players)
+        self.assertTrue(self.request(debug.FRIEND,**params)["succeeded"])
+        self.assertEqual(self.players,after)
+        self.undo();self.assertEqual(self.players,before)
+
+    def test_friend_expired_or_full_peer_rejects_without_partial_acceptance(self):
+        params=self.incoming_friend()
+        self.players["other"]["friends"]={"a":{},"b":{}}
+        before=deepcopy(self.players)
+        self.assertFalse(self.request(debug.FRIEND,**params)["succeeded"])
+        self.assertEqual(self.players,before)
+        self.players["other"].pop("friends")
+        for pid,target in (("local","other"),("other","local")):
+            self.players[pid]["socialOffers"][target]["createdAt"]=0
+        before=deepcopy(self.players)
+        self.assertFalse(self.request(debug.FRIEND,**params)["succeeded"])
+        self.assertEqual(self.players,before)
+
 
 if __name__ == "__main__":
     unittest.main()

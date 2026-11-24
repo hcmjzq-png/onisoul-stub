@@ -23,7 +23,7 @@ debug/debugResetCreditStepCount	限定通过	PC兼容UI正常购买/重试→入
 debug/dedicate	限定通过	桌面真实HTTP→共享账本→原PC兼容面板正常API读回→逐次撤回	14:17:37 / 14:18:02	已逆序撤回，金钱恢复76137	本地共享供纳加7，国力与排名1→8，正常读回及逆序撤回	local-national-power-20261124.md	S-08已修；单参与者本地金钱/无战争测试期；历史/官位/战争/商店与原场景不在范围；operationId扩展
 debug/devLogin	策略关闭	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	已有独立密钥保护；当前本地未配置启用密钥，拒绝且无建号	local-debug-sweep-20261124.md	策略关闭，非业务未实现
 debug/forceCompleteQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:11:29	已差分回退	前两话真实完成标记 0/0→1/1→0/0；原 PC 两话达，无奖励	local-debug-sweep-20261124.md	限定巡检前两话
-debug/forceFeedbackFriendOffer	前置不足	真实 HTTP 拒绝；未创建其他角色或发送申请	未具备正向前置	玩家和收据完全不变	现有本地角色收到申请数 0；缺失目标拒绝且玩家与收据不变	local-debug-sweep-20261124.md	前置不足；双向处理与撤回仅单测覆盖
+debug/forceFeedbackFriendOffer	限定通过	既有本地角色正常申请→原PC收到→桌面真实HTTP同意→双方入库→原PC名单→回退	15:07:30 / 15:08:32 / 15:09:31 / 15:10:13 / 15:11:05	双方存档恢复；前置申请取消、临时发送者会话吊销	receive→双方ok/好友1→撤回receive→取消前置0；原PC1/53→0/53	local-friend-feedback-20261124.md	仅既有本地角色；未新建客户端/角色，无外部通信；拒绝分支与容量/过期有单测
 debug/forceProgressGiganticChain	限定通过	桌面真实HTTP→共享账本→原PC兼容面板正常API读回→逆序撤回	14:37:54 / 14:38:51 / 14:39:28 / 14:39:50 / 14:40:05	已撤回阶段、连锁及报名，测试场关闭；玩家基线恢复	正常报名、连锁0→1、阶段1→2清空连锁、撤回恢复1/1→1/0；HP3840000000	local-gigantic-progress-20261124.md	S-11已修本地阶段测试范围；首领/成长为本地政策，完整战斗和奖励未验收；operationId扩展
 debug/forceProgressGiganticPhase	限定通过	桌面真实HTTP→共享账本→原PC兼容面板正常API读回→逆序撤回	14:37:54 / 14:38:51 / 14:39:28 / 14:39:50 / 14:40:05	已撤回阶段、连锁及报名，测试场关闭；玩家基线恢复	正常报名、连锁0→1、阶段1→2清空连锁、撤回恢复1/1→1/0；HP3840000000	local-gigantic-progress-20261124.md	S-11已修本地阶段测试范围；首领/成长为本地政策，完整战斗和奖励未验收；operationId扩展
 debug/forceProgressQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:07:12	已差分回退	临时放行第二话第三章；前两章达，真实正常完成标记仍为 0；撤销前沿	local-debug-sweep-20261124.md	—
