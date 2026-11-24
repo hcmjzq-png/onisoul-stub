@@ -162,6 +162,7 @@ class LocalEquipDebugTest(unittest.TestCase):
         self.assertEqual(self.player["counters"]["equipCount"], 2)
         self.assertEqual(self.record["lastId"], 8)
         self.equipment.finish("test", remove=True)
+        original["localEquipDebugHighWater"] = 8
         self.assertEqual(self.player, original)
         self.equipment.create("test", self.params)
         self.assertEqual(self.record["lastId"], 9)

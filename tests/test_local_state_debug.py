@@ -220,6 +220,15 @@ class LocalStateDebugTest(unittest.TestCase):
         result = self.service.read_collections("jewel", query, {"playerId": "local"})
         self.assertEqual(sum(result["series"]["series08_01001"]["items"].values()), 0)
 
+    def test_collection_read_combines_regular_item_delivery_and_legacy_debug_stock(self):
+        player = self.players["local"]
+        player["items"] = {"item08_0100101": 3}
+        player[debug.COLLECTION_STATE] = {"jewel": {"series08_01001": {"item08_0100101": 2}}}
+        result = self.service.read_collections("jewel", {"category": 1, "page": 1, "seriesMax": 10},
+                                               {"playerId": "local"})
+        self.assertEqual(result["series"]["series08_01001"]["items"]["item08_0100101"], 5.0)
+        self.assertEqual(player["items"]["item08_0100101"], 3)
+
     def test_artifact_counts_stay_individual_and_undo_preserves_other_collections(self):
         self.tables["artifactSeries"] = {
             "series09_30001": {"category": 30, "items": ["item09_3000101", "item09_3000102"]},

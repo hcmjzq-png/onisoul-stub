@@ -21,9 +21,10 @@ class InventoryDebugTests(unittest.TestCase):
         self.potion = "potion0000103"
         self.player = {"entity": {"created": True}, "items": {}, "souls": {"purple": 168}}
         self.record = None
-        tables = {"item07": {self.item: {"category": "consumable", "parameterId": self.potion, "nameId": "name"}},
+        tables = {"item07": {self.item: {"enable": True, "category": "consumable", "parameterId": self.potion, "nameId": "name"}},
                   "item07Message.json": {"name": {"tw": "恶鬼中回复药"}},
                   "potion": {self.potion: {"itemID": self.item}}}
+        self.tables = tables
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__))
         self.service = LocalInventoryDebug(self.game)
         tx = patch("app.business.local_inventory_debug.state.atomic", self.atomic)
@@ -109,7 +110,7 @@ class InventoryDebugTests(unittest.TestCase):
 
     def test_unsupported_categories_and_invalid_quantities_do_not_partially_grant(self):
         original = deepcopy(self.player)
-        invalid = [{self.item: 1, "item04_0200002": 1}, {}, {self.item: 0},
+        invalid = [{self.item: 1, "item07_9999999": 1}, {}, {self.item: 0},
                    {self.item: True}, {self.item: "1"}]
         with self.routes() as registry:
             for ids in invalid:

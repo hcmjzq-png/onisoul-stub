@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 通用物品发放：**bundle**，原 `ItemsTableAccessor` 的 `category/parameterId` 及 `RewardProcessor` 区分武将、装备、战术、图纸、票券、药品、收藏、参数和军师；资源、经验、点数及 credit 的增量／赋值分支来自原 DLL。实际实例编号、容量拒绝、原子批次和退休编号保留属于**本服兼容策略**。`debug/addItems` 沿用 `ids` 与原成功信封，没有增加响应字段；版本 2 收据和 `localEquipDebugHighWater` 为内部状态，见[通用物品闭环](analysis/local-general-items-20261124.md)。
+
 2026-11-24 收藏补验（**bundle：当前运行 DLL IL + 原 PC 实测**）：`politic/mypage/getJewelSeries/getArtifactSeries` 的 `series.<seriesId>.items.<itemId>` 是各项持有数；`receiveCount` 为领取次数。当前本服未接入系列领奖，`payableCount/receiveCount` 保持 0。原 PC 宝玉详情显示系列合计 `SeriesTotalNum`，名物显示逐项 `Num`，物品说明弹窗本身不显示数量。实际御守 ×3→×0、纪伊农渔具逐项 ×3/×7→×0/×0 已核对。首领 HUD 修复只改变资源数组元数据，无新增 HTTP 字段；调试确认信封的原服来源仍为待验证，见[补验](analysis/local-debug-partials-20261124.md)。
 
 2026-11-24，连续调试验收补入 `player_level` 任务前置：原 PC `checkPlayerLevel` 要求阈值 ≤ 玩家等级且阈值 < 原表全局等级上限；`getKokudaka` 条件读取服务端石高（`bundle`）。`deck/setDecks` 对升级后旧客户端提交的连续攻击页前缀，仅保留缺失的空后缀页，属于本服兼容策略；非空页和越界仍拒绝。没有新增响应字段，见[等级调试修复](analysis/local-debug-level-fix-20261124.md)。

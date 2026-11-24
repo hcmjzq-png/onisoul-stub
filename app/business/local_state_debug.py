@@ -318,7 +318,7 @@ class LocalStateDebug(CityServices):
             series = {}
             for code in matching[(page - 1) * page_size:page * page_size]:
                 inventory = player.get(COLLECTION_STATE, {}).get(kind, {}).get(code, {})
-                items = {item: float(inventory.get(item, 0)) for item in definitions[code]["items"]
+                items = {item: float(inventory.get(item, 0) + player.get("items", {}).get(item, 0)) for item in definitions[code]["items"]
                          if self.collection_item(item)}
                 series[code] = {"items": items, "payableCount": 0.0, "receiveCount": 0.0}
         except ValueError as exc:

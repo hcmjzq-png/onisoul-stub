@@ -21,10 +21,10 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
                         font=("Microsoft YaHei UI", size), anchor="w", justify="left")
 
     label("补发测试物品", size=18).pack(fill="x")
-    label("药品、魂和城下町资源", color="#a8c0d2").pack(fill="x", pady=(1, 12))
+    label("原表物品ID或名称；实例物品受库存容量限制", color="#a8c0d2").pack(fill="x", pady=(1, 12))
     fields = tk.Frame(panel, background="#111b28")
     fields.pack(fill="x")
-    choice = ttk.Combobox(fields, values=list(labels.values()), state="readonly", width=30)
+    choice = ttk.Combobox(fields, values=list(labels.values()), width=30)
     choice.pack(side="left", padx=(0, 10))
     choice.current(0)
     amount = tk.StringVar(value="1")
@@ -51,7 +51,12 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
     visible = ()
 
     def selected_item() -> str:
-        return items[choice.current()]
+        if choice.current() >= 0:
+            return items[choice.current()]
+        typed = choice.get().strip()
+        if typed in labels:
+            return typed
+        raise ValueError("请输入原表物品ID或从列表选择。")
 
     def refresh(_=None) -> None:
         nonlocal visible
@@ -77,8 +82,7 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
                 entries = ((selected_item(), {}),)
             values = []
             for code, change in entries:
-                box, key = service.field(player, code)
-                current = box.get(key) or 0
+                current = service.amount(player, code) or 0
                 values.append((labels.get(code, code), (change["before"] or 0) if change else "—",
                                change.get("after", "—"), current))
             rows = tuple(values)
@@ -87,7 +91,7 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
         finally:
             add.state(["!disabled"] if ready and not active else ["disabled"])
             restore.state(["!disabled"] if active else ["disabled"])
-            choice.configure(state="disabled" if active else "readonly")
+            choice.configure(state="disabled" if active else "normal")
             quantity.configure(state="disabled" if active else "normal")
             if rows != visible:
                 table.delete(*table.get_children())
@@ -108,4 +112,5 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
         "debug/addItems", pid, {"ids": {selected_item(): int(amount.get())}})))
     restore.configure(command=lambda: change(service.restore))
     choice.bind("<<ComboboxSelected>>", refresh)
+    choice.bind("<Return>", refresh)
     return refresh

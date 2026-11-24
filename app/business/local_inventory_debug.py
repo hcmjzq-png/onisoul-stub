@@ -1,10 +1,14 @@
 """Reversible grants for the original debug/addItems wrapper on local-test."""
 from __future__ import annotations
 
+from copy import deepcopy
+
 from app import environment, state
 from app.business import response_shapes
+from app.business.card_growth_services import CardGrowthServices
+from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
-from app.business.production_inventory import ProductionInventory, RESOURCES, SOULS
+from app.business.production_inventory import RESOURCES, SOULS
 
 
 API = "debug/addItems"
@@ -18,30 +22,36 @@ def enabled() -> bool:
     return environment.identity().get("environment") == "local-test"
 
 
-class LocalInventoryDebug(ProductionInventory):
+class LocalInventoryDebug(ItemDelivery):
     def targets(self) -> dict[str, str]:
-        items = self.table("item07")
-        names = self.table("item07Message.json")
         labels = {code: RESOURCE_NAMES[key] for code, key in RESOURCES.items()}
         labels.update({code: SOUL_NAMES[key] for code, key in SOULS.items()})
-        for potion in self.table("potion").values():
-            code = potion.get("itemID")
-            row = items.get(code, {})
-            name = names.get(row.get("nameId"), {}).get("tw")
-            if row.get("category") == "consumable" and name:
-                labels[code] = name
+        for number in range(1, 17):
+            name = f"item{number:02d}"
+            try:
+                rows = self.table(name)
+            except (ValueError, KeyError):
+                continue
+            try:
+                messages = self.table(name + "Message.json")
+            except (ValueError, KeyError):
+                messages = {}
+            for code, row in rows.items():
+                if row.get("enable") is True:
+                    labels.setdefault(code, messages.get(row.get("nameId"), {}).get("tw") or code)
         return labels
 
     def field(self, player: dict, item_id: str) -> tuple[dict, str]:
-        kind, key = self.route(item_id)
-        if kind == "resource":
-            return player["resources"][key], "amount"
-        return player[kind], key
+        # Legacy receipts contain scalar balances only.
+        if item_id in RESOURCES:
+            return player["resources"][RESOURCES[item_id]], "amount"
+        if item_id in SOULS:
+            return player["souls"], SOULS[item_id]
+        return player["items"], item_id
 
     def apply(self, player_id: str, ids: object) -> dict:
-        labels = self.targets()
-        if not isinstance(ids, dict) or not ids or not ids.keys() <= labels.keys():
-            raise ValueError("请选择已接入的测试资源或药品。")
+        if not isinstance(ids, dict) or not ids or len(ids) > 12032:
+            raise ValueError("请选择原表物品和数量。")
         quantities = {item: integer(quantity, 1) for item, quantity in ids.items()}
         key = (NAMESPACE, player_id)
         with state.atomic(player_ids=(player_id,), shared_keys=(key,)) as unit:
@@ -52,16 +62,18 @@ class LocalInventoryDebug(ProductionInventory):
                 if record["quantities"] != quantities:
                     raise ValueError("请先撤回本次补发，再补发其他物品。")
                 return record["changes"]
-            changes = {}
-            for item in quantities:
-                box, field = self.field(player, item)
-                changes[item] = {"before": box.get(field)}
+            before = deepcopy(player)
+            changes = {item: {"before": self.amount(player, item)} for item in quantities}
             self.grant(player, quantities)
             for item, change in changes.items():
-                box, field = self.field(player, item)
-                change["after"] = box[field]
+                change["after"] = self.amount(player, item)
+            from app.business.local_state_debug import differences
+
             unit.records[key] = {"_revision": record.get("_revision", 0), "active": True,
-                                 "quantities": quantities, "changes": changes}
+                                 "version": 2, "quantities": quantities, "changes": changes,
+                                 "diffs": list(differences(before, player)),
+                                 "created": {kind: sorted(player.get(kind, {}).keys() - before.get(kind, {}).keys())
+                                             for kind in ("characters", "equips")}}
         return changes
 
     def restore(self, player_id: str) -> None:
@@ -70,6 +82,23 @@ class LocalInventoryDebug(ProductionInventory):
             player, record = unit.players[player_id], unit.records[key]
             if not record or not record.get("active"):
                 raise ValueError("当前没有可撤回的补发。")
+            if record.get("version") == 2:
+                from app.business.local_state_debug import apply_inverse
+
+                for kind, ids in record["created"].items():
+                    protected = (CardGrowthServices.references(player, kind)
+                                 | set(player.get("protectedCards", {}).get(kind, ())))
+                    if kind == "characters":
+                        protected |= player.get("storedCharacters", {}).keys()
+                    if protected.intersection(ids):
+                        raise ValueError("补发实例已保护、编队或转移，已保留当前存档。")
+                changes = [c for c in record["diffs"] if tuple(c["path"]) not in RETIRED_PATHS]
+                try:
+                    apply_inverse(player, changes)
+                except ValueError as exc:
+                    raise ValueError("补发物品已经使用或数量发生变化，已保留当前存档。") from exc
+                unit.records[key] = {"_revision": record["_revision"], "active": False}
+                return
             for item, change in record["changes"].items():
                 box, field = self.field(player, item)
                 if box.get(field) != change["after"]:

@@ -45,6 +45,8 @@ FullTest 选择器还绑定了 Start 回调。原版 `load/save` 会访问 WebPl
 
 ## 验证记录
 
+2026-11-24，补发物品页支持直接输入原表物品ID；服务端按类别生成实例或叠加库存，并用同一差分收据回退。图纸按钮、14 类混合批次与入仓建筑的 PC 读回／撤回已验证，新增 7 项测试通过，见[通用物品闭环](analysis/local-general-items-20261124.md)。
+
 2026-11-24，首领 HUD 修复只改已存在资源的两处 `ToggleButton.buttons_` 元数据，427 个对象数据和客户端 DLL 保留。既有本地资源包已安装，原 PC 正常战斗后返回探索并完成第二章；宝玉详情显示合计 ×3、名物显示独立 ×3/×7，回退刷新均归零。新增 4 项 HUD、2 项收藏测试通过。生成工具为 `python -m tools.repair_quest_hud --source <已核对旧包> --output <独立新包>`，依赖可选 UnityPy；只接受补验报告中的旧 SHA，输出拒绝覆盖，不自动安装。运行期旧包及摘要记录位于本地 `backups/quest-hud/`，恢复时核对当前包为已安装 SHA、备份为旧 SHA 后再替换，避免覆盖后续改动。字段语义、抓包时刻、原包摘要和遗留问题见[补验报告](analysis/local-debug-partials-20261124.md)。
 
 2026-11-24，`debug/debugAccelerateProduceTask` 完成原 PC 开工、桌面真实 HTTP 加速、正常地图读回及恢复计时：植林地 15 分钟生产从 09:29:34 提前至 09:15:31，回退后恢复 09:29:34（日志原值），原 PC 收获图标出现再消失；9 项回归通过。已修复生产按钮绕过 HTTP 的调用链，缺失武将卡图与任务图标另记资源问题，见[生产闭环](analysis/local-production-loop-20261124.md)与[问题台账](analysis/local-debug-acceptance-issues.md)。

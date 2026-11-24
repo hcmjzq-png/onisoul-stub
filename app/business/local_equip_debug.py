@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.business.local_card_debug import ATTRIBUTES, LocalCardDebug, enabled
+from app.business.item_delivery import EQUIP_HIGH_WATER
 
 
 API = "debug/debugCreateEquip"
@@ -14,6 +15,7 @@ class LocalEquipDebug(LocalCardDebug):
     kind = "equip"
     label = "装备"
     inventory = "equips"
+    high_water = EQUIP_HIGH_WATER
     receipt = "equipment"
     item_table = "item16"
     skill_table = "equipSkill"

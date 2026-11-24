@@ -24,7 +24,7 @@
 | 编号 | 问题与定位 | 处理和验收 | 状态 |
 | --- | --- | --- | --- |
 | C-001 | 桌面「补发选中物品」直接调用 `LocalInventoryDebug.apply` 写库，绕过 HTTP、会话鉴权和服务端路由；成功写库不能证明 `debug/addItems` 已发包 | 改为既有 `RaidDebug.local_request("debug/addItems", ...)`。原按钮实测产生 HTTP 200、`succeeded:true`，MySQL 与原 PC 药品数 `7 → 8 → 7`，撤回后玩家仅版本号变化 | 已修复并验收；这是工具调用链问题，服务端 handler 已存在 |
-| C-002 | `debug/addItems` 只支持四种主城资源、七色魂和已映射且有名称的药品。图纸、武将物品、战术等通用物品类别尚未接入此发放入口；不能把该接口称为全类别完成 | 来源为 `LocalInventoryDebug.targets/apply` 的允许列表；回归验证药品与 `item04_0200002` 混合请求被整体拒绝，`succeeded:false`，药品和收据均不变。原生批量图纸按钮尚待实测 | 部分实现；后续按类别接入可信库存投影和差分回退。此项是业务支持范围，不能记作缺包 |
+| C-002 | 原调试发放入口仅允许资源、魂和药品，图纸、武将物品、战术等类别被拒绝 | 新增共享分类投递：实例类真实生成，战术与叠加库存正确投影；原表禁用／坏引用、超容量整批拒绝，版本 2 差分收据可回退。图纸、混合批次和入仓建筑客户端闭环通过，新增 7 项回归通过 | 发放限制已修复；后续使用、租赁等玩法继续单列，见[通用发放](local-general-items-20261124.md) |
 | C-003 | 桌面「当前生产立即到期」直接调用 `LocalProductionDebug.apply` 写库，绕过调试 HTTP、会话鉴权与路由 | 改为既有 `RaidDebug.local_request("debug/debugAccelerateProduceTask", ...)`，成功后按活动收据显示实际变更。本轮真实按钮 HTTP 200、原 PC 正常开工及地图读回、恢复按钮撤回全部通过；9 项生产计时回归通过 | 已修复并验收；服务端 handler 本已存在。本轮没有新增生产回包不兼容，其他生产引擎继续待验收 |
 | C-004 | 调试升级解锁空攻击编队页，旧客户端仍提交缓存页数，`deck/setDecks` 返回 `invalid attack deck indexes`；随后读接口补出的空页也未被原回退收据覆盖 | 兼容连续旧页前缀时仅保留空后缀，非空、稀疏和越界仍拒绝；升级事务提前纳入新页。原失败载荷重放成功，等级及新页回退通过 | 已修复；见[等级中断修复](local-debug-level-fix-20261124.md) |
 | C-005 | 升级到 5 级重载时，原 PC 请求打开 `po_mission_07000`，服务端缺少 `player_level` 前置判定，返回 `mission prerequisites are not satisfied or not implemented` | 按原 IL 补入等级阈值和全局上限检查；该任务的已安装 `getKokudaka` 条件用服务端石高核对。原 PC 重载进入 5/5 主城，任务正常打开；临时状态已恢复 | 已修复；等级相关 48 项回归通过。未接受或领取该任务奖励，见[本轮证据](local-debug-level-fix-20261124.md) |
