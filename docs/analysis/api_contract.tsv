@@ -34,7 +34,7 @@ battle/getRivals2	getRivals	matchingType,token			bots:Hashtable*;rivals:Hashtabl
 battle/getSelfRecord	getSelfRecord	matchingType,token			0:Hashtable;costs:Hashtable;endTime:double;gold:double	4	CountryRanking.setup|CountryRanking.setupForSkipBattle|PluginRunner_DoBattleNormal.Init|PluginRunner_DoBattleNormal.Run|PluginRunner_DoBattleNormal.onBattleResult|decisiveBattleSituation.setup	6
 battle/getTurfWarReplayData	getTurfWarReplayData	battleId,token,type		{"type": ["turfWar"]}		0		0
 battle/getVcode	getVcode	token			VCodeImage:Hashtable	1	vsSettingVcodeImage.loadVcodeImage	1
-battle/getVsBattleLogs	getStrategyBattleLogs|getTurfWarLogs|getVsBattleLogs	force,token,type		{"type": ["strategy", "turfWar", "vs"]}	details:Hashtable;logs:Hashtable	2	mypageBattleLogUpdateVs.load	1
+battle/getVsBattleLogs	getStrategyBattleLogs|getTurfWarLogs|getVsBattleLogs	force,token,type		{"type": ["strategy", "turfWar", "vs"]}	details:Hashtable;logs:Hashtable;turfWarResultLogCount:double*	3	mypageBattleLogUpdateVs.load|mypageBattleLogUpdateStrategy.load|mypageBattleLogUpdateTurfWar.load	3
 battle/getVsCountryRecords	getVsCountryRecords	countryId,token				0		0
 battle/getVsReplayData	getVsReplayData	battleId,token,type			 + name + ;additional;commandResult*	3	BattleApiClient.getVsReplayData|BattleApiClient.getVsReplayData#responder=id,type,responder|BattleLogManager.setParameter_as_Replay	3
 battle/removeRaidBossWork	removeRaidBossWork	index,ownerId,token				0	PluginRunner_DoRaidBoss.removeRaidboss|RaidBossScene.deleteOwnBoss	2

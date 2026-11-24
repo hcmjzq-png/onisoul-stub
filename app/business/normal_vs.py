@@ -202,7 +202,7 @@ class NormalVs(QuestBattleFormation):
         deck["tactics"], deck["equip"] = {}, {}
         entity = dict(player["entity"], playerId=BOT_PREFIX + str(index + 1),
                       username=self.message("item01Message", name_key) + "（本地机器人）",
-                      country=neighbors[index % len(neighbors)])
+                      country=neighbors[index % len(neighbors)], botNameKey=name_key)
         return dict(entity=entity, characters=cards, decks={"defense": {"0": deck}}, tactics={}), name_key
 
     def neighbor(self, player: dict, other: dict) -> bool:
@@ -325,6 +325,8 @@ class NormalVs(QuestBattleFormation):
                 raise ValueError("insufficient battle resource: " + key)
         feed = self.resolve(player, other, index, Random(randbits(128)))
         feed["log"]["isBot"] = is_bot
+        if is_bot and other["entity"].get("botNameKey"):
+            feed["log"]["botNameKey"] = other["entity"]["botNameKey"]
         for key, count in costs.items():
             player["resources"][key]["amount"] -= count
         feed["information"]["attacker"]["resources"] = {
@@ -417,9 +419,20 @@ class NormalVs(QuestBattleFormation):
             if (row["attackerId"] == actor) != (force == "attacker"):
                 continue
             rival_side = "defender" if force == "attacker" else "attacker"
-            logs[bid] = dict(battleType="Vs", type=force, date=row["time"], winner=row["winner"],
-                rival=row[rival_side + "Name"], rivalId=row[rival_side + "Id"],
-                country=row[rival_side + "CountryId"], isBot=row.get("isBot", False), decision=deepcopy(row["decision"]))
+            rival = row[rival_side + "Name"]
+            if row.get("isBot", False):
+                # The history renderer translates bot names as message keys.
+                # Older receipts saved only the translated local robot label.
+                rival = row.get("botNameKey") or next((key for key, value in sorted(
+                    self.table("item01Message.json").items()) if (value.get("tw") or value.get("jp"))
+                    == rival.removesuffix("（本地机器人）")), "")
+                if not rival:
+                    raise ValueError("stub has no assets: missing local robot history name")
+            logs[bid] = dict(battleType="Vs", type="attack" if force == "attacker" else "defense",
+                date=datetime.fromtimestamp(int(row["time"]), TZ).strftime("%Y/%m/%d %H:%M"), winner=row["winner"],
+                rival=rival, rivalId=row[rival_side + "Id"], country=row[rival_side + "CountryId"],
+                isBot=row.get("isBot", False), decision={order: ("win" if winner == force else "lose")
+                    if winner else "" for order, winner in row["decision"].items()})
         return dict(logs=logs, details={str(i): int(bid) for i, bid in enumerate(logs)})
 
     def replay(self, player: dict, params: dict, **_: Any) -> dict:

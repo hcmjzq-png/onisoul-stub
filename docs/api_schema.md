@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 合战履历协议修复：**bundle** 的strategy/turfWar回调会无守卫读取 `turfWarResultLogCount:double`，即使logs/details为空也必须回0.0；普通VS分支不消费此键。履历的 `type=attack/defense`、五局 `decision=win/lose` 及CPU名称文案键，区别于战斗收据的attacker/defender。旧收据在读取时投影，不改原战绩。`botNameKey`为本服元数据，日期按UTC+8排版为本服选择。[根因、验证和资源分类](analysis/normal-vs.md#履历联机中断修复)。
+
 2026-11-24 本地机器人补位：用户要求本地流程有可挑战对象，`local-test` 真人不足3个时补CPU。`bots`、`level<0`、名称文案键及 `isBot=true` 为**bundle**；镜像编成、强度、补位数量和本地计分为**本服调试策略**。快照在本人匹配记录内，虚拟ID不创建SQL玩家；普通服务模式拒绝本地CPU。
 
 2026-11-24 普通合战追加：仅允许原 `country_setting.neighboringCountries` 中的对手，列表与结算双重校验；同国玩家竞争本国日／周胜场榜，国家榜以合战累计胜率显示。排行字段及原桥接类别依据见[规则和字段证据](analysis/normal-vs.md#排行类别及邻国规则核对)。个人榜使用既有日期积分按本服固定每胜5点换算胜场；国家上期快照未恢复，明确返回空榜。

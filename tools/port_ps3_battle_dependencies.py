@@ -180,7 +180,11 @@ def join_scene(scene_path, dependency_dir, template):
     checked, = UnityPy.load(data).files.values()
     if set(checked.files) != set(nodes) or any(sf.reader.bytes != nodes[name] for name, sf in checked.files.items()):
         raise ValueError("battle scene dependency attachment did not roundtrip")
-    return data
+    # Mypage embeds these same archived dependencies. A battle replay starts
+    # while that bundle is still loaded, so its private copies need new names.
+    from tools.namespace_bundle_dependencies import namespace_dependencies
+    data, proof = namespace_dependencies(data, "vs-replay-scene")
+    return data, proof["aliases"]
 
 
 def main():
@@ -192,9 +196,15 @@ def main():
     template = args.pc_template.read_bytes()
     report = convert(args.root, manifests, template, args.pc_global, args.out)
     scene_name = NAMES["scene"][0] + ".unity3d"
-    scene = join_scene(args.scene / scene_name, args.out, template)
+    scene, aliases = join_scene(args.scene / scene_name, args.out, template)
     (args.out / scene_name).write_bytes(scene)
     report["scene"] = {"name": scene_name, "sha256": sha(scene)}
+    from tools.namespace_bundle_dependencies import namespace_dependencies
+    prefabs_name = NAMES["prefabs"][0] + ".unity3d"
+    prefabs, proof = namespace_dependencies((args.prefabs / prefabs_name).read_bytes(),
+                                           "vs-replay-prefabs", aliases)
+    (args.out / prefabs_name).write_bytes(prefabs)
+    report["prefabs"] = dict(name=prefabs_name, **proof)
     (args.out / "manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
