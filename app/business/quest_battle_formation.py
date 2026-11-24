@@ -63,11 +63,17 @@ class QuestBattleFormation(PlayerServices):
                     if definition.get("type") == "battle":
                         description = skill_description(self.table("skillMessage.json"), definition)
                         fighter.skills.append((dict(definition, _description=description), integer(skill["level"], 1)))
-            tactic_id = str(deck.get("tactics", {}).get(str(slot), "empty"))
+            # The native defense panel stores one shared book in slot zero.
+            # A zero-stock defense book stays assigned but cannot activate;
+            # running out must not make the owner impossible to challenge.
+            tactic_slot = "0" if kind == "defense" else str(slot)
+            tactic_id = str(deck.get("tactics", {}).get(tactic_slot, "empty"))
             if tactic_id != "empty":
                 if player.get("tactics", {}).get(tactic_id, {}).get("amount", 0) <= 0:
-                    raise ValueError("no stub response: selected tactic is not owned")
-                fighter.tactics = self.definition("tactics", tactic_id)
+                    if kind != "defense":
+                        raise ValueError("no stub response: selected tactic is not owned")
+                else:
+                    fighter.tactics = self.definition("tactics", tactic_id)
             fighters.append(fighter)
             cards[order] = dict(stats, name=name, characterCode=str(base["characterCode"]),
                                 troopClass=base["troopClass"], attribute=base["attribute"], sex=base["sex"],

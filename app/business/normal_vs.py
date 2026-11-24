@@ -360,7 +360,9 @@ class NormalVs(VsFormation):
                 wins_by_day[today] = integer(wins_by_day.get(today, 0) + 1)
                 ledger["days"][today] = integer(ledger["days"].get(today, 0) + victory_points)
         for side, target in (("attacker", player), ("defender", other)):
-            used = Counter(feed["information"]["battle"]["usedTactics"][side].values())
+            activated = feed["information"]["battle"]["usedTactics"][side].values()
+            # Defense shares one assigned book across its deployed members.
+            used = Counter(set(activated) if side == "defender" else activated)
             for tactic, count in used.items():
                 if integer(target["tactics"][tactic]["amount"]) < count:
                     raise ValueError("insufficient tactics for the deployed formation")

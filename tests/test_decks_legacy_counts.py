@@ -38,3 +38,15 @@ class CachedAttackDeckCountTest(unittest.TestCase):
         del value["strategy"]["1"]
         with self.assertRaisesRegex(ValueError, "invalid strategy deck indexes"):
             decks.validate(value, self.player, self.level)
+
+    def test_defense_book_uses_only_the_shared_slot_even_when_stock_is_zero(self):
+        self.player["tactics"] = {"book": {"amount": 0}}
+        value = deepcopy(self.player["decks"])
+        value["defense"]["0"]["tactics"] = {"0": "book"}
+        result = decks.validate(value, self.player, self.level)
+        self.assertEqual(result["defense"]["0"]["tactics"], {"0": "book"})
+        value["defense"]["0"]["tactics"]["1"] = "book"
+        before = deepcopy(self.player)
+        with self.assertRaisesRegex(ValueError, "shared.*slot 0"):
+            decks.validate(value, self.player, self.level)
+        self.assertEqual(self.player,before)

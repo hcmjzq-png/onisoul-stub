@@ -22,6 +22,9 @@ class VsFormation(QuestBattleFormation):
                   side: str = "attacker") -> tuple[list[Fighter], dict]:
         fighters, cards = super().formation(player, kind, index, side)
         deck = player["decks"][kind][str(index)]
+        if kind == "defense" and any(value != "empty" and slot != "0"
+                for slot, value in deck.get("tactics", {}).items()):
+            raise ValueError("VS defense uses one shared tactic in slot 0")
         rank = country_rank(self, player)
         used_equipment = set()
         for fighter in fighters:

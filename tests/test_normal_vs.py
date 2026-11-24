@@ -138,6 +138,29 @@ class NormalVsTests(TestCase):
             self.assertIn("unsupported_action", self.call(self.vs.execute, self.request())["errorReason"])
         self.assertEqual((self.rows, self.records), before)
 
+    def test_shared_defense_tactic_affects_five_rounds_but_consumes_one_book_once(self):
+        formation = self.vs.formation
+        code = "shared_defense_book"
+        self.rows["rival"]["tactics"][code] = dict(amount=1)
+        def equipped(owner, *args, **kwargs):
+            fighters, cards = formation(owner, *args, **kwargs)
+            if owner["entity"]["playerId"] == "rival":
+                for f in fighters:
+                    f.tactics = dict(id=code, timing="round", battleType=[1], activateRatio=100,
+                        multiple=True, conditionType="normal", sign="none", condition1B="none",
+                        effect1Target="self", effect1Action="paramUpRatio", effect1ValueA="defense", effect1ValueB=150)
+            return fighters,cards
+        with patch.object(self.vs,"formation",side_effect=equipped):
+            request = self.request()
+            feed = self.call(self.vs.execute,request)
+            self.assertNotIn("errorReason",feed)
+            self.assertEqual(feed["log"]["winner"],"defender")
+            self.assertEqual(len(feed["information"]["battle"]["usedTactics"]["defender"]),5)
+            self.assertEqual(self.rows["rival"]["tactics"][code]["amount"],0)
+            before = deepcopy((self.rows,self.records))
+            self.assertEqual(self.call(self.vs.execute,request),feed)
+            self.assertEqual((self.rows,self.records),before)
+
     def test_retries_cannot_change_target_and_new_intent_requires_refresh(self):
         self.call(self.vs.execute, self.request())
         before = deepcopy(self.rows)

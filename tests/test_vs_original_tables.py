@@ -4,15 +4,64 @@ from pathlib import Path
 from random import Random
 from unittest import TestCase, skipUnless
 
-from app.business.combat_rules import Fighter
+from app.business.combat_rules import Fighter, STATS
 from app.business.player_skill_effects import skill_description
-from app.business.vs_combat import VsCombat
+from app.business.vs_combat import VsCombat, VsFormation
+from types import SimpleNamespace
 from app.tables import TableCatalog
 from tools.audit_vs_rules import audit
 
 
 @skipUnless(os.environ.get("ONI_VS_TABLE_DIR"), "requires installed original combat tables")
 class VsOriginalTablesTest(TestCase):
+    def test_original_defense_book_is_shared_including_when_the_first_post_is_empty(self):
+        catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        item = next(r for r in catalog.load("item01").values()
+                    if r.get("nameId") and r.get("parameterId") in catalog.load("character"))
+        code = "card1_00006_01"  # Original self-defense +25%, round timing, 90%.
+        player = dict(entity=dict(country="country30"), characters={str(i+1):dict(
+            baseId=item["parameterId"], grade=1, level=1, atk=100, **{"def":100,"int":100},
+            voice=1, skills={}) for i in range(5)}, equips={}, tactics={code:dict(amount=1)},
+            decks=dict(defense={"0":dict(ids={str(i):str(i+1) for i in range(5)},
+                 equip={}, tactics={"0":code})}))
+        formation = VsFormation(SimpleNamespace(catalog=catalog))
+        for first_empty in (False, True):
+            with self.subTest(first_empty=first_empty):
+                p = deepcopy(player)
+                if first_empty:
+                    p["decks"]["defense"]["0"]["ids"]["0"] = "empty"
+                defenders, _ = formation.formation(p, "defense", side="defender")
+                self.assertTrue(all(f.tactics and f.tactics["id"] == code for f in defenders))
+                attackers = [Fighter("attacker", f.position, dict(f.stats), "human") for f in defenders]
+                combat = VsCombat(attackers, defenders, Random(3), catalog.load("defines"),
+                                  {"attacker":"human","defender":"evil"})
+                for a,d in zip(attackers,defenders):
+                    combat.phase("round", [a], [d])
+                self.assertTrue(all(f.stats["def"] == 125 for f in defenders))
+                self.assertEqual(set(combat.used_tactics["defender"]), {f.position for f in defenders})
+                p["tactics"][code]["amount"] = 0
+                exhausted, _ = formation.formation(p, "defense", side="defender")
+                self.assertTrue(all(f.tactics is None for f in exhausted))
+                self.assertEqual(p["decks"]["defense"]["0"]["tactics"], {"0":code})
+        # A non-repeating team book must not stack five times just because
+        # the single defense assignment was projected onto five members.
+        shared = deepcopy(player)
+        team_book = catalog.load("tactics")["card1_00036_01"]
+        shared["tactics"] = {team_book["id"]:dict(amount=1)}
+        shared["decks"]["defense"]["0"]["tactics"] = {"0":team_book["id"]}
+        defenders, _ = formation.formation(shared,"defense",side="defender")
+        attackers = [Fighter("attacker",f.position,dict(f.stats),"human") for f in defenders]
+        combat = VsCombat(attackers,defenders,Random(3),catalog.load("defines"),
+                          {"attacker":"human","defender":"evil"})
+        combat.phase("battle",attackers,defenders)
+        self.assertEqual(sum(e["event"]=="execTactics" for e in combat.process.values()),1)
+        stat = STATS[team_book["effect1ValueA"]]
+        self.assertTrue(all(f.stats[stat]==100*(100+team_book["effect1ValueB"])//100 for f in defenders))
+        bad = deepcopy(player)
+        bad["decks"]["defense"]["0"]["tactics"]["1"] = code
+        with self.assertRaisesRegex(ValueError, "shared.*slot 0"):
+            formation.formation(bad, "defense", side="defender")
+
     def test_original_seal_recovery_equipment_requires_a_seal_and_can_act_through_it(self):
         catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
         row = catalog.load("equipSkill")["eskill1_10013_01"]
