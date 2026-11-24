@@ -10,6 +10,27 @@
   "script_length": 497046,
   "sha256": "4c85eb356286ef6288dbf3372f25b7e6fe74015f4acbdc29be71ab6bea67defa",
   "rows": 403,
+  "selection_trace": {
+    "scope": "Raw named reward02 references across the pinned container, plus executable string consumers in the existing client assembly",
+    "outside_reward_table": {
+      "turf_war_battlefield.json": {"occurrences": 90, "distinct_reward_ids": 9},
+      "raidBoss.json": {"occurrences": 145, "distinct_reward_ids": 99}
+    },
+    "other_name_occurrences": "Two reward02_battle asset-name/catalogue entries; neither is a reward-row selector",
+    "assembly_literal_consumer": "RewardTableAccessor..cctor: maps reward02_ prefix to reward02_battle; no ordinary VS row choice",
+    "assembly_methods_decoded": 25231,
+    "assembly_method_decode_errors": 0,
+    "reward_accessor_calling_methods": 39,
+    "payment_consumer": "BattleLogManager.Result.Payment.setup: consumes already-selected item/count pairs",
+    "skill_consumer": "BattleLogManager.Result.Skill.Data.setup: reads prevRatio, afterRatio, levelUpCount and changeId",
+    "result": "Existing inspected client materials supply data and result consumers, not the ordinary VS award selector"
+  },
+  "equipment_order_video_check": {
+    "url": "https://www.youtube.com/watch?v=7btyicqBEwk",
+    "observed_on": "2026-11-25",
+    "result": "YouTube visibly reports a private video and asks for authorized access; no frames or ordering evidence recovered",
+    "action": "No login, access request or bypass attempted"
+  },
   "additional_schedule_check": {
     "file": "crontab.json",
     "script_offset": 60435820,
