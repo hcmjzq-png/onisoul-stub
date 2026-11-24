@@ -7,6 +7,20 @@ from app.business import contract, placeholders, response_shapes
 
 
 class NestedPlaceholderTest(unittest.TestCase):
+    def test_battle_history_background_categories_include_native_result_count(self) -> None:
+        # The panel eagerly loads all six attacker/defender/category pairs.
+        # Strategy and TurfWar callbacks unbox this key before resetItems,
+        # even when their history maps are empty.
+        handler = placeholders.make_handler("battle/getVsBattleLogs")
+        for category in ("strategy", "turfWar"):
+            for force in ("attacker", "defender"):
+                body = handler({"type": category, "force": force}, None)
+                self.assertTrue(body["succeeded"])
+                self.assertEqual(body["logs"], {})
+                self.assertEqual(body["details"], {})
+                self.assertIs(type(body["turfWarResultLogCount"]), float)
+                self.assertEqual(body["turfWarResultLogCount"], 0)
+
     def test_dotted_keys_become_nested_dicts(self) -> None:
         payload = placeholders.payload("turfWar/receiveTurfWarReward")
         self.assertIsInstance(payload["schedule"], dict)

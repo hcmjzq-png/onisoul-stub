@@ -99,3 +99,33 @@
 - 新增4项机器人回归；合战26项、回退4项，共30项通过。覆盖本地补位、普通环境关闭、虚拟ID不建SQL玩家、扣费幂等、战报标记和失败回滚。此前网页、路由计数和实际场景包回归结果继续保留。
 - 原PC出现3个CPU对手并可出战，实际胜利结算扣760金，战绩1胜1败→2胜1败、胜点5→10；原生流程还领取一档目标奖，三张强化素材卡使库存20→23。相同出战请求重放，费用与战绩不再变化；数据库玩家数始终5。
 - 用公共回退工具恢复本次15项变更，金额74,517→75,277、卡库存23→20及原战绩／领奖进度恢复，保留2个旧请求墓碑及实例编号高水位。旧机器人出战被拒绝；重新读取仍提供3个CPU。机器人功能和兼容包保留供后续使用。
+
+## 履历联机中断修复
+
+用户反馈点击合战履历断线，本次在同一PC复现。六条请求均为HTTP200，客户端却记录 `battle/getVsBattleLogs error = exception error`，不能据200判通过。
+
+| 分类 | 根因与修复 | 验证 |
+| --- | --- | --- |
+| 服务端协议 H-1 | 面板预读普通VS、strategy、turfWar各自攻守六组记录。后两类原回包缺 `turfWarResultLogCount`，原回调无守卫拆箱double，空记录同样断线。补入契约，空占位返回0.0；VS分支不消费此字段，契约标为条件可选 | 原失败六请求重放；原PC履历打开并显示已有两条记录，不再断线 |
+| 服务端协议 H-2 | 履历误用战斗协议：攻守类型应是attack/defense，五局结果应从查看者视角映射为win/lose，CPU名称应是文案键。修正履历投影，旧CPU收据按既有译名找回文案键，新收据保存键；不改原战报的attacker/defender胜负 | 原PC显示一胜一负及对应圆圈／叉号；回归覆盖双方视角、空槽、普通与旧版CPU收据、读操作不改战报。日期原样显示，当前按UTC+8输出年/月/日时分，格式是本服选择 |
+| 兼容代码 C-H1 | 从mypage点战斗重放时，两个移植场景内嵌的三份字体／材质节点同名，Unity报another asset bundle with the same files；此时重放API尚未发出。给战斗副本独立文件名，并同步预制件外部引用，避免引用到mypage的裁剪副本 | 实际场景及预制件二进制回归检查13,315个对象内容保留、跨包引用一致、与mypage无同名节点；原PC验证另记下方 |
+| 缺资源 A-004（旧项） | 城内任务图标mission_000024原为404，另用已安装mission_000013改名生成兼容图标 | 已装入本地；不是履历断线根因，不当作服务端bug；不宣称原图恢复 |
+
+普通合战服务端问题累计 **5类，已修5类**：此前3类加本轮H-1/H-2。同根因字段映射不拆成多个bug。天攻／天防仍只有空历史占位，本轮只修其影响整个履历面板的读取协议；相关战斗玩法未实现，原服公式和官位／装备规则的恢复缺口继续保留。
+
+字段证据均来自 **bundle**：`mypageBattleLogUpdateStrategy/<load>::<>m__82A` 与 `mypageBattleLogUpdateTurfWar/<load>::<>m__82D` 直接读取count；`mypageBattleLogItemUpdate.getResultString/resultDetail` 比较attack/defense和win，对isBot名称调用MessageTableAccessor。`botNameKey` 是本服收据元数据，日期排版为本服策略。
+
+本轮新增5项回归：普通VS2项、空履历1项、实际战斗包2项；共52项不同的相关测试通过（28项VS、14项嵌套占位、8项契约、2项实际包），契约交叉检查无问题。未重跑无关全量回归。已有两条战报实际HTTP读回与SQL收据一致，余额、库存与VS账本未变化。
+
+兼容包构建工具为 `namespace_bundle_dependencies`，战斗依赖主构建器已同步输出成对场景／预制件。现有包可按以下顺序生成候选，核对哈希后备份、安装并只清对应缓存；不会改写输入文件：
+
+```powershell
+python -m tools.namespace_bundle_dependencies --source <scene> --source-sha256 99b4e1029a81d75f74403c00cf32009a3e4e374fce109916a320cb84619f0c99 --namespace vs-replay-scene --output <new-scene>
+python -m tools.namespace_bundle_dependencies --source <prefabs> --source-sha256 3773bd1e6a24e5301cb36b4de23bfea518ce3d783474bc2cf7975174f3fb77d6 --namespace vs-replay-prefabs --dependency-manifest <new-scene-manifest> --output <new-prefabs>
+```
+
+本机最终候选SHA-256：场景`ca0d03cc6a52f8c93f2dbe16f0af0feb2401f25f69bef3d9d18d381084c57292`，预制件`c6e6fb2f93a637927338267d4d25a32286c727ca20b4019344feb8776de29ea1`。任务图标新补1包；本轮另改已有战斗2包，不算新增缺包数。游戏包、私有存档和抓包不提交。
+
+原PC最终验证：履历显示已有一胜一败，点击“合战再生”实际发出 `getVsReplayData(type=vs)`，正常显示战场、五局结果和败北页，结束自动返回履历；本次会话WebAPI/异常错误0。重放后再次检查数据库，余额、库存及整个VS账本与操作前一致，没有再次结算或发奖。天攻／天防没有历史仍不可用，不将其空占位当玩法已实现。
+
+重放仍有6个非阻断原始媒体包404：`chara1_09002_01/09004_01/09006_01/09008_01/09009_01`及`mm_14`。客户端能继续播放到结果，缺图使用其现有空位效果；原媒体未恢复，不计服务端错误，也不由此扩称原美术验收通过。

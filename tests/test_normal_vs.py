@@ -109,6 +109,38 @@ class NormalVsTests(TestCase):
         self.call(self.vs.rivals)
         self.assertNotIn("errorReason", self.call(self.vs.execute, self.request("operation_00000002")))
 
+    def test_history_translates_battle_outcome_for_each_viewer_without_changing_replay(self):
+        self.rows["actor"]["decks"]["attack"]["0"]["ids"]["0"] = "empty"
+        self.rows["rival"]["decks"]["defense"]["0"]["ids"]["0"] = "empty"
+        self.rows["rival"]["characters"]["2"]["atk"] = 10000
+        feed = self.call(self.vs.execute, self.request())
+        bid = feed["log"]["battleId"]
+        before = deepcopy((self.rows, self.records))
+        for actor, force, kind, expected in (("actor", "attacker", "attack", ["", "lose", "win", "win", "win"]),
+                                             ("rival", "defender", "defense", ["", "win", "lose", "lose", "lose"])):
+            log = self.call(self.vs.logs, {"force": force}, actor)["logs"][bid]
+            self.assertEqual(log["type"], kind)
+            self.assertEqual(log["winner"], "attacker")
+            self.assertEqual(log["date"], "2026/11/24 12:00")
+            self.assertEqual([log["decision"][p] for p in POSITIONS], expected)
+        self.assertEqual(self.call(self.vs.logs, {"force": "defender"})["logs"], {})
+        self.assertEqual(self.call(self.vs.replay, {"battleId": int(bid)}), feed)
+        self.assertEqual((self.rows, self.records), before)
+
+    def test_robot_history_translates_current_and_legacy_names_without_rewriting_receipts(self):
+        bot = next(iter(self.enable_bots()))
+        feed = self.call(self.vs.execute, self.request(rivalId=bot, isBot=True))
+        bid = feed["log"]["battleId"]
+        self.assertEqual(feed["log"]["botNameKey"], "CARD_NAME")
+        for legacy in (False, True):
+            if legacy:
+                del self.rows["actor"]["localVsV1"]["battles"][bid]["log"]["botNameKey"]
+            before = deepcopy((self.rows, self.records))
+            log = self.call(self.vs.logs, {"force": "attacker"})["logs"][bid]
+            self.assertTrue(log["isBot"])
+            self.assertEqual(log["rival"], "CARD_NAME")
+            self.assertEqual((self.rows, self.records), before)
+
     def test_invalid_or_expired_requests_do_not_debit(self):
         self.rows["actor"]["resources"]["gold"]["amount"] = 499
         cases = (self.request(), self.request(operationId=""), self.request(isBot=True), self.request(rivalId="actor"),
