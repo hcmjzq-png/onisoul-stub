@@ -87,3 +87,12 @@ class CollectionClientInstallTest(unittest.TestCase):
         installer.rollback(self.settings,extension="gigantic-client")
         self.assertEqual(self.target.read_bytes(),original)
         self.assertEqual(record.read_text(),"national backup")
+
+    def test_cog_addon_rolls_back_preserving_gigantic_record(self):
+        record=installer.record_path(self.settings,"gigantic-client")
+        record.parent.mkdir(parents=True);record.write_text("gigantic backup")
+        original=self.target.read_bytes()
+        installer.install(self.settings,self.bundle,extension="cog-client")
+        installer.rollback(self.settings,extension="cog-client")
+        self.assertEqual(self.target.read_bytes(),original)
+        self.assertEqual(record.read_text(),"gigantic backup")

@@ -13,6 +13,8 @@ public class OniPaidPackCompat : MonoBehaviour
     private bool buying;
     private bool national;
     private bool gigantic;
+    private bool cog;
+    private string originalToken;
     private string giantStatus = "Join the test event first.";
     private double dedication;
     private double power;
@@ -55,9 +57,10 @@ public class OniPaidPackCompat : MonoBehaviour
     private void Update()
     {
         if (!Allowed()) visible = false;
-        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || !visible; national = gigantic = false; }
-        else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = false; }
-        else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = false; }
+        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || cog || !visible; national = gigantic = cog = false; }
+        else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = cog = false; }
+        else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = cog = false; }
+        else if (Input.GetKeyDown(KeyCode.F12)) { visible = !cog || !visible; cog = true; national = gigantic = false; }
         if (!visible)
         {
             if (heldInput && input != null) inputField.SetValue(input, previousInput);
@@ -80,11 +83,12 @@ public class OniPaidPackCompat : MonoBehaviour
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, "Local compatibility | F9 pack / F10 nation / F11 gigantic");
+        window = GUI.Window(7909, window, Draw, "Local | F9 pack / F10 nation / F11 gigantic / F12 Cog");
         GUI.depth = prior;
     }
     private void Draw(int id)
     {
+        if (cog) { DrawCog(); return; }
         if (gigantic) { DrawGigantic(); return; }
         if (national) { DrawNation(); return; }
         GUILayout.Label("Local test pool pack10001 / one character / no real payment");
@@ -144,6 +148,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
                 api == "common/getPlayerParams" ? "OnStatus" :
+                api == "debug/localCogTicket" ? "OnCogTicket" :
                 api.StartsWith("giganticRaidBoss/") ? "OnGiganticReply" :
                 (api == "common/dedicate" || api == "common/getBriefOfNationalPower" || api == "ranking/getBriefOfNationalPower")
                 ? "OnNationReply" : "OnReply");
@@ -153,6 +158,49 @@ public class OniPaidPackCompat : MonoBehaviour
                 new object[] { api, parameters, callback, format });
         }
         catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+    }
+    private void DrawCog()
+    {
+        GUILayout.Label("Local ticket adapter only. No external Cog password is used.");
+        GUI.enabled = !busy && originalToken == null;
+        if (GUILayout.Button("Get local ticket and use original Cog login wrapper")) Send("debug/localCogTicket",new Hashtable(),false);
+        GUI.enabled = !busy;
+        if (GUILayout.Button("Read current role through normal API")) Send("common/getPlayerParams",new Hashtable(),false);
+        GUI.enabled = !busy && originalToken != null;
+        if (GUILayout.Button("Restore previous client session after desktop rollback"))
+        {
+            Type web = Type("WebApiClient");
+            web.GetProperty("Token").SetValue(UnityEngine.Object.FindObjectOfType(web),originalToken,null);
+            Type configs = Type("Configs");
+            object config = UnityEngine.Object.FindObjectOfType(configs);
+            if (config != null) configs.GetMethod("storeCookie",new Type[] { typeof(string),typeof(int) }).Invoke(config,new object[] { originalToken, (int)DateTime.UtcNow.Subtract(new DateTime(1970,1,1)).TotalSeconds });
+            originalToken = null;
+            Send("common/getPlayerParams",new Hashtable(),false);
+        }
+        GUI.enabled = true;
+        if (GUILayout.Button("Close")) visible = false;
+        GUILayout.Label(message);
+        GUI.DragWindow(new Rect(0,0,window.width,20));
+    }
+    private void OnCogTicket(object result)
+    {
+        try
+        {
+            Hashtable body = (Hashtable)result;
+            Type web = Type("WebApiClient");
+            originalToken = (string)web.GetProperty("Token").GetValue(UnityEngine.Object.FindObjectOfType(web),null);
+            Type keeper = Type("SessionKeeper");
+            object owner = UnityEngine.Object.FindObjectOfType(keeper);
+            Delegate callback = Delegate.CreateDelegate(keeper.GetNestedType("Callback"),this,"OnCogLogged");
+            keeper.GetMethod("debugLoginCog").Invoke(owner,new object[] { body["loginId"],body["password"],callback });
+            message = "Waiting for original Cog wrapper session exchange...";
+        }
+        catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+    }
+    private void OnCogLogged(bool existing)
+    {
+        message = "Original Cog wrapper logged into existing role: " + existing;
+        Send("common/getPlayerParams",new Hashtable(),false);
     }
     private void DrawGigantic()
     {

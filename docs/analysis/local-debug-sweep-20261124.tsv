@@ -15,7 +15,7 @@ debug/debugGetQuestCompleteFlags	限定通过	真实 HTTP→保存/查询→原 
 debug/debugGradeUpBuildings	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:35:12	已差分回退	正常收纳田地后 G1 Lv3 exp30→G2 Lv1 exp0→原状，收纳前置也撤销	local-debug-sweep-20261124.md	—
 debug/debugIncreasePlayerLevel	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T09:51:51	已差分回退	4→5→4；原 PC 重载 5/5，缓存编组页与诱发任务状态均撤回	local-debug-sweep-20261124.md	C-004/C-005 已修复
 debug/debugLogin	策略关闭	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	已有独立密钥保护；当前本地未配置启用密钥，拒绝且无建号	local-debug-sweep-20261124.md	策略关闭，非业务未实现
-debug/debugLoginCog	业务未实现	真实 HTTP 拒绝；未计入玩法通过	未进入 PC 玩法	玩家状态完全不变	缺 Cog 认证服务	local-debug-sweep-20261124.md	C-008
+debug/debugLoginCog	限定通过	原PC短票据→原Cog包装→真实MySQL会话→正常读回→吊销恢复原会话	14:50:31 / 14:51:10	新会话已吊销，原Token及Cookie恢复；玩家不变	现有已登录角色申请120秒本地票据，原包装兑换同账号会话，sessions1→2→1	local-cog-login-20261124.md	S-07已修本地票据适配；外部Cog账号密码认证未接入，云端保持关闭
 debug/debugOpenQuest	限定通过	真实 HTTP→保存/查询→原 PC 消费	2026-11-24T10:05:56	只读无改档	真实 HTTP 调试包装与正常 openQuest 一致，addWork=false；PC 使用正常入口	local-debug-sweep-20261124.md	只读；PC 未由 debugOpenQuest 发起
 debug/debugRankingNationalPowerAddScoreWithSwitch	限定通过	桌面真实HTTP→共享账本→原PC兼容面板正常API读回→逐次撤回	14:18:27 / 14:18:55	已逆序撤回，金钱恢复76137	关闭后正常供纳仍扣1000金钱、国力8→9、排名分保持8；撤回恢复开关	local-national-power-20261124.md	S-08已修；单参与者本地金钱/无战争测试期；历史/官位/战争/商店与原场景不在范围；operationId扩展
 debug/debugRentalNavigatorBarelyExpiration	限定通过	正常HTTP租用/启用→入库→PC地图到期/切回/提示→分层回退	13:19:48 / 13:22:26 / 13:26:11 / 13:26:12	已差分回退	原表238小判/30天；本地60秒临近到期；正常读回一次通知	local-navigator-expiry-20261124.md	S-09已修；桌面调用正常租用/启用，原选择场景和战斗减免未验收；到期脚本兼容包

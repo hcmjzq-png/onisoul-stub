@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-24 Cog：loginId/password、token/now/playerId/isCreatedPlayer和原SessionKeeper更新流程为**bundle**。已登录角色申请120秒本地短票据、同角色会话交换和吊销为**本地兼容语义**；外部Cog认证协议**待验证／未接入**。仅local-test有预认证例外，handler校验服务器保存的随机票据，云端仍关闭。[证据](analysis/local-cog-login-20261124.md)。
+
 2026-11-24 大合战阶段：正常entry/getInformation和debug阶段／连锁API、HP双精度整数、300秒过期字段为**bundle**。固定原表首领minHp、显式30分钟单参与者场次、从1递增、阶段清空连锁、operationId与回退为**本地兼容语义／原规则待验证**；无战斗时伤害及积分0、未排名-1、奖励lock为**待验证占位**。不结算奖励。[来源与边界](analysis/local-gigantic-progress-20261124.md)。
 
 2026-11-24 国力：common/dedicate、getBriefOfNationalPower和debug/dedicate/resetDedication消费字段、正常排名brief形状来源**bundle**。建筑石高逐个float32原公式；金钱1000为1点、上限石高×10沿用明确金钱模拟规则。30分钟测试期、单参与者、排名加分开关范围、operationId和逆序回退为**本地兼容语义**；官位空串、未覆盖历史名次-1为**待验证占位**。不提供虚构历史排名。[字段来源](analysis/local-national-power-20261124.md)。

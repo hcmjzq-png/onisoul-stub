@@ -8,8 +8,8 @@
     debug/devLogin             WebApiClient.cs:372 / :2118，BootUp.cs:129、SceneResources.cs:125
                                —— 启动期自动登录，登录本身就是拿 token。
     debug/debugLogin           WebApiClient.cs:444，SceneResources.cs:132
-    debug/debugLoginCog        WebApiClient.cs:462 是登录包装；研究 I 明确保留关闭，
-                               客户端调用存在并不证明具备安全登录实现。
+    debug/debugLoginCog        WebApiClient.cs:462 是登录包装；仅local-test允许
+                               已登录角色申请的120秒本地票据交换，外部Cog认证未接入。
     auth/login                 WebApiClient.cs:405
     auth/gameLogin             WebApiClient.cs:417
     auth/guestLogin            WebApiClient.cs:480
@@ -60,6 +60,10 @@ def mode() -> str:
 
 
 def is_pre_auth(api: str) -> bool:
+    if api == "debug/debugLoginCog":
+        from app.business.local_cog_login import enabled
+
+        return enabled()
     return api in PRE_AUTH_APIS
 
 
