@@ -31,6 +31,17 @@ def battle(a, d, seed=0):
 
 
 class VsCombatTests(TestCase):
+    def test_missing_direction_is_not_guessed_for_unknown_or_changed_source_rows(self):
+        for overrides in ({}, {"id":"skill1_09067_01","group":9066,"changeId":"none"},
+                          {"id":"skill1_09067_01","group":999,"changeId":"skill1_09068_01"},
+                          {"id":"skill1_09067_01","group":9066,"changeId":"skill1_09068_01",
+                           "_description":"对方的智略59%。"}):
+            with self.subTest(overrides=overrides):
+                a, d = fighter("attacker"), fighter("defender")
+                a.skills = [(skill("对方的智略58%。",**overrides),1)]
+                with self.assertRaisesRegex(ValueError,"unsupported_effect"):
+                    battle(a,d)
+
     def test_unknown_equipment_condition_is_rejected_instead_of_becoming_unconditional(self):
         a, d = fighter("attacker"), fighter("defender")
         a.skills = [(skill("※尚未支持的条件时发动。\n自身的攻击上升10%。",

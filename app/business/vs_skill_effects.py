@@ -18,6 +18,13 @@ COPY_PARAM = re.compile(rf"复制({TARGET})的?({'|'.join(STAT_NAMES)})数值成
 NEIGHBORS = re.compile(rf"自身(与自身)?「前方」(?:与|、)「后方」各([1-4])名武将的?({'|'.join(STAT_NAMES)})(上升|减少)(\d+)%")
 BLOCK_SWAP = re.compile(rf"避免({TARGET})遭受能力互换效果的攻击")
 
+# The four other stages in group 9066 all explicitly reduce intelligence.
+# This is a documented inference for one malformed source clause, not a
+# general guess for descriptions that omit an action or a numerical value.
+INFERRED_TEXT_REPAIRS = {
+    "skill1_09067_01": ("对方的智略58%", "对方的智略减少58%"),
+}
+
 
 def prepare_equipment_condition(row: dict) -> dict:
     if not row.get("_equipment"):
@@ -62,6 +69,10 @@ def compile_vs_effects(row: dict) -> tuple[tuple, str]:
     choice, exclude_self = False, False
     for clause in clauses(description):
         clause = clause.translate(str.maketrans("為時裡堅", "为时里坚"))
+        repair = INFERRED_TEXT_REPAIRS.get(row.get("id"))
+        if (repair and clause == repair[0] and row.get("group") == 9066
+                and row.get("changeId") == "skill1_09068_01"):
+            clause = repair[1]
         if clause.startswith("发动率:"):
             # This prefix also carries inheritance notes; effects can follow it.
             clause = re.sub(r"^发动率:\{0\}(?:\([^)]*\)?)*", "", clause)

@@ -83,13 +83,35 @@ class VsOriginalTablesTest(TestCase):
         proof = audit(TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"])))
         self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 71, "unimplemented_reward_base": 4})
         self.assertEqual(proof["catalogs"]["skill"]["unimplemented_reward_base"], 1)
-        self.assertEqual(proof["catalogs"]["skill"]["unsupported_effect"], 1)
+        self.assertEqual(proof["catalogs"]["skill"].get("unsupported_effect", 0), 0)
+        self.assertEqual([r["id"] for r in proof["inferred_rules"]], ["skill1_09067_01"])
+        self.assertIn("independent confirmation of inferred source-text repairs",proof["unresolved_settlement"])
         self.assertEqual(proof["catalogs"]["tactics"], {"inactive": 385, "ready": 200})
         for source, expected in (("skillRefreshG2", 154), ("skillRefreshG4", 205), ("skillRefreshG6", 134)):
             self.assertEqual(proof["catalogs"][source], {"ready": expected}, source)
         # A usable acquisition pool does not erase gaps in the wider catalogue.
         self.assertGreater(proof["catalogs"]["skill"].get("missing_description", 0), 0)
         self.assertTrue(proof["unresolved_settlement"])
+
+    def test_original_evolution_chain_supports_one_missing_verb_without_inventing_a_rate(self):
+        catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        skills, messages = catalog.load("skill"), catalog.load("skillMessage.json")
+        for code, reduction in (("skill1_09066_01",56), ("skill1_09067_01",58),
+                                ("skill1_09068_01",60), ("skill1_09069_01",61), ("skill1_09070_01",62)):
+            with self.subTest(code=code):
+                row = skills[code]
+                self.assertEqual(row["group"],9066)
+                text = skill_description(messages,row)
+                self.assertIn(f"对方的智略{'' if code=='skill1_09067_01' else '减少'}{reduction}%",text)
+                a = Fighter("attacker","1st",{"atk":100,"def":100,"int":200},"human")
+                d = Fighter("defender","1st",{"atk":100,"def":100,"int":100},"evil")
+                a.skills = [(dict(row,_description=text),1)]
+                combat = VsCombat([a],[d],Random(3),catalog.load("defines"),
+                                  {"attacker":"human","defender":"evil"})
+                combat.phase("round",[a],[d])
+                # Reduction precedes the original int/def swap.
+                self.assertEqual((d.stats["int"],d.stats["def"]),(100,100-reduction))
+                self.assertEqual(combat.skill_count,1)
 
     def test_original_troop_and_skill_odds_tactics_apply_all_their_effects(self):
         catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))

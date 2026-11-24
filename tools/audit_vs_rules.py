@@ -11,7 +11,7 @@ from app.tables import TableCatalog
 from app.business.combat_rules import allows_battle_mode, condition_supported
 from app.business.player_skill_effects import skill_description
 from app.business.vs_combat import VsCombat, tactics_rule_status
-from app.business.vs_skill_effects import compile_vs_effects, prepare_equipment_condition
+from app.business.vs_skill_effects import INFERRED_TEXT_REPAIRS, compile_vs_effects, prepare_equipment_condition
 
 
 def rule_status(row: dict) -> str:
@@ -30,7 +30,7 @@ def rule_status(row: dict) -> str:
 
 
 def audit(catalog: TableCatalog) -> dict:
-    catalogs, unresolved = {}, []
+    catalogs, unresolved, inferred = {}, [], []
     for source in ("skill", "equipSkill", "skillRefreshG2", "skillRefreshG4", "skillRefreshG6"):
         equipment = source == "equipSkill"
         definitions = catalog.load("equipSkill" if equipment else "skill")
@@ -41,8 +41,13 @@ def audit(catalog: TableCatalog) -> dict:
         for row in rows:
             if row.get("type") != "battle" or not allows_battle_mode(row, 1):
                 continue
-            status = rule_status(dict(row, _equipment=equipment, _description=skill_description(messages, row)))
+            description = skill_description(messages, row)
+            status = rule_status(dict(row, _equipment=equipment, _description=description))
             counts[status] += 1
+            repair = INFERRED_TEXT_REPAIRS.get(row["id"])
+            if source == "skill" and repair and repair[0] in description and status == "ready":
+                inferred.append(dict(id=row["id"], original_clause=repair[0], repaired_clause=repair[1],
+                    source="group 9066 evolution peers explicitly reduce intelligence; direction inferred, 待验证"))
             if source in ("skill", "equipSkill") and status not in ("ready", "no_effect"):
                 unresolved.append(dict(table=source, id=row["id"], status=status,
                     category={"missing_description": "规则描述缺失", "unimplemented_reward_base": "服务端收益未实现"}
@@ -60,10 +65,12 @@ def audit(catalog: TableCatalog) -> dict:
     files = ("defines.json", "countryRank.json", "commonEffect.json", "equip.json", "skill.json",
              "skillMessage.json", "equipSkill.json", "equipSkillMessage.json", "tactics.json", "vsBattle_trophy.json")
     return dict(scope="static rule coverage; not evidence of settlement completeness or original server parity",
-                catalogs=catalogs, unresolved=unresolved,
+                catalogs=catalogs, unresolved=unresolved, inferred_rules=inferred,
                 source_sha256={name: hashlib.sha256((catalog.table_dir / name).read_bytes()).hexdigest() for name in files},
                 unresolved_settlement=["original human hierarchy point formula", "battle skill experience base awards",
-                                       "original random-range and alternative-selection probability distribution"])
+                    "battle gold base awards", "national skill grant production", "original ability ordering",
+                    "original random-range and alternative-selection probability distribution",
+                    *(["independent confirmation of inferred source-text repairs"] if inferred else [])])
 
 
 def main() -> None:
