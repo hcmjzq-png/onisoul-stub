@@ -261,8 +261,9 @@ class NormalVs(VsFormation):
             raise ValueError("term must be current or last")
         mine_id = player["entity"]["country"] if national else player["entity"]["playerId"]
         if national:
-            # The original country mediator consumes a 0..1 win ratio, while
-            # personal Battle rankings consume wins (unit=kachi), not raid points.
+            # The original country mediator consumes a 0..1 win ratio. Personal
+            # Battle rankings use VS record points, as the official manual's
+            # domestic daily/weekly ranking definitions explicitly state.
             # No previous-country snapshot exists; never reuse current as last.
             ranked = [] if term == "last" else list(self.country_records(player, params, rows=rows).values())
             mine = next((r for r in ranked if r["countryId"] == mine_id), {"rank": -1})
@@ -278,12 +279,8 @@ class NormalVs(VsFormation):
             entity = other.get("entity", {})
             if not entity.get("created") or entity.get("country") != player["entity"]["country"]:
                 continue
-            # Migrate only historical v1 dates, which used a fixed five points.
-            # New wins have their own counter and may award two bot points or
-            # carry the opponent's country-rank bonus.
             data = other.get("localVsV1", {})
-            wins = data.get("winsByDay", {d: v // 5 for d, v in data.get("days", {}).items()})
-            score = sum(v for d, v in wins.items()
+            score = sum(v for d, v in data.get("days", {}).items()
                         if str(begin) <= d < str(begin + length))
             if score:
                 ranked.append(dict(playerId=entity["playerId"], username=entity["username"],

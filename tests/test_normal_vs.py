@@ -438,7 +438,8 @@ class NormalVsTests(TestCase):
         logs = self.call(self.vs.logs, dict(force="attacker"))
         self.assertTrue(logs["logs"][feed["log"]["battleId"]]["isBot"])
         self.assertEqual(feed["result"]["points"]["attacker"], 2)
-        self.assertEqual(self.ranking()["myRecord"]["score"], 1)  # Wins are not points divided by five.
+        self.assertEqual(self.ranking()["myRecord"]["score"], 2)
+        self.assertEqual(self.vs.record(self.rows["actor"])["won"],1)
 
     def test_country_rank_bonus_points_use_the_opponents_actual_office(self):
         self.tables["countryRank"] = {"countryRank_001": {"vsBonusPoint": 4}}
@@ -448,7 +449,7 @@ class NormalVsTests(TestCase):
         self.assertEqual(preview["gainPoint"]["countryRankBonus"], 4)
         feed = self.call(self.vs.execute, self.request())
         self.assertEqual(feed["result"]["points"]["attacker"], preview["gainPoint"]["base"] + 4)
-        self.assertEqual(self.ranking()["myRecord"]["score"], 1)
+        self.assertEqual(self.ranking()["myRecord"]["score"], feed["result"]["points"]["attacker"])
 
     def test_cloud_mode_does_not_offer_or_accept_local_robot_snapshots(self):
         bot = next(iter(self.enable_bots()))
@@ -477,19 +478,21 @@ class NormalVsTests(TestCase):
         return self.vs.call(api, partial(self.vs.ranking, daily=daily, national=national),
                             dict(term="current", startIndex=0, endIndex=49) | params, {"playerId": "actor"})
 
-    def test_personal_ranking_uses_local_vs_wins_same_country_daily_weekly_and_previous(self):
+    def test_personal_ranking_uses_record_points_same_country_daily_weekly_and_previous(self):
         self.rows["actor"]["localVsV1"]["days"] = {"2026-11-24": 10, "2026-11-23": 5, "2026-11-22": 20}
-        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 15}}
+        self.rows["actor"]["localVsV1"]["winsByDay"] = {"2026-11-24": 1,"2026-11-23": 1,"2026-11-22": 4}
+        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 15},"winsByDay":{"2026-11-24":9}}
         self.rows["rival"]["localVsV1"] = {"days": {"2026-11-24": 5000}}
         self.rows["actor"]["raidBossPoint"] = 999999
         before = deepcopy(self.rows["rival"])
         weekly = self.ranking()
         self.assertEqual(weekly["entries"], 2)
-        self.assertEqual(weekly["myRecord"]["score"], 3)
+        self.assertEqual(weekly["myRecord"]["score"], 15)
         self.assertEqual(weekly["myRecord"]["rank"], 1)
-        self.assertEqual(self.ranking(daily=True)["myRecord"]["score"], 2)
+        self.assertEqual(weekly["rankers"]["1"]["rank"],1)  # Same points tie despite different win counts.
+        self.assertEqual(self.ranking(daily=True)["myRecord"]["score"], 10)
         previous = self.ranking(term="last")
-        self.assertEqual(previous["myRecord"]["score"], 4)
+        self.assertEqual(previous["myRecord"]["score"], 20)
         self.assertEqual(self.rows["rival"], before)
 
     def test_ranking_pagination_and_invalid_parameters(self):

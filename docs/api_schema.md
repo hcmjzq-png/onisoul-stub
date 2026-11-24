@@ -1,5 +1,7 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 个人合战排行纠正：`unit=kachi` 仅作客户端桥接类别，不能作为胜场算法依据。官方排行手册明确比较日／周战绩积分，现 `ranking/getRankersInBattle`、`getDailyRankersInBattle` 取 `localVsV1.days`；共用网页改“战绩积分”。正常HTTP读回周5点／日0点，原PC周榜实显5，进度不变；5项定向验证通过。国家仍按累计胜率，原国家日统计和周维护边界另列未完成。[当前规则及证据](analysis/normal-vs.md#个人排行榜按战绩积分)。
+
 2026-11-25 武将技能顺序：**bundle** `CharacterStatus` 将 `skills` 的数字键保存为技能索引，台服原始攻略列出按武将位置及内部槽位发动。共用战斗编成现按数字槽位排序，`learning` 仅作开眼门槛；新增胜负边界用例和22项恶鬼关联验证通过，原表两开场技能正常HTTP顺序／数值／重试／回退通过。装备六槽和跨来源完整先后仍待恢复。[依据及闭环](analysis/normal-vs.md#武将技能按槽位发动)。
 
 2026-11-25 装备生效限制：**bundle** `equip.equipGrade`→`EquipStatus.EquipGrade`，原生禁用判断对比武将 `CharacterStatus.Grade`。普通VS攻守均按此控制装备三围和技能；装备自身 `grade` 仍独立控制习得技能。原表／官位组合等3项测试、正常HTTP不达标与刚达标两战、库存读回／重试／回退通过。[记录](analysis/normal-vs.md#装备对武将品级的限制)。

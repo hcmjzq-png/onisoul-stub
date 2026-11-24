@@ -49,7 +49,7 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
     0:{rank:1,score:3,username:'lord',country:'纪伊',myrank:1}});
   assert.equal(p.nodes.title.textContent,'合战个人排名');
   assert.match(p.nodes.subtitle.textContent,/本国玩家.*每周/);
-  assert.equal(p.nodes.scoreLabel.textContent,'胜场数');
+  assert.equal(p.nodes.scoreLabel.textContent,'战绩积分');
   assert.doesNotMatch(text(p.nodes.mine)+text(p.nodes.subtitle),/讨伐|恶鬼/);
   p.receive({entry:0,unit:'kachi',_span:'daily'});
   assert.match(p.nodes.subtitle.textContent,/每日/);
