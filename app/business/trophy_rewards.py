@@ -20,8 +20,9 @@ def trophy_result(player: dict, response: dict, progress: dict) -> dict:
         "progress": progress, "inventoryStatus": inventory_status(player)}
 
 
-def grant_trophy(service, player: dict, rule: dict, *, scope: str, period: str, now: float) -> dict:
-    rewards = CollectionServices(service).reward(rule["clearReward"], player["entity"]["country"], table="reward06_trophy")
+def grant_trophy(service, player: dict, rule: dict, *, scope: str, period: str, now: float, rewards: dict | None = None) -> dict:
+    if rewards is None:
+        rewards = CollectionServices(service).reward(rule["clearReward"], player["entity"]["country"], table="reward06_trophy")
     cards, equips = set(player.get("characters", {})), set(player.get("equips", {}))
     identity = scope + ":" + period + ":" + rule["id"]
     deferred = grant_or_parcel(service, player, rewards, issuance_id="trophy:" + identity,

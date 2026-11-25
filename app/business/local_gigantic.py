@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import time
+from typing import Callable
 
 from app import environment, state
 from app.business import response_shapes
@@ -37,7 +38,24 @@ class LocalGigantic(PlayerServices):
     def register(self, registry):
         if enabled():
             for api in (ENTRY, READ, *sorted(DEBUG_APIS)):
-                registry.register(api, self.service._guard(api, partial(self.request, api)))
+                previous = registry._handlers.get(api)
+                request = self.service._guard(api, partial(self.request, api))
+                if api in (ENTRY, READ) and previous:
+                    registry.register(api, self.local_or_normal(request, previous))
+                else:
+                    registry.register(api, request)
+
+    def local_or_normal(self, local: Callable, normal: Callable) -> Callable:
+        def handler(params: dict, session: dict | None) -> dict:
+            pid = self.service._player_id(session)
+            if pid:
+                with state.atomic(shared_keys=(GLOBAL,)) as unit:
+                    scene = unit.records[GLOBAL] or {}
+                    owns_scene = scene.get("active") and scene.get("owner") == pid
+                if owns_scene and not params.get("eventId"):
+                    return local(params, session)
+            return normal(params, session)
+        return handler
 
     def prepare(self, pid):
         if not enabled(): raise ValueError("local-test required")
