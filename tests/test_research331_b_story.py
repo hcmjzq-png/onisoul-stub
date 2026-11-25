@@ -63,6 +63,18 @@ class StoryPrefixTest(unittest.TestCase):
             result = self.step(expected)
             self.assertTrue(result["succeeded"], result)
 
+    def test_character_reward_never_reuses_a_retired_material_instance_id(self):
+        from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
+
+        player = self.saved()
+        player[CHARACTER_DEBUG_HIGH_WATER] = 500
+        self.states.save(player, self.session["playerId"])
+        self.open()
+        self.advance(5)
+        saved = self.saved()
+        self.assertEqual(set(saved["characters"]) - set(player["characters"]), {"501"})
+        self.assertEqual(saved[CHARACTER_DEBUG_HIGH_WATER], 501)
+
     def test_open_step_reward_encounter_and_relogin_use_produced_state(self):
         initial = self.saved()
         self.assertNotIn("adventureV1", initial)

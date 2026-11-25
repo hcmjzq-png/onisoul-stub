@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from app import state
 from app.auth import check
-from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_wire
 from app.business.gameplay import GameplayService
 from app.business.local_character_debug import API, NAMESPACE, LocalCharacterDebug, register
 from app.business.registry import Registry
@@ -74,14 +74,17 @@ class LocalCharacterDebugTest(unittest.TestCase):
             self.assertIsInstance(ack["now"], float)
             status, inventory = registry.dispatch("common/getCharacters", {}, session)
             self.assertEqual(status, 200)
-            self.assertEqual(inventory, {**original["characters"], "12": self.receipt["character"]})
+            self.assertEqual(inventory, {key: character_wire(card) for key, card in
+                             {**original["characters"], "12": self.receipt["character"]}.items()})
             card = inventory["12"]
             self.assertEqual((card["grade"], card["level"], card["exp"], card["atk"], card["def"], card["int"]),
                              (1, 1, 0, 100, 110, 120))
-            self.assertEqual((card["voice"], card["purchasedVoiceId"], card["skills"]), ("original", "", {}))
+            self.assertEqual((card["voice"], card["purchasedVoiceId"], card["skills"]),
+                             ("original", "", {str(i): {"id": "empty"} for i in range(3)}))
             self.assertEqual(self.player["counters"]["characterCount"], 2)
             self.debug.finish("test", remove=True)
-            self.assertEqual(registry.dispatch("common/getCharacters", {}, session), (200, original["characters"]))
+            self.assertEqual(registry.dispatch("common/getCharacters", {}, session),
+                             (200, {key: character_wire(card) for key, card in original["characters"].items()}))
         self.assertEqual(self.player, {**original, CHARACTER_DEBUG_HIGH_WATER: 12})
         self.assertFalse(self.receipt["active"])
         self.assertEqual(self.receipt["lastId"], 12)

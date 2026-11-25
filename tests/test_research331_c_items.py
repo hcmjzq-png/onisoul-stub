@@ -14,6 +14,7 @@ from app.business.card_growth_ninegrid import completed_lines
 from app.business.card_growth_services import CardGrowthServices
 from app.business.card_growth_transactions import OperationContext, request_digest
 from app.business.gameplay import GameplayService
+from app.business.decks import character_wire
 from app.business.registry import Registry
 from app.tables import MissingTableError
 from tests.test_card_growth_services import GrowthCatalog
@@ -134,14 +135,14 @@ class ItemTransactionsTest(unittest.TestCase):
         result = self.remove()
         expected = {f"potion00004{i:02d}": 1.0 for i in (1, 4, 6, 9, 11, 14)}
         self.assertEqual(result["addItems"], expected)  # 50 = 40 + 10, no all-stat stone refund
-        self.assertEqual(result["character"], self.original)
+        self.assertEqual(result["character"], character_wire(self.original))
         self.assertEqual(result["changeItems"]["potion0000201"], {"amount": 0.0})
         for pid in expected:
             self.assertEqual(result["changeItems"][pid], {"amount": 21.0})
         committed = self.saved()
         self.reload()
         self.session, _ = self.service._issue_login("research331-c")
-        self.assertEqual(self.invoke("common/getCharacters")["90"], self.original)
+        self.assertEqual(self.invoke("common/getCharacters")["90"], character_wire(self.original))
         self.assertIn("already committed", self.remove()["errorReason"])
         self.assertEqual(self.saved(), committed)
 
@@ -248,7 +249,7 @@ class ItemTransactionsTest(unittest.TestCase):
                 p["characters"]["90"][stat + "Add"] = value
             self.save(p)
             result = self.remove()
-            self.assertEqual(result["character"], self.original)
+            self.assertEqual(result["character"], character_wire(self.original))
             rows = self.service.catalog.load("potion")
             for stat in ("atk", "def", "int"):
                 total = sum(amount * rows[pid]["effects"][0] for pid, amount
@@ -326,9 +327,11 @@ class ItemTransactionsTest(unittest.TestCase):
         self.assertEqual(self.saved(), before)
         self.assertTrue(self.use()["succeeded"])
 
-    def test_default_registration_remains_closed(self):
+    def test_only_normal_item_handlers_are_mounted_from_candidates(self):
         registry = self.service.register(Registry()).register_contract_defaults()
-        for api in (USE, REMOVE, "deck/sellTactics", "politic/mypage/getNineGridInfo",
+        for api in (USE, REMOVE):
+            self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
+        for api in ("deck/sellTactics", "politic/mypage/getNineGridInfo",
                     "politic/mypage/playNineGridGacha", "politic/mypage/claimReward"):
             self.assertEqual(registry._handlers[api].__module__, "app.business.placeholders")
 

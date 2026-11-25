@@ -1,0 +1,110 @@
+"""Normal PC character evolution, including charged/material-consuming failure.
+
+Wire reads, costs and odds: DeckConflate_Evo and characterGrade. Level reset,
+stat retention and saved-skill awakening limits: character-evolution.md.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+from functools import partial
+from secrets import randbelow
+
+from app.business.character_powerup import CharacterPowerUp
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
+from app.business.player_services import integer
+
+API = "deck/gradeUpCharacter"
+
+
+class CharacterEvolution(CharacterPowerUp):
+    def register(self, registry) -> None:
+        registry.register(API, self.service._guard(API, partial(self.call, API, self.evolve)))
+
+    def awaken(self, card: dict, old_grade: int, new_grade: int) -> dict:
+        skills = card.get("skills") or {}
+        if not isinstance(skills, dict):
+            raise ValueError("no stub response: invalid saved skill slots")
+        newly = {}
+        for slot, skill in skills.items():
+            if not isinstance(skill, dict):
+                raise ValueError("no stub response: invalid saved skill")
+            code = skill.get("id")
+            if code in (None, "", "empty", "none"):
+                continue
+            if not isinstance(code, str):
+                raise ValueError("no stub response: invalid saved skill id")
+            self.row("skill", code)
+            learning = integer(skill.get("learning"), 1, 10)
+            if old_grade < learning <= new_grade:
+                # This is an existing owned skill crossing its saved threshold,
+                # not a newly invented draw from the original awakening pools.
+                newly[slot] = deepcopy(skill)
+        return newly
+
+    def evolve(self, player: dict, params: dict) -> dict:
+        self.require_player(player)
+        if set(params) - {"token", "baseId", "materialId", "itemId"}:
+            raise ValueError("进化请求包含未知字段。")
+        if params.get("itemId") != "empty":
+            raise ValueError("辅助道具进化尚未接入，请先取消辅助道具。")
+        base, material = character_id(params.get("baseId")), character_id(params.get("materialId"))
+        if base == material:
+            raise ValueError("主卡不能作为自己的进化材料。")
+        owned, stored = player.get("characters") or {}, player.get("storedCharacters") or {}
+        if owned.keys() & stored.keys():
+            raise ValueError("no stub response: duplicate character inventory identity")
+        if base not in owned or material not in owned:
+            raise ValueError("主卡或材料不在武将栏中，材料可能已被消耗，请刷新武将栏。")
+        blocked = self.references(player, "characters") | set(
+            (player.get("protectedCards") or {}).get("characters") or [])
+        if material in blocked:
+            raise ValueError("保护中、头像或编队中的武将不能作为进化材料。")
+        target = owned[base]
+        source, grade, level, cap = self.card(target)
+        code = integer(source.get("characterCode"))
+        if code in (60000, 60001) or 65536 - code < 10:
+            raise ValueError("素材专用卡不能作为普通进化主卡。")
+        if level != cap:
+            raise ValueError("主卡须达到当前品阶的最高等级才能进化。")
+        if grade >= 10:
+            raise ValueError("普通进化已到最高品阶，转生尚未接入。")
+        next_grade = grade + 1
+        self.row("characterGrade", str(next_grade))
+        self.row("characterLevel", f"{next_grade}_1")
+        food, food_grade, _, _ = self.card(owned[material])
+        wild = 65536 - integer(food.get("characterCode")) < 10
+        if target["baseId"] != owned[material]["baseId"] and not wild:
+            raise ValueError("进化材料须为同种武将或万能进化祭品。")
+        for key in ("grade_up_cost_coef", "grade_up_success_coef"):
+            if (self.table("eventCoef").get(key) or {}).get("value") != 1:
+                raise ValueError("活动进化倍率尚未接入，当前只支持普通进化。")
+        row = self.row("characterGrade", str(grade))
+        odds = integer(row.get(f"gradeMin{food_grade}"), 0, 100)
+        if integer(row.get(f"gradeMax{food_grade}"), 0, 100) != odds:
+            raise ValueError("no stub response: variable evolution odds require verified rules")
+        cost = integer(row.get("cost"))
+        balance = integer(player["resources"]["gold"].get("amount"))
+        if balance < cost:
+            raise ValueError("金钱不足，未消耗进化材料。")
+        upgraded = deepcopy(target)
+        for field in ("atk", "def", "int", "atkAdd", "defAdd", "intAdd"):
+            integer(upgraded.get(field), maximum=9007199254740991)
+        learning = self.awaken(upgraded, grade, next_grade)
+        high = max(integer(player.get(CHARACTER_DEBUG_HIGH_WATER, 0)),
+                   *(int(character_id(key)) for key in owned.keys() | stored.keys()))
+
+        # Draw only after validation. A successful commit consumes the material
+        # identity on either outcome, so retries cannot reroll or charge again.
+        succeeded = odds == 100 or odds > 0 and randbelow(100) < odds
+        if succeeded:
+            upgraded.update(grade=float(next_grade), level=1.0, exp=0.0)
+        else:
+            learning = {}
+        del owned[material]
+        owned[base] = upgraded
+        player["resources"]["gold"]["amount"] = balance - cost
+        player[CHARACTER_DEBUG_HIGH_WATER] = high
+        player.setdefault("counters", {})["characterCount"] = len(owned)
+        return {"result": "succeeded" if succeeded else "failed", "usedId": float(material),
+                "usedResources": {"gold": float(cost)}, "grade": upgraded["grade"],
+                "learningSkills": learning, "characterData": character_wire(upgraded)}

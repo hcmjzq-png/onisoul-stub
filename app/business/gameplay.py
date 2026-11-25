@@ -34,6 +34,11 @@ from app.business.city_services import CityServices
 from app.business.city_kokudaka import KokudakaError, main_city_kokudaka
 from app.business.city_production_services import CityProductionServices
 from app.business.card_growth_services import CardGrowthServices
+from app.business.character_powerup import CharacterPowerUp
+from app.business.character_evolution import CharacterEvolution
+from app.business.character_inheritance import CharacterInheritance
+from app.business.character_items import CharacterItems
+from app.business.equip_powerup import EquipPowerUp
 from app.business.account_progress_services import AccountProgressServices
 from app.tables import TableCatalog, TableError, default_catalog
 
@@ -187,6 +192,11 @@ class GameplayService:
         CardGrowthServices(self).register(registry, apis=frozenset({
             "deck/sellCharacters", "deck/sellEquips", "politic/lottery/getSouls",
         }))
+        CharacterPowerUp(self).register(registry)
+        CharacterEvolution(self).register(registry)
+        CharacterInheritance(self).register(registry)
+        CharacterItems(self).register(registry)
+        EquipPowerUp(self).register(registry)
         AccountProgressServices(self).register(registry, apis=frozenset({
             "common/getPlayerCogid", "plugin/getPluginData",
             "plugin/getPluginLog", "plugin/addPluginLog",
@@ -810,7 +820,7 @@ class GameplayService:
             key = decks.character_id(avatar)
             record = player["characters"].get(key)
             if record is not None:
-                result[key] = _deep(record)
+                result[key] = decks.character_wire(record)
         return response_shapes.success("deck/getAvatarCharacters", result)
 
     def get_characters(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
@@ -820,7 +830,7 @@ class GameplayService:
         player_id, player, dirty = found
         if dirty:
             self._save(player, player_id)
-        return _deep(player["characters"])
+        return {key: decks.character_wire(card) for key, card in player["characters"].items()}
 
     def get_select_characters(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
         api = "common/getSelectCharacters"
@@ -839,7 +849,7 @@ class GameplayService:
             return self._failure(api, "character not owned")
         if dirty:
             self._save(player, player_id)
-        return {key: _deep(player["characters"][key]) for key in ids}
+        return {key: decks.character_wire(player["characters"][key]) for key in ids}
 
     def get_event_statuses(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
         # StatusView.isEventOpen checks key existence. No events are scheduled here.
@@ -1131,6 +1141,7 @@ class GameplayService:
         if len(owned) + len(items) > limit:
             raise ValueError("no stub response: insufficient space for tutorial cards")
         last_id = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
+        last_id = max(last_id, integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
         item_table, character_table = self._table("item01"), self._table("character")
         granted = {}
         for offset, item_id in enumerate(items, 1):
@@ -1145,6 +1156,7 @@ class GameplayService:
                 raise ValueError("no stub response: missing tutorial character data")
             granted[decks.character_id(last_id + offset)] = self._new_character(base, source)
         owned.update(granted)
+        player[decks.CHARACTER_DEBUG_HIGH_WATER] = last_id + len(granted)
         player["counters"]["characterCount"] = len(owned)
 
     def _restore_tutorial_card_rewards(self, player: dict) -> None:

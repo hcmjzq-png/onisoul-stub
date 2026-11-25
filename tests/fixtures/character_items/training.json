@@ -1,0 +1,402 @@
+{
+  "potion": {
+    "potion0000701": {
+      "id": "potion0000701",
+      "name": "POTION_MSG_0000701_NAME",
+      "category": "skill",
+      "uses": [
+        "skill"
+      ],
+      "effects": [
+        75
+      ],
+      "range": [],
+      "initialAmount": 0,
+      "itemID": "item07_0070001",
+      "sortno": 20
+    }
+  },
+  "skill": {
+    "skill1_04006_01": {
+      "id": "skill1_04006_01",
+      "name": "SKILL_MSG_1_04006_01_NAME",
+      "yomi": "SKILL_MSG_1_04006_01_YOMI",
+      "desc": "SKILL_MSG_1_04006_01_DESC",
+      "category": "defense",
+      "type": "battle",
+      "battleType": [
+        0
+      ],
+      "levelUpType": "fast",
+      "minActivateRatio": 70,
+      "maxActivateRatio": 90,
+      "changeLevel": 20,
+      "changeId": "skill1_04007_01",
+      "timing": "round",
+      "multiple": true,
+      "group": 4006,
+      "priorityInGroup": 0,
+      "conditionType": "normal",
+      "condition1A": "none",
+      "condition1B": "none",
+      "condition2A": "none",
+      "condition2B": "none",
+      "sign": "none",
+      "effect1Target": "self",
+      "inheritCost": 3000,
+      "inheritFlag": true,
+      "inheritRatio": 95,
+      "inheritClass": [
+        "all"
+      ],
+      "inheritGrade": 1,
+      "inheritConditions": [],
+      "images": "skill1_04006_01",
+      "effectCategory": 3,
+      "rarity": 1
+    },
+    "skill1_04007_01": {
+      "id": "skill1_04007_01",
+      "name": "SKILL_MSG_1_04007_01_NAME",
+      "yomi": "SKILL_MSG_1_04007_01_YOMI",
+      "desc": "SKILL_MSG_1_04007_01_DESC",
+      "category": "defense",
+      "type": "battle",
+      "battleType": [
+        0
+      ],
+      "levelUpType": "fast",
+      "minActivateRatio": 70,
+      "maxActivateRatio": 90,
+      "changeLevel": 20,
+      "changeId": "skill1_04008_01",
+      "timing": "round",
+      "multiple": true,
+      "group": 4006,
+      "priorityInGroup": 0,
+      "conditionType": "normal",
+      "condition1A": "none",
+      "condition1B": "none",
+      "condition2A": "none",
+      "condition2B": "none",
+      "sign": "none",
+      "effect1Target": "self",
+      "inheritCost": 6000,
+      "inheritFlag": true,
+      "inheritRatio": 85,
+      "inheritClass": [
+        "all"
+      ],
+      "inheritGrade": 1,
+      "inheritConditions": [],
+      "images": "skill1_04007_01",
+      "effectCategory": 3,
+      "rarity": 1
+    },
+    "skill1_04008_01": {
+      "id": "skill1_04008_01",
+      "name": "SKILL_MSG_1_04008_01_NAME",
+      "yomi": "SKILL_MSG_1_04008_01_YOMI",
+      "desc": "SKILL_MSG_1_04008_01_DESC",
+      "category": "defense",
+      "type": "battle",
+      "battleType": [
+        0
+      ],
+      "levelUpType": "fast",
+      "minActivateRatio": 70,
+      "maxActivateRatio": 90,
+      "changeLevel": 20,
+      "changeId": "skill1_04009_01",
+      "timing": "round",
+      "multiple": true,
+      "group": 4006,
+      "priorityInGroup": 0,
+      "conditionType": "normal",
+      "condition1A": "none",
+      "condition1B": "none",
+      "condition2A": "none",
+      "condition2B": "none",
+      "sign": "none",
+      "effect1Target": "self",
+      "inheritCost": 9000,
+      "inheritFlag": true,
+      "inheritRatio": 75,
+      "inheritClass": [
+        "all"
+      ],
+      "inheritGrade": 1,
+      "inheritConditions": [],
+      "images": "skill1_04008_01",
+      "effectCategory": 3,
+      "rarity": 1
+    },
+    "skill1_04009_01": {
+      "id": "skill1_04009_01",
+      "name": "SKILL_MSG_1_04009_01_NAME",
+      "yomi": "SKILL_MSG_1_04009_01_YOMI",
+      "desc": "SKILL_MSG_1_04009_01_DESC",
+      "category": "defense",
+      "type": "battle",
+      "battleType": [
+        0
+      ],
+      "levelUpType": "normal",
+      "minActivateRatio": 70,
+      "maxActivateRatio": 90,
+      "changeLevel": 20,
+      "changeId": "skill1_04010_01",
+      "timing": "round",
+      "multiple": true,
+      "group": 4006,
+      "priorityInGroup": 0,
+      "conditionType": "normal",
+      "condition1A": "none",
+      "condition1B": "none",
+      "condition2A": "none",
+      "condition2B": "none",
+      "sign": "none",
+      "effect1Target": "self",
+      "inheritCost": 12000,
+      "inheritFlag": true,
+      "inheritRatio": 65,
+      "inheritClass": [
+        "all"
+      ],
+      "inheritGrade": 1,
+      "inheritConditions": [],
+      "images": "skill1_04009_01",
+      "effectCategory": 3,
+      "rarity": 1
+    },
+    "skill1_04010_01": {
+      "id": "skill1_04010_01",
+      "name": "SKILL_MSG_1_04010_01_NAME",
+      "yomi": "SKILL_MSG_1_04010_01_YOMI",
+      "desc": "SKILL_MSG_1_04010_01_DESC",
+      "category": "defense",
+      "type": "battle",
+      "battleType": [
+        0
+      ],
+      "levelUpType": "normal",
+      "minActivateRatio": 70,
+      "maxActivateRatio": 90,
+      "changeLevel": 20,
+      "changeId": "none",
+      "timing": "round",
+      "multiple": true,
+      "group": 4006,
+      "priorityInGroup": 0,
+      "conditionType": "normal",
+      "condition1A": "none",
+      "condition1B": "none",
+      "condition2A": "none",
+      "condition2B": "none",
+      "sign": "none",
+      "effect1Target": "self",
+      "inheritCost": 15000,
+      "inheritFlag": true,
+      "inheritRatio": 55,
+      "inheritClass": [
+        "all"
+      ],
+      "inheritGrade": 1,
+      "inheritConditions": [],
+      "images": "skill1_04010_01",
+      "effectCategory": 3,
+      "rarity": 1
+    }
+  },
+  "skillLevel": {
+    "1": {
+      "id": 1,
+      "superSlow": 0,
+      "exSlow": 0,
+      "verySlow": 0,
+      "slow": 0,
+      "normal": 0,
+      "fast": 0
+    },
+    "2": {
+      "id": 2,
+      "superSlow": 1440,
+      "exSlow": 1200,
+      "verySlow": 1200,
+      "slow": 1200,
+      "normal": 500,
+      "fast": 100
+    },
+    "3": {
+      "id": 3,
+      "superSlow": 1440,
+      "exSlow": 1200,
+      "verySlow": 1200,
+      "slow": 1200,
+      "normal": 550,
+      "fast": 100
+    },
+    "4": {
+      "id": 4,
+      "superSlow": 2400,
+      "exSlow": 2000,
+      "verySlow": 1600,
+      "slow": 1400,
+      "normal": 600,
+      "fast": 150
+    },
+    "5": {
+      "id": 5,
+      "superSlow": 4320,
+      "exSlow": 3600,
+      "verySlow": 2400,
+      "slow": 1600,
+      "normal": 660,
+      "fast": 150
+    },
+    "6": {
+      "id": 6,
+      "superSlow": 7200,
+      "exSlow": 6000,
+      "verySlow": 3600,
+      "slow": 2000,
+      "normal": 735,
+      "fast": 300
+    },
+    "7": {
+      "id": 7,
+      "superSlow": 11040,
+      "exSlow": 9200,
+      "verySlow": 5200,
+      "slow": 2400,
+      "normal": 835,
+      "fast": 300
+    },
+    "8": {
+      "id": 8,
+      "superSlow": 16800,
+      "exSlow": 14000,
+      "verySlow": 7600,
+      "slow": 3000,
+      "normal": 1035,
+      "fast": 400
+    },
+    "9": {
+      "id": 9,
+      "superSlow": 22560,
+      "exSlow": 18800,
+      "verySlow": 10000,
+      "slow": 3600,
+      "normal": 1335,
+      "fast": 400
+    },
+    "10": {
+      "id": 10,
+      "superSlow": 28320,
+      "exSlow": 23600,
+      "verySlow": 12400,
+      "slow": 4500,
+      "normal": 1635,
+      "fast": 500
+    },
+    "11": {
+      "id": 11,
+      "superSlow": 34080,
+      "exSlow": 28400,
+      "verySlow": 14800,
+      "slow": 5500,
+      "normal": 2135,
+      "fast": 600
+    },
+    "12": {
+      "id": 12,
+      "superSlow": 41280,
+      "exSlow": 34400,
+      "verySlow": 17800,
+      "slow": 7500,
+      "normal": 2835,
+      "fast": 700
+    },
+    "13": {
+      "id": 13,
+      "superSlow": 49680,
+      "exSlow": 41400,
+      "verySlow": 20800,
+      "slow": 9500,
+      "normal": 3735,
+      "fast": 800
+    },
+    "14": {
+      "id": 14,
+      "superSlow": 59280,
+      "exSlow": 49400,
+      "verySlow": 24800,
+      "slow": 12500,
+      "normal": 4835,
+      "fast": 900
+    },
+    "15": {
+      "id": 15,
+      "superSlow": 70080,
+      "exSlow": 58400,
+      "verySlow": 28800,
+      "slow": 15500,
+      "normal": 6135,
+      "fast": 1000
+    },
+    "16": {
+      "id": 16,
+      "superSlow": 82080,
+      "exSlow": 68400,
+      "verySlow": 33800,
+      "slow": 19300,
+      "normal": 7135,
+      "fast": 1100
+    },
+    "17": {
+      "id": 17,
+      "superSlow": 95280,
+      "exSlow": 79400,
+      "verySlow": 38800,
+      "slow": 23200,
+      "normal": 7235,
+      "fast": 1200
+    },
+    "18": {
+      "id": 18,
+      "superSlow": 109680,
+      "exSlow": 91400,
+      "verySlow": 44800,
+      "slow": 23200,
+      "normal": 7335,
+      "fast": 1300
+    },
+    "19": {
+      "id": 19,
+      "superSlow": 125280,
+      "exSlow": 104400,
+      "verySlow": 50800,
+      "slow": 23200,
+      "normal": 7435,
+      "fast": 1400
+    },
+    "20": {
+      "id": 20,
+      "superSlow": 140880,
+      "exSlow": 117400,
+      "verySlow": 56800,
+      "slow": 23200,
+      "normal": 7500,
+      "fast": 1500
+    },
+    "21": {
+      "id": 21,
+      "superSlow": 141240,
+      "exSlow": 117700,
+      "verySlow": 57100,
+      "slow": 23500,
+      "normal": 7600,
+      "fast": 1550
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "character": {
+    "originalSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+    "rows": 8,
+    "selection": [
+      "chara1_00001_01",
+      "chara1_00002_01",
+      "chara1_00003_01",
+      "chara1_00005_01",
+      "chara1_00006_01",
+      "chara1_01544_01",
+      "chara1_01583_01",
+      "chara1_02069_01"
+    ]
+  },
+  "characterLevel": {
+    "originalSha256": "78b5c85d31a997884ba77f46edc2184182dd963cfdc9b46cd16c61b1ac2856f7",
+    "rows": 53,
+    "selection": "grade 1, plus grade 2 levels 1..3"
+  },
+  "characterGrade": {
+    "originalSha256": "b589e60d0d201319d24a3d6e0c5a27128a9752edcbe2c8efc98dbe92bc705334",
+    "rows": 2,
+    "selection": [
+      "1",
+      "2"
+    ]
+  },
+  "eventCoef": {
+    "originalSha256": "29e7115a594dd553427214af0a2e84f8a0c39c8a28de41c6b217182b4bd62bad",
+    "rows": 2,
+    "selection": [
+      "power_up_exp_coef",
+      "power_up_cost_coef"
+    ]
+  },
+  "item01": {
+    "originalSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+    "rows": 1,
+    "selection": [
+      "item01_0000101"
+    ]
+  }
+}

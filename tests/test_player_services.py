@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from app import state
 from app.business.gameplay import GameplayService
+from app.business.decks import character_wire
 from app.business.registry import Registry
 from app.tables import TableCatalog, MissingTableError
 from tools.gameplay_smoke import MemoryState, MemorySessions
@@ -72,7 +73,8 @@ class PlayerServicesTest(unittest.TestCase):
         self.save(player)
         self.assertEqual(self.call("common/getEquips"), player["equips"])
         self.assertEqual(self.call("common/getTactics"), player["tactics"])
-        self.assertEqual(self.call("deck/getCharactersInStore"), player["storedCharacters"])
+        self.assertEqual(self.call("deck/getCharactersInStore"),
+                         {key: character_wire(card) for key, card in player["storedCharacters"].items()})
         self.assertNotIn("12", self.call("common/getCharacters"))
         self.assertEqual(self.call("deck/setEquipProtect", equipIds=[7], enable=True), {})
         self.assertEqual(set(self.call("deck/getProtectedEquipIds").values()), {"7"})

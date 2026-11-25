@@ -1,5 +1,11 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 普通武具强化：`deck/powerUpEquip` 的 `usedIds/usedResources.gold/addExp/addLevel/addParams/powerUpRank/equipData` 为 **bundle**，原消费者是 `DeckEquip_Conflate`，不把主件字段误写为 `characterData`。原 `equipLevel` 费用／材料点／经验和品阶上限已接；`growRate` 数值来自原表，但百分比曲线、取整及满级余经验处理为 **待验证／本服策略**。内部 `equipStrengtheningV1` 及编号上界不进响应。[字段、算法边界和原PC验收](analysis/equip-powerup.md)。
+
+2026-11-25 养成连续推进：`deck/gradeUpCharacter`、`deck/inheritCharacterSkill` 和 `politic/support_item/useDopingItem/useDopingRemoveItem/useSkillPotion` 已接正常客户端。逐字段 **bundle** 消费点、数值规则和 **待验证／本服兼容策略** 分别见[进化](analysis/character-evolution.md#响应字段来源)、[继承](analysis/character-inheritance.md#规则与字段来源)、[道具](analysis/character-items.md#来源及支持范围)。继承槽号零基、技能宝珠 `slot` 字符串1～3；后者支持全数实际数量。`skills` 回包统一补齐0／1／2，空槽只给 `id=empty`，不改存档。原 PC 已验证两次进化、继承、吃石／卸除、技能1→4级；无操作编号的道具请求不能称通用幂等。随机觉醒、特殊成功／活动及重置／点数等原服细节仍有明确缺口。
+
+2026-11-25 普通武将强化：`deck/powerUpCharacter` 已接入普通成功交易。`usedIds`、`usedResources.gold`、`addExp`、`addLevel`、`addParams.atk/def/int`、`powerUpRank`、`characterData` 的字段来源均为 **bundle**，逐项消费点见[强化字段与实测](analysis/character-powerup.md#回包字段)。属性逐级增长、封顶经验及固定普通成功为已注明的本服支持规则；大/超成功和活动不算完成。原 PC 两次强化、正常读回、重登和重试已验；资源 404 与服务端编号复用 bug 分开记录。
+
 2026-11-25 战斗奖励数据恢复：原包 `reward02_battle` 403行已按固定哈希提取并装本地，存在技能经验、玩家经验及金钱参数；此前“没有奖励数值”的说法仅适用于旧安装范围。普通合战的胜败／攻守／等级选行规则仍缺，因此未新增每战奖励或经验回包；`audit_vs_rules.reward_sources` 为只读审计产物，**不是HTTP协议字段**。[来源、验证和缺口](analysis/normal-vs.md#恢复原始战斗奖励数据)。
 
 2026-11-25 技能防重复：原 `skill.group` 与 `equipSkill.group` 为两个来源的编号，存在不同名技能重号；内部防重复键现按来源隔离，不改变 `execSkill` 等原回包字段。原表先驱与阿之呼气正常同场攻击1606→2489→2613，双战读回／重试／回退通过；7项定向及共用规则验证通过。国技接口的 `levelRate` 等字段虽已读出原消费者，正常点数生产者及倍率仍缺，不以常量补齐。[记录与边界](analysis/normal-vs.md#武将与装备技能组号隔离)。

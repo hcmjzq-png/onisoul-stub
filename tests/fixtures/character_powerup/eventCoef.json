@@ -1,0 +1,12 @@
+{
+  "eventCoef": {
+    "power_up_exp_coef": {
+      "id": "power_up_exp_coef",
+      "value": 1
+    },
+    "power_up_cost_coef": {
+      "id": "power_up_cost_coef",
+      "value": 1
+    }
+  }
+}
