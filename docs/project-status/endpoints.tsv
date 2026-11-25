@@ -208,16 +208,16 @@ S03	politic/edict/changeState	contract_default	app.business.placeholders	placeho
 S03	politic/edict/getMissionsInProgress	contract_default	app.business.placeholders	placeholder_politic_edict_getMissionsInProgress	仅契约默认回包；未实现玩法
 S03	politic/edict/raiseMission	contract_default	app.business.placeholders	placeholder_politic_edict_raiseMission	仅契约默认回包；未实现玩法
 S03	politic/edict/setWorkingValue	contract_default	app.business.placeholders	placeholder_politic_edict_setWorkingValue	仅契约默认回包；未实现玩法
-S08	politic/errantry/call3	contract_default	app.business.placeholders	placeholder_politic_errantry_call3	仅契约默认回包；未实现玩法
-S08	politic/errantry/getStatus3	contract_default	app.business.placeholders	placeholder_politic_errantry_getStatus3	仅契约默认回包；未实现玩法
-S08	politic/errantry/receive3	contract_default	app.business.placeholders	placeholder_politic_errantry_receive3	仅契约默认回包；未实现玩法
-S08	politic/errantry/send3	contract_default	app.business.placeholders	placeholder_politic_errantry_send3	仅契约默认回包；未实现玩法
+S07	politic/errantry/call3	dedicated_handler	app.business.gameplay	guarded	未到期按journeyId中止；本服不退款/不发奖，收据防重；原服中止规则待验证
+S07	politic/errantry/getStatus3	dedicated_handler	app.business.gameplay	guarded	持久旅次、编队智略、到期时间；兼容入口另读原表选项，不写旅次或免费补点
+S07	politic/errantry/receive3	dedicated_handler	app.business.gameplay	guarded	到期和journeyId校验、冻结结果整批入库与收据；满仓保留待领；可连续出发
+S07	politic/errantry/send3	dedicated_handler	app.business.gameplay	guarded	普通主城六路线原表费用/时长/门槛；可信内政队与合格武具智略，本服抽样；操作收据与出发同次CAS
 S05	politic/fixMapProduct	contract_default	app.business.placeholders	placeholder_politic_fixMapProduct	仅契约默认回包；未实现玩法
 S11	politic/kokugi/addPoint	contract_default	app.business.placeholders	placeholder_politic_kokugi_addPoint	仅契约默认回包；未实现玩法
 S11	politic/kokugi/develop	contract_default	app.business.placeholders	placeholder_politic_kokugi_develop	仅契约默认回包；未实现玩法
 S11	politic/kokugi/getStatus	contract_default	app.business.placeholders	placeholder_politic_kokugi_getStatus	仅契约默认回包；未实现玩法
 S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	读取已存七色魂余额；正常抽签见 ordinary-lottery-20261125.md
-S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	普通魂签原表权重、扣魂和原子发奖；初始技能及无nonce重试仍有缺口
+S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	原表权重、扣魂和原子发奖；兼容客户端每次点击operationId防重，旧无nonce请求拒绝；初始技能/特殊规则仍缺
 S04	politic/map/cleanup	contract_default	app.business.placeholders	placeholder_politic_map_cleanup	仅契约默认回包；未实现玩法
 S04	politic/map/getBackgrounds	contract_default	app.business.placeholders	placeholder_politic_map_getBackgrounds	仅契约默认回包；未实现玩法
 S04	politic/map/getMap	contract_default	app.business.placeholders	placeholder_politic_map_getMap	仅契约默认回包；未实现玩法

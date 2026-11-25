@@ -40,6 +40,7 @@ from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
 from app.business.equip_powerup import EquipPowerUp
 from app.business.ordinary_lottery import OrdinaryLottery
+from app.business.travel_trade import TravelTrade, TradeLockError, validate_travel_locks
 from app.business.daily_missions import DailyMissions
 from app.business.account_daily_policy import login_stamps
 from app.business.account_progress_services import AccountProgressServices
@@ -201,6 +202,7 @@ class GameplayService:
         CharacterItems(self).register(registry)
         EquipPowerUp(self).register(registry)
         OrdinaryLottery(self).register(registry)
+        TravelTrade(self).register(registry)
         DailyMissions(self).register(registry)
         # Resolve the monthly plan at request time, including on a long-lived server.
         for api in ("common/getLoginStampSheet", "common/stampLoginSheet"):
@@ -230,6 +232,8 @@ class GameplayService:
                 except state.StateConflictError:
                     return self._failure(api, "state changed concurrently; retry")
                 except KokudakaError as exc:
+                    return self._failure(api, str(exc))
+                except TradeLockError as exc:
                     return self._failure(api, str(exc))
 
         return guarded
@@ -318,6 +322,7 @@ class GameplayService:
         return self.production_batch.call(api, self.production_batch.start, params, session)
 
     def _save(self, player: dict[str, Any], player_id: str) -> None:
+        validate_travel_locks(player)
         self._refresh_kokudaka(player)
         if player.get("entity", {}).get("created"):
             sync_action_point_timers(player, int(_now()))

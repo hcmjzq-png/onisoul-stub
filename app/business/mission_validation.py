@@ -60,6 +60,11 @@ def validate_progress(player: dict, rows: dict) -> None:
 
 
 def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str) -> int:
+    if (kind, grade, level, target) == ("errantryTimes", "any", "none", "none"):
+        # PoliticMissionConditionOne.gafErrantryTimes:348-358; original missions
+        # 144/147/148 require 1/3/5 completed journeys. Only receive3 increments.
+        from app.business.player_services import integer
+        return integer(player.get("counters", {}).get("errantryTimes", 0))
     if (kind, grade, level, target) == ("getKokudaka", "any", "any", "any"):
         from app.business.player_services import integer
 

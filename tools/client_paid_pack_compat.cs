@@ -15,6 +15,24 @@ public class OniPaidPackCompat : MonoBehaviour
     private bool gigantic;
     private bool cog;
     private bool daily;
+    private bool travel;
+    private Hashtable travelData;
+    private Hashtable travelRequest;
+    private static string travelJourney;
+
+    // Called once at httpCall entry, before its existing retry coroutine.
+    public static void PrepareMutation(string api, Hashtable args)
+    {
+        if (args == null) return;
+        if (api != "politic/lottery/lot" && api != "politic/errantry/send3" && api != "politic/errantry/receive3" && api != "politic/errantry/call3") return;
+        if (!args.ContainsKey("operationId")) args["operationId"] = Guid.NewGuid().ToString("N");
+        if ((api == "politic/errantry/receive3" || api == "politic/errantry/call3") && !args.ContainsKey("journeyId")) args["journeyId"] = travelJourney;
+    }
+    // Original send/getStatus consumers both call TravelCommerce.updateTravel.
+    public static void TrackTravel(Hashtable args)
+    {
+        if (args != null && args.ContainsKey("journeyId")) travelJourney = Convert.ToString(args["journeyId"]);
+    }
     private Hashtable dailyData;
     private string originalToken;
     private string giantStatus = "Join the test event first.";
@@ -58,8 +76,27 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void Update()
     {
+        if (Allowed() && Input.GetKeyDown(KeyCode.F6))
+        {
+            Component changer = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;
+            if (changer != null && Convert.ToString(changer.GetType().GetProperty("SceneName").GetValue(changer,null)) == "politic")
+            {
+                travel = visible = true; daily = national = gigantic = cog = false;
+                window = new Rect(550,100,650,390);
+                Send("politic/errantry/getStatus3",new Hashtable(),false);
+            }
+        }
+        if (visible && travel)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) travel = visible = false;
+            else if (!busy && Input.GetKeyDown(KeyCode.R)) Send("politic/errantry/getStatus3",new Hashtable(),false);
+            else if (!busy && Input.GetKeyDown(KeyCode.C)) TravelSubmit(-1);
+            else if (!busy && Input.GetKeyDown(KeyCode.T) && travelRequest != null)
+                Send(travelRequest.ContainsKey("buildingId")?"politic/errantry/send3":"politic/errantry/receive3",travelRequest,false);
+            else if (!busy) for (int i=0;i<6;i++) if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) TravelSubmit(i);
+        }
         if (Input.GetKeyDown(KeyCode.F9) || Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
-        { daily = false; window = new Rect(620, 40, 580, 310); }
+        { travel = daily = false; window = new Rect(620, 40, 580, 310); }
         if (!Allowed()) visible = false;
         else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || cog || !visible; national = gigantic = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = cog = false; }
@@ -108,6 +145,7 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void Draw(int id)
     {
+        if (travel) { DrawTravel(); return; }
         if (daily) { DrawDaily(); return; }
         if (cog) { DrawCog(); return; }
         if (gigantic) { DrawGigantic(); return; }
@@ -141,6 +179,7 @@ public class OniPaidPackCompat : MonoBehaviour
         instance.national = instance.gigantic = instance.cog = false;
         instance.busy = false;
         instance.window = new Rect(170, 130, 900, 560);
+        instance.travel = false;
         instance.Send("dailymission/getDailyMission", new Hashtable(), false);
         return true;
     }
@@ -233,6 +272,81 @@ public class OniPaidPackCompat : MonoBehaviour
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0,0,window.width,20));
     }
+    private void DrawTravel()
+    {
+        GUILayout.Label("Travel commerce | original costs / durations / rewards | local sampling rule v1");
+        GUILayout.Label("1-6 depart | C claim | R read back | T retry same intent | Esc return to town");
+        if (travelData != null)
+        {
+            Hashtable trip = travelData["errantry"] as Hashtable;
+            GUILayout.Label("Total intelligence: " + travelData["totalIntelligence"]);
+            if (trip != null && trip.ContainsKey("journeyId"))
+            {
+                double due = Convert.ToDouble(trip["dueTime"]);
+                double now = (DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds;
+                GUILayout.Label("Active: " + trip["isActive"] + " | Return in " + Math.Max(0,(int)(due-now)) + " seconds");
+            }
+            Hashtable options = travelData["options"] as Hashtable;
+            if (options != null) for(int i=0;i<6;i++)
+            {
+                Hashtable row = options["errantry_"+(i+1).ToString("00000")] as Hashtable;
+                if (row != null) GUILayout.Label((i+1)+". "+row["nameId"]+" | INT "+row["leastTotalIntelligence"]
+                    +" | PP "+((ArrayList)row["costAmounts"])[0]+" + gold "+((ArrayList)row["costAmounts"])[1]+" | "+row["dueInterval"]+"s");
+            }
+        }
+        GUILayout.Label(message);
+        GUILayout.Label("Compatibility controls use normal APIs. No timer shortcut or test reward here.");
+        if (GUILayout.Button("Read server status")) Send("politic/errantry/getStatus3",new Hashtable(),false);
+        if (GUILayout.Button("Close")) travel = visible = false;
+        GUI.DragWindow(new Rect(0,0,window.width,20));
+    }
+    private void TravelSubmit(int route)
+    {
+        if (travelData == null) return;
+        Hashtable args = new Hashtable(); args["mapId"] = 0; args["operationId"] = Guid.NewGuid().ToString("N");
+        if (route >= 0)
+        {
+            Hashtable trip = travelData["errantry"] as Hashtable;
+            if (trip != null && trip.ContainsKey("isActive") && (bool)trip["isActive"]) { message="Claim the current journey before departing again.";return; }
+            object building = travelData["availableBuildingId"];
+            if (building == null || Convert.ToString(building)=="") { message="No idle trade building on the main map.";return; }
+            args["buildingId"] = Convert.ToString(building); args["errantryId"] = "errantry_"+(route+1).ToString("00000");
+        }
+        else
+        {
+            Hashtable trip = travelData["errantry"] as Hashtable;
+            if (trip == null || !trip.ContainsKey("journeyId") || !(bool)trip["isActive"]) {message="No active journey.";return;}
+            if ((DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds < Convert.ToDouble(trip["dueTime"])) {message="Journey has not returned yet.";return;}
+            args["journeyId"] = trip["journeyId"];
+        }
+        travelRequest = args;
+        Send(route>=0?"politic/errantry/send3":"politic/errantry/receive3",args,false);
+    }
+    private void OnTravelReply(object result)
+    {
+        busy=false;
+        Hashtable body=result as Hashtable;
+        if(body == null) {message="Missing travel response";return;}
+        Hashtable map=body["0"] as Hashtable;
+        if(map != null)
+        {
+            travelData=map;TrackTravel(map["errantry"] as Hashtable);
+            Type status=Type("UserStatus");
+            object owner=Type("Singleton`1").MakeGenericType(status).GetProperty("Instance").GetValue(null,null);
+            status.GetMethod("updateErrantry").Invoke(owner,new object[]{body});
+            Send("common/getPlayerParams",new Hashtable(),false);
+        }
+        else
+        {
+            if(body.ContainsKey("results"))
+            {
+                int slots=((Hashtable)body["results"]).Count;
+                message="Claimed "+slots+" member results; saved receipt. Refreshing authoritative balances.";
+            }
+            else TrackTravel(body);
+            Send("politic/errantry/getStatus3",new Hashtable(),false);
+        }
+    }
     private void Send(string api, Hashtable args, bool purchase)
     {
         try
@@ -248,6 +362,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
                 api == "common/getPlayerParams" ? "OnStatus" :
+                  api.StartsWith("politic/errantry/") ? "OnTravelReply" :
                   api.StartsWith("dailymission/") ? "OnDailyReply" :
                 api == "debug/localCogTicket" ? "OnCogTicket" :
                 api.StartsWith("giganticRaidBoss/") ? "OnGiganticReply" :
@@ -366,8 +481,10 @@ public class OniPaidPackCompat : MonoBehaviour
             Type status = Type("UserStatus");
             object owner = Type("Singleton`1").MakeGenericType(status).GetProperty("Instance").GetValue(null, null);
             status.GetMethod("updateResources").Invoke(owner, new object[] { body["resources"] });
+            if (travel && body.ContainsKey("actionPoints")) status.GetMethod("updateActionPointTotal").Invoke(owner,new object[]{body["actionPoints"]});
             status.GetMethod("updateCharacterCount").Invoke(owner, new object[] { body });
-            message = daily ? "Progress and rewards read back; town HUD synchronized."
+            message = travel ? "Journey and balances read back; town HUD synchronized."
+                : daily ? "Progress and rewards read back; town HUD synchronized."
                 : national ? "Read back shared national power, ranking and gold balance."
                 : "Server readback synchronized HUD and character count. Range " + range
                   + ". Close and reopen native Formation to read inventory.";

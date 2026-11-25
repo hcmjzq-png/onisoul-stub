@@ -1,4 +1,11 @@
 table_file	root_key	accessor_classes	purpose
+errantry_result_0001.json	errantry_result_0001	ErrantryResultTableAccessor	original ordinary main-map route results; local sampling policy
+errantry_result_0002.json	errantry_result_0002	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0003.json	errantry_result_0003	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0004.json	errantry_result_0004	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0005.json	errantry_result_0005	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0006.json	errantry_result_0006	ErrantryResultTableAccessor	original ordinary main-map route results
+reward07_errantry.json	reward07_errantry	RewardTableAccessor	original reward groups/quantities; local sampling policy; waterborne deferred
 lottery_oni.json	lottery_oni		original purple soul lottery weights and quantities; availability exclusions are local policy
 lottery_turf_war.json	lottery_turf_war		original red soul lottery weights and quantities
 lottery_green.json	lottery_green		original green soul lottery weights and quantities

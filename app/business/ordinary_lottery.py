@@ -2,7 +2,8 @@
 
 Disabled items and broken references are excluded explicitly; surviving original
 weights are retained. This availability policy is local, not a recovered event rule.
-The unmodified PC sends no draw nonce: identical native requests are separate draws.
+The compatible PC mints one operation ID before the HTTP retry loop. Legacy
+nonce-less draws are rejected before debit; repeated IDs return the receipt.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from app.business import response_shapes
 from app.business.item_delivery import ItemDelivery
 from app.business.daily_missions import record_progress
 from app.business.player_services import PlayerServices, integer
+from app.business.rpc_identity import operation_id
 from app.protocol.legacy_msgpack import NativeMsgpackResponse
 
 API = "politic/lottery/lot"
@@ -110,13 +112,29 @@ class OrdinaryLottery(PlayerServices):
         player.update(candidate)
         return payload
 
+    def settle_request(self, player: dict, params: dict) -> dict:
+        op = operation_id(params.get("operationId"))
+        intent = {"lotteryId": params.get("lotteryId"), "times": integer(params.get("times"), 1, 100)}
+        receipts = player.get("ordinaryLotteryReceiptsV1", {})
+        if not isinstance(receipts, dict):
+            raise ValueError("鬼签收据损坏，不能重新扣魂。")
+        if op in receipts:
+            if receipts[op]["intent"] != intent:
+                raise ValueError("抽签操作标识已用于其他请求。")
+            return deepcopy(receipts[op]["response"])
+        if len(receipts) >= 2048:
+            raise ValueError("鬼签收据需要归档，不能丢弃旧收据继续扣魂。")
+        payload = self.settle(player, intent["lotteryId"], intent["times"])
+        player.setdefault("ordinaryLotteryReceiptsV1", {})[op] = {"intent": intent, "response": deepcopy(payload)}
+        return payload
+
     def draw(self, params, session):
         player_id = self.service._player_id(session)
         if not player_id:
             return self.service._failure(API, "需要登录。")
         try:
             with state.atomic(player_ids=(player_id,)) as unit:
-                payload = self.settle(unit.players[player_id], params.get("lotteryId"), params.get("times"))
+                payload = self.settle_request(unit.players[player_id], params)
         except ValueError as exc:
             return self.service._failure(API, str(exc))
         return NativeMsgpackResponse(response_shapes.success(API, payload))

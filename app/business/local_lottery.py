@@ -86,7 +86,7 @@ class LocalLottery(PlayerServices):
             with state.atomic(player_ids=(player_id,), shared_keys=(key,)) as unit:
                 record, player = unit.records[key], unit.players[player_id]
                 if not record or not record.get("active"):
-                    payload = OrdinaryLottery(self.service).settle(player, pool_id, count)
+                    payload = OrdinaryLottery(self.service).settle_request(player, params)
                     return NativeMsgpackResponse(response_shapes.success(API, payload))
                 if (pool_id, count) != (record["pool"], record["count"]):
                     raise ValueError("请按本地调试工具显示的卡池和抽卡次数操作。")

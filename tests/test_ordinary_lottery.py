@@ -33,7 +33,7 @@ class OrdinaryLotteryTests(unittest.TestCase):
             _possession_limits=lambda player: {"character": {"result": self.limit}})
         self.lottery = lottery.OrdinaryLottery(service)
         self.session = {"playerId": "p"}
-        self.params = {"lotteryId": "oni", "times": 2}
+        self.params = {"lotteryId": "oni", "times": 2, "operationId": "a"*32}
         patched = patch.object(lottery.state, "atomic", self.atomic)
         patched.start(); self.addCleanup(patched.stop)
 
@@ -65,14 +65,29 @@ class OrdinaryLotteryTests(unittest.TestCase):
         self.assertFalse(result["succeeded"])
         self.assertEqual(self.player, before)
 
-    def test_no_nonce_means_two_valid_identical_clicks_remain_two_draws(self):
+    def test_new_click_draws_again_but_retries_return_exact_receipt_after_reload(self):
         with patch.object(lottery, "randbelow", return_value=9):
             first = self.lottery.draw(self.params, self.session)
-            second = self.lottery.draw(self.params, self.session)
+            before = deepcopy(self.player)
+            self.lottery = lottery.OrdinaryLottery(self.lottery.service)
+            replay = self.lottery.draw(self.params, self.session)
+            self.assertEqual({k:v for k,v in replay.items() if k!="now"},
+                             {k:v for k,v in first.items() if k!="now"})
+            self.assertEqual(self.player,before)
+            second = self.lottery.draw({**self.params,"operationId":"b"*32}, self.session)
         self.assertNotEqual(first["id"], second["id"])
         self.assertEqual(self.player["items"]["item04_0000001"], 12)
         self.assertEqual(self.player["souls"]["purple"], 49600)
         self.assertEqual(self.player["ordinaryLotteryV1"]["drawCount"], 4)
+
+    def test_nonce_missing_or_reused_with_other_intent_cannot_charge(self):
+        before=deepcopy(self.player)
+        self.assertFalse(self.lottery.draw({"lotteryId":"oni","times":2},self.session)["succeeded"])
+        self.assertEqual(self.player,before)
+        with patch.object(lottery,"randbelow",return_value=9): self.lottery.draw(self.params,self.session)
+        before=deepcopy(self.player)
+        self.assertFalse(self.lottery.draw({**self.params,"times":1},self.session)["succeeded"])
+        self.assertEqual(self.player,before)
 
     def test_invalid_counts_closed_pool_no_soul_and_no_login_never_mutate(self):
         before = deepcopy(self.player)
