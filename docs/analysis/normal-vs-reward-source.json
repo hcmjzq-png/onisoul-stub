@@ -43,6 +43,31 @@
     "checked_on": "2026-11-25",
     "remaining_prerequisite": "Original ordering diagram, accessible original battle footage, or original process receipt"
   },
+  "national_point_source_followup": {
+    "original_parameter_item_rows": 35,
+    "reward16_kokugi": {
+      "script_offset": 77177060,
+      "script_length": 29454,
+      "sha256": "319ee0382f5d5b920e4da407f4a217cb9a19662a3ae6ace2e3ac96100e8ab9d4",
+      "rows": 25,
+      "reward_item_ids": ["item07_0070001", "item08_0500201", "item11_0000101", "item11_0000201", "item11_0000301", "item11_0000401"]
+    },
+    "kokugiMessage": {
+      "script_offset": 62425812,
+      "script_length": 2584,
+      "sha256": "e8a49502ffda7c0c7e3766d570def7997872ada13b7c02dc89193c6ac4bd4c81",
+      "rows": 21
+    },
+    "kokugiEffectMessage": {
+      "script_offset": 99440712,
+      "script_length": 6164,
+      "sha256": "43cb9775c6d3a548b0c522eb208f002ad141e44ef5c07fe23f9d99020de23a73",
+      "rows": 44
+    },
+    "native_parameter_dispatch": "RewardProcessor..cctor/updateParameter RID 13818/13831 has no national-point handler; unknown 0000901/0001001 have no handler and do not fall back to a national wallet",
+    "result": "Recovered rewards and UI descriptions do not supply the normal national-point income or levelRate formula",
+    "installed_or_awarded": false
+  },
   "additional_schedule_check": {
     "file": "crontab.json",
     "script_offset": 60435820,
