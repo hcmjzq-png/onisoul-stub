@@ -129,7 +129,7 @@ S06	deck/getProtectedEquipIds	dedicated_handler	app.business.gameplay	guarded	�
 S06	deck/gradeUpCharacter	contract_default	app.business.placeholders	placeholder_deck_gradeUpCharacter	仅契约默认回包；未实现玩法
 S06	deck/gradeUpEquip	contract_default	app.business.placeholders	placeholder_deck_gradeUpEquip	仅契约默认回包；未实现玩法
 S06	deck/inheritCharacterSkill	contract_default	app.business.placeholders	placeholder_deck_inheritCharacterSkill	仅契约默认回包；未实现玩法
-S06	deck/powerUpCharacter	contract_default	app.business.placeholders	placeholder_deck_powerUpCharacter	仅契约默认回包；未实现玩法
+S06	deck/powerUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证
 S06	deck/powerUpEquip	contract_default	app.business.placeholders	placeholder_deck_powerUpEquip	仅契约默认回包；未实现玩法
 S06	deck/sellCharacters	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/sellEquips	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账

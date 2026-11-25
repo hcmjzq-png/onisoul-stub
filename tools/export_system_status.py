@@ -63,6 +63,7 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "deck/powerUpCharacter": "普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证",
     "battle/executeBattle": "普通恶鬼及普通VS结算已接；其他模式仍委托原处理器，见玩法边界",
     "battle/getRivals2": "普通VS按原邻国表匹配真人；本地不足3补模拟CPU，其他环境关闭CPU",
     "battle/getSelfRecord": "普通VS实际战绩、费用和目标进度；其他matchingType未扩展",

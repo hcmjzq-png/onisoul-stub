@@ -18,6 +18,7 @@
 | 生产结算 | `production_rewards.py`、`production_inventory.py`、`production_modifiers.py` | 原表物品映射和技能资格；抽选/道路/智力/协作采用明确兼容策略 |
 | 建筑进化 | `building_evolution.py` | 库存最大等级建筑合并、原表品级和材料；新实例重置状态为兼容规则 |
 | 武将与装备出售 | `card_growth_services.py` | 只挂载两种出售和魂余额；其他成长/仓库代码是候选 |
+| 普通武将强化 | `character_powerup.py` | 普通成功的费用、材料消耗、经验/等级/三围保存；随机成功和活动边界见[记录](../../docs/analysis/character-powerup.md) |
 | 成就 | `account_progress_trophies.py` | 已证实的受限成就处理 |
 | 恶鬼罗刹 | `raid_battles.py`、`quest_battle_formation.py`、`combat_rules.py`、`player_skill_effects.py` | 普通讨伐、救援、战报、35档目标领奖、日/周/国排名；原表字段与兼容规则见[验收记录](../../docs/analysis/raid-gameplay.md) |
 | 身份兼容与插件日志 | `account_progress_services.py` | Cogid、插件读取/日志的白名单，不开放全部插件入口 |

@@ -20,7 +20,7 @@ import json
 import time
 from typing import Any
 
-from app.business import response_shapes
+from app.business import decks, response_shapes
 from app.business.adventure_obstacle_services import displayed_cost, section_at
 from app.business.adventure_services import AdventureServices, mapping
 from app.business.player_services import integer
@@ -301,7 +301,9 @@ class AdventureEvents(AdventureServices):
                 ids = set(owned) | set(stored)
                 if any(not isinstance(key, str) or not key.isascii() or not key.isdecimal() for key in ids):
                     raise ValueError("no stub response: invalid saved character identity")
-                instance = str(integer(max((int(key) for key in ids), default=0) + 1, 1))
+                last_id = max(max((int(key) for key in ids), default=0),
+                              integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
+                instance = str(integer(last_id + 1, 1))
                 # Same bounded grade-1 schema as GameplayService._initial_characters.
                 # No skill lottery or stat growth is inferred from the reward row.
                 owned[instance] = {**{key: float(integer(source.get(key))) for key in ("atk", "def", "int")},
@@ -310,6 +312,7 @@ class AdventureEvents(AdventureServices):
                                    "combinedPoint": 0.0, "purchasedVoiceId": "",
                                    "voice": source["voice"], "skills": {}}
                 mapping(player.get("counters"))["characterCount"] = len(owned)
+                player[decks.CHARACTER_DEBUG_HIGH_WATER] = int(instance)
                 grants[item] = {"characterId": instance}
             else:
                 raise ValueError("no stub response: unsupported tutorial grant")
