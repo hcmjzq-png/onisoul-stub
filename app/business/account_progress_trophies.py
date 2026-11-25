@@ -1,17 +1,20 @@
-"""Verified mypage/playerLevel first-tier claim, mounted by GameplayService.
+"""Ordinary player-level trophies with explicit tier identity and durable rewards.
 
 Evidence and local compatibility decisions: H deep-review.json / README.md.
 The original request identifies a category, NOT a tier or operation nonce.
-Never advance repeated requests to another tier. Unsupported categories fail.
+tierId/operationId/inventoryStatus are compatible-client extensions. Other categories fail.
 """
 from __future__ import annotations
 
 import copy
 from functools import partial
+import time
 from typing import Any
 
 from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
+from app.business.reward_delivery import RewardDelivery, grant_or_parcel
+from app.business.rpc_identity import operation_id
 
 
 class AccountProgressTrophies(PlayerServices):
@@ -48,7 +51,8 @@ class AccountProgressTrophies(PlayerServices):
     def ledger(self, player: dict) -> dict:
         stored = player.get("accountProgress", {})
         if (not isinstance(stored, dict) or not isinstance(stored.get("trophyClaims", {}), dict)
-                or type(stored.get("levelTrophyNoticeSeen", False)) is not bool):
+                or type(stored.get("levelTrophyNoticeSeen", False)) is not bool
+                or not isinstance(stored.get("trophyOperationsV1", {}), dict)):
             raise ValueError("no stub response: invalid trophy ledger; migration required")
         # Existing stub saves predate trophy awards. An absent ledger starts empty;
         # imported original-server histories must be migrated before using this code.
@@ -74,23 +78,29 @@ class AccountProgressTrophies(PlayerServices):
             rows.append(row)
         return rows
 
+    def completed(self, player: dict, rows: list[dict]) -> int:
+        claims = self.ledger(player).get("trophyClaims", {})
+        keys = [key for key in claims if isinstance(key, str) and key.startswith(self.CATEGORY + "_")]
+        expected = {row["id"] for row in rows[:len(keys)]}
+        if (set(keys) != expected or any(not isinstance(claims[key], dict)
+                or not isinstance(claims[key].get("rewards"), dict) or not claims[key]["rewards"] for key in keys)):
+            raise ValueError("no stub response: non-contiguous trophy ledger; migration required")
+        return len(keys)
+
     def progress(self, player: dict, params: dict) -> dict:
         rows = self.rules()
-        stored = self.ledger(player)
-        claimed = self.FIRST in stored.get("trophyClaims", {})
-        qualified = integer(player["entity"]["level"], 1) >= integer(rows[0]["clearAmount"], 1)
-        # Local notification policy: only the supported first tier may notify.
-        window = 1 if qualified and not claimed and not stored.get("levelTrophyNoticeSeen", False) else 0
-        # Bounded compatibility projection: the client renders level 1 + lock as
-        # first reward received, leaving later tiers without claim buttons. Never
-        # advertise an eligible tier 2 while its claim handler is unsupported.
-        return {self.CATEGORY: {"level": 1.0,
-                               "status": "lock" if claimed else ("complete" if qualified else "accept"),
-                               "window": float(window)}}
+        count = self.completed(player, rows)
+        qualified = count < len(rows) and integer(player["entity"]["level"], 1) >= integer(rows[count]["clearAmount"], 1)
+        # Preserve first-tier popup policy; eligible later tiers appear on the
+        # native trophy page. Original later-tier popup rules are unknown.
+        window = count == 0 and qualified and not self.ledger(player).get("levelTrophyNoticeSeen", False)
+        return {self.CATEGORY: {"level": float(min(count + 1, len(rows))),
+            "status": "lock" if count == len(rows) else ("complete" if qualified else "accept"),
+            "window": float(window)}}
 
     def require_category(self, params: dict) -> None:
         if params.get("category") != self.CATEGORY:
-            raise ValueError("no stub response: only playerLevel first-tier trophy is supported")
+            raise ValueError("no stub response: only playerLevel trophy is supported")
 
     def acknowledge(self, player: dict, params: dict) -> dict:
         self.require_category(params)
@@ -105,13 +115,10 @@ class AccountProgressTrophies(PlayerServices):
 
     def reward(self, rule: dict) -> dict[str, int]:
         code = rule.get("clearReward")
-        if code != "reward06_playerLevel_001":
-            raise ValueError("no stub response: unsupported first-tier reward reference")
         row = self.table("reward06_trophy").get(code)
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or row.get("id") != code:
             raise ValueError("no stub response: trophy reward row reference is missing")
-        amounts: dict[str, int] = {}
-        groups = set()
+        amounts, groups = {}, set()
         for index in range(1, 11):
             item = row.get(f"itemId{index}")
             if item in (None, "", "none"):
@@ -119,43 +126,51 @@ class AccountProgressTrophies(PlayerServices):
             group = row.get(f"group{index}")
             low, high = row.get(f"count{index}min"), row.get(f"count{index}max")
             if (not isinstance(group, str) or group in ("", "none") or group in groups
-                    or row.get(f"ratio{index}min") != 100 or row.get(f"ratio{index}max") != 100
-                    or low != high):
+                    or row.get(f"ratio{index}min") != 100 or row.get(f"ratio{index}max") != 100 or low != high):
                 raise ValueError("no stub response: non-fixed trophy reward selection")
-            if item not in ("item11_0000101", "item08_0102701") or item in amounts:
-                raise ValueError("no stub response: unsupported trophy reward item")
             groups.add(group)
-            amounts[item] = integer(low, 1)
-        if set(amounts) != {"item11_0000101", "item08_0102701"}:
-            raise ValueError("no stub response: incomplete first-tier reward")
-        jewel = self.table("item08").get("item08_0102701")
-        if not isinstance(jewel, dict) or jewel.get("category") != "jewel" or jewel.get("enable") is not True:
-            raise ValueError("no stub response: unsupported jewel definition")
-        return amounts
+            amounts[item] = integer(amounts.get(item, 0) + integer(low, 1), 1)
+        return RewardDelivery(self.service).validate(amounts)
+
+    def result(self, player: dict, response: dict) -> dict:
+        from app.business.social_inbox_services import SocialInboxServices
+
+        return {**copy.deepcopy(response), "progress": self.progress(player, {}),
+            "inventoryStatus": {"resources": copy.deepcopy(player["resources"]),
+                "actionPoints": copy.deepcopy(player["actionPoints"]), "entity": copy.deepcopy(player["entity"]),
+                "characterCount": len(player.get("characters", {})), "equipCount": len(player.get("equips", {})),
+                "inboxParcelCount": len(SocialInboxServices.ledger(player)["pending"])}}
 
     def claim(self, player: dict, params: dict) -> dict:
         self.require_category(params)
+        op = operation_id(params.get("operationId"))
+        tier = params.get("tierId")
+        if not isinstance(tier, str):
+            raise ValueError("需要新版客户端成就档位，请刷新客户端。")
         stored = self.ledger(player)
-        if self.FIRST in stored.get("trophyClaims", {}):
-            # No tier/nonce on the wire: replay must not claim tier 2 by accident.
-            raise ValueError("no stub response: first trophy already claimed; subsequent tiers unsupported")
-        rule = self.rules()[0]
+        receipts = stored.get("trophyOperationsV1", {})
+        intent = {"category": self.CATEGORY, "tierId": tier}
+        if op in receipts:
+            receipt = receipts[op]
+            if not isinstance(receipt, dict) or receipt.get("intent") != intent or not isinstance(receipt.get("response"), dict):
+                raise ValueError("成就操作编号冲突，领取意图已改变。")
+            return self.result(player, receipt["response"])
+        rows = self.rules()
+        count = self.completed(player, rows)
+        if count == len(rows) or tier != rows[count]["id"]:
+            raise ValueError("成就已领取或档位已改变，请刷新进度。")
+        rule = rows[count]
         if integer(player["entity"]["level"], 1) < integer(rule["clearAmount"], 1):
             raise ValueError("trophy level requirement not met")
         amounts = self.reward(rule)
-        gold = player["resources"]["gold"]
-        total_gold = integer(gold["amount"]) + amounts["item11_0000101"]
-        if total_gold > integer(gold["maxAmount"]):
-            raise ValueError("no stub response: trophy overflow/inbox delivery unsupported")
-        jewel_id = "item08_0102701"
-        total_jewels = integer(player["items"].get(jewel_id, 0)) + amounts[jewel_id]
-        integer(total_jewels)
-        # All validations precede mutation; the claim ledger and assets share one save/CAS.
-        gold["amount"] = total_gold
-        player["items"][jewel_id] = total_jewels
-        stored = player.setdefault("accountProgress", {})
-        stored.setdefault("trophyClaims", {})[self.FIRST] = {"rewards": copy.deepcopy(amounts)}
+        cards, equips = set(player.get("characters", {})), set(player.get("equips", {}))
+        to_inbox = grant_or_parcel(self.service, player, amounts, issuance_id="trophy:" + tier,
+            authority="trophy", reference=tier, created_time=time.time())
+        stored = player.setdefault("accountProgress", {})  # grant replaces its draft.
+        stored.setdefault("trophyClaims", {})[tier] = {"rewards": copy.deepcopy(amounts)}
         stored["levelTrophyNoticeSeen"] = True
-        return {"progress": self.progress(player, params),
-                "rewards": {item: float(count) for item, count in amounts.items()},
-                "characters": {}, "equips": {}, "toInBox": {}}
+        response = {"rewards": {item: float(qty) for item, qty in amounts.items()},
+            "characters": {key: {} for key in player.get("characters", {}).keys() - cards},
+            "equips": {key: {} for key in player.get("equips", {}).keys() - equips}, "toInBox": to_inbox}
+        stored.setdefault("trophyOperationsV1", {})[op] = {"intent": intent, "response": copy.deepcopy(response)}
+        return self.result(player, response)

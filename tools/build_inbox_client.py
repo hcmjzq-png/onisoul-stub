@@ -30,7 +30,9 @@ def main() -> None:
     parser.add_argument("--cecil", required=True, type=Path)
     parser.add_argument("--references", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--delivery", action="store_true", help="Add generic reward overflow/reconciliation to an existing same-page bridge")
+    patches = parser.add_mutually_exclusive_group()
+    patches.add_argument("--delivery", action="store_true", help="Add generic reward overflow/reconciliation to an existing same-page bridge")
+    patches.add_argument("--trophies", action="store_true", help="Add multi-tier trophy intent and reward reconciliation after the delivery bridge")
     args = parser.parse_args()
     source = args.app.read_bytes()
     if hashlib.sha256(source).hexdigest() != args.base_sha256:
@@ -43,7 +45,7 @@ def main() -> None:
             if name.endswith(".dll") and Path(name).name == name:
                 (Path(temp) / name).write_bytes(data)
         process = subprocess.run(["pwsh", "-NoProfile", "-File", str(Path(__file__).with_name(
-                        "patch_inbox_delivery_client.ps1" if args.delivery else "patch_inbox_client.ps1")),
+                        "patch_trophy_client.ps1" if args.trophies else ("patch_inbox_delivery_client.ps1" if args.delivery else "patch_inbox_client.ps1"))),
                         "-Original", str(dll), "-Output", str(patched), "-CecilPath",
                         str(args.cecil.resolve(strict=True)), "-References", str(args.references.resolve(strict=True))],capture_output=True,text=True)
         if process.returncode:
@@ -58,7 +60,7 @@ def main() -> None:
     args.output.with_suffix(".manifest.json").write_text(json.dumps({
         "source_sha256":args.base_sha256,"sha256":hashlib.sha256(result).hexdigest(),
         "preserved_entries":[name for name in original if name!=ASSEMBLY],
-        "verification":process.stdout.strip(),"generic_delivery":args.delivery},indent=2),encoding="utf8")
+        "verification":process.stdout.strip(),"generic_delivery":args.delivery,"trophies":args.trophies},indent=2),encoding="utf8")
     print(f"app sha256={hashlib.sha256(result).hexdigest()}, verified {len(original) - 1} unchanged entries")
 
 
