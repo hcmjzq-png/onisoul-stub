@@ -40,6 +40,8 @@ from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
 from app.business.equip_powerup import EquipPowerUp
 from app.business.ordinary_lottery import OrdinaryLottery
+from app.business.daily_missions import DailyMissions
+from app.business.account_daily_policy import login_stamps
 from app.business.account_progress_services import AccountProgressServices
 from app.tables import TableCatalog, TableError, default_catalog
 
@@ -199,6 +201,11 @@ class GameplayService:
         CharacterItems(self).register(registry)
         EquipPowerUp(self).register(registry)
         OrdinaryLottery(self).register(registry)
+        DailyMissions(self).register(registry)
+        # Resolve the monthly plan at request time, including on a long-lived server.
+        for api in ("common/getLoginStampSheet", "common/stampLoginSheet"):
+            registry.register(api, self._guard(api, lambda params, session, api=api:
+                login_stamps(self).call(api, params, session)))
         AccountProgressServices(self).register(registry, apis=frozenset({
             "common/getPlayerCogid", "plugin/getPluginData",
             "plugin/getPluginLog", "plugin/addPluginLog",
@@ -791,7 +798,7 @@ class GameplayService:
             "id": str(navigator.get("id") or ""),
             "colorIndex": str(navigator.get("colorIndex") or DEFAULT_COLOR),
         }
-        next_stamp = self._next_stamp()
+        next_stamp = login_stamps(self).next_stamp_date(player)
         payload = {
             "entity": _deep(player["entity"]),
             "actionPoints": _deep(player["actionPoints"]),

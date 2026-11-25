@@ -32,6 +32,7 @@ class LegacyMsgpackTests(unittest.TestCase):
             _json_response(handler, 200, response)
             raw = handler.wfile.getvalue()
             self.assertEqual(int(headers["Content-Length"]), len(raw))
+            self.assertIn("no-store", headers["Cache-Control"])
             if native:
                 self.assertEqual(headers["Content-Type"], "application/msgpack")
                 self.assertEqual(unpack(raw)["characters"], [{"baseId": "card"}])

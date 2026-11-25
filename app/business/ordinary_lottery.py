@@ -12,6 +12,7 @@ from secrets import randbelow, token_hex
 from app import state
 from app.business import response_shapes
 from app.business.item_delivery import ItemDelivery
+from app.business.daily_missions import record_progress
 from app.business.player_services import PlayerServices, integer
 from app.protocol.legacy_msgpack import NativeMsgpackResponse
 
@@ -97,6 +98,7 @@ class OrdinaryLottery(PlayerServices):
                 target = characters if category == "character" else equips
                 target[str(len(target))] = deepcopy(candidate[inventory][instance])
         candidate["souls"][color] = balance - cost
+        record_progress(candidate, "daily_mission_9", count)
         payload = {"id": token_hex(16), "prizes": prizes, "characters": characters, "equips": equips}
         previous = candidate.get("ordinaryLotteryV1", {})
         candidate["ordinaryLotteryV1"] = {

@@ -296,19 +296,13 @@ class LoginStampTest(unittest.TestCase):
         self.assertEqual(self.saved(), before)
 
     def test_integration_patch_drives_original_login_trigger_and_relogin(self):
-        # Apply the delivered unified diff in memory, never editing a shared file.
-        root = Path(__file__).resolve().parents[1]
-        from tests.patch_context import apply_context
-        source = (root / 'app/business/gameplay.py').read_text(encoding='utf-8')
-        candidate = (root / 'docs/analysis/research-331/results/h-account/integration.patch').read_text()
-        output = apply_context(source, candidate)
-        module = types.ModuleType('h_integration_gameplay')
-        exec(compile(output, 'integration.patch/gameplay.py', 'exec'), module.__dict__)
-        def service(plan):
-            return module.GameplayService(catalog=self.service.catalog, load_state=self.states.load,
-                save_state=self.states.save, session_store=self.sessions, login_stamp_plan=plan,
-                login_stamp_clock=lambda: self.now)
-        installed = service(self.plan)
+        # Normal registration now mounts a monthly local policy. Inject only the
+        # immutable fixture plan to exercise the real request-time adapter.
+        policy = patch('app.business.gameplay.login_stamps', side_effect=lambda service:
+            AccountProgressDaily(service, plan=self.plan, clock=lambda: self.now))
+        policy.start()
+        self.addCleanup(policy.stop)
+        installed = self.service
         registry = installed.register(Registry()).register_contract_defaults()
         before = self.saved()
         params = registry.dispatch('common/getPlayerParams', {}, self.session)[1]
@@ -316,15 +310,14 @@ class LoginStampTest(unittest.TestCase):
         self.assertEqual(params['nextStampDate'], wire_date(START))
         self.assertEqual(self.saved(), before)
         self.assertTrue(registry.dispatch(CLAIM, {}, self.session)[1]['succeeded'])
-        params = service(self.plan).get_player_params({}, self.session)
+        params = installed.get_player_params({}, self.session)
         self.assertEqual(params['loginStamp']['nextStampDate'], wire_date(START + 86400))
         self.now += 86400
-        params = service(self.plan).get_player_params({}, self.session)
+        params = installed.get_player_params({}, self.session)
         self.assertEqual(params['loginStamp']['nextStampDate'], wire_date(self.now))
-        # Default construction does not attach the two candidate handlers.
-        normal = service(None).register(Registry()).register_contract_defaults()
+        normal = installed.register(Registry()).register_contract_defaults()
         for api in APIS:
-            self.assertEqual(normal._handlers[api].__module__, 'app.business.placeholders')
+            self.assertNotEqual(normal._handlers[api].__module__, 'app.business.placeholders')
 
 
 if __name__ == '__main__':

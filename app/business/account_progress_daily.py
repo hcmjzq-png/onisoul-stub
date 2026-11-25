@@ -1,8 +1,9 @@
-"""Opt-in login stamps; no historical campaign or daily-mission rules assumed.
+"""Native login stamps; no historical campaign or daily-mission rules assumed.
 
 Wire evidence: LoginBounusMenu, PoliticFSMLogin, UserStatus in the original DLL.
 The injected immutable plan is deployment policy, NOT a recovered original table.
-No default plan, public configuration API, or registration in GameplayService.
+Normal registration supplies account_daily_policy's explicit monthly local plan.
+Tests can inject immutable plans; there is no public plan configuration API.
 See docs/analysis/research-331/results/h-account/integration-notes.md.
 """
 from __future__ import annotations
@@ -66,6 +67,7 @@ class LoginStampPlan:
     boundary_utc_seconds: int
     missed_day_policy: str
     rewards: tuple[StampReward, ...]
+    resource_overflow: str = "reject"
 
     def __post_init__(self) -> None:
         if any(type(value) is not int for value in (self.starts_at, self.ends_at, self.boundary_utc_seconds)):
@@ -80,6 +82,8 @@ class LoginStampPlan:
         integer(self.boundary_utc_seconds, 0, 86399)
         if self.missed_day_policy not in ("preserve", "reset"):
             raise ValueError("explicit missed-day policy required")
+        if self.resource_overflow not in ("reject", "cap"):
+            raise ValueError("explicit stamp overflow policy required")
         # Local UI/storage bound based on the original fourteen-cell default;
         # not a claim that every historical campaign contained fourteen days.
         if (not isinstance(self.rewards, tuple) or not 1 <= len(self.rewards) <= 14
@@ -233,9 +237,12 @@ class AccountProgressDaily(PlayerServices):
             if not isinstance(balance, dict):
                 raise ValueError("no stub response: missing resource balance")
             total = integer(balance.get("amount")) + reward.amount
-            if total > integer(balance.get("maxAmount")):
+            maximum = integer(balance.get("maxAmount"))
+            if total > maximum and plan.resource_overflow == "reject":
                 raise ValueError("no stub response: stamp overflow/inbox delivery unsupported")
-            balance["amount"] = total
+            # Automatic monthly login must not strand a full-warehouse player
+            # before town. The original PC addResourceValue also caps its HUD.
+            balance["amount"] = min(total, maximum)
         else:
             items = player.get("items")
             if not isinstance(items, dict):

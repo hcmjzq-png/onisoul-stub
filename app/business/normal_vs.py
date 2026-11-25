@@ -439,6 +439,8 @@ class NormalVs(VsFormation):
             battles[battle_id] = deepcopy(feed)
             while len(battles) > 50:
                 del battles[next(iter(battles))]
+        from app.business.daily_missions import record_progress
+        record_progress(player, "daily_mission_21", now=self.clock())
         return feed
 
     def resolve(self, player: dict, other: dict, index: int, rng: Random) -> dict:

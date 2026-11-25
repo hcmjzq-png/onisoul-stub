@@ -54,6 +54,7 @@ class OrdinaryLotteryTests(unittest.TestCase):
         self.assertEqual(self.player["souls"]["purple"], 49800)
         self.assertEqual(self.player["items"], {"item04_0000001": 3})
         self.assertEqual(self.player[CHARACTER_DEBUG_HIGH_WATER], 31)
+        self.assertEqual(self.player["dailyMissionsV1"]["counts"], {"daily_mission_9": 1})
         self.assertEqual(len(self.player["ordinaryLotteryV1"]["last"]["excluded"]), 1)
 
     def test_failure_after_first_prize_is_atomic(self):

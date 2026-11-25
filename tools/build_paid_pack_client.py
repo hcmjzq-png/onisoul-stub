@@ -1,4 +1,4 @@
-"""Add the local F9 paid-pack compatibility UI over the current PC client."""
+"""Add local compatibility UI; --daily also restores daily/keyboard entry."""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,7 @@ from tools.oni_il import AssemblyModel
 from tools.repair_unityweb_lzma import layout
 
 
-def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=False):
+def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=False, daily=False):
     blob = source.read_bytes()
     if hashlib.sha256(blob).hexdigest() != expected:
         raise ValueError("paid-pack source checksum mismatch")
@@ -35,12 +35,18 @@ def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=F
         patched = stage/"paid.dll"
         result = subprocess.run([pwsh, "-NoProfile", "-File", str(root/"patch_paid_pack_client.ps1"),
             "-Original", str(stage/"Assembly-CSharp.dll"), "-Helper", str(helper), "-Output", str(patched),
-            "-CecilPath", str(cecil.resolve()), *(["-Replace"] if replace else [])], capture_output=True, text=True)
+            "-CecilPath", str(cecil.resolve()), *(["-Replace"] if replace else []), *(["-Daily"] if daily else [])], capture_output=True, text=True)
         if result.returncode: raise ValueError(result.stdout + result.stderr)
         model = AssemblyModel(patched)
         helpers = [(rid, row) for rid, owner, row in model.iter_method_rows() if owner == "OniPaidPackCompat"]
         if not helpers: raise ValueError("missing compatibility helper")
         for rid, _ in helpers: model.body_for_rid(rid)
+        if daily:
+            rid, = [rid for rid, owner, row in model.iter_method_rows() if owner == "StreamingSceneChanger" and str(row.Name) == "processForce"]
+            body = model.body_for_rid(rid)
+            calls = [model.instruction_target(i) for i in body.body.instructions[:4]]
+            if not any(call and call.owner == "OniPaidPackCompat" and call.name == "TryOpenDaily" for call in calls):
+                raise ValueError("missing local daily-scene guard")
         payload = lzma.decompress(blob[layout(blob)[0]:], format=lzma.FORMAT_ALONE)
         changed, start = replace_entry(payload, "Assembly-CSharp.dll", patched.read_bytes())
         final = pack_app(blob, changed, start)
@@ -51,7 +57,8 @@ def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=F
     with output.open("xb") as stream: stream.write(final)
     proof = {"source_sha256": expected, "sha256": hashlib.sha256(final).hexdigest(),
              "preserved_entries": preserved, "verification": result.stdout.strip(),
-             "helper_methods": len(helpers), "normal_transport": "WebApiClient.httpCall; real Token; stable per-click operationId"}
+             "helper_methods": len(helpers), "daily_scene_intercept": daily,
+             "normal_transport": "WebApiClient.httpCall; real Token; paid-pack operationId; daily server-day/index receipts"}
     output.with_suffix(".manifest.json").write_text(json.dumps(proof, indent=2)+"\n", encoding="utf-8")
     return proof
 
@@ -63,5 +70,6 @@ if __name__ == "__main__":
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--pwsh", default="pwsh")
     parser.add_argument("--replace", action="store_true")
+    parser.add_argument("--daily", action="store_true")
     args=parser.parse_args()
-    print(json.dumps(build(args.source,args.output,args.source_sha256,args.csc,args.unity,args.mscorlib,args.cecil,args.pwsh,args.replace)))
+    print(json.dumps(build(args.source,args.output,args.source_sha256,args.csc,args.unity,args.mscorlib,args.cecil,args.pwsh,args.replace,args.daily)))

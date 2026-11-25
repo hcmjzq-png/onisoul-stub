@@ -153,7 +153,7 @@ public static class PatchDebugSurface
         }
         return text.ToString();
     }
-    public static string Run(string original, string helper, string output, bool paidPack = false, bool replace = false)
+    public static string Run(string original, string helper, string output, bool paidPack = false, bool replace = false, bool daily = false)
     {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
         var resolver = new DefaultAssemblyResolver();
@@ -165,6 +165,8 @@ public static class PatchDebugSurface
             .Where(m => !(m.DeclaringType.Name == "ClockTimer" && m.Name == "OnGUI")
                      && !(!paidPack && m.DeclaringType.Name == "BattleEnvironment" && m.Name == "Start")
                      && !(replace && m.DeclaringType.Name == "OniPaidPackCompat"))
+            .Where(m => !(daily && m.DeclaringType.Name == "StreamingSceneChanger" && m.Name == "processForce"))
+            .Where(m => !(daily && m.DeclaringType.Name == "TitleTransition" && m.Name == "isClick"))
             .ToDictionary(m => m.FullName, Fingerprint);
         if (assembly.Name.HasPublicKey) throw new InvalidDataException("Signed assembly is unsupported");
         if (replace)
@@ -221,6 +223,34 @@ public static class PatchDebugSurface
             types[paidPack ? "OniPaidPackCompat" : "OniDebugSurface"].Methods.Single(m => m.Name == "Install")));
         if (paidPack)
         {
+            if (daily)
+            {
+                var method = types["StreamingSceneChanger"].Methods.Single(m => m.Name == "processForce");
+                if (method.ReturnType.FullName != "System.Void" || method.Parameters.Count != 3
+                    || method.Parameters[0].ParameterType.FullName != "System.String")
+                    throw new InvalidDataException("Unexpected scene-change signature");
+                var open = types["OniPaidPackCompat"].Methods.Single(m => m.Name == "TryOpenDaily");
+                var il = method.Body.GetILProcessor(); var dailyFirst = method.Body.Instructions[0];
+                il.InsertBefore(dailyFirst, il.Create(OpCodes.Ldarg_1));
+                il.InsertBefore(dailyFirst, il.Create(OpCodes.Call, open));
+                il.InsertBefore(dailyFirst, il.Create(OpCodes.Brfalse, dailyFirst));
+                il.InsertBefore(dailyFirst, il.Create(OpCodes.Ret));
+                // The local compatibility client also supports Enter on the
+                // existing skippable title screens. No session/restore bypass.
+                var transition = types["TitleTransition"];
+                var click = transition.Methods.Single(m => m.Name == "isClick");
+                var key = (MethodReference)types["OniPaidPackCompat"].Methods.Single(m => m.Name == "Update").Body.Instructions
+                    .First(i => i.Operand is MethodReference && ((MethodReference)i.Operand).Name == "GetKeyDown").Operand;
+                var titleIl=click.Body.GetILProcessor();var titleFirst=click.Body.Instructions[0];
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Ldarg_0));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Ldfld,transition.Fields.Single(f=>f.Name=="isSkippable_")));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Brfalse,titleFirst));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Ldc_I4,13));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Call,key));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Brfalse,titleFirst));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Ldc_I4_1));
+                titleIl.InsertBefore(titleFirst,titleIl.Create(OpCodes.Ret));
+            }
             target.AssemblyReferences.Where(r => r.Name == addition.Name.Name).ToList()
                 .ForEach(r => target.AssemblyReferences.Remove(r));
             assembly.Write(output);
