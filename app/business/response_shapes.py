@@ -29,6 +29,8 @@ BARE_MAP_EVIDENCE: dict[str, str] = {
     "deck/getCharactersInStore": "DeckConflateCards_StrageCharacter.cs:setup",
     "auction/auctionCardSale": "AuctionDataManager.cs:OnGetMySellingCards@0x294278",
     "auction/auctionResourceSale": "AuctionDataManager.cs:OnGetMySellingResources@0x2951B8",
+    "auction/auctionResourceBrowse": "AuctionDataManager.cs:OnSearchResourceFromAuction:775-807 enumerates root listings",
+    "auction/auctionResourceSearch": "AuctionDataManager.cs:OnSearchResourceFromAuction:775-807 enumerates root listings",
     "common/getCharacters": "DeckConflateCards.cs:createStatus@0x2F04E8",
     "common/getEquips": "DeckConflateCards.cs:createStatus@0x2F04E8",
     "common/getSelectCharacters": "QuestDataCache.cs:calcDeckParameter@0x242F4C",

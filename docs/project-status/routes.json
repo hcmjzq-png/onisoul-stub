@@ -1,15 +1,15 @@
 {
-  "source_commit": "2851abc871a525ebb67d8bf261b241754c0a9457",
+  "source_commit": "6b8181ce8870a05ed26d2327954436d384b2fd4a",
   "source_worktree_dirty": true,
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 228,
-    "dedicated_handler": 132,
+    "contract_default": 221,
+    "dedicated_handler": 139,
     "disabled": 32,
     "explicit_failure": 10
   },
-  "legacy_placeholder_total": 270,
+  "legacy_placeholder_total": 263,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -62,8 +62,8 @@
       "name": "商店与交易",
       "registered": 39,
       "runtime_kinds": {
-        "contract_default": 32,
-        "dedicated_handler": 7
+        "contract_default": 25,
+        "dedicated_handler": 14
       }
     },
     "S08": {

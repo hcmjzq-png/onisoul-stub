@@ -13,6 +13,42 @@ public static class PatchDebugSurface
 {
     private static ModuleDefinition target;
     private static Dictionary<string, TypeDefinition> types;
+    public static TypeDefinition ImportHelper(ModuleDefinition destination, AssemblyDefinition addition, string name)
+    {
+        target=destination;
+        var inserted=addition.MainModule.Types.Where(t=>t.Name!="<Module>").ToArray();
+        if(inserted.Length!=1||inserted[0].Name!=name||target.Types.Any(t=>t.Name==name))throw new InvalidDataException("Unexpected standalone helper");
+        foreach(var t in inserted.SelectMany(All))
+        {
+            foreach(var f in t.Fields){var force=f.FieldType.FullName;if(f.HasConstant){var value=f.Constant;}}
+            foreach(var m in t.Methods){var signature=m.FullName;if(m.HasBody){var force=m.Body.Instructions.ToArray();}}
+        }
+        foreach(var t in inserted){addition.MainModule.Types.Remove(t);target.Types.Add(t);}
+        var owner=typeof(TypeReference).GetField("module",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+        if(owner==null)throw new InvalidDataException("Unsupported Cecil ownership layout");
+        foreach(var t in inserted.SelectMany(All))owner.SetValue(t,target);
+        types=target.Types.SelectMany(All).ToDictionary(t=>t.FullName);
+        foreach(var t in inserted.SelectMany(All))
+        {
+            t.BaseType=Type(t.BaseType);
+            foreach(var f in t.Fields)f.FieldType=Type(f.FieldType);
+            foreach(var m in t.Methods)
+            {
+                m.ReturnType=Type(m.ReturnType);foreach(var p in m.Parameters)p.ParameterType=Type(p.ParameterType);
+                if(!m.HasBody)continue;
+                foreach(var v in m.Body.Variables)v.VariableType=Type(v.VariableType);
+                foreach(var e in m.Body.ExceptionHandlers)if(e.CatchType!=null)e.CatchType=Type(e.CatchType);
+                foreach(var i in m.Body.Instructions)
+                {
+                    if(i.Operand is MethodReference)i.Operand=Method((MethodReference)i.Operand);
+                    else if(i.Operand is FieldReference)i.Operand=Field((FieldReference)i.Operand);
+                    else if(i.Operand is TypeReference)i.Operand=Type((TypeReference)i.Operand);
+                }
+            }
+        }
+        target.AssemblyReferences.Where(r=>r.Name==addition.Name.Name).ToList().ForEach(r=>target.AssemblyReferences.Remove(r));
+        return inserted[0];
+    }
     private static readonly HashSet<string> NativeWindows = new HashSet<string> {
         "PoliticDebugConstructionMenu", "PoliticDebugProductMenu", "PoliticDebugFarmMenu",
         "PoliticDebugInventoryMenu", "PoliticDebugCardSetMenu", "PoliticDebugErrorMenu",

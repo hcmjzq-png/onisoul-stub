@@ -40,7 +40,7 @@
 | 支城背景 | `city_background_services.py` | 支城真实解锁与所有权来源 |
 | 物语和战斗 | `adventure_services.py`、`adventure_events.py`、`adventure_obstacle_services.py`、`adventure_battles.py` | 步进身份、权威战斗结果、通关与奖励 |
 | 武将成长 | `card_growth_services.py`、`card_growth_transactions.py`、`card_growth_ninegrid.py` | 真实操作身份、资格、消耗与结算规则 |
-| 经济和交易 | `economy_services.py`、`economy_shop_services.py`、`economy_trade_services.py`、`economy_market_services.py` | 市场/商品来源、共享事务、锁定与交割 |
+| 经济和交易 | `resource_auction.py`、`economy_market_services.py`、`economy_services.py`；商城／旧旅交易候选另见 `economy_shop_services.py`、`economy_trade_services.py` | 正常资源市场7入口、共享托管／双角色交割、操作防重、撤单和过期；原PC用F5 COMPAT面板，卡牌拍卖未接。见[资源交易](../../docs/analysis/resource-auction-20261125.md) |
 | 战争 | `war_campaigns_services.py`、`war_campaigns_commands.py`、`war_campaigns_events.py`、`war_campaigns_views.py` | 活动、权威战况、事务适配和结算 |
 | 排行 | `rankings_services.py`、`rankings_aggregation.py`、`rankings_periods.py` | 真实得分事件、周期、水位和快照 |
 | 签到与账号活动 | `account_progress_daily.py` 和账号服务中的未挂载项 | 已确认活动、日界线、奖励和权益来源 |

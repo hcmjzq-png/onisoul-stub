@@ -63,6 +63,13 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "auction/auctionStatus": "正常资源市场状态；原拍卖场景缺包，PC以F5 COMPAT面板使用；卡牌拍卖未接",
+    "auction/auctionResourceBrowse": "真实共享资源挂牌快照，原裸map、分页排序；过滤到期记录",
+    "auction/auctionResourceSearch": "同源挂牌筛选与分页，原十进制字符串协议；不创建模拟商品",
+    "auction/auctionResourceSale": "本人槽位／过期托管及原税参数形状；默认费率为明确本服策略",
+    "auction/auctionResourceOnShelf": "持久点击身份、资源及金币费用托管，同笔市场／角色收据；资格和容量校验",
+    "auction/auctionResourceBuy": "买卖双方有序事务、扣小判及交付、同笔收据；满仓／过期拒绝且不丢托管",
+    "auction/auctionResourceOffShelf": "仅原主取回未成交托管；包括过期挂牌，满仓保留，重试不重复返还",
     "deck/powerUpEquip": "普通武具强化费用/经验/材料/库存同次保存；rank1，三围曲线为本服策略，原服公式待验证",
     "deck/gradeUpCharacter": "普通进化原表费用/概率、成功/失败消耗和已有技能解锁；无随机觉醒池/辅助道具/转生，重置细则待验证",
     "deck/inheritCharacterSkill": "普通对应槽技能继承、原表资格/费用/概率；成功技能回1级，点数生产细节为本服规则",
