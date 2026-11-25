@@ -453,3 +453,17 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | 未开放类别 | bundle／待验证 | 原启用配置共158档，87档有现存正常计数；另71档缺正常战争／完整物语／活动结算，查询不编造可领进度，写请求说明缺少业务生产端；0档随机物语及无启用配置的城堡3行不强行开启。 |
 
 全类别剩余原因、字段来源、PC实际范围与问题分类见[成就整体](analysis/achievement-systems-20261125.md)。
+
+## 2026-11-25 正常资源市场
+
+| 字段／行为 | 来源 | 证据及边界 |
+| --- | --- | --- |
+| `auctionStatus.status` 字符串 | bundle | AuctionDataManager.OnAuctionStatus:80-93，`1`允许进入。原客户端onoff关闭、原场景缺包，本地F5 COMPAT面板走正常接口，不声明原场景已恢复。 |
+| `auctionResourceBrowse/Search` 根数字槽→`item_sn/resource_type/price/num/period/remain_time` | bundle | AuctionDataManager.OnSearchResourceFromAuction:775-807、ParseSingleResourceData:1070-1121；根枚举必须裸map，无succeeded/now；挂牌标识不能用显示槽号代替。字符串数值、分页筛选来自WebApiClient:4423-4456；到期过滤、稳定排序并列和整数边界为本服实现。 |
+| `auctionResourceSale.<slot>` 同上；`params.base/amount_mul` | bundle | AuctionDataManager.OnGetMySellingResources:844-878、ParseTaxResourceData:1019-1035。参数默认1000／0.001来自AuctionTaxResource；不是原运营服费率证据。空市场只返回params，不创建假挂牌。 |
+| `auctionResourceOnShelf` 请求`price/period/num/resource_type/slot_id`；Buy／OffShelf请求`item_sn` | bundle | WebApiClient:4412-4420,4468-4489；原窗口保存各自槽位和挂牌身份。服务端角色只取鉴权会话，客户端身份字段不提供授权。 |
+| 三类写回包`result/item_sn/resources` | bundle／待验证 | 原AuctionSellResourcePage、SingleAuctionResource、AuctionResourceSellSlot的ResultHandler读取；1成功，6不可交易，9本人挂牌，11容量，12等级。资源是绝对快照。20级卖出／最低2小判／5槽和4时长来自客户端默认；买入同门槛、即时双边交付、全部成交小判给卖家、满仓保留托管和撤单不退费为本服策略／待验证。 |
+| 三类写请求`operationId` | 待验证（本服扩展） | 原协议无nonce；兼容客户端在原HTTP重试之前生成32位GUID，每次新买卖独立。服务端绑定角色＋编号＋完整意图；旧无编号请求扣费前拒绝，持久收据保证跨重建／丢响应不重复成交。 |
+| 挂牌／撤单成功及重试回包`selling` | 待验证（本服扩展） | 当前本人Sale同形快照，供原回调兼容消费者在本地增量后重新建立当前槽位，防止旧挂牌响应复活已撤单商品。最终PC使用COMPAT面板正常重查Browse／Sale／getPlayerParams；缺原场景，原回调仅构建校验，不称原生页面PC通过。 |
+
+市场共享记录、托管、关闭历史和已撤销收据属于内部存储，不作为原服务端协议。资源缺口、本服规则、真实PC／双角色SQL／并发及回退范围见[资源交易闭环](analysis/resource-auction-20261125.md)。

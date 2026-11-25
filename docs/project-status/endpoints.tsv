@@ -11,13 +11,13 @@ S07	auction/auctionCardSearchGender	contract_default	app.business.placeholders	p
 S07	auction/auctionCardSearchGrade	contract_default	app.business.placeholders	placeholder_auction_auctionCardSearchGrade	仅契约默认回包；未实现玩法
 S07	auction/auctionCardSearchName	contract_default	app.business.placeholders	placeholder_auction_auctionCardSearchName	仅契约默认回包；未实现玩法
 S07	auction/auctionCardSearchSkill	contract_default	app.business.placeholders	placeholder_auction_auctionCardSearchSkill	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceBrowse	contract_default	app.business.placeholders	placeholder_auction_auctionResourceBrowse	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceBuy	contract_default	app.business.placeholders	placeholder_auction_auctionResourceBuy	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceOffShelf	contract_default	app.business.placeholders	placeholder_auction_auctionResourceOffShelf	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceOnShelf	contract_default	app.business.placeholders	placeholder_auction_auctionResourceOnShelf	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceSale	contract_default	app.business.placeholders	placeholder_auction_auctionResourceSale	仅契约默认回包；未实现玩法
-S07	auction/auctionResourceSearch	contract_default	app.business.placeholders	placeholder_auction_auctionResourceSearch	仅契约默认回包；未实现玩法
-S07	auction/auctionStatus	contract_default	app.business.placeholders	placeholder_auction_auctionStatus	仅契约默认回包；未实现玩法
+S07	auction/auctionResourceBrowse	dedicated_handler	app.business.resource_auction	call	真实共享资源挂牌快照，原裸map、分页排序；过滤到期记录
+S07	auction/auctionResourceBuy	dedicated_handler	app.business.resource_auction	call	买卖双方有序事务、扣小判及交付、同笔收据；满仓／过期拒绝且不丢托管
+S07	auction/auctionResourceOffShelf	dedicated_handler	app.business.resource_auction	call	仅原主取回未成交托管；包括过期挂牌，满仓保留，重试不重复返还
+S07	auction/auctionResourceOnShelf	dedicated_handler	app.business.resource_auction	call	持久点击身份、资源及金币费用托管，同笔市场／角色收据；资格和容量校验
+S07	auction/auctionResourceSale	dedicated_handler	app.business.resource_auction	call	本人槽位／过期托管及原税参数形状；默认费率为明确本服策略
+S07	auction/auctionResourceSearch	dedicated_handler	app.business.resource_auction	call	同源挂牌筛选与分页，原十进制字符串协议；不创建模拟商品
+S07	auction/auctionStatus	dedicated_handler	app.business.resource_auction	call	正常资源市场状态；原拍卖场景缺包，PC以F5 COMPAT面板使用；卡牌拍卖未接
 S01	auth/createPlayer	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/gameLogin	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/guestLogin	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账

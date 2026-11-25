@@ -39,9 +39,11 @@ class ResourceMarket:
     def __init__(self, *, atomic: Callable[..., Any] | None = None,
                  read_market: Callable[[], dict | None] | None = None,
                  rules: ResourceMarketRules | None = None,
-                 clock: Callable[[], int] | None = None) -> None:
+                 clock: Callable[[], int] | None = None,
+                 replay_committed: bool = False) -> None:
         self.atomic, self.read_market, self.rules = atomic, read_market, rules
         self.clock = clock or (lambda: int(time.time()))
+        self.replay_committed = replay_committed
 
     @staticmethod
     def identifier(value: Any) -> str:
@@ -137,9 +139,19 @@ class ResourceMarket:
         if old is not None:
             if old.get("intent") != intent or old.get("actor") != actor:
                 raise ValueError("operation identity reused with different intent")
-            # Error prevents repeated client success callbacks. Receipt is retained.
-            raise ValueError("market operation already committed")
+            if not self.replay_committed:
+                # Legacy candidate callers have no current-view reconciliation.
+                raise ValueError("market operation already committed")
+            if old.get("undone"):
+                raise ValueError("market operation was undone")
         return key
+
+    def replay(self, market: dict, player: dict, key: str) -> dict | None:
+        previous = market["receipts"].get(key)
+        if previous is not None:
+            return {"result": 1, "item_sn": previous["listing"],
+                    "resources": copy.deepcopy(player["resources"])}
+        return None
 
     @staticmethod
     def wire(row: dict, now: int) -> dict:
@@ -168,6 +180,8 @@ class ResourceMarket:
             market = self.market(unit.records[MARKET_KEY], create=True)
             key = self.receipt(market, actor, operation, intent)
             player = self.player(unit, actor)
+            if replay := self.replay(market, player, key):
+                return replay
             self.eligible(player)
             if any(r["seller"] == actor and r["slot"] == slot and r["phase"] == "listed"
                    for r in market["listings"].values()):
@@ -202,6 +216,8 @@ class ResourceMarket:
             market = self.market(unit.records[MARKET_KEY])
             intent = dict(action="buy", listing=item_sn)
             key = self.receipt(market, actor, operation, intent)
+            if replay := self.replay(market, self.player(unit, actor), key):
+                return replay
             row = market["listings"].get(item_sn)
             now = auction_integer(self.clock(), 0, 2**53 - 1)
             if not row or row["seller"] != seller or row["phase"] != "listed" or now >= row["expiresAt"]:
@@ -223,6 +239,8 @@ class ResourceMarket:
             market = self.market(unit.records[MARKET_KEY])
             intent = dict(action="off", listing=item_sn)
             key = self.receipt(market, actor, operation, intent)
+            if replay := self.replay(market, self.player(unit, actor), key):
+                return replay
             row = market["listings"].get(item_sn)
             if not row or row["seller"] != actor or row["phase"] != "listed":
                 raise ValueError("listing not owned or already settled")
@@ -247,7 +265,7 @@ class ResourceMarket:
         # A read transaction pins owner plus shared rows and validates identity.
         with self.atomic(player_ids=(actor,), shared_keys=(MARKET_KEY,)) as unit:
             self.player(unit, actor)
-            market = self.market(unit.records[MARKET_KEY])
+            market = self.market(unit.records[MARKET_KEY], create=self.replay_committed)
             now = auction_integer(self.clock(), 0, 2**53 - 1)
             result = {str(r["slot"]): self.wire(r, now) for r in market["listings"].values()
                       if r["seller"] == actor and r["phase"] == "listed"}
