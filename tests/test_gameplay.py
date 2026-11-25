@@ -347,6 +347,51 @@ class GameplayFlowTest(unittest.TestCase):
         )
         self.assertEqual(completed["buildings"][result["buildingId"]]["status"], "none")
 
+    def test_construction_clicks_charge_points_only_when_advancing(self):
+        session = self._login_and_create()
+        pid = session["playerId"]
+        self.states.rows[pid]["drafts"]["draft2000028"] = 1
+        result = self.service.submit_build_task(
+            {"draftId": "draft2000028", "originCoord": [1, 1]}, session)
+        key = result["buildingId"]
+        self.states.rows[pid]["actionPoints"]["politicPoint"].update(point=3, confirmTime=0)
+        for expected in (2, 1):
+            self.assertTrue(self.service.progress_build_task({"buildingId": key}, session)["succeeded"])
+            self.assertEqual(self.states.rows[pid]["actionPoints"]["politicPoint"]["point"], expected)
+        before = self.states.load(pid)
+        self.assertFalse(self.service.progress_build_task({"buildingId": key}, session)["succeeded"])
+        self.assertEqual(self.states.load(pid), before)
+        completed = self.service.complete_tasks({"buildingIds": [key]}, session)
+        self.assertTrue(completed["succeeded"], completed)
+        self.assertEqual(self.states.rows[pid]["actionPoints"]["politicPoint"]["point"], 0)
+        before = self.states.load(pid)
+        self.assertEqual(self.service.complete_tasks({"buildingIds": [key]}, session)["completeCount"], 0)
+        self.assertEqual(self.states.load(pid), before)
+
+    def test_legacy_credit_zero_cap_is_normalized_without_losing_balance(self):
+        session = self._login_and_create()
+        pid = session["playerId"]
+        self.states.rows[pid]["resources"]["credit"] = {"amount": 10, "maxAmount": 0}
+        params = self.service.get_player_params({}, session)
+        self.assertEqual(params["resources"]["credit"], {"amount": 10, "maxAmount": -1})
+        self.assertEqual(self.states.rows[pid]["resources"]["credit"], params["resources"]["credit"])
+
+    def test_construction_without_points_preserves_work_and_completion(self):
+        session = self._login_and_create()
+        pid = session["playerId"]
+        self.states.rows[pid]["drafts"]["draft2000028"] = 1
+        result = self.service.submit_build_task(
+            {"draftId": "draft2000028", "originCoord": [1, 1]}, session)
+        key = result["buildingId"]
+        self.states.rows[pid]["actionPoints"]["politicPoint"].update(point=0, confirmTime=0)
+        before = self.states.load(pid)
+        self.assertFalse(self.service.progress_build_task({"buildingId": key}, session)["succeeded"])
+        self.assertEqual(self.states.load(pid), before)
+        self.states.rows[pid]["buildings"][key]["remainedClickCount"] = 0
+        before = self.states.load(pid)
+        self.assertFalse(self.service.complete_tasks({"buildingIds": [key]}, session)["succeeded"])
+        self.assertEqual(self.states.load(pid), before)
+
     def test_registered_handlers_do_not_require_db_for_anonymous_shape_checks(self):
         registry = Registry()
         self.service.register(registry).register_contract_defaults()

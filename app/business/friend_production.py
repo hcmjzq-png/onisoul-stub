@@ -3,6 +3,8 @@
 Compatibility: per-friend daily quotas follow friend_complete_level, reset at
 UTC+8 midnight. Help harvest credits the owner and visitor equally, consumes one
 owner cycle, and costs no PP. Friend acceleration is free and quota-limited.
+The native request uses friend_accel. When that row is absent from the captured
+table, use the basic acceleration interval as an explicit local rule.
 """
 from __future__ import annotations
 
@@ -105,8 +107,10 @@ class FriendProduction(CityServices):
                             "completecount": float(maximum - quota["complete"])}
                 if counts["acceleratecount"] <= 0 or now >= integer(task["dueTime"], 0, 9007199254740991):
                     return {"errno": 1.0, **counts}
-                code = params.get("id")
-                rule = self.table("accelerate_produce_task").get(code) if isinstance(code, str) else None
+                if params.get("id") != "friend_accel":
+                    raise ValueError("unknown friend production acceleration")
+                rules = self.table("accelerate_produce_task")
+                rule = rules.get("friend_accel", rules.get("produce_accel_0001"))
                 if not isinstance(rule, dict):
                     raise ValueError("unknown friend production acceleration")
                 task["dueTime"] = plan["dueTime"] = float(max(now, task["dueTime"] - integer(rule.get("time"), 1)))

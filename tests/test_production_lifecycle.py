@@ -229,6 +229,21 @@ class ProductionLifecycleTest(ResourceProductionCase):
         self.fails(CANCEL, buildingIds=[1, 999])
         self.assertEqual(self.saved()["produce"]["1"]["dueTime"] - self.now, 900)
 
+    def test_native_acceleration_string_count_is_charged_once_and_read_back(self):
+        task = self.auto()
+        player = self.saved()
+        player["resources"]["credit"]["amount"] = 10
+        self.save(player)
+        for value in ("0", "-1", "2.0", " 2", "", "99999999999"):
+            self.fails(ACCEL, buildingId=1, id="produce_accel_0001", count=value)
+        result = self.call(ACCEL, buildingId=1, id="produce_accel_0001", count="2")
+        self.assertTrue(result["succeeded"], result)
+        self.assertEqual(result["producings"]["1"]["dueTime"], task["dueTime"] - 1200)
+        self.assertEqual(self.saved()["resources"]["credit"]["amount"], 8)
+        self.mount()
+        mapped = self.call("politic/map/getMapData")
+        self.assertEqual(mapped["producings"]["1"], result["producings"]["1"])
+
     def test_normal_construction_starts_auto_but_manual_cannot_charge_an_auto_start(self):
         bid = CASES["finite_auto"]
         self.place(bid)

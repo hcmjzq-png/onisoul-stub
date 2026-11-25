@@ -460,6 +460,12 @@ class GameplayService:
             player["resources"][resource_key]["maxAmount"] = int(
                 level.get(level_key) or 0
             )
+        # UserStatus.addResourceValue clamps to maxAmount after every debit.
+        # The legacy zero placeholder erases positive credit on the native HUD.
+        # Negative caps are the client's explicit uncapped representation;
+        # the backend still validates balances with its integer storage bound.
+        if player["resources"]["credit"].get("maxAmount") == 0:
+            player["resources"]["credit"]["maxAmount"] = -1
         limit = int((self._table("defines").get("level_limit") or {}).get("value") or self._max_level())
         player["entity"]["cap"] = level_cap(player, self._table("playerLevel"), self.missions.rows(), limit)
         map_count = sum(bool(level.get(f"mapSize{i}")) for i in range(5))
@@ -1533,7 +1539,14 @@ class GameplayService:
                 or player["entity"].get("currentMapKey") != "map001"
                 or record.get("status") != "building" or str(key) in player["produce"]):
             return self._failure("politic/task/progressBuildTask", "building is not under construction on the current map")
-        remaining = max(0, int(record.get("remainedClickCount") or 0) - 1)
+        remaining = integer(record.get("remainedClickCount"))
+        if remaining <= 0:
+            return self._failure("politic/task/progressBuildTask", "construction is already ready for completion")
+        points = player["actionPoints"]["politicPoint"]
+        if integer(points.get("point")) < 1:
+            return self._failure("politic/task/progressBuildTask", "insufficient politic points for construction")
+        remaining -= 1
+        points["point"] -= 1
         record["remainedClickCount"] = remaining
         self._save(player, player_id)
         return self._success(
@@ -1575,6 +1588,14 @@ class GameplayService:
             return self._failure("politic/task/completeTasks", str(exc))
         changed = bool(harvested)
         try:
+            ready = [record for value in requested
+                     for key, record in [self._find_building(player, value)]
+                     if record is not None and record.get("status") == "building"
+                     and integer(record.get("remainedClickCount")) == 0]
+            points = player["actionPoints"]["politicPoint"]
+            if integer(points.get("point")) < len(ready):
+                raise ValueError("insufficient politic points for construction completion")
+            points["point"] -= len(ready)
             for value in requested:
                 key, record = self._find_building(player, value)
                 if record is None or str(record.get("status") or "") != "building":

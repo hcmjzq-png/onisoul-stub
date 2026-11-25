@@ -95,10 +95,10 @@ class FriendProductionTest(CompletionCase):
 
     def test_daily_help_and_acceleration_quotas_are_persisted_and_reset(self):
         for remaining in range(4, -1, -1):
-            result = self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1.0, id="produce_accel_0001")
+            result = self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1.0, id="friend_accel")
             self.assertTrue(result["succeeded"], result)
             self.assertEqual(result["acceleratecount"], remaining)
-        self.assertEqual(self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1, id="produce_accel_0001")["errno"], 1)
+        self.assertEqual(self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1, id="friend_accel")["errno"], 1)
         for session in (self.actor, self.owner):
             self.assertEqual(self.states.load(session["playerId"])["resources"]["credit"]["amount"], 0)
         for remaining in range(4, -1, -1):
@@ -110,6 +110,24 @@ class FriendProductionTest(CompletionCase):
         self.now += 86400
         counts = self.f("getFriendMapData2", mapId=0)
         self.assertEqual((counts["completecount"], counts["acceleratecount"]), (5, 5))
+
+    def test_native_friend_acceleration_cannot_select_paid_long_intervals(self):
+        before = copy.deepcopy(self.states.rows)
+        for code in ("produce_accel_0001", "produce_accel_0005", "unknown"):
+            result = self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1, id=code)
+            self.assertFalse(result["succeeded"], result)
+            self.assertEqual(self.states.rows, before)
+        due = self.states.load(self.owner["playerId"])["produce"]["1"]["dueTime"]
+        result = self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1, id="friend_accel")
+        self.assertTrue(result["succeeded"], result)
+        self.assertEqual(result["producings"]["1"]["dueTime"], due - 600)
+        self.assertEqual(result["acceleratecount"], 4)
+
+    def test_native_friend_acceleration_prefers_explicit_table_rule(self):
+        self.tables["accelerate_produce_task"]["friend_accel"] = {"time": 300, "credit": 0}
+        due = self.states.load(self.owner["playerId"])["produce"]["1"]["dueTime"]
+        result = self.f("task/accelerateFriendProduceTask", mapId=0, buildingId=1, id="friend_accel")
+        self.assertEqual(result["producings"]["1"]["dueTime"], due - 300)
 
     def test_visitor_capacity_or_commit_conflict_rolls_back_owner_and_visitor(self):
         self.now += 7200
