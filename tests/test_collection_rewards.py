@@ -36,7 +36,7 @@ class CollectionRewardTests(unittest.TestCase):
             "item07": {self.potion: {"enable": True, "category": "consumable", "parameterId": "potion"}},
             "potion": {"potion": {"itemID": self.potion}},
         }
-        self.player = {"entity": {"created": True, "country": "country30"}, "characters": {},
+        self.player = {"entity": {"created": True, "country": "country30", "playerId": "local"}, "characters": {},
                        "equips": {}, "items": dict.fromkeys(self.jewels, 2),
                        "counters": {"characterCount": 0}, "resources": {"gold": {"amount": 10}}}
         self.game = GameplayService(catalog=SimpleNamespace(load=self.tables.__getitem__))
@@ -84,7 +84,7 @@ class CollectionRewardTests(unittest.TestCase):
         self.assertEqual(self.player["items"][self.potion], 2)
         self.assertEqual(len(self.player["characters"]), 1)
 
-    def test_insufficient_piece_or_reward_capacity_leaves_stock_and_receipt_unchanged(self):
+    def test_insufficient_piece_is_rejected_but_full_reward_is_queued_once(self):
         self.player["items"][self.jewels[-1]] = 0
         before = deepcopy(self.player)
         self.assertFalse(self.claim()["succeeded"])
@@ -93,9 +93,15 @@ class CollectionRewardTests(unittest.TestCase):
         self.player["items"][self.jewels[-1]] = 2
         self.player["characters"] = {"1": {}, "2": {}}
         before = deepcopy(self.player)
-        self.assertFalse(self.claim()["succeeded"])
-        self.assertEqual(self.player, before)
-        self.assertIsNone(self.record)
+        response=self.claim()
+        self.assertTrue(response["succeeded"])
+        self.assertEqual(response["toInbox"],{self.card:1})
+        self.assertEqual(self.player["characters"],before["characters"])
+        self.assertEqual(len(self.player["socialInbox"]["pending"]),1)
+        self.assertEqual([self.player["items"][item]for item in self.jewels],[1]*5)
+        saved=deepcopy(self.player)
+        self.assertEqual(self.claim()["toInbox"],response["toInbox"])
+        self.assertEqual(self.player,saved)
 
     def test_legacy_and_regular_stock_consume_together_and_undo_preserves_tombstone(self):
         row = self.tables["jewelSeries"][self.series]

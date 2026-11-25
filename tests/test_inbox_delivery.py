@@ -1,0 +1,134 @@
+"""Generic parcels, whole-parcel capacity, replay and per-parcel batch atomicity."""
+from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+import unittest
+from unittest.mock import patch
+
+from app.business.reward_delivery import grant_or_parcel
+from tests import test_social_services as social
+
+
+class InboxDeliveryTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture=social.SocialInboxServicesTest();self.fixture.setUp()
+        self.addCleanup(self.fixture.h.doCleanups)
+        self.h=self.fixture.h;self.inbox=self.fixture.inbox
+        self.capacity=200
+        self.h.service._possession_limits=lambda p:{k:{"result":self.capacity}for k in ("character","equip","building")}
+        self.codes={"character":"item01_9999901","equip":"item16_9999901","tactics":"item03_9999901",
+                    "draft":"item04_9999901","jewel":"item08_9999901","artifact":"item09_9999901"}
+        base=next(iter(self.h.service.catalog.load("character")))
+        self.tables={"equip":{"equip":{"atkMin":1,"defMin":2,"intMin":3}},
+                     "equipGrade":{"1":{"levelCap":1}},"equipLevel":{"1_1":{"exp":0}},
+                     "tactics":{"tactic":{}},"draft":{"draft":{}},"defines":{"soul_limit":{"value":60000}}}
+        for kind,code in self.codes.items():
+            self.tables[code[:6]]={code:{"enable":True,"category":kind,
+                "parameterId":base if kind=="character"else {"equip":"equip","tactics":"tactic","draft":"draft"}.get(kind,"none")}}
+        original=self.h.service.catalog.load
+        self.h.service.catalog.load=lambda key:deepcopy(self.tables[key])if key in self.tables else original(key)
+        player=self.saved();player["socialInbox"]={"version":1,"pending":{},"resolved":{}}
+        for field in ("equips","souls","tactics","storedCharacters"):player.setdefault(field,{})
+        self.h.states.save(player,self.h.a["playerId"])
+
+    def saved(self):return self.fixture.saved()
+
+    def stage(self, rewards, identity="test-issue"):
+        with self.h.states.transaction((self.h.a["playerId"],))as rows:
+            return self.inbox.stage_parcel(rows[self.h.a["playerId"]],issuance_id=identity,
+                source={"kind":"administrator","authority":"unit-test","reference":identity},
+                rewards=rewards,created_time=1000)
+
+    def claim(self,*ids):return self.fixture.resolve({key:"accept"for key in ids})
+
+    def test_mixed_entities_stacks_tactics_drafts_real_ids_readback_and_replay(self):
+        rewards={code:2 for code in self.codes.values()};pid=self.stage(rewards);before=self.saved()
+        response=self.claim(pid);after=self.saved()
+        self.assertEqual(response["successful"][pid]["rewards"],rewards)
+        for kind in ("characters","equips"):
+            added=after[kind].keys()-before[kind].keys();self.assertEqual(len(added),2)
+            self.assertGreater(min(map(int,added)),max(map(int,before[kind]),default=0))
+        for key in after["characters"].keys()-before["characters"].keys():self.assertEqual(after["characters"][key]["skills"],{})
+        self.assertEqual(after["tactics"]["tactic"]["amount"],2)
+        self.assertEqual(after["items"][self.codes["draft"]],2)
+        self.assertEqual(response["inventoryStatus"]["characterCount"],len(after["characters"]))
+        self.assertEqual(response["inventoryStatus"]["resources"],after["resources"])
+        self.assertEqual(self.claim(pid)["successful"][pid]["rewards"],{})
+        self.assertEqual(self.saved(),after)
+
+    def test_full_mixed_parcel_stays_whole_and_batch_can_claim_another(self):
+        full=self.stage({"item11_0000101":5,self.codes["character"]:1},"full")
+        free=self.stage({self.codes["jewel"]:3},"free")
+        self.capacity=len(self.saved()["characters"]);before=self.saved()
+        result=self.claim(full,free)
+        self.assertIn(full,result["failed"]);self.assertIn(free,result["successful"])
+        after=self.saved();self.assertEqual(after["resources"],before["resources"])
+        self.assertEqual(after["characters"],before["characters"])
+        self.assertIn(full,after["socialInbox"]["pending"])
+        self.assertNotIn(full,after["socialInbox"]["resolved"])
+        self.capacity+=1
+        self.assertIn(full,self.claim(full)["successful"])
+
+    def test_allocation_failure_after_first_reward_does_not_retire_or_issue_partial_ids(self):
+        pid=self.stage({self.codes["character"]:1,self.codes["equip"]:201})
+        before=self.saved();self.assertIn(pid,self.claim(pid)["failed"])
+        self.assertEqual(self.saved(),before)
+
+    def test_soul_capacity_uses_original_limit_and_remains_claimable(self):
+        pid=self.stage({"item11_0001101":3,self.codes["jewel"]:1})
+        player=self.saved();player["souls"]["purple"]=60000;self.h.states.save(player,self.h.a["playerId"])
+        self.assertIn(pid,self.claim(pid)["failed"]);self.assertEqual(self.saved(),player)
+        player["souls"]["purple"]=59997;self.h.states.save(player,self.h.a["playerId"])
+        self.assertIn(pid,self.claim(pid)["successful"]);self.assertEqual(self.saved()["souls"]["purple"],60000)
+
+    def test_parallel_claims_and_reissue_do_not_mint_multiple_instances(self):
+        pid=self.stage({self.codes["character"]:1});before=self.saved()
+        with ThreadPoolExecutor(max_workers=8)as pool:results=list(pool.map(lambda _:self.claim(pid),range(24)))
+        self.assertEqual(sum(bool(r["successful"][pid]["rewards"])for r in results),1)
+        self.assertEqual(len(self.saved()["characters"]),len(before["characters"])+1)
+        after=self.saved();self.assertEqual(self.stage({self.codes["character"]:1}),pid)
+        self.assertEqual(self.saved(),after)
+
+    def test_unowned_or_client_supplied_contents_cannot_grant(self):
+        pid=self.stage({self.codes["equip"]:1});before=self.saved()
+        result=self.fixture.call("resolveParcels",actor=self.h.b,responses={pid:"accept"})
+        self.assertIn(pid,result["failed"]);self.assertEqual(self.saved(),before)
+        result=self.fixture.resolve({"forged":"accept"},rewards={self.codes["equip"]:9999})
+        self.assertIn("forged",result["failed"]);self.assertEqual(self.saved(),before)
+
+    def test_invalid_definition_is_not_treated_as_overflow(self):
+        player=self.saved();before=deepcopy(player)
+        self.tables["item01"][self.codes["character"]]["parameterId"]="missing"
+        with self.assertRaises(ValueError):grant_or_parcel(self.h.service,player,{self.codes["character"]:1},
+            issuance_id="bad",authority="test",reference="bad",created_time=1000)
+        self.assertEqual(player,before)
+
+    def test_queued_source_cannot_grant_again_after_space_frees_or_parcel_is_claimed(self):
+        player=self.saved();self.capacity=len(player["characters"])
+        amounts={self.codes["character"]:1}
+        def issue():return grant_or_parcel(self.h.service,player,amounts,
+            issuance_id="queued",authority="test",reference="one-event",created_time=1000)
+        self.assertEqual(issue(),amounts)
+        queued=deepcopy(player);pid=next(iter(player["socialInbox"]["pending"]))
+        self.capacity+=1
+        self.assertEqual(issue(),amounts);self.assertEqual(player,queued)
+        self.h.states.save(player,self.h.a["playerId"]);self.claim(pid)
+        player=self.saved();claimed=deepcopy(player)
+        self.assertEqual(issue(),amounts);self.assertEqual(player,claimed)
+
+    def test_overflow_is_durable_exactly_once_and_retry_snapshot_repairs_lost_response(self):
+        player=self.saved();self.capacity=len(player["characters"])
+        amounts={self.codes["character"]:1,self.codes["draft"]:2}
+        moved=grant_or_parcel(self.h.service,player,amounts,issuance_id="overflow",authority="test",reference="proof",created_time=1000)
+        self.assertEqual(moved,amounts);self.assertNotIn(self.codes["draft"],player.get("items",{}))
+        pid=next(iter(player["socialInbox"]["pending"]));self.h.states.save(player,self.h.a["playerId"])
+        self.assertIn(pid,self.claim(pid)["failed"])
+        self.capacity+=1
+        save=self.h.service.save_state
+        def lost(p,key):save(p,key);raise RuntimeError("lost response")
+        with patch.object(self.h.service,"save_state",side_effect=lost):
+            status,_=self.h.registry.dispatch("inbox/resolveParcels",{"responses":{pid:"accept"}},self.h.a)
+            self.assertEqual(status,500)
+        after=self.saved();reply=self.claim(pid)
+        self.assertEqual(reply["successful"][pid]["rewards"],{})
+        self.assertEqual(reply["inventoryStatus"]["characterCount"],len(after["characters"]))
+        self.assertEqual(self.saved(),after)

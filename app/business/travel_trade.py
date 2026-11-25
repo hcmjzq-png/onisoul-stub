@@ -14,6 +14,7 @@ from app.business.economy_trade_services import EconomyTradeServices
 from app.business.item_delivery import ItemDelivery
 from app.business.player_services import integer
 from app.business.rpc_identity import operation_id
+from app.business.reward_delivery import grant_or_parcel
 
 POLICY = "main-travel-v1"
 STATE_KEY = "travelTradeV1"
@@ -272,21 +273,16 @@ class TravelTrade(EconomyTradeServices):
         for result in record["results"].values():
             for code, amount in result["reward"].items():
                 rewards[code] = integer(rewards.get(code, 0) + integer(amount, 1), 1)
-        purple = integer(player.get("souls", {}).get("purple", 0)) + rewards.get("item11_0001101", 0)
-        if purple > integer(self.row("defines", "soul_limit").get("value"), 1):
-            raise ValueError("紫魂容量不足，请使用后再领取，奖励仍保留。")
-        # Grant on a draft; a failed item/capacity check keeps the trip claimable.
+        # Settle on a draft; defer capacity-only overflow with the same receipt.
         candidate = deepcopy(player)
-        previous_characters = set(candidate.get("characters", {}))
-        ItemDelivery(self.service).grant(candidate, rewards)
-        for key in candidate.get("characters", {}).keys() - previous_characters:
-            # The original initial skill pool is still unknown, as in soul lots.
-            candidate["characters"][key]["skills"] = {}
+        to_inbox = grant_or_parcel(self.service, candidate, rewards,
+            issuance_id="travel:"+journey, authority="travel", reference=journey,
+            created_time=float(self.clock()))
         candidate[STATE_KEY].update(phase="received", receivedTime=int(self.clock()))
         candidate.setdefault("counters", {})["errantryTimes"] = integer(
             candidate.get("counters", {}).get("errantryTimes", 0) + 1)
         payload = {"catalog": record["catalog"], "errantryId": record["errantryId"],
-                   "journeyId": journey, "results": deepcopy(record["results"])}
+                   "journeyId": journey, "results": deepcopy(record["results"]), "toInbox": to_inbox}
         candidate[RECEIPTS][op] = {"action": "receive", "intent": identity, "response": deepcopy(payload)}
         player.clear()
         player.update(candidate)

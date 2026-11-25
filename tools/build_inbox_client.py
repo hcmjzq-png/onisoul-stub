@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import lzma
 from pathlib import Path
 import subprocess
@@ -29,6 +30,7 @@ def main() -> None:
     parser.add_argument("--cecil", required=True, type=Path)
     parser.add_argument("--references", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--delivery", action="store_true", help="Add generic reward overflow/reconciliation to an existing same-page bridge")
     args = parser.parse_args()
     source = args.app.read_bytes()
     if hashlib.sha256(source).hexdigest() != args.base_sha256:
@@ -40,9 +42,12 @@ def main() -> None:
         for name, data in original.items():
             if name.endswith(".dll") and Path(name).name == name:
                 (Path(temp) / name).write_bytes(data)
-        subprocess.run(["pwsh", "-NoProfile", "-File", str(Path(__file__).with_name("patch_inbox_client.ps1")),
+        process = subprocess.run(["pwsh", "-NoProfile", "-File", str(Path(__file__).with_name(
+                        "patch_inbox_delivery_client.ps1" if args.delivery else "patch_inbox_client.ps1")),
                         "-Original", str(dll), "-Output", str(patched), "-CecilPath",
-                        str(args.cecil.resolve(strict=True)), "-References", str(args.references.resolve(strict=True))], check=True)
+                        str(args.cecil.resolve(strict=True)), "-References", str(args.references.resolve(strict=True))],capture_output=True,text=True)
+        if process.returncode:
+            raise ValueError(process.stdout + process.stderr)
         assembly = patched.read_bytes()
     changed, offset = replace_entry(body, ASSEMBLY, assembly)
     result = pack_app(source, changed, offset)
@@ -50,6 +55,10 @@ def main() -> None:
         raise ValueError("Unrelated app entries changed")
     with args.output.open("xb") as stream:
         stream.write(result)
+    args.output.with_suffix(".manifest.json").write_text(json.dumps({
+        "source_sha256":args.base_sha256,"sha256":hashlib.sha256(result).hexdigest(),
+        "preserved_entries":[name for name in original if name!=ASSEMBLY],
+        "verification":process.stdout.strip(),"generic_delivery":args.delivery},indent=2),encoding="utf8")
     print(f"app sha256={hashlib.sha256(result).hexdigest()}, verified {len(original) - 1} unchanged entries")
 
 

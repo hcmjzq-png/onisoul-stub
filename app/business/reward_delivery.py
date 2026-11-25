@@ -1,0 +1,86 @@
+"""Normal reward inventory and capacity-only overflow to durable reward parcels."""
+from __future__ import annotations
+
+from copy import deepcopy
+
+from app.business.item_delivery import ItemDelivery, InventoryFull
+from app.business.player_services import integer
+from app.business.production_inventory import RESOURCES, SOULS, PLAYER_EXP
+
+REWARD_CATEGORIES = frozenset({"character", "equip", "tactics", "draft", "ticket",
+                               "consumable", "jewel", "artifact"})
+
+
+class RewardDelivery(ItemDelivery):
+    def validate(self, rewards: dict) -> dict[str, int]:
+        if not isinstance(rewards, dict) or not rewards:
+            raise ValueError("nonempty reward quantities required")
+        result = {}
+        references = {"character": "character", "equip": "equip", "tactics": "tactics",
+                      "draft": "draft", "consumable": "potion"}
+        for code, value in rewards.items():
+            amount = integer(value, 1)
+            if code not in {*RESOURCES, *SOULS, PLAYER_EXP}:
+                row = self.definition(code)
+                kind = row["category"]
+                if kind not in REWARD_CATEGORIES:
+                    raise ValueError("parcel reward category is not implemented")
+                if kind in references:
+                    definition = self.table(references[kind]).get(row.get("parameterId"))
+                    if not isinstance(definition, dict):
+                        raise ValueError("reward item parameter reference is invalid")
+                    if kind == "consumable" and definition.get("itemID") != code:
+                        raise ValueError("reward consumable reverse reference is invalid")
+                    if kind == "character" and any(type(definition.get(stat)) not in (int, float)
+                                                    for stat in ("atk", "def", "int")):
+                        raise ValueError("reward character statistics are missing")
+            result[code] = amount
+        return result
+
+    def deliver(self, player: dict, code: str, count: int) -> None:
+        if code == PLAYER_EXP:
+            player["entity"]["exp"] = integer(integer(player["entity"].get("exp", 0)) + count)
+            return
+        if code in SOULS:
+            limit = integer(self.table("defines")["soul_limit"]["value"], 1)
+            if integer(player.get("souls", {}).get(SOULS[code], 0)) + count > limit:
+                raise InventoryFull("soul capacity is insufficient")
+        previous = set(player.get("characters", {}))
+        super().deliver(player, code, count)
+        for key in player.get("characters", {}).keys() - previous:
+            # Initial skill pools are unknown; never issue debug synthetic skills.
+            player["characters"][key]["skills"] = {}
+
+    def grant(self, player: dict, rewards: dict) -> None:
+        super().grant(player, self.validate(rewards))
+
+
+def grant_or_parcel(service, player: dict, rewards: dict, *, issuance_id: str,
+                    authority: str, reference: str, created_time: float) -> dict:
+    """All direct, or one entire parcel; local policy, no silent truncation.
+
+    The caller owns the same player transaction and its gameplay receipt. Bad
+    items/rules fail before queueing. A capacity error alone may defer rewards.
+    """
+    delivery = RewardDelivery(service)
+    amounts = delivery.validate(rewards)
+    if issuance_id in player.get("socialInboxIssuances", {}).get("grants", {}):
+        from app.business.social_inbox_services import SocialInboxServices
+
+        SocialInboxServices(service).stage_parcel(player, issuance_id=issuance_id,
+            source={"kind": "gameplay", "authority": authority, "reference": reference},
+            rewards=amounts, created_time=created_time)
+        return deepcopy(amounts)
+    candidate = deepcopy(player)
+    try:
+        delivery.grant(candidate, amounts)
+    except InventoryFull:
+        from app.business.social_inbox_services import SocialInboxServices
+
+        SocialInboxServices(service).stage_parcel(player, issuance_id=issuance_id,
+            source={"kind": "gameplay", "authority": authority, "reference": reference},
+            rewards=amounts, created_time=created_time)
+        return deepcopy(amounts)
+    player.clear()
+    player.update(candidate)
+    return {}

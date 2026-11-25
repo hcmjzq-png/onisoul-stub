@@ -60,7 +60,7 @@
 
 2026-11-24 收藏领奖：**bundle**，原 PC `mypageCollectionSeriesParam.setup/reward` 把可领奖套数加回各件余数；`items` 现返回扣除可领套数后的余数，`payableCount` 为整套数，`receiveCount` 为领取次数。宝玉每件消耗 `max(1, needAmount/items.Count)`、名物每件消耗 1。领奖响应 `series.<id>.payable/receive`、`reward.<itemId>`、`toInbox` 来自原包装及回调。首／重复奖励 ID、分组、固定权重与数量来自原 `reward04_mypage`。同组加权抽一项、数量区间均匀取值属于**本服兼容策略**，原服随机算法**待验证**。
 
-`operationId` 是明确的**本地请求扩展**，并非原协议字段：当前客户端每次点击构造收藏 RPC 闭包时生成 GUID，网络重试复用；服务端在同一事务记录编号、扣件、发奖和领取次数。旧客户端缺编号拒绝，避免把延迟重试当下一套。相同编号回放原结果；撤回后的编号保留作废墓碑。库存容量不足拒绝整笔，不扣藏品；溢出转收件箱暂未实现，`toInbox={}` 仅表示奖品已全部直接入库。内部领取账本、回退差分及退休编号不进入响应。构建、回退顺序和客户端证据见[收藏领奖闭环](analysis/local-collection-rewards-20261124.md)。
+`operationId` 是明确的**本地请求扩展**，并非原协议字段：当前客户端每次点击构造收藏 RPC 闭包时生成 GUID，网络重试复用；服务端在同一事务记录编号、扣件、发奖和领取次数。旧客户端缺编号拒绝，避免把延迟重试当下一套。相同编号回放原结果；撤回后的编号保留作废墓碑。2026-11-25 起明确的库存容量不足将整批奖励转入收件箱，与扣件／次数同笔保存；无效规则仍拒绝整笔，`toInbox` 为全部转投数量。内部领取账本、回退差分及退休编号不进入响应。原客户端证据见[收藏领奖闭环](analysis/local-collection-rewards-20261124.md)，转投范围见[本批记录](analysis/inbox-delivery-20261125.md)。
 
 2026-11-24，连续调试验收补入 `player_level` 任务前置：原 PC `checkPlayerLevel` 要求阈值 ≤ 玩家等级且阈值 < 原表全局等级上限；`getKokudaka` 条件读取服务端石高（`bundle`）。`deck/setDecks` 对升级后旧客户端提交的连续攻击页前缀，仅保留缺失的空后缀页，属于本服兼容策略；非空页和越界仍拒绝。没有新增响应字段，见[等级调试修复](analysis/local-debug-level-fix-20261124.md)。
 
@@ -301,7 +301,7 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `getQuestEncountWorks.obstacle.<questType>.questId/chapter/area/step/category/type/needAmount/amount`；`clearObstacle.isSuccess/uses.category/uses.<resource>` | bundle / 待验证 | B lifecycle-evidence.json，QuestScriptCommand.cs:724-732,2189-2232,2287-2289。仅已生成且获授权的四资源障碍；已解除重试明确失败不重放扣费量是本服策略；未恢复原遭遇生成或活动授权。 |
 | `deck/sellTactics.sellPrice/tactics.<baseId>` | bundle / 待验证 | DeckSale_Tactics.cs:307-368、DeckSaleTacticsObj、TacticsTableAccessor；数量是已售数量增量。只有内部可信 operation_id 事务入口，收据/1024 限额为本服策略，未公开挂载。 |
 | `getBackgroundItems.shopItems`、`buyBackgroundItem.resources`；国家商城 `shopItems.<id>.state/remain`、根 `recommendedItems`、购买 `resources` | bundle / 待验证 | D shop-evidence.json / 原 ShopUpdateBg、ShopItemBackground、ShopItemNationalPower。shopItems 的背景空值是仅消费键的兼容选择。静态上架、全局 period、items 归属为待接内部策略，不证明原运营排期。 |
-| `inbox/getParcels` 的 `parcels.<id>.createdTime/rewards`、根 `totalCount`；`resolveParcels` 的 `successful.<id>.rewards`、根 `failed` | bundle / 待验证 | InboxReader.cs:92-177、InboxResolveWorker、PluginRunner_DoReceiveMail、RewardProcessor。仅四资源；包含 end 的分页、排序、500 批次、永久已领取 ID、重试空 rewards 均为兼容选择。未恢复发行、旧档和通知。 |
+| `inbox/getParcels` 的 `parcels.<id>.createdTime/rewards`、根 `totalCount`；`resolveParcels` 的 `successful.<id>.rewards`、根 `failed` | bundle / 待验证 | InboxReader.cs:92-177、InboxResolveWorker、PluginRunner_DoReceiveMail、RewardProcessor。2026-11-25扩为通用实例／物品；包含 end 的分页、排序、500请求上限、永久已领取ID、重试空rewards均为兼容选择。可信发行已接内部能力，旧档迁移与原服通知仍未恢复；原PC每30封拆批。 |
 | `siege/getPairings.pairings.<index>.defender/attacker.<slot>` | bundle | HTMLSiegeMediator.request 的数字槽及国家 ID；名称、排名、isMe 为客户端产生，不当作服务端字段。真实配对生产端未提供。 |
 | `strategy/getStrategyWinLossRecords` 根 `totalCount`；`records.<index>.openTime`、该记录内 `decisions.<match>.winner` 及 `a/b.<slot>.countryId/rate` | bundle / 待验证 | HTMLStrategyMatchMediator_History.analize；a/b 在 match 内。rate 经 HashAccessFuncs.getInt，投影拒绝 float32/Int32 无法精确表示的整数。按已存完整记录计总数和排序为限定兼容行为，无真实历史来源。 |
 | `trophy/getTrophyProgress.<category>.level/status/window`；`completeTrophy.progress/rewards/characters/equips/toInBox` | bundle / 待验证 | TrophyWindow、mypageTrophyUpdate、mypageTrophyReward；mypage 查询裸根、toInBox 大小写已核实。仅 playerLevel 首档，清除提醒及重复拒绝是本服策略，首次 4 级阈值和固定奖励来自原表。其他 access、后续档和历史领取迁移未支持。 |
@@ -416,3 +416,15 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 内部`travelTradeV1/travelTradeReceiptsV1/ordinaryLotteryReceiptsV1`不作为原协议字段。旅交易结果出发时冻结；本服抽样、中止、容量和收据上限的完整边界见[本轮记录](analysis/travel-trade-20261125.md)。
 
 任务`errantryTimes`条件来源为**bundle**：`PoliticMissionConditionOne.gafErrantryTimes:348-358`读取UserStatus完成次数；原任务144／147／148用`grade=any, level=none, target=none`与1／3／5次门槛。服务端只读取持久`counters.errantryTimes`，成功领取增加一次，中止和请求重发不增加；不接受客户端work值作完成证明。
+
+
+## 2026-11-25 通用收件箱与整包转投
+
+| 字段 | 来源 | 证据与边界 |
+| --- | --- | --- |
+| `parcels.<id>.rewards.<itemId>`、`successful.<id>.rewards.<itemId>` | bundle | InboxReader把数量转为caption；InboxResolveWorker交给RewardProcessor。实例、战术、图纸、票券、消耗品、宝玉、名物消费分支已有；资源／经验／魂使用原item ID。数量为number，真实实例ID通过正常库存接口读回，不在此字段混入实例记录。原展示键为名称x数量，兼容补丁只给碰撞展示名加序号，原物品ID／数量不变。 |
+| `resolveParcels.inventoryStatus` 与其中 `resources/actionPoints/entity/inboxParcelCount/characterCount/equipCount` | 待验证（本服协议扩展） | 原resolve回调无此快照。兼容补丁在原奖励增量之后调用UserStatus.updateResources/updateActionPoint/updateExpEntry/updateCharacterCount/updateEquipCount及SocialInfo.InboxParcelCount setter；子结构沿用这些原消费者字段。此容器与同步时机为本服设计，不能标成原resolve字段。 |
+| 收藏 `reward/toInbox` | bundle／待验证 | 原回调把两表交RewardMenu；整包转投与数量为本服容量策略，原服拆分／过期细则待验证。操作收据与投递同笔保存；当前仍限local-test。 |
+| 旅交易 `receive3.toInbox` | 待验证（本服协议扩展） | 原PoliticErrantryRewardMenu.calcReward硬编码null；本批传给既有RewardMenu双表接口。结果奖励字段仍来自原表，toInbox为整批延后数量；没有发第二份。 |
+
+`socialInbox/socialInboxIssuances` 继续使用既有私有账本；容量不够保持原包可领，可信来源与永久墓碑防止来源重试再发。其他玩法尚未接入转投，不外推。字段、原PC连续操作、测试与回退见[通用收件箱](analysis/inbox-delivery-20261125.md)。

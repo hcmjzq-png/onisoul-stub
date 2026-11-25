@@ -170,7 +170,7 @@ class TravelTradeTests(unittest.TestCase):
         player["buildings"]["1"]["level"]=2
         with self.assertRaises(ValueError):self.service._save(player,self.session["playerId"])
 
-    def test_overflow_and_save_conflict_preserve_whole_claim(self):
+    def test_overflow_routes_whole_reward_once_and_save_conflict_preserves_claim(self):
         before = self.saved()
         with patch.object(self.service,"_save",side_effect=StateConflictError("test")):
             self.assertFalse(self.call("send3")["succeeded"])
@@ -178,13 +178,18 @@ class TravelTradeTests(unittest.TestCase):
         self.call("send3");self.fixture.now=1900
         player=self.saved();player["souls"]["purple"]=60000
         self.states.save(player,self.session["playerId"])
-        self.assertFalse(self.call("receive3")["succeeded"])
-        self.assertEqual(self.saved(),player)
-        player["souls"]["purple"]=0;self.states.save(player,self.session["playerId"])
         with patch.object(self.service,"_save",side_effect=StateConflictError("test")):
             self.assertFalse(self.call("receive3")["succeeded"])
         self.assertEqual(self.saved(),player)
-        self.assertTrue(self.call("receive3")["succeeded"])
+        response=self.call("receive3")
+        self.assertTrue(response["succeeded"])
+        self.assertEqual(response["toInbox"],{candidate.PURPLE:200,candidate.JEWEL:1})
+        after=self.saved()
+        self.assertEqual(after["souls"]["purple"],60000)
+        self.assertEqual(after["items"],player["items"])
+        self.assertEqual(len(after["socialInbox"]["pending"]),1)
+        self.assertEqual(self.call("receive3"),response)
+        self.assertEqual(self.saved(),after)
 
     def test_failure_result_and_frozen_rewards_survive_catalogue_changes(self):
         self.tables["errantry_result_0001"]={"failed":{"leastIntelligence":-100000,"rewardId":"reward07_0010"}}

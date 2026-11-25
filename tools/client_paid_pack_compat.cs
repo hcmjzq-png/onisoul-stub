@@ -481,7 +481,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type status = Type("UserStatus");
             object owner = Type("Singleton`1").MakeGenericType(status).GetProperty("Instance").GetValue(null, null);
             status.GetMethod("updateResources").Invoke(owner, new object[] { body["resources"] });
-            if (travel && body.ContainsKey("actionPoints")) status.GetMethod("updateActionPointTotal").Invoke(owner,new object[]{body["actionPoints"]});
+            if (travel && body.ContainsKey("actionPoints")) status.GetMethod("updateActionPoint").Invoke(owner,new object[]{body["actionPoints"]});
             status.GetMethod("updateCharacterCount").Invoke(owner, new object[] { body });
             message = travel ? "Journey and balances read back; town HUD synchronized."
                 : daily ? "Progress and rewards read back; town HUD synchronized."
