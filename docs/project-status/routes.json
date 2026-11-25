@@ -1,5 +1,5 @@
 {
-  "source_commit": "d19d210ee35e9e442f874ff96abe4ba7887fbecf",
+  "source_commit": "6a713ded7811116c715e860ec9290e973303e099",
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
