@@ -23,7 +23,7 @@
 | 普通武将进化 | `character_evolution.py` | 原表费用／概率、两种结果消费及已有技能觉醒；重置规则和资源兼容见[记录](../../docs/analysis/character-evolution.md) |
 | 技能继承 | `character_inheritance.py`、`decks.character_wire` | 对应已学槽普通继承；统一补齐三槽协议；成功技能回1级，点数细则待验证，[记录](../../docs/analysis/character-inheritance.md) |
 | 能力石、卸除及技能宝珠 | `character_items.py`、`card_growth_services.py` | 正常三条使用接口；技能成长、道具消费及返还同次保存；原PC数量／槽号与重试边界见[记录](../../docs/analysis/character-items.md) |
-| 成就 | `account_progress_trophies.py` | 普通玩家等级17档、真实等级进度、明确档位／操作收据、整包满仓转投；其他类别未接 |
+| 成就 | `account_progress_trophies.py`、`trophy_rewards.py` | 五类42档普通成就读取正常玩法计数；恶鬼35／普通合战10档统一发奖、转投、当前进度与绝对库存重放；另71档缺前置玩法，见[整体范围](../../docs/analysis/achievement-systems-20261125.md) |
 | 恶鬼罗刹 | `raid_battles.py`、`quest_battle_formation.py`、`combat_rules.py`、`player_skill_effects.py` | 普通讨伐、救援、战报、35档目标领奖、日/周/国排名；原表字段与兼容规则见[验收记录](../../docs/analysis/raid-gameplay.md) |
 | 身份兼容与插件日志 | `account_progress_services.py` | Cogid、插件读取/日志的白名单，不开放全部插件入口 |
 | 好友与包裹 | `social_services.py`、`social_inbox_services.py`、`reward_delivery.py` | 7 个好友、2 个通用包裹入口；真实实例／物品、整包容量与防重；旅交易／收藏满仓转投 |

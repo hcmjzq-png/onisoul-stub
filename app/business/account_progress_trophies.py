@@ -1,8 +1,8 @@
-"""Ordinary player-level trophies with explicit tier identity and durable rewards.
+"""Ordinary trophies with explicit tier identity and durable rewards.
 
 Evidence and local compatibility decisions: H deep-review.json / README.md.
 The original request identifies a category, NOT a tier or operation nonce.
-tierId/operationId/inventoryStatus are compatible-client extensions. Other categories fail.
+tierId/operationId/inventoryStatus are compatible-client extensions. Only categories with authoritative gameplay counters are exposed.
 """
 from __future__ import annotations
 
@@ -15,11 +15,24 @@ from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
 from app.business.rpc_identity import operation_id
+from app.business.trophy_rewards import inventory_status
 
 
 class AccountProgressTrophies(PlayerServices):
     CATEGORY = "playerLevel"
     FIRST = "playerLevel_001"
+    CATEGORIES = ("playerLevel", "totalWin", "raidBossKill", "errantryTimes", "onikujiTimes")
+    SOURCES = {"totalWin": ("localVsV1", "won"),
+               "raidBossKill": ("localRaidV1", "records", "totalWin"),
+               "errantryTimes": ("counters", "errantryTimes"),
+               "onikujiTimes": ("ordinaryLotteryV1", "drawCount")}
+    UNAVAILABLE = {
+        "entryTurfWarTimes": "normal turf-war enrollment/count production is not implemented",
+        "entryStrategyTimes": "normal strategy enrollment/count production is not implemented",
+        "storyQuestClearTimes": "normal story-clear settlement/count production is not implemented",
+        "randomQuestClearTimes": "original trophy setting has zero active tiers",
+        "maxCastleGrade": "original trophy setting and native category list do not enable this category",
+    }
 
     def register(self, registry: Any, *, apis: frozenset[str] | None = None) -> None:
         for api, action in {
@@ -58,18 +71,20 @@ class AccountProgressTrophies(PlayerServices):
         # imported original-server histories must be migrated before using this code.
         return stored
 
-    def rules(self) -> list[dict]:
-        setting = self.table("trophy_setting").get(self.CATEGORY)
+    def rules(self, category: str = CATEGORY) -> list[dict]:
+        if category not in self.CATEGORIES:
+            raise ValueError("no stub response: trophy gameplay counter is not available")
+        setting = self.table("trophy_setting").get(category)
         if not isinstance(setting, dict) or setting.get("access") != "mypage":
-            raise ValueError("no stub response: invalid playerLevel trophy setting row")
+            raise ValueError("no stub response: invalid ordinary trophy setting row")
         maximum = integer(setting.get("maxLevel"), 2, 100)
         table = self.table("mypage_trophy")
         rows = []
         previous = 0
         for index in range(1, maximum + 1):
-            key = f"{self.CATEGORY}_{index:03}"
+            key = f"{category}_{index:03}"
             row = table.get(key)
-            if not isinstance(row, dict) or row.get("id") != key or row.get("category") != self.CATEGORY:
+            if not isinstance(row, dict) or row.get("id") != key or row.get("category") != category:
                 raise ValueError(f"no stub response: invalid trophy row reference {key}")
             threshold = integer(row.get("clearAmount"), 1)
             if threshold <= previous:
@@ -80,31 +95,54 @@ class AccountProgressTrophies(PlayerServices):
 
     def completed(self, player: dict, rows: list[dict]) -> int:
         claims = self.ledger(player).get("trophyClaims", {})
-        keys = [key for key in claims if isinstance(key, str) and key.startswith(self.CATEGORY + "_")]
+        category = rows[0]["category"]
+        keys = [key for key in claims if isinstance(key, str) and key.startswith(category + "_")]
         expected = {row["id"] for row in rows[:len(keys)]}
         if (set(keys) != expected or any(not isinstance(claims[key], dict)
                 or not isinstance(claims[key].get("rewards"), dict) or not claims[key]["rewards"] for key in keys)):
             raise ValueError("no stub response: non-contiguous trophy ledger; migration required")
         return len(keys)
 
-    def progress(self, player: dict, params: dict) -> dict:
-        rows = self.rules()
-        count = self.completed(player, rows)
-        qualified = count < len(rows) and integer(player["entity"]["level"], 1) >= integer(rows[count]["clearAmount"], 1)
-        # Preserve first-tier popup policy; eligible later tiers appear on the
-        # native trophy page. Original later-tier popup rules are unknown.
-        window = count == 0 and qualified and not self.ledger(player).get("levelTrophyNoticeSeen", False)
-        return {self.CATEGORY: {"level": float(min(count + 1, len(rows))),
-            "status": "lock" if count == len(rows) else ("complete" if qualified else "accept"),
-            "window": float(window)}}
+    def score(self, player: dict, category: str) -> int:
+        path = ("entity", "level") if category == self.CATEGORY else self.SOURCES[category]
+        value = player
+        for key in path:
+            if not isinstance(value, dict):
+                raise ValueError("no stub response: invalid authoritative trophy counter")
+            value = value.get(key, {} if key != path[-1] else 0)
+        return integer(value, 0)
 
-    def require_category(self, params: dict) -> None:
-        if params.get("category") != self.CATEGORY:
-            raise ValueError("no stub response: only playerLevel trophy is supported")
+    def progress(self, player: dict, params: dict) -> dict:
+        result = {}
+        settings = self.table("trophy_setting")
+        for category in self.CATEGORIES:
+            if category not in settings:
+                continue
+            rows = self.rules(category)
+            count = self.completed(player, rows)
+            qualified = count < len(rows) and self.score(player, category) >= integer(rows[count]["clearAmount"], 1)
+            # Retain the existing first-level popup policy. Counter categories
+            # use the original list; later/other popup production is unknown.
+            window = (category == self.CATEGORY and count == 0 and qualified
+                      and not self.ledger(player).get("levelTrophyNoticeSeen", False))
+            result[category] = {"level": float(min(count + 1, len(rows))),
+                "status": "lock" if count == len(rows) else ("complete" if qualified else "accept"),
+                "window": float(window)}
+        return result
+
+    def require_category(self, params: dict) -> str:
+        category = params.get("category")
+        if category not in self.CATEGORIES:
+            if isinstance(category, str) and category in self.UNAVAILABLE:
+                raise ValueError("no stub response: " + self.UNAVAILABLE[category])
+            raise ValueError("no stub response: trophy gameplay counter is not available")
+        return category
 
     def acknowledge(self, player: dict, params: dict) -> dict:
-        self.require_category(params)
-        current = self.progress(player, params)[self.CATEGORY]
+        category = self.require_category(params)
+        if category != self.CATEGORY:
+            raise ValueError("no stub response: trophy popup policy is not available")
+        current = self.progress(player, params)[category]
         stored = self.ledger(player)
         if stored.get("levelTrophyNoticeSeen", False):
             return {}  # repeated notification confirmation, never a reward operation
@@ -124,51 +162,49 @@ class AccountProgressTrophies(PlayerServices):
             if item in (None, "", "none"):
                 continue
             group = row.get(f"group{index}")
+            if group == "none":
+                group = f"fixed_slot_{index}"
             low, high = row.get(f"count{index}min"), row.get(f"count{index}max")
             if (not isinstance(group, str) or group in ("", "none") or group in groups
-                    or row.get(f"ratio{index}min") != 100 or row.get(f"ratio{index}max") != 100 or low != high):
+                    or integer(row.get(f"ratio{index}min"), 1) != row.get(f"ratio{index}max") or low != high):
                 raise ValueError("no stub response: non-fixed trophy reward selection")
             groups.add(group)
             amounts[item] = integer(amounts.get(item, 0) + integer(low, 1), 1)
         return RewardDelivery(self.service).validate(amounts)
 
     def result(self, player: dict, response: dict) -> dict:
-        from app.business.social_inbox_services import SocialInboxServices
-
         return {**copy.deepcopy(response), "progress": self.progress(player, {}),
-            "inventoryStatus": {"resources": copy.deepcopy(player["resources"]),
-                "actionPoints": copy.deepcopy(player["actionPoints"]), "entity": copy.deepcopy(player["entity"]),
-                "characterCount": len(player.get("characters", {})), "equipCount": len(player.get("equips", {})),
-                "inboxParcelCount": len(SocialInboxServices.ledger(player)["pending"])}}
+            "inventoryStatus": inventory_status(player)}
 
     def claim(self, player: dict, params: dict) -> dict:
-        self.require_category(params)
+        category = self.require_category(params)
         op = operation_id(params.get("operationId"))
         tier = params.get("tierId")
         if not isinstance(tier, str):
             raise ValueError("需要新版客户端成就档位，请刷新客户端。")
         stored = self.ledger(player)
         receipts = stored.get("trophyOperationsV1", {})
-        intent = {"category": self.CATEGORY, "tierId": tier}
+        intent = {"category": category, "tierId": tier}
         if op in receipts:
             receipt = receipts[op]
             if not isinstance(receipt, dict) or receipt.get("intent") != intent or not isinstance(receipt.get("response"), dict):
                 raise ValueError("成就操作编号冲突，领取意图已改变。")
             return self.result(player, receipt["response"])
-        rows = self.rules()
+        rows = self.rules(category)
         count = self.completed(player, rows)
         if count == len(rows) or tier != rows[count]["id"]:
             raise ValueError("成就已领取或档位已改变，请刷新进度。")
         rule = rows[count]
-        if integer(player["entity"]["level"], 1) < integer(rule["clearAmount"], 1):
-            raise ValueError("trophy level requirement not met")
+        if self.score(player, category) < integer(rule["clearAmount"], 1):
+            raise ValueError("trophy gameplay requirement not met")
         amounts = self.reward(rule)
         cards, equips = set(player.get("characters", {})), set(player.get("equips", {}))
         to_inbox = grant_or_parcel(self.service, player, amounts, issuance_id="trophy:" + tier,
             authority="trophy", reference=tier, created_time=time.time())
         stored = player.setdefault("accountProgress", {})  # grant replaces its draft.
         stored.setdefault("trophyClaims", {})[tier] = {"rewards": copy.deepcopy(amounts)}
-        stored["levelTrophyNoticeSeen"] = True
+        if category == self.CATEGORY:
+            stored["levelTrophyNoticeSeen"] = True
         response = {"rewards": {item: float(qty) for item, qty in amounts.items()},
             "characters": {key: {} for key in player.get("characters", {}).keys() - cards},
             "equips": {key: {} for key in player.get("equips", {}).keys() - equips}, "toInBox": to_inbox}

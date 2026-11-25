@@ -19,7 +19,7 @@ def player(pid, strength=100):
     return dict(entity=dict(created=True, playerId=pid, username=pid, country="country30", level=4),
                 characters=cards, decks=dict(attack={"0": deepcopy(deck)}, defense={"0": deepcopy(deck)}),
                 resources={k: dict(amount=10000, maxAmount=20000) for k in ("gold", "food", "wood", "iron")},
-                souls={"red": 0}, tactics={})
+                souls={"red": 0}, tactics={}, actionPoints={})
 
 
 class Battles(NormalVs):
@@ -50,7 +50,7 @@ class NormalVsTests(TestCase):
                 "skill_activate_min": 5, "skill_activate_max": 95,
                 "equip_skill_activate_up_max": 30, "equip_skill_activate_down_max": 30,
                 "equip_skill_activate_min": 5, "equip_skill_activate_max": 100,
-                "battle_point_bot": 2, "high_hierarchy_threshold_rel": 1.1,
+                "soul_limit": 60000, "battle_point_bot": 2, "high_hierarchy_threshold_rel": 1.1,
                 "low_hierarchy_threshold_rel": .9, "low_hierarchy_threshold_abs": -15}.items()},
             "commonEffect": {},
             "battleCost": {"cost": dict(category=1, index=1, range=[-1, 11], gold=100, food=10, wood=0, iron=0),

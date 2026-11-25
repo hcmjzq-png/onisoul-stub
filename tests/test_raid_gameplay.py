@@ -20,6 +20,7 @@ ROW = dict(id=STARTER, name="boss_name", minHp=100, maxHp=10000, limitTime=7200,
 
 def player(pid):
     return dict(entity=dict(created=True, playerId=pid, username=pid, country="30"),
+        resources={"gold": dict(amount=0, maxAmount=100000)},
         souls={"purple": 0}, tactics={}, friends={}, characters={"1": {"baseId": "card"}},
         decks={"avatar": {"id": "1", "grade": 1}},
         actionPoints={k: dict(point=100, maxPoint=100, confirmTime=0)
@@ -63,6 +64,7 @@ class RaidGameplayTests(TestCase):
         self.records = {RANK_KEY: None}
         self.service = SimpleNamespace(_player_id=lambda s: (s or {}).get("playerId"),
             _prepare_state=lambda p, pid: deepcopy(p),
+            catalog=SimpleNamespace(load=lambda name: {"soul_limit": {"value": 60000}} if name == "defines" else {}),
             _failure=lambda api, message: {"errorReason": message})
         self.raid = Raids(self.service, clock=lambda: 1800000000, atomic=self.atomic)
         self.raid.spawn(self.rows["owner"])
@@ -242,8 +244,9 @@ class RaidGameplayTests(TestCase):
         self.raid.rollover(p)
         self.assertEqual(p["raidBossPoint"], 0)
         self.assertEqual(p["localRaidV1"]["trophyClaims"], {})
-        self.assertEqual(self.raid.claim(p, {"category": "raidBossPoint", "operationId": "old_operation_123"}),
-                         {"rewards": {"item11_0001101": 10}})
+        replay = self.raid.claim(p, {"category": "raidBossPoint", "operationId": "old_operation_123"})
+        self.assertEqual(replay["rewards"], {"item11_0001101": 10})
+        self.assertEqual(replay["progress"]["raidBossPoint"], {"level": 1, "status": "accept"})
         self.assertEqual(self.raid.rank_rows(self.records, int(self.raid.clock())), [])
         self.assertEqual(self.raid.rank_rows(self.records, int(self.raid.clock()), last=True)[0]["score"], 300)
 
