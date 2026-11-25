@@ -304,7 +304,7 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `inbox/getParcels` 的 `parcels.<id>.createdTime/rewards`、根 `totalCount`；`resolveParcels` 的 `successful.<id>.rewards`、根 `failed` | bundle / 待验证 | InboxReader.cs:92-177、InboxResolveWorker、PluginRunner_DoReceiveMail、RewardProcessor。2026-11-25扩为通用实例／物品；包含 end 的分页、排序、500请求上限、永久已领取ID、重试空rewards均为兼容选择。可信发行已接内部能力，旧档迁移与原服通知仍未恢复；原PC每30封拆批。 |
 | `siege/getPairings.pairings.<index>.defender/attacker.<slot>` | bundle | HTMLSiegeMediator.request 的数字槽及国家 ID；名称、排名、isMe 为客户端产生，不当作服务端字段。真实配对生产端未提供。 |
 | `strategy/getStrategyWinLossRecords` 根 `totalCount`；`records.<index>.openTime`、该记录内 `decisions.<match>.winner` 及 `a/b.<slot>.countryId/rate` | bundle / 待验证 | HTMLStrategyMatchMediator_History.analize；a/b 在 match 内。rate 经 HashAccessFuncs.getInt，投影拒绝 float32/Int32 无法精确表示的整数。按已存完整记录计总数和排序为限定兼容行为，无真实历史来源。 |
-| `trophy/getTrophyProgress.<category>.level/status/window`；`completeTrophy.progress/rewards/characters/equips/toInBox` | bundle / 待验证 | TrophyWindow、mypageTrophyUpdate、mypageTrophyReward；mypage 查询裸根、toInBox 大小写已核实。2026-11-25扩为playerLevel全部17档；门槛和确定奖励来自原表，连续领取／首档提醒为本服规则。其他access／普通类别和原服领取历史导入未支持。 |
+| `trophy/getTrophyProgress.<category>.level/status/window`；`completeTrophy.progress/rewards/characters/equips/toInBox` | bundle / 待验证 | TrophyWindow、mypageTrophyUpdate、mypageTrophyReward；mypage查询裸根、toInBox大小写已核实。2026-11-25扩为等级／合战胜场／恶鬼击破／旅交易／鬼签五类42档，门槛和确定奖励来自原表，资格直接读取正常结算计数。其他71档缺前置正常玩法，逐类见[整体范围](analysis/achievement-systems-20261125.md)。 |
 
 A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增公开响应字段，不据此开启生产或排行榜。
 
@@ -440,3 +440,16 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | `completeTrophy.inventoryStatus` 及 `resources/actionPoints/entity/characterCount/equipCount/inboxParcelCount` | 待验证（本服协议扩展） | 复用收件箱已接的绝对库存消费者，在原奖励窗更新后覆盖显示；不把原窗口直接累加的满仓奖励或重试再加一次。同操作重放返回原奖品、当前进度和当前快照。 |
 
 内部仍以accountProgress.trophyClaims存领取事实，trophyOperationsV1保存本服操作收据；旧首档账本连续校验后保留，不重新发奖。原服导入历史迁移不在本批范围。完整来源／样本、客户端证据及回退见[普通等级成就](analysis/ordinary-trophies-20261125.md)。
+
+## 2026-11-25 成就累计类别与专属目标统一发奖
+
+| 字段／行为 | 来源 | 证据及边界 |
+| --- | --- | --- |
+| `getTrophyProgress` 根 `totalWin/raidBossKill/errantryTimes/onikujiTimes` 的 `level/status/window`；领取 `progress` 同形 | bundle／待验证 | trophy_setting、mypage_trophy、原mypageTrophyUpdate／Item；四类25档。实际资格分别读normalVs.won、raid个人击破记录、返程领取次数、正常抽签数量，计数归属／保留及首档之外不弹窗为本服策略。原PC文案核对totalWin包括进攻与防御胜利。 |
+| 普通 `tierId/operationId/toInBox/inventoryStatus.*` | 待验证（请求／库存快照为本服扩展）；toInBox为bundle | 延用前批明确档位和点击身份，跨类别不可重用同编号；各类连续领取。没有新增客户端传入计数或资格字段。 |
+| `access=raidBoss/vsBattle` 的 `rewards/toInbox/progress` | bundle／待验证 | 原RaidBossNorm.receiveNorm与NormRewardWindow.recieve调用RewardProcessor双表后读取进度。scope／周／档发行ID、容量整包入箱、当前进度重放是本服实现；原奖励／所属国引用沿用原表。旧操作跨周不重发。 |
+| 专属领取 `inventoryStatus` 及 `resources/actionPoints/entity/characterCount/equipCount/inboxParcelCount` | 待验证（本服扩展） | 与普通成就／收件箱使用同一绝对库存形状；补丁在两个原RewardProcessor回调之后应用，包含重试。 |
+| 专属领取 `characters/equips` 的真实新增实例ID→空map | 待验证（本服投影） | 服务器真实入库，不声明原专属窗口逐项消费该表；原RewardProcessor按奖品类别更新，后接绝对数量同步。 |
+| 未开放类别 | bundle／待验证 | 原启用配置共158档，87档有现存正常计数；另71档缺正常战争／完整物语／活动结算，查询不编造可领进度，写请求说明缺少业务生产端；0档随机物语及无启用配置的城堡3行不强行开启。 |
+
+全类别剩余原因、字段来源、PC实际范围与问题分类见[成就整体](analysis/achievement-systems-20261125.md)。

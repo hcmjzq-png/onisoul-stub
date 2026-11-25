@@ -28,6 +28,7 @@ from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import MAX_DURABLE_STAT
 from app.business.vs_combat import VsCombat, VsFormation, country_rank
+from app.business.trophy_rewards import grant_trophy, trophy_result
 
 EXECUTE = "battle/executeBattle"
 TZ = timezone(timedelta(hours=8))
@@ -547,7 +548,7 @@ class NormalVs(VsFormation):
         if operation is not None:
             self.operation(params)
             if operation in operations:
-                return deepcopy(operations[operation])
+                return trophy_result(player, operations[operation], self.progress(player, {}))
             progress = self.progress(player, {})["vsBattlePoint"]
             if progress["status"] != "complete":
                 raise ValueError("no completed battle trophy")
@@ -561,19 +562,15 @@ class NormalVs(VsFormation):
             raise ValueError("trophy week changed; refresh the reward page")
         key = data["week"] + ":" + target
         if key in data["claims"]:
-            return deepcopy(data["claims"][key])
+            return trophy_result(player, data["claims"][key], self.progress(player, {}))
         rows = self.trophy_rules()
         row = next((r for r in rows if r["id"] == target), None)
         if not row or any(data["week"] + ":" + r["id"] not in data["claims"] for r in rows if r["clearAmount"] < row["clearAmount"]):
             raise ValueError("claim trophies in order")
         if self.record(player)["weeklyPoint"] < row["clearAmount"]:
             raise ValueError("insufficient weekly battle points")
-        rewards = CollectionServices(self.service).reward(row["clearReward"], player["entity"]["country"], table="reward06_trophy")
-        ItemDelivery(self.service).grant(player, rewards)
-        payload = dict(rewards=rewards, toInbox={}, characters={}, equips={})
-        self.ledger(player)["claims"][key] = deepcopy(payload)
-        payload["progress"] = self.progress(player, {})
+        payload = grant_trophy(self.service, player, row, scope="vsBattle", period=data["week"], now=self.clock())
         self.ledger(player)["claims"][key] = deepcopy(payload)
         if operation is not None:
             self.ledger(player).setdefault("trophyOperations", {})[operation] = deepcopy(payload)
-        return payload
+        return trophy_result(player, payload, self.progress(player, {}))

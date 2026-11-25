@@ -1,0 +1,734 @@
+{
+  "trophy_setting": {
+    "totalWin": {
+      "id": "totalWin",
+      "maxLevel": 6,
+      "access": "mypage"
+    },
+    "raidBossKill": {
+      "id": "raidBossKill",
+      "maxLevel": 6,
+      "access": "mypage"
+    },
+    "errantryTimes": {
+      "id": "errantryTimes",
+      "maxLevel": 6,
+      "access": "mypage"
+    },
+    "onikujiTimes": {
+      "id": "onikujiTimes",
+      "maxLevel": 7,
+      "access": "mypage"
+    }
+  },
+  "mypage_trophy": {
+    "totalWin_001": {
+      "id": "totalWin_001",
+      "name": "PLAYRECORD_MSG_00101_NAME",
+      "desc": "PLAYRECORD_MSG_00101_DESC",
+      "category": "totalWin",
+      "clearAmount": 1,
+      "clearReward": "reward06_totalWin_001",
+      "iconImage": "trop1_000001"
+    },
+    "totalWin_002": {
+      "id": "totalWin_002",
+      "name": "PLAYRECORD_MSG_00102_NAME",
+      "desc": "PLAYRECORD_MSG_00102_DESC",
+      "category": "totalWin",
+      "clearAmount": 10,
+      "clearReward": "reward06_totalWin_002",
+      "iconImage": "trop1_000001"
+    },
+    "totalWin_003": {
+      "id": "totalWin_003",
+      "name": "PLAYRECORD_MSG_00103_NAME",
+      "desc": "PLAYRECORD_MSG_00103_DESC",
+      "category": "totalWin",
+      "clearAmount": 50,
+      "clearReward": "reward06_totalWin_003",
+      "iconImage": "trop1_000001"
+    },
+    "totalWin_004": {
+      "id": "totalWin_004",
+      "name": "PLAYRECORD_MSG_00104_NAME",
+      "desc": "PLAYRECORD_MSG_00104_DESC",
+      "category": "totalWin",
+      "clearAmount": 100,
+      "clearReward": "reward06_totalWin_004",
+      "iconImage": "trop1_000001"
+    },
+    "totalWin_005": {
+      "id": "totalWin_005",
+      "name": "PLAYRECORD_MSG_00105_NAME",
+      "desc": "PLAYRECORD_MSG_00105_DESC",
+      "category": "totalWin",
+      "clearAmount": 500,
+      "clearReward": "reward06_totalWin_005",
+      "iconImage": "trop1_000001"
+    },
+    "totalWin_006": {
+      "id": "totalWin_006",
+      "name": "PLAYRECORD_MSG_00106_NAME",
+      "desc": "PLAYRECORD_MSG_00106_DESC",
+      "category": "totalWin",
+      "clearAmount": 1000,
+      "clearReward": "reward06_totalWin_006",
+      "iconImage": "trop1_000001"
+    },
+    "raidBossKill_001": {
+      "id": "raidBossKill_001",
+      "name": "PLAYRECORD_MSG_00201_NAME",
+      "desc": "PLAYRECORD_MSG_00201_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 1,
+      "clearReward": "reward06_raidBossKill_001",
+      "iconImage": "trop1_000003"
+    },
+    "raidBossKill_002": {
+      "id": "raidBossKill_002",
+      "name": "PLAYRECORD_MSG_00202_NAME",
+      "desc": "PLAYRECORD_MSG_00202_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 10,
+      "clearReward": "reward06_raidBossKill_002",
+      "iconImage": "trop1_000003"
+    },
+    "raidBossKill_003": {
+      "id": "raidBossKill_003",
+      "name": "PLAYRECORD_MSG_00203_NAME",
+      "desc": "PLAYRECORD_MSG_00203_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 50,
+      "clearReward": "reward06_raidBossKill_003",
+      "iconImage": "trop1_000003"
+    },
+    "raidBossKill_004": {
+      "id": "raidBossKill_004",
+      "name": "PLAYRECORD_MSG_00204_NAME",
+      "desc": "PLAYRECORD_MSG_00204_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 100,
+      "clearReward": "reward06_raidBossKill_004",
+      "iconImage": "trop1_000003"
+    },
+    "raidBossKill_005": {
+      "id": "raidBossKill_005",
+      "name": "PLAYRECORD_MSG_00205_NAME",
+      "desc": "PLAYRECORD_MSG_00205_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 500,
+      "clearReward": "reward06_raidBossKill_005",
+      "iconImage": "trop1_000003"
+    },
+    "raidBossKill_006": {
+      "id": "raidBossKill_006",
+      "name": "PLAYRECORD_MSG_00206_NAME",
+      "desc": "PLAYRECORD_MSG_00206_DESC",
+      "category": "raidBossKill",
+      "clearAmount": 1000,
+      "clearReward": "reward06_raidBossKill_006",
+      "iconImage": "trop1_000003"
+    },
+    "errantryTimes_001": {
+      "id": "errantryTimes_001",
+      "name": "PLAYRECORD_MSG_00301_NAME",
+      "desc": "PLAYRECORD_MSG_00301_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 1,
+      "clearReward": "reward06_errantryTimes_001",
+      "iconImage": "trop1_000002"
+    },
+    "errantryTimes_002": {
+      "id": "errantryTimes_002",
+      "name": "PLAYRECORD_MSG_00302_NAME",
+      "desc": "PLAYRECORD_MSG_00302_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 10,
+      "clearReward": "reward06_errantryTimes_002",
+      "iconImage": "trop1_000002"
+    },
+    "errantryTimes_003": {
+      "id": "errantryTimes_003",
+      "name": "PLAYRECORD_MSG_00303_NAME",
+      "desc": "PLAYRECORD_MSG_00303_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 50,
+      "clearReward": "reward06_errantryTimes_003",
+      "iconImage": "trop1_000002"
+    },
+    "errantryTimes_004": {
+      "id": "errantryTimes_004",
+      "name": "PLAYRECORD_MSG_00304_NAME",
+      "desc": "PLAYRECORD_MSG_00304_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 100,
+      "clearReward": "reward06_errantryTimes_004",
+      "iconImage": "trop1_000002"
+    },
+    "errantryTimes_005": {
+      "id": "errantryTimes_005",
+      "name": "PLAYRECORD_MSG_00305_NAME",
+      "desc": "PLAYRECORD_MSG_00305_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 500,
+      "clearReward": "reward06_errantryTimes_005",
+      "iconImage": "trop1_000002"
+    },
+    "errantryTimes_006": {
+      "id": "errantryTimes_006",
+      "name": "PLAYRECORD_MSG_00306_NAME",
+      "desc": "PLAYRECORD_MSG_00306_DESC",
+      "category": "errantryTimes",
+      "clearAmount": 1000,
+      "clearReward": "reward06_errantryTimes_006",
+      "iconImage": "trop1_000002"
+    },
+    "onikujiTimes_001": {
+      "id": "onikujiTimes_001",
+      "name": "PLAYRECORD_MSG_01801_NAME",
+      "desc": "PLAYRECORD_MSG_01801_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 1,
+      "clearReward": "reward06_onikujiTimes_001",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_002": {
+      "id": "onikujiTimes_002",
+      "name": "PLAYRECORD_MSG_01802_NAME",
+      "desc": "PLAYRECORD_MSG_01802_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 20,
+      "clearReward": "reward06_onikujiTimes_002",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_003": {
+      "id": "onikujiTimes_003",
+      "name": "PLAYRECORD_MSG_01803_NAME",
+      "desc": "PLAYRECORD_MSG_01803_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 50,
+      "clearReward": "reward06_onikujiTimes_003",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_004": {
+      "id": "onikujiTimes_004",
+      "name": "PLAYRECORD_MSG_01804_NAME",
+      "desc": "PLAYRECORD_MSG_01804_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 100,
+      "clearReward": "reward06_onikujiTimes_004",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_005": {
+      "id": "onikujiTimes_005",
+      "name": "PLAYRECORD_MSG_01805_NAME",
+      "desc": "PLAYRECORD_MSG_01805_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 200,
+      "clearReward": "reward06_onikujiTimes_005",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_006": {
+      "id": "onikujiTimes_006",
+      "name": "PLAYRECORD_MSG_01806_NAME",
+      "desc": "PLAYRECORD_MSG_01806_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 500,
+      "clearReward": "reward06_onikujiTimes_006",
+      "iconImage": "trop1_000018"
+    },
+    "onikujiTimes_007": {
+      "id": "onikujiTimes_007",
+      "name": "PLAYRECORD_MSG_01807_NAME",
+      "desc": "PLAYRECORD_MSG_01807_DESC",
+      "category": "onikujiTimes",
+      "clearAmount": 1000,
+      "clearReward": "reward06_onikujiTimes_007",
+      "iconImage": "trop1_000018"
+    }
+  },
+  "reward06_trophy": {
+    "reward06_totalWin_001": {
+      "id": "reward06_totalWin_001",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 1000,
+      "count1max": 1000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 100,
+      "count2max": 100
+    },
+    "reward06_totalWin_002": {
+      "id": "reward06_totalWin_002",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 5000,
+      "count1max": 5000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 300,
+      "count2max": 300
+    },
+    "reward06_totalWin_003": {
+      "id": "reward06_totalWin_003",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 10000,
+      "count1max": 10000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 500,
+      "count2max": 500
+    },
+    "reward06_totalWin_004": {
+      "id": "reward06_totalWin_004",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 30000,
+      "count1max": 30000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 1000,
+      "count2max": 1000
+    },
+    "reward06_totalWin_005": {
+      "id": "reward06_totalWin_005",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 50000,
+      "count1max": 50000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 3000,
+      "count2max": 3000
+    },
+    "reward06_totalWin_006": {
+      "id": "reward06_totalWin_006",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 100000,
+      "count1max": 100000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 5000,
+      "count2max": 5000
+    },
+    "reward06_raidBossKill_001": {
+      "id": "reward06_raidBossKill_001",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 1000,
+      "count1max": 1000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 100,
+      "count2max": 100
+    },
+    "reward06_raidBossKill_002": {
+      "id": "reward06_raidBossKill_002",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 5000,
+      "count1max": 5000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 300,
+      "count2max": 300
+    },
+    "reward06_raidBossKill_003": {
+      "id": "reward06_raidBossKill_003",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 10000,
+      "count1max": 10000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 500,
+      "count2max": 500
+    },
+    "reward06_raidBossKill_004": {
+      "id": "reward06_raidBossKill_004",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 30000,
+      "count1max": 30000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 1000,
+      "count2max": 1000
+    },
+    "reward06_raidBossKill_005": {
+      "id": "reward06_raidBossKill_005",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 50000,
+      "count1max": 50000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 3000,
+      "count2max": 3000
+    },
+    "reward06_raidBossKill_006": {
+      "id": "reward06_raidBossKill_006",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 100000,
+      "count1max": 100000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001501",
+      "count2min": 5000,
+      "count2max": 5000
+    },
+    "reward06_errantryTimes_001": {
+      "id": "reward06_errantryTimes_001",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 1000,
+      "count1max": 1000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 100,
+      "count2max": 100
+    },
+    "reward06_errantryTimes_002": {
+      "id": "reward06_errantryTimes_002",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 5000,
+      "count1max": 5000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 300,
+      "count2max": 300
+    },
+    "reward06_errantryTimes_003": {
+      "id": "reward06_errantryTimes_003",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 10000,
+      "count1max": 10000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 500,
+      "count2max": 500
+    },
+    "reward06_errantryTimes_004": {
+      "id": "reward06_errantryTimes_004",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 30000,
+      "count1max": 30000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 1000,
+      "count2max": 1000
+    },
+    "reward06_errantryTimes_005": {
+      "id": "reward06_errantryTimes_005",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 50000,
+      "count1max": 50000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 3000,
+      "count2max": 3000
+    },
+    "reward06_errantryTimes_006": {
+      "id": "reward06_errantryTimes_006",
+      "group1": "A",
+      "ratio1min": 1,
+      "ratio1max": 1,
+      "itemId1": "item11_0000101",
+      "count1min": 100000,
+      "count1max": 100000,
+      "group2": "B",
+      "ratio2min": 1,
+      "ratio2max": 1,
+      "itemId2": "item11_0001101",
+      "count2min": 5000,
+      "count2max": 5000
+    },
+    "reward06_onikujiTimes_001": {
+      "id": "reward06_onikujiTimes_001",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0154501",
+      "count1min": 1,
+      "count1max": 1,
+      "group2": "B",
+      "ratio2min": 100,
+      "ratio2max": 100,
+      "itemId2": "item01_0156601",
+      "count2min": 1,
+      "count2max": 1,
+      "group3": "C",
+      "ratio3min": 100,
+      "ratio3max": 100,
+      "itemId3": "item01_0156101",
+      "count3min": 1,
+      "count3max": 1
+    },
+    "reward06_onikujiTimes_002": {
+      "id": "reward06_onikujiTimes_002",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0154501",
+      "count1min": 2,
+      "count1max": 2,
+      "group2": "B",
+      "ratio2min": 100,
+      "ratio2max": 100,
+      "itemId2": "item01_0156601",
+      "count2min": 2,
+      "count2max": 2,
+      "group3": "C",
+      "ratio3min": 100,
+      "ratio3max": 100,
+      "itemId3": "item01_0156101",
+      "count3min": 2,
+      "count3max": 2
+    },
+    "reward06_onikujiTimes_003": {
+      "id": "reward06_onikujiTimes_003",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0154401",
+      "count1min": 2,
+      "count1max": 2,
+      "group2": "B",
+      "ratio2min": 100,
+      "ratio2max": 100,
+      "itemId2": "item01_0156501",
+      "count2min": 2,
+      "count2max": 2,
+      "group3": "C",
+      "ratio3min": 100,
+      "ratio3max": 100,
+      "itemId3": "item01_0156001",
+      "count3min": 2,
+      "count3max": 2
+    },
+    "reward06_onikujiTimes_004": {
+      "id": "reward06_onikujiTimes_004",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0134101",
+      "count1min": 1,
+      "count1max": 1
+    },
+    "reward06_onikujiTimes_005": {
+      "id": "reward06_onikujiTimes_005",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0154401",
+      "count1min": 2,
+      "count1max": 2,
+      "group2": "B",
+      "ratio2min": 100,
+      "ratio2max": 100,
+      "itemId2": "item01_0156501",
+      "count2min": 2,
+      "count2max": 2,
+      "group3": "C",
+      "ratio3min": 100,
+      "ratio3max": 100,
+      "itemId3": "item01_0156001",
+      "count3min": 2,
+      "count3max": 2
+    },
+    "reward06_onikujiTimes_006": {
+      "id": "reward06_onikujiTimes_006",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0154401",
+      "count1min": 3,
+      "count1max": 3,
+      "group2": "B",
+      "ratio2min": 100,
+      "ratio2max": 100,
+      "itemId2": "item01_0156501",
+      "count2min": 3,
+      "count2max": 3,
+      "group3": "C",
+      "ratio3min": 100,
+      "ratio3max": 100,
+      "itemId3": "item01_0156001",
+      "count3min": 3,
+      "count3max": 3
+    },
+    "reward06_onikujiTimes_007": {
+      "id": "reward06_onikujiTimes_007",
+      "group1": "A",
+      "ratio1min": 100,
+      "ratio1max": 100,
+      "itemId1": "item01_0134101",
+      "count1min": 2,
+      "count1max": 2
+    }
+  },
+  "item01": {
+    "item01_0134101": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01341_01"
+    },
+    "item01_0154401": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01544_01"
+    },
+    "item01_0154501": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01545_01"
+    },
+    "item01_0156001": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01560_01"
+    },
+    "item01_0156101": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01561_01"
+    },
+    "item01_0156501": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01565_01"
+    },
+    "item01_0156601": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01566_01"
+    }
+  },
+  "character": {
+    "chara1_01341_01": {
+      "id": "chara1_01341_01",
+      "rarity": "C",
+      "atk": 240,
+      "def": 240,
+      "int": 270
+    },
+    "chara1_01544_01": {
+      "id": "chara1_01544_01",
+      "rarity": "SSS",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668
+    },
+    "chara1_01545_01": {
+      "id": "chara1_01545_01",
+      "rarity": "SS",
+      "atk": 1360,
+      "def": 1360,
+      "int": 1530
+    },
+    "chara1_01560_01": {
+      "id": "chara1_01560_01",
+      "rarity": "SSS",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668
+    },
+    "chara1_01561_01": {
+      "id": "chara1_01561_01",
+      "rarity": "SS",
+      "atk": 1360,
+      "def": 1360,
+      "int": 1530
+    },
+    "chara1_01565_01": {
+      "id": "chara1_01565_01",
+      "rarity": "SSS",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668
+    },
+    "chara1_01566_01": {
+      "id": "chara1_01566_01",
+      "rarity": "SS",
+      "atk": 1360,
+      "def": 1360,
+      "int": 1530
+    }
+  }
+}

@@ -28,6 +28,7 @@ from app.business.item_delivery import ItemDelivery
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import QuestBattleFormation
+from app.business.trophy_rewards import grant_trophy, trophy_result
 
 EXECUTE = "battle/executeBattle"
 TROPHY_PROGRESS = "trophy/getTrophyProgress"
@@ -409,18 +410,17 @@ class RaidBattles(QuestBattleFormation):
         if previous:
             if previous.get("undone"):
                 raise ValueError("raid trophy operation was undone")
-            return deepcopy(previous)
+            return trophy_result(player, previous, self.trophy_progress(player, params))
         progress = self.trophy_progress(player, params)["raidBossPoint"]
         if progress["status"] != "complete":
             raise ValueError("raid trophy target not met or all tiers claimed")
         row = self.trophy_rules()[progress["level"] - 1]
-        rewards = CollectionServices(self.service).reward(row["clearReward"], player["entity"]["country"], table="reward06_trophy")
-        ItemDelivery(self.service).grant(player, rewards)
+        payload = grant_trophy(self.service, player, row, scope="raidBoss",
+            period=self.ledger(player)["scoreWeek"], now=self.clock())
         ledger = self.ledger(player)
-        ledger.setdefault("trophyClaims", {})[row["id"]] = {"rewards": deepcopy(rewards)}
-        payload = dict(progress=self.trophy_progress(player, params), rewards=rewards, toInbox={}, characters={}, equips={})
+        ledger.setdefault("trophyClaims", {})[row["id"]] = {"rewards": deepcopy(payload["rewards"])}
         ledger.setdefault("trophyOperations", {})[operation] = deepcopy(payload)
-        return payload
+        return trophy_result(player, payload, self.trophy_progress(player, params))
 
     @staticmethod
     def day(now: int) -> date:

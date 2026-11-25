@@ -47,7 +47,7 @@ def run(table_dir: Path) -> dict:
     created = service.create_player(dict(username='trophy-smoke', countryId='country01',
                                         navigatorId='navi8000101', colorIndex='color1'), session)
     check(created['succeeded'], 'createPlayer failed')
-    check(call('getTrophyProgress') == {'playerLevel': {'level': 1.0, 'status': 'accept', 'window': 0.0}},
+    check(call('getTrophyProgress')['playerLevel'] == {'level': 1.0, 'status': 'accept', 'window': 0.0},
           'unexpected fresh-player trophy progress')
     check('errorReason' in call('completeTrophy', category='playerLevel'), 'ineligible claim accepted')
     player = states.load(session['playerId'])
@@ -69,7 +69,7 @@ def run(table_dir: Path) -> dict:
     check(after['resources']['gold']['amount'] == before['resources']['gold']['amount'] + 100000,
           'gold not persisted once')
     check(after['items']['item08_0102701'] == 6, 'jewels not persisted once')
-    check(call('getTrophyProgress') == {'playerLevel': {'level': 2.0, 'status': 'accept', 'window': 0.0}},
+    check(call('getTrophyProgress')['playerLevel'] == {'level': 2.0, 'status': 'accept', 'window': 0.0},
           'next-tier progress not persisted')
     check(call('completeTrophy', category='playerLevel')['rewards'] == wins[0]['rewards'], 'relogin replay lost receipt')
     check(states.load(session['playerId']) == after, 'read/replay changed persistent state')
