@@ -22,6 +22,7 @@ from typing import Any
 from app import auth, sessions, environment
 from app.business.registry import Registry
 from app.protocol import envelope
+from app.protocol.legacy_msgpack import NativeMsgpackResponse, pack as pack_msgpack
 from app.transport.static import StaticFiles, StaticPathError, StaticResource
 from app.transport import login_page
 
@@ -33,9 +34,13 @@ def _json_response(
     *,
     head_only: bool = False,
 ) -> None:
-    payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    native = (isinstance(body, NativeMsgpackResponse)
+              and handler.headers.get("Content-Type", "").split(";", 1)[0].strip()
+              == "application/x-www-form-urlencoded")
+    payload = (pack_msgpack(body.native_payload()) if native
+               else json.dumps(body, ensure_ascii=False).encode("utf-8"))
     handler.send_response(status)
-    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Type", "application/msgpack" if native else "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Connection", "close")
     handler.end_headers()

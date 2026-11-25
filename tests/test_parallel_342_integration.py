@@ -15,7 +15,7 @@ from tools.gameplay_smoke import MemorySessions, MemoryState
 
 MOUNTED = {
     "politic/shop/sellBuildings", "deck/sellCharacters", "deck/sellEquips",
-    "politic/lottery/getSouls", "common/getPlayerCogid", "plugin/getPluginData",
+    "politic/lottery/getSouls", "politic/lottery/lot", "common/getPlayerCogid", "plugin/getPluginData",
     "plugin/getPluginLog", "plugin/addPluginLog",
     "trophy/getTrophyProgress", "trophy/completeTrophy", "trophy/messageWindowTrophy",
     "friend/cancelFriendOffer", "friend/dissolutionFriend", "friend/feedbackFriendOffer",
@@ -81,7 +81,7 @@ class ParallelIntegrationTest(unittest.TestCase):
         for api in HELD:
             self.assertEqual(self.registry._handlers[api].__module__, "app.business.placeholders", api)
         self.assertEqual(sum(h.__module__ == "app.business.placeholders"
-                             for h in self.registry._handlers.values()), 288)
+                             for h in self.registry._handlers.values()), 280)
         self.assertNotEqual(self.registry._handlers["politic/support_item/usePotions"].__module__,
                             "app.business.placeholders")
         self.assertNotEqual(self.registry._handlers["politic/task/submitProduceTask"].__module__,
