@@ -145,6 +145,8 @@ class NormalVsTests(TestCase):
         self.assertEqual(feed["log"]["winner"], "attacker")
         self.assertEqual(feed["result"]["points"], dict(attacker=3, defender=0))
         a, b = self.rows["actor"], self.rows["rival"]
+        self.assertEqual(a["dailyMissionsV1"]["counts"], {"daily_mission_21": 1})
+        self.assertNotIn("dailyMissionsV1", b)
         self.assertEqual(a["resources"]["gold"]["amount"], 9500)
         self.assertEqual(a["resources"]["food"]["amount"], 9950)
         self.assertEqual(feed["information"]["attacker"]["resources"], a["resources"])

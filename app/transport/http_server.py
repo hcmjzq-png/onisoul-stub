@@ -41,6 +41,10 @@ def _json_response(
                else json.dumps(body, ensure_ascii=False).encode("utf-8"))
     handler.send_response(status)
     handler.send_header("Content-Type", "application/msgpack" if native else "application/json; charset=utf-8")
+    # The PC uses a bodyless WWW GET for getRevisions. Its launcher otherwise
+    # serves stale configuration across client restarts without contacting us.
+    handler.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+    handler.send_header("Pragma", "no-cache")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Connection", "close")
     handler.end_headers()

@@ -131,6 +131,8 @@ class FixedResourceProduction(ManualProductionServices):
         record.update(status="dead" if record["durability"] <= 0 else "none", exp=building_exp)
         del player["produce"][key]
         del self.plans(player)[key]
+        from app.business.daily_missions import record_progress
+        record_progress(player, "daily_mission_41", now=now)
         if record["durability"] <= 0:
             del player["buildings"][key]
             player["occupiedGrids"] = {coord: value for coord, value in player["occupiedGrids"].items()
