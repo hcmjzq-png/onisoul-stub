@@ -1,0 +1,699 @@
+{
+  "equip": {
+    "equip_00001_01": {
+      "id": "equip_00001_01",
+      "equipCode": 401,
+      "sortNo": 4,
+      "yomiSortNo": 10,
+      "equipNum": 2,
+      "rarity": 1,
+      "growRate": 2,
+      "equipGrade": 1,
+      "mood": 1,
+      "atkMin": 180,
+      "atkMax": 450,
+      "defMin": 0,
+      "defMax": 0,
+      "intMin": 0,
+      "intMax": 0,
+      "materialPoint": 240,
+      "sellPrice": 150,
+      "dedication": 3,
+      "images": "equip_00001"
+    },
+    "equip_00002_01": {
+      "id": "equip_00002_01",
+      "equipCode": 402,
+      "sortNo": 4,
+      "yomiSortNo": 23,
+      "equipNum": 3,
+      "rarity": 1,
+      "growRate": 2,
+      "equipGrade": 1,
+      "mood": 1,
+      "atkMin": 0,
+      "atkMax": 0,
+      "defMin": 180,
+      "defMax": 460,
+      "intMin": 0,
+      "intMax": 0,
+      "materialPoint": 240,
+      "sellPrice": 150,
+      "dedication": 3,
+      "images": "equip_00002"
+    },
+    "equip_00009_01": {
+      "id": "equip_00009_01",
+      "equipCode": 409,
+      "sortNo": 4,
+      "yomiSortNo": 52,
+      "equipNum": 10,
+      "rarity": 3,
+      "growRate": 1.5,
+      "equipGrade": 8,
+      "mood": 1,
+      "atkMin": 1340,
+      "atkMax": 1340,
+      "defMin": 0,
+      "defMax": 0,
+      "intMin": 0,
+      "intMax": 0,
+      "materialPoint": 600,
+      "sellPrice": 400,
+      "dedication": 10,
+      "images": "equip_00009"
+    },
+    "equip_01500_01": {
+      "id": "equip_01500_01",
+      "equipCode": 60000,
+      "sortNo": 4,
+      "yomiSortNo": 38,
+      "equipNum": 48,
+      "rarity": 2,
+      "growRate": 0,
+      "equipGrade": 1,
+      "mood": 1,
+      "atkMin": 200,
+      "atkMax": 200,
+      "defMin": 200,
+      "defMax": 200,
+      "intMin": 200,
+      "intMax": 200,
+      "materialPoint": 7000,
+      "sellPrice": 200,
+      "dedication": 0,
+      "images": "equip_01500"
+    },
+    "equip_01601_01": {
+      "id": "equip_01601_01",
+      "equipCode": 65535,
+      "sortNo": 4,
+      "yomiSortNo": 43,
+      "equipNum": 50,
+      "rarity": 3,
+      "growRate": 0,
+      "equipGrade": 1,
+      "mood": 1,
+      "atkMin": 400,
+      "atkMax": 400,
+      "defMin": 400,
+      "defMax": 400,
+      "intMin": 400,
+      "intMax": 400,
+      "materialPoint": 2,
+      "sellPrice": 25,
+      "dedication": 0,
+      "images": "equip_01601"
+    }
+  },
+  "equipGrade": {
+    "1": {
+      "id": 1,
+      "cost": 10000,
+      "levelCap": 50,
+      "addParamRate": 0.18,
+      "gradeMin1": 100,
+      "gradeMax1": 100,
+      "gradeMin2": 100,
+      "gradeMax2": 100,
+      "gradeMin3": 100,
+      "gradeMax3": 100,
+      "gradeMin4": 100,
+      "gradeMax4": 100,
+      "gradeMin5": 100,
+      "gradeMax5": 100,
+      "gradeMin6": 100,
+      "gradeMax6": 100,
+      "gradeMin7": 100,
+      "gradeMax7": 100,
+      "gradeMin8": 100,
+      "gradeMax8": 100,
+      "gradeMin9": 100,
+      "gradeMax9": 100,
+      "gradeMin10": 100,
+      "gradeMax10": 100,
+      "combineMin1": 10,
+      "combineMax1": 10,
+      "combineMin2": 30,
+      "combineMax2": 60,
+      "combineMin3": 90,
+      "combineMax3": 120,
+      "combineMin4": 150,
+      "combineMax4": 180,
+      "combineMin5": 210,
+      "combineMax5": 240,
+      "combineMin6": 270,
+      "combineMax6": 300,
+      "combineMin7": 330,
+      "combineMax7": 360,
+      "combineMin8": 390,
+      "combineMax8": 420,
+      "combineMin9": 450,
+      "combineMax9": 480,
+      "combineMin10": 510,
+      "combineMax10": 540
+    },
+    "2": {
+      "id": 2,
+      "cost": 30000,
+      "levelCap": 60,
+      "addParamRate": 0.14,
+      "gradeMin1": 75,
+      "gradeMax1": 75,
+      "gradeMin2": 100,
+      "gradeMax2": 100,
+      "gradeMin3": 100,
+      "gradeMax3": 100,
+      "gradeMin4": 100,
+      "gradeMax4": 100,
+      "gradeMin5": 100,
+      "gradeMax5": 100,
+      "gradeMin6": 100,
+      "gradeMax6": 100,
+      "gradeMin7": 100,
+      "gradeMax7": 100,
+      "gradeMin8": 100,
+      "gradeMax8": 100,
+      "gradeMin9": 100,
+      "gradeMax9": 100,
+      "gradeMin10": 100,
+      "gradeMax10": 100,
+      "combineMin1": 0,
+      "combineMax1": 0,
+      "combineMin2": 30,
+      "combineMax2": 30,
+      "combineMin3": 50,
+      "combineMax3": 80,
+      "combineMin4": 110,
+      "combineMax4": 140,
+      "combineMin5": 170,
+      "combineMax5": 200,
+      "combineMin6": 230,
+      "combineMax6": 260,
+      "combineMin7": 290,
+      "combineMax7": 320,
+      "combineMin8": 350,
+      "combineMax8": 380,
+      "combineMin9": 410,
+      "combineMax9": 440,
+      "combineMin10": 470,
+      "combineMax10": 500
+    }
+  },
+  "equipLevel": {
+    "1_1": {
+      "id": "1_1",
+      "grade": 1,
+      "level": 1,
+      "exp": 0,
+      "materialPoint": 0,
+      "cost": 20
+    },
+    "1_2": {
+      "id": "1_2",
+      "grade": 1,
+      "level": 2,
+      "exp": 31,
+      "materialPoint": 15,
+      "cost": 25
+    },
+    "1_3": {
+      "id": "1_3",
+      "grade": 1,
+      "level": 3,
+      "exp": 33,
+      "materialPoint": 32,
+      "cost": 28
+    },
+    "1_4": {
+      "id": "1_4",
+      "grade": 1,
+      "level": 4,
+      "exp": 36,
+      "materialPoint": 50,
+      "cost": 31
+    },
+    "1_5": {
+      "id": "1_5",
+      "grade": 1,
+      "level": 5,
+      "exp": 40,
+      "materialPoint": 70,
+      "cost": 34
+    },
+    "1_6": {
+      "id": "1_6",
+      "grade": 1,
+      "level": 6,
+      "exp": 47,
+      "materialPoint": 93,
+      "cost": 37
+    },
+    "1_7": {
+      "id": "1_7",
+      "grade": 1,
+      "level": 7,
+      "exp": 53,
+      "materialPoint": 120,
+      "cost": 40
+    },
+    "1_8": {
+      "id": "1_8",
+      "grade": 1,
+      "level": 8,
+      "exp": 60,
+      "materialPoint": 150,
+      "cost": 43
+    },
+    "1_9": {
+      "id": "1_9",
+      "grade": 1,
+      "level": 9,
+      "exp": 65,
+      "materialPoint": 182,
+      "cost": 46
+    },
+    "1_10": {
+      "id": "1_10",
+      "grade": 1,
+      "level": 10,
+      "exp": 72,
+      "materialPoint": 218,
+      "cost": 49
+    },
+    "1_11": {
+      "id": "1_11",
+      "grade": 1,
+      "level": 11,
+      "exp": 91,
+      "materialPoint": 264,
+      "cost": 52
+    },
+    "1_12": {
+      "id": "1_12",
+      "grade": 1,
+      "level": 12,
+      "exp": 99,
+      "materialPoint": 313,
+      "cost": 55
+    },
+    "1_13": {
+      "id": "1_13",
+      "grade": 1,
+      "level": 13,
+      "exp": 105,
+      "materialPoint": 366,
+      "cost": 58
+    },
+    "1_14": {
+      "id": "1_14",
+      "grade": 1,
+      "level": 14,
+      "exp": 111,
+      "materialPoint": 421,
+      "cost": 61
+    },
+    "1_15": {
+      "id": "1_15",
+      "grade": 1,
+      "level": 15,
+      "exp": 117,
+      "materialPoint": 480,
+      "cost": 64
+    },
+    "1_16": {
+      "id": "1_16",
+      "grade": 1,
+      "level": 16,
+      "exp": 122,
+      "materialPoint": 541,
+      "cost": 67
+    },
+    "1_17": {
+      "id": "1_17",
+      "grade": 1,
+      "level": 17,
+      "exp": 126,
+      "materialPoint": 604,
+      "cost": 70
+    },
+    "1_18": {
+      "id": "1_18",
+      "grade": 1,
+      "level": 18,
+      "exp": 129,
+      "materialPoint": 668,
+      "cost": 73
+    },
+    "1_19": {
+      "id": "1_19",
+      "grade": 1,
+      "level": 19,
+      "exp": 133,
+      "materialPoint": 735,
+      "cost": 76
+    },
+    "1_20": {
+      "id": "1_20",
+      "grade": 1,
+      "level": 20,
+      "exp": 150,
+      "materialPoint": 810,
+      "cost": 79
+    },
+    "1_21": {
+      "id": "1_21",
+      "grade": 1,
+      "level": 21,
+      "exp": 174,
+      "materialPoint": 897,
+      "cost": 82
+    },
+    "1_22": {
+      "id": "1_22",
+      "grade": 1,
+      "level": 22,
+      "exp": 176,
+      "materialPoint": 985,
+      "cost": 85
+    },
+    "1_23": {
+      "id": "1_23",
+      "grade": 1,
+      "level": 23,
+      "exp": 179,
+      "materialPoint": 1074,
+      "cost": 88
+    },
+    "1_24": {
+      "id": "1_24",
+      "grade": 1,
+      "level": 24,
+      "exp": 180,
+      "materialPoint": 1164,
+      "cost": 91
+    },
+    "1_25": {
+      "id": "1_25",
+      "grade": 1,
+      "level": 25,
+      "exp": 182,
+      "materialPoint": 1255,
+      "cost": 94
+    },
+    "1_26": {
+      "id": "1_26",
+      "grade": 1,
+      "level": 26,
+      "exp": 185,
+      "materialPoint": 1348,
+      "cost": 97
+    },
+    "1_27": {
+      "id": "1_27",
+      "grade": 1,
+      "level": 27,
+      "exp": 187,
+      "materialPoint": 1441,
+      "cost": 100
+    },
+    "1_28": {
+      "id": "1_28",
+      "grade": 1,
+      "level": 28,
+      "exp": 190,
+      "materialPoint": 1536,
+      "cost": 103
+    },
+    "1_29": {
+      "id": "1_29",
+      "grade": 1,
+      "level": 29,
+      "exp": 191,
+      "materialPoint": 1632,
+      "cost": 106
+    },
+    "1_30": {
+      "id": "1_30",
+      "grade": 1,
+      "level": 30,
+      "exp": 194,
+      "materialPoint": 1729,
+      "cost": 109
+    },
+    "1_31": {
+      "id": "1_31",
+      "grade": 1,
+      "level": 31,
+      "exp": 242,
+      "materialPoint": 1850,
+      "cost": 112
+    },
+    "1_32": {
+      "id": "1_32",
+      "grade": 1,
+      "level": 32,
+      "exp": 244,
+      "materialPoint": 1972,
+      "cost": 115
+    },
+    "1_33": {
+      "id": "1_33",
+      "grade": 1,
+      "level": 33,
+      "exp": 246,
+      "materialPoint": 2095,
+      "cost": 118
+    },
+    "1_34": {
+      "id": "1_34",
+      "grade": 1,
+      "level": 34,
+      "exp": 249,
+      "materialPoint": 2219,
+      "cost": 121
+    },
+    "1_35": {
+      "id": "1_35",
+      "grade": 1,
+      "level": 35,
+      "exp": 253,
+      "materialPoint": 2346,
+      "cost": 124
+    },
+    "1_36": {
+      "id": "1_36",
+      "grade": 1,
+      "level": 36,
+      "exp": 255,
+      "materialPoint": 2473,
+      "cost": 127
+    },
+    "1_37": {
+      "id": "1_37",
+      "grade": 1,
+      "level": 37,
+      "exp": 259,
+      "materialPoint": 2603,
+      "cost": 130
+    },
+    "1_38": {
+      "id": "1_38",
+      "grade": 1,
+      "level": 38,
+      "exp": 260,
+      "materialPoint": 2733,
+      "cost": 133
+    },
+    "1_39": {
+      "id": "1_39",
+      "grade": 1,
+      "level": 39,
+      "exp": 264,
+      "materialPoint": 2865,
+      "cost": 136
+    },
+    "1_40": {
+      "id": "1_40",
+      "grade": 1,
+      "level": 40,
+      "exp": 266,
+      "materialPoint": 2998,
+      "cost": 139
+    },
+    "1_41": {
+      "id": "1_41",
+      "grade": 1,
+      "level": 41,
+      "exp": 325,
+      "materialPoint": 3160,
+      "cost": 142
+    },
+    "1_42": {
+      "id": "1_42",
+      "grade": 1,
+      "level": 42,
+      "exp": 327,
+      "materialPoint": 3324,
+      "cost": 145
+    },
+    "1_43": {
+      "id": "1_43",
+      "grade": 1,
+      "level": 43,
+      "exp": 331,
+      "materialPoint": 3489,
+      "cost": 148
+    },
+    "1_44": {
+      "id": "1_44",
+      "grade": 1,
+      "level": 44,
+      "exp": 334,
+      "materialPoint": 3656,
+      "cost": 151
+    },
+    "1_45": {
+      "id": "1_45",
+      "grade": 1,
+      "level": 45,
+      "exp": 338,
+      "materialPoint": 3825,
+      "cost": 154
+    },
+    "1_46": {
+      "id": "1_46",
+      "grade": 1,
+      "level": 46,
+      "exp": 341,
+      "materialPoint": 3996,
+      "cost": 157
+    },
+    "1_47": {
+      "id": "1_47",
+      "grade": 1,
+      "level": 47,
+      "exp": 344,
+      "materialPoint": 4168,
+      "cost": 160
+    },
+    "1_48": {
+      "id": "1_48",
+      "grade": 1,
+      "level": 48,
+      "exp": 513,
+      "materialPoint": 4424,
+      "cost": 163
+    },
+    "1_49": {
+      "id": "1_49",
+      "grade": 1,
+      "level": 49,
+      "exp": 682,
+      "materialPoint": 4765,
+      "cost": 166
+    },
+    "1_50": {
+      "id": "1_50",
+      "grade": 1,
+      "level": 50,
+      "exp": 851,
+      "materialPoint": 5191,
+      "cost": 169
+    },
+    "2_1": {
+      "id": "2_1",
+      "grade": 2,
+      "level": 1,
+      "exp": 0,
+      "materialPoint": 5191,
+      "cost": 342
+    },
+    "2_2": {
+      "id": "2_2",
+      "grade": 2,
+      "level": 2,
+      "exp": 378,
+      "materialPoint": 5380,
+      "cost": 346
+    },
+    "2_3": {
+      "id": "2_3",
+      "grade": 2,
+      "level": 3,
+      "exp": 390,
+      "materialPoint": 5575,
+      "cost": 350
+    },
+    "2_4": {
+      "id": "2_4",
+      "grade": 2,
+      "level": 4,
+      "exp": 401,
+      "materialPoint": 5775,
+      "cost": 354
+    },
+    "2_5": {
+      "id": "2_5",
+      "grade": 2,
+      "level": 5,
+      "exp": 412,
+      "materialPoint": 5981,
+      "cost": 358
+    },
+    "2_6": {
+      "id": "2_6",
+      "grade": 2,
+      "level": 6,
+      "exp": 423,
+      "materialPoint": 6193,
+      "cost": 362
+    },
+    "2_7": {
+      "id": "2_7",
+      "grade": 2,
+      "level": 7,
+      "exp": 439,
+      "materialPoint": 6412,
+      "cost": 366
+    },
+    "2_8": {
+      "id": "2_8",
+      "grade": 2,
+      "level": 8,
+      "exp": 452,
+      "materialPoint": 6638,
+      "cost": 370
+    },
+    "2_9": {
+      "id": "2_9",
+      "grade": 2,
+      "level": 9,
+      "exp": 468,
+      "materialPoint": 6872,
+      "cost": 374
+    },
+    "2_10": {
+      "id": "2_10",
+      "grade": 2,
+      "level": 10,
+      "exp": 483,
+      "materialPoint": 7114,
+      "cost": 378
+    }
+  },
+  "eventCoef": {
+    "power_up_exp_coef": {
+      "id": "power_up_exp_coef",
+      "value": 1
+    },
+    "power_up_cost_coef": {
+      "id": "power_up_cost_coef",
+      "value": 1
+    },
+    "equip_power_up_cost_coef": {
+      "id": "equip_power_up_cost_coef",
+      "value": 1
+    }
+  }
+}

@@ -19,6 +19,7 @@
 | 建筑进化 | `building_evolution.py` | 库存最大等级建筑合并、原表品级和材料；新实例重置状态为兼容规则 |
 | 武将与装备出售 | `card_growth_services.py` | 只挂载两种出售和魂余额；其他成长/仓库代码是候选 |
 | 普通武将强化 | `character_powerup.py` | 普通成功的费用、材料消耗、经验/等级/三围保存；随机成功和活动边界见[记录](../../docs/analysis/character-powerup.md) |
+| 普通武具强化 | `equip_powerup.py` | 原PC费用／材料经验、装备消耗和成长同次保存；属性曲线为明确本服策略，[闭环与边界](../../docs/analysis/equip-powerup.md) |
 | 普通武将进化 | `character_evolution.py` | 原表费用／概率、两种结果消费及已有技能觉醒；重置规则和资源兼容见[记录](../../docs/analysis/character-evolution.md) |
 | 技能继承 | `character_inheritance.py`、`decks.character_wire` | 对应已学槽普通继承；统一补齐三槽协议；成功技能回1级，点数细则待验证，[记录](../../docs/analysis/character-inheritance.md) |
 | 能力石、卸除及技能宝珠 | `character_items.py`、`card_growth_services.py` | 正常三条使用接口；技能成长、道具消费及返还同次保存；原PC数量／槽号与重试边界见[记录](../../docs/analysis/character-items.md) |

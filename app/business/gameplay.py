@@ -38,6 +38,7 @@ from app.business.character_powerup import CharacterPowerUp
 from app.business.character_evolution import CharacterEvolution
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
+from app.business.equip_powerup import EquipPowerUp
 from app.business.account_progress_services import AccountProgressServices
 from app.tables import TableCatalog, TableError, default_catalog
 
@@ -195,6 +196,7 @@ class GameplayService:
         CharacterEvolution(self).register(registry)
         CharacterInheritance(self).register(registry)
         CharacterItems(self).register(registry)
+        EquipPowerUp(self).register(registry)
         AccountProgressServices(self).register(registry, apis=frozenset({
             "common/getPlayerCogid", "plugin/getPluginData",
             "plugin/getPluginLog", "plugin/addPluginLog",

@@ -1,14 +1,14 @@
 {
-  "source_commit": "833d4cb4d0733927025d69fa052f5800ace3eaaf",
+  "source_commit": "d19d210ee35e9e442f874ff96abe4ba7887fbecf",
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 240,
-    "dedicated_handler": 120,
+    "contract_default": 239,
+    "dedicated_handler": 121,
     "disabled": 32,
     "explicit_failure": 10
   },
-  "legacy_placeholder_total": 282,
+  "legacy_placeholder_total": 281,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -53,8 +53,8 @@
       "name": "武将与养成",
       "registered": 48,
       "runtime_kinds": {
-        "contract_default": 23,
-        "dedicated_handler": 25
+        "contract_default": 22,
+        "dedicated_handler": 26
       }
     },
     "S07": {

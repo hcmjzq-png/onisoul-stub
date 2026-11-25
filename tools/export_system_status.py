@@ -63,6 +63,7 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "deck/powerUpEquip": "普通武具强化费用/经验/材料/库存同次保存；rank1，三围曲线为本服策略，原服公式待验证",
     "deck/gradeUpCharacter": "普通进化原表费用/概率、成功/失败消耗和已有技能解锁；无随机觉醒池/辅助道具/转生，重置细则待验证",
     "deck/inheritCharacterSkill": "普通对应槽技能继承、原表资格/费用/概率；成功技能回1级，点数生产细节为本服规则",
     "politic/support_item/useDopingItem": "原20种能力石整批使用；角色总值/Add和道具同次保存；超上限整批拒绝，无请求操作身份",
