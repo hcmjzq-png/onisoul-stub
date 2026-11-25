@@ -51,22 +51,32 @@ class QuestBattleFormation(PlayerServices):
             if not label:
                 raise ValueError(f"stub has no assets: missing card name {base_id}")
             name = self.message("item01Message", label[0])
-            stats = {stat: integer(card[stat], 0, MAX_DURABLE_STAT) +
-                     integer(card.get(stat + "Add", 0), 0, MAX_DURABLE_STAT) for stat in STATS.values()}
+            # Inventory totals already include stones; *Add tracks the part
+            # removable by a bell. Adding it again doubles the same upgrade.
+            stats = {stat: integer(card[stat], 0, MAX_DURABLE_STAT) for stat in STATS.values()}
             fighter = Fighter(side, order, stats, base["attribute"], troop=base["troopClass"],
                               sex=base["sex"], country=player.get("entity", {}).get("country", ""), grade=grade)
             skills = card.get("skills", {})
-            for skill in sorted(skills.values(), key=lambda row: row.get("learning", 0)):
+            # Skill slots define activation order; learning is only the grade
+            # gate. The native Skill stores the numeric dictionary key as its
+            # index, including when a local debug card uses a different gate.
+            for _, skill in sorted(skills.items(), key=lambda item: int(item[0])):
                 if skill.get("id") not in (None, "", "none") and skill.get("learning", 0) <= grade:
                     definition = self.definition("skill", skill["id"])
                     if definition.get("type") == "battle":
                         description = skill_description(self.table("skillMessage.json"), definition)
                         fighter.skills.append((dict(definition, _description=description), integer(skill["level"], 1)))
-            tactic_id = str(deck.get("tactics", {}).get(str(slot), "empty"))
+            # The native defense panel stores one shared book in slot zero.
+            # A zero-stock defense book stays assigned but cannot activate;
+            # running out must not make the owner impossible to challenge.
+            tactic_slot = "0" if kind == "defense" else str(slot)
+            tactic_id = str(deck.get("tactics", {}).get(tactic_slot, "empty"))
             if tactic_id != "empty":
                 if player.get("tactics", {}).get(tactic_id, {}).get("amount", 0) <= 0:
-                    raise ValueError("no stub response: selected tactic is not owned")
-                fighter.tactics = self.definition("tactics", tactic_id)
+                    if kind != "defense":
+                        raise ValueError("no stub response: selected tactic is not owned")
+                else:
+                    fighter.tactics = self.definition("tactics", tactic_id)
             fighters.append(fighter)
             cards[order] = dict(stats, name=name, characterCode=str(base["characterCode"]),
                                 troopClass=base["troopClass"], attribute=base["attribute"], sex=base["sex"],

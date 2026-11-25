@@ -1,5 +1,31 @@
 # 本批服务端字段来源与边界
 
+2026-11-25 战斗奖励数据恢复：原包 `reward02_battle` 403行已按固定哈希提取并装本地，存在技能经验、玩家经验及金钱参数；此前“没有奖励数值”的说法仅适用于旧安装范围。普通合战的胜败／攻守／等级选行规则仍缺，因此未新增每战奖励或经验回包；`audit_vs_rules.reward_sources` 为只读审计产物，**不是HTTP协议字段**。[来源、验证和缺口](analysis/normal-vs.md#恢复原始战斗奖励数据)。
+
+2026-11-25 技能防重复：原 `skill.group` 与 `equipSkill.group` 为两个来源的编号，存在不同名技能重号；内部防重复键现按来源隔离，不改变 `execSkill` 等原回包字段。原表先驱与阿之呼气正常同场攻击1606→2489→2613，双战读回／重试／回退通过；7项定向及共用规则验证通过。国技接口的 `levelRate` 等字段虽已读出原消费者，正常点数生产者及倍率仍缺，不以常量补齐。[记录与边界](analysis/normal-vs.md#武将与装备技能组号隔离)。
+
+2026-11-25 国家合战日统计：官方排行手册明确每天24时汇总国家胜率；当前采用已有UTC+8日界线。`ranking/getRecordOfCountryInBattle`、`getRankingOfCountriesInBattle` 从当天真实战报及完整收据按全局战斗编号、战时国别去重，不取累计胜负、不受50条履历截断。响应形状仍为 **bundle**，日统计及CPU例外见[国家当天胜率](analysis/normal-vs.md#国家当天胜率)。7项定向验证、正常真人战斗／读回／重试／回退及原PC100%→0%通过；国家上期快照、活动特殊截断和原周维护边界仍未恢复。下方累计国家统计为历史状态。
+
+2026-11-25 个人合战排行纠正：`unit=kachi` 仅作客户端桥接类别，不能作为胜场算法依据。官方排行手册明确比较日／周战绩积分，现 `ranking/getRankersInBattle`、`getDailyRankersInBattle` 取 `localVsV1.days`；共用网页改“战绩积分”。正常HTTP读回周5点／日0点，原PC周榜实显5，进度不变；5项定向验证通过。国家仍按累计胜率，原国家日统计和周维护边界另列未完成。[当前规则及证据](analysis/normal-vs.md#个人排行榜按战绩积分)。
+
+2026-11-25 武将技能顺序：**bundle** `CharacterStatus` 将 `skills` 的数字键保存为技能索引，台服原始攻略列出按武将位置及内部槽位发动。共用战斗编成现按数字槽位排序，`learning` 仅作开眼门槛；新增胜负边界用例和22项恶鬼关联验证通过，原表两开场技能正常HTTP顺序／数值／重试／回退通过。装备六槽和跨来源完整先后仍待恢复。[依据及闭环](analysis/normal-vs.md#武将技能按槽位发动)。
+
+2026-11-25 装备生效限制：**bundle** `equip.equipGrade`→`EquipStatus.EquipGrade`，原生禁用判断对比武将 `CharacterStatus.Grade`。普通VS攻守均按此控制装备三围和技能；装备自身 `grade` 仍独立控制习得技能。原表／官位组合等3项测试、正常HTTP不达标与刚达标两战、库存读回／重试／回退通过。[记录](analysis/normal-vs.md#装备对武将品级的限制)。
+
+2026-11-25 技能源文漏字：`skill1_09067_01` 的58%为 **bundle** 原值，减少方向为同组四段及 `changeId` 演进链的**推断／待验证**；仅精确匹配该残句和元数据时修补，不覆盖未知行。审计 `inferred_rules` 单列来源，正常战斗实际发动、读回／重试／回退通过。[证据及新恢复的官方手册](analysis/normal-vs.md#技能漏字推断与官方手册恢复路径)。
+
+2026-11-25 防守兵法书：**bundle／原PC实测** 的防卫编成共享 `tactics.0`，各在场武将使用同一原表书；`usedTactics.defender` 仍按实际发动位置记录，库存按整场共享书去重扣除。库存0保留编成、停止发动，不拒绝整场被挑战；非零防守书槽在写入和出战校验时拒绝。每场最多一本为本服口径／原服消耗量 **待验证**。[证据、真人战斗与回退](analysis/normal-vs.md#防守共享兵法书与库存耗尽)。
+
+2026-11-25 装备条件：`eskill1_10013_01` 仅在技能封印后解除自身封印，条件及100%发动率来自 **bundle** 原表。装备说明中的未知 `※` 条件不再略过，而在战斗扣费前拒绝；不是新增客户端字段。[纠正与验证范围](analysis/normal-vs.md#装备解封条件纠正)。
+
+2026-11-25 吃石属性：`CharacterStatus`、`EquipStatus` 构造器分别读总三围和可撤回的 `*Add`，为 **bundle**。养成写入总值时已同步包含 Add，普通VS／共用PVE编成只消费总值；不把 Add 再叠加。正常角色读回、战斗初始属性、费用／积分重试和回退已核对；本批未重复原PC播放／领奖。[计算根因与验证](analysis/normal-vs.md#吃石属性重复计入修复)。
+
+2026-11-25 兵法书：原 `tactics.effect*Action=changeParam` 的 `troop`／`sex` 更新战斗性状；`changeStaticParam` 的 `type/position/paramName/value` 为 **bundle**，`troop` 对应事件名 `troopClass`，`sex` 保持原名；消费者为 `BattleLogManager.Process.StaticParam.setup` 和 `BattleEventListBase.ShowStaticParamIcon`。`skillUpRatio` 按原表值增加技能发动率修正。只消耗实际发动的兵法书，不永久变更武将；未知有效规则在扣费前拒绝。[静默失效根因与验证](analysis/normal-vs.md#兵法书静默失效修复)。
+
+2026-11-25 连续推进：`deck/getDeckBonus.countryRankId` 为 **bundle**：`DeckBonusIcon.setUp` 取根字段并查原官位说明；已有有效官位才返回。逐卡 `bonus.atk` 会被拼为特殊加成动画名，不能用普通官位15%或装备数值填充；`CardSet.setPlayerCard` 的合计直接读库存武将，不通过本接口改三围。原先4条未解释技能已按明确原文修3条，剩 `skill1_09067_01` 缺方向；收益基数和规则分布缺口仍保留。[记录](analysis/normal-vs.md#连续推进追加)。
+
+2026-11-25 普通合战规则：`information.<side>.honor`、卡片 `bonus.countryRank.{atk,def,int}`、逐局参数的 `critical` 与 `execSkill.id` 的装备 `eskill` 前缀为 **bundle**；真实装备三围／技能、官位攻守比例、对手官位积分、暴击基数和发动上限取安装表。旧三围求和已移除，改攻方攻击比较守方防御；平局、百分比取整、随机均匀分布为**本服选择／待验证**。机器人原表2点，新胜场独立保存；真人已按官方手册接入进攻4／3／1、防守6／5／3，比较双方当日积分，格差阈值组合／等号边界仍为本服选择。匹配按积分距离取前八人；六档正常结算／双边读回／防重复／回退通过，原PC验证强档4点并恢复73267。经验／每战收益及装备限制等仍未补齐，**整套玩法尚未完成**。[最新闭环与剩余缺口](analysis/normal-vs.md#真人攻守计分与匹配闭环)。下方2026-11-24规则记录为历史状态，相关旧算法已由本条替代。
+
 2026-11-24 合战履历协议修复：**bundle** 的strategy/turfWar回调会无守卫读取 `turfWarResultLogCount:double`，即使logs/details为空也必须回0.0；普通VS分支不消费此键。履历的 `type=attack/defense`、五局 `decision=win/lose` 及CPU名称文案键，区别于战斗收据的attacker/defender。旧收据在读取时投影，不改原战绩。`botNameKey`为本服元数据，日期按UTC+8排版为本服选择。[根因、验证和资源分类](analysis/normal-vs.md#履历联机中断修复)。
 
 2026-11-24 本地机器人补位：用户要求本地流程有可挑战对象，`local-test` 真人不足3个时补CPU。`bots`、`level<0`、名称文案键及 `isBot=true` 为**bundle**；镜像编成、强度、补位数量和本地计分为**本服调试策略**。快照在本人匹配记录内，虚拟ID不创建SQL玩家；普通服务模式拒绝本地CPU。

@@ -1,0 +1,87 @@
+{
+  "scope": "Original reward data recovery; ordinary VS row selection is unproven",
+  "source": "Existing installed original PC tableAssets bundle; no rewritten game table",
+  "bundle_sha256": "0d9b8aa529e81c157eab58d87abe6bc5c26c90476da1ba597d4ccc7a1b088511",
+  "container_sha256": "20b987a41c5ec8f0b70dfe65bf0383c7acf25cc755f38f5b4d9dbdaa361dc4f7",
+  "file": "reward02_battle.json",
+  "root_key": "reward02_battle",
+  "container_name_offset": 54412788,
+  "script_offset": 54412812,
+  "script_length": 497046,
+  "sha256": "4c85eb356286ef6288dbf3372f25b7e6fe74015f4acbdc29be71ab6bea67defa",
+  "rows": 403,
+  "selection_trace": {
+    "scope": "Raw named reward02 references across the pinned container, plus executable string consumers in the existing client assembly",
+    "outside_reward_table": {
+      "turf_war_battlefield.json": {"occurrences": 90, "distinct_reward_ids": 9},
+      "raidBoss.json": {"occurrences": 145, "distinct_reward_ids": 99}
+    },
+    "other_name_occurrences": "Two reward02_battle asset-name/catalogue entries; neither is a reward-row selector",
+    "assembly_literal_consumer": "RewardTableAccessor..cctor: maps reward02_ prefix to reward02_battle; no ordinary VS row choice",
+    "assembly_methods_decoded": 25231,
+    "assembly_method_decode_errors": 0,
+    "reward_accessor_calling_methods": 39,
+    "payment_consumer": "BattleLogManager.Result.Payment.setup: consumes already-selected item/count pairs",
+    "skill_consumer": "BattleLogManager.Result.Skill.Data.setup: reads prevRatio, afterRatio, levelUpCount and changeId",
+    "result": "Existing inspected client materials supply data and result consumers, not the ordinary VS award selector"
+  },
+  "equipment_order_video_check": {
+    "url": "https://www.youtube.com/watch?v=7btyicqBEwk",
+    "observed_on": "2026-11-25",
+    "result": "YouTube visibly reports a private video and asks for authorized access; no frames or ordering evidence recovered",
+    "action": "No login, access request or bypass attempted"
+  },
+  "equipment_order_followup": {
+    "native_consumers": [
+      "CharacterConflateFablic.updateSkillRarityView RID 20525",
+      "EquipStatusSprites.setEquipStatusSprite RID 22389"
+    ],
+    "native_result": "Reads saved skills into UI arrays; does not establish combat activation order or justify sorting by learning grade",
+    "public_archive_query": "CDX: cog-members.oni-soul.jp/*111_7.jpg, status 200, collapsed by URL key",
+    "public_archive_captures": 0,
+    "documented_local_archive_image_hits": 0,
+    "checked_on": "2026-11-25",
+    "remaining_prerequisite": "Original ordering diagram, accessible original battle footage, or original process receipt"
+  },
+  "national_point_source_followup": {
+    "original_parameter_item_rows": 35,
+    "reward16_kokugi": {
+      "script_offset": 77177060,
+      "script_length": 29454,
+      "sha256": "319ee0382f5d5b920e4da407f4a217cb9a19662a3ae6ace2e3ac96100e8ab9d4",
+      "rows": 25,
+      "reward_item_ids": ["item07_0070001", "item08_0500201", "item11_0000101", "item11_0000201", "item11_0000301", "item11_0000401"]
+    },
+    "kokugiMessage": {
+      "script_offset": 62425812,
+      "script_length": 2584,
+      "sha256": "e8a49502ffda7c0c7e3766d570def7997872ada13b7c02dc89193c6ac4bd4c81",
+      "rows": 21
+    },
+    "kokugiEffectMessage": {
+      "script_offset": 99440712,
+      "script_length": 6164,
+      "sha256": "43cb9775c6d3a548b0c522eb208f002ad141e44ef5c07fe23f9d99020de23a73",
+      "rows": 44
+    },
+    "native_parameter_dispatch": "RewardProcessor..cctor/updateParameter RID 13818/13831 has no national-point handler; unknown 0000901/0001001 have no handler and do not fall back to a national wallet",
+    "result": "Recovered rewards and UI descriptions do not supply the normal national-point income or levelRate formula",
+    "installed_or_awarded": false
+  },
+  "additional_schedule_check": {
+    "file": "crontab.json",
+    "script_offset": 60435820,
+    "script_length": 3665,
+    "sha256": "55059c8567bb46c8a3bd8269468574b061771f999ba27d1bf9385f5a23e3d5d4",
+    "format": "Named TextAsset with unquoted comment values; not valid JSON",
+    "switch_to_new_daily_of_battle": ["00", "00", "*", "*", "*"],
+    "switch_to_new_ranking_of_battle": ["00", "*/5", "*", "*", "*"],
+    "limitation": "Job invocations only, without job bodies or timezone; five-hour invocation does not establish a weekly production cutover"
+  },
+  "ordinary_vs_selection": "unresolved: outcome, attack/defense role, player/card level and reward row mapping",
+  "not_proven": [
+    "A reward ID prefix is not proof of the applicable game mode",
+    "A gold or skill-experience amount is not proof of an every-battle award",
+    "The first row must not be used as a fallback ordinary VS policy"
+  ]
+}

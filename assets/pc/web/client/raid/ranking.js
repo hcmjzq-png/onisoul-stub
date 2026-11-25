@@ -21,13 +21,13 @@
   var count=0,countryBattle=data.unit==="percent"&&(!!data.countryRanking||/battle_country/.test(data.captionFileName||"")),battle=data.unit==="kachi",
    national=countryBattle||data.rankingFunc==="getRank_Score_With_Country",
    raid=!battle&&!countryBattle&&/raid/i.test(data.captionFileName||""),
-   metric=countryBattle?"胜率（%）":battle?"胜场数":raid?"讨伐点数":"成绩",
+   metric=countryBattle?"胜率（%）":battle?"战绩积分":raid?"讨伐点数":"成绩",
    title=countryBattle?"合战国排名":battle?"合战个人排名":raid?"恶鬼罗刹排名":"排行榜";
   document.getElementById("title").textContent=title;
   document.getElementById("scoreLabel").textContent=metric;
   var span=data._span==="daily"?"每日":"每周";
-  document.getElementById("subtitle").textContent=countryBattle?"普通合战 · 各国累计胜率":
-   battle?"普通合战 · 本国玩家 · "+span+"胜场数":raid?"恶鬼罗刹 · "+(national?"国别":span)+"讨伐点数排行":"";
+  document.getElementById("subtitle").textContent=countryBattle?"普通合战 · 各国今日胜率":
+   battle?"普通合战 · 本国玩家 · "+span+"战绩积分":raid?"恶鬼罗刹 · "+(national?"国别":span)+"讨伐点数排行":"";
   document.getElementById("rankingWindow").className=national?"window national":"window";
   document.getElementById("subject").textContent=national?"国家":"角色";
   for(var i=0;i<100;i++){var value=data[String(i)];if(!value)continue;

@@ -49,7 +49,7 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
     0:{rank:1,score:3,username:'lord',country:'纪伊',myrank:1}});
   assert.equal(p.nodes.title.textContent,'合战个人排名');
   assert.match(p.nodes.subtitle.textContent,/本国玩家.*每周/);
-  assert.equal(p.nodes.scoreLabel.textContent,'胜场数');
+  assert.equal(p.nodes.scoreLabel.textContent,'战绩积分');
   assert.doesNotMatch(text(p.nodes.mine)+text(p.nodes.subtitle),/讨伐|恶鬼/);
   p.receive({entry:0,unit:'kachi',_span:'daily'});
   assert.match(p.nodes.subtitle.textContent,/每日/);
@@ -59,6 +59,7 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
   assert.equal(p.nodes.title.textContent,'合战国排名');
   assert.equal(p.nodes.subject.textContent,'国家');
   assert.equal(p.nodes.scoreLabel.textContent,'胜率（%）');
+  assert.match(p.nodes.subtitle.textContent,/今日胜率/);
   assert.match(text(p.nodes.mine),/75.00/);
   assert.doesNotMatch(p.nodes.subtitle.textContent,/讨伐|恶鬼/);
   p.nodes.last.onclick();

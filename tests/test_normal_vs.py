@@ -44,6 +44,15 @@ class NormalVsTests(TestCase):
         self.records = {SEQUENCE: None}
         self.now = datetime(2026, 11, 24, 12, tzinfo=TZ).timestamp()
         self.tables = {
+            "defines": {key: {"value": value} for key, value in {
+                "critical_activate_ratio": 0, "critical_effect_ratio": 1.5,
+                "skill_activate_up_max": 30, "skill_activate_down_max": 30,
+                "skill_activate_min": 5, "skill_activate_max": 95,
+                "equip_skill_activate_up_max": 30, "equip_skill_activate_down_max": 30,
+                "equip_skill_activate_min": 5, "equip_skill_activate_max": 100,
+                "battle_point_bot": 2, "high_hierarchy_threshold_rel": 1.1,
+                "low_hierarchy_threshold_rel": .9, "low_hierarchy_threshold_abs": -15}.items()},
+            "commonEffect": {},
             "battleCost": {"cost": dict(category=1, index=1, range=[-1, 11], gold=100, food=10, wood=0, iron=0),
                            "cost2": dict(category=1, index=1, range=[11, -1], gold=200, food=20, wood=0, iron=0)},
             "country_setting": {"country30": {"attribute": "human", "neighboringCountries": ["country31"]},
@@ -79,16 +88,67 @@ class NormalVsTests(TestCase):
     def call(self, action, params=None, actor="actor"):
         return self.vs.call(EXECUTE, action, params or {}, {"playerId": actor})
 
+    def win_battles(self, count):
+        for i in range(count):
+            if i:
+                self.call(self.vs.rivals)
+            self.call(self.vs.execute, self.request(f"operation_{i+1:08d}"))
+
+    def test_official_attack_and_defense_point_tiers_use_record_points_not_card_strength(self):
+        baseline = deepcopy((self.rows, self.records))
+        today = "2026-11-24"
+        for side, tiers in (("attacker", ((200,4),(100,3),(50,1))),
+                            ("defender", ((200,6),(100,5),(50,3)))):
+            for opponent_points, award in tiers:
+                with self.subTest(side=side,opponent_points=opponent_points):
+                    self.rows,self.records = deepcopy(baseline)
+                    winner,loser = ("actor","rival") if side=="attacker" else ("rival","actor")
+                    for pid,points in ((winner,100),(loser,opponent_points)):
+                        self.vs.ledger(self.rows[pid]).update(days={today:points},winsByDay={today:0})
+                    if side=="defender":
+                        for card in self.rows["rival"]["characters"].values():card["def"]=1000
+                    self.call(self.vs.rivals)
+                    preview = self.call(self.vs.rivals)["rivals"]["rival"]
+                    feed = self.call(self.vs.execute,self.request())
+                    self.assertEqual(feed["log"]["winner"],side)
+                    self.assertEqual(feed["result"]["points"][side],award)
+                    self.assertEqual(self.vs.record(self.rows[winner])["dailyPoint"],100+award)
+                    self.assertEqual(self.rows[winner]["localVsV1"]["winsByDay"][today],1)
+                    if side=="attacker":self.assertEqual(preview["gainPoint"]["base"],award)
+
+    def test_local_hierarchy_boundary_choice_is_exact_and_does_not_use_player_levels(self):
+        a,d = self.rows["actor"],self.rows["rival"]
+        a["entity"]["level"],d["entity"]["level"] = 1,9999
+        for own,rival,expected in ((100,110,"near"),(100,111,"high"),(100,90,"near"),
+                                   (100,85,"near"),(100,84,"low"),(0,0,"near"),(0,1,"high")):
+            with self.subTest(own=own,rival=rival):
+                self.vs.ledger(a)["days"]={"2026-11-24":own}
+                self.vs.ledger(d)["days"]={"2026-11-24":rival}
+                self.assertEqual(self.vs.hierarchy(a,d),expected)
+
+    def test_matching_keeps_the_closest_neighbor_even_if_its_id_sorts_last(self):
+        def scored(pid,points):
+            row=player(pid);row["entity"]["country"]="country31"
+            self.vs.ledger(row)["days"]={"2026-11-24":points}
+            return row
+        self.rows["actor"]["localVsV1"]["days"]={"2026-11-24":100}
+        self.rows["rival"]=scored("rival",500)
+        self.rows.update({f"a_{i}":scored(f"a_{i}",200+i) for i in range(8)})
+        self.rows["z_nearest"]=scored("z_nearest",100)
+        listing=self.call(self.vs.rivals)["rivals"]
+        self.assertEqual(list(listing),["z_nearest",*[f"a_{i}" for i in range(7)]])
+        self.assertNotIn("rival",listing)
+
     def test_native_settlement_costs_scores_logs_replay_and_retry(self):
         feed = self.call(self.vs.execute, self.request())
         self.assertNotIn("errorReason", feed)
         self.assertEqual(feed["log"]["winner"], "attacker")
-        self.assertEqual(feed["result"]["points"], dict(attacker=5, defender=0))
+        self.assertEqual(feed["result"]["points"], dict(attacker=3, defender=0))
         a, b = self.rows["actor"], self.rows["rival"]
         self.assertEqual(a["resources"]["gold"]["amount"], 9500)
         self.assertEqual(a["resources"]["food"]["amount"], 9950)
         self.assertEqual(feed["information"]["attacker"]["resources"], a["resources"])
-        self.assertEqual(self.vs.record(a), dict(won=1, lost=0, dailyPoint=5, weeklyPoint=5))
+        self.assertEqual(self.vs.record(a), dict(won=1, lost=0, dailyPoint=3, weeklyPoint=3))
         self.assertEqual(self.vs.record(b)["lost"], 1)
         log = self.call(self.vs.logs, {"force": "attacker"})
         bid = feed["log"]["battleId"]
@@ -99,6 +159,59 @@ class NormalVsTests(TestCase):
         self.assertEqual(self.call(self.vs.execute, self.request())["process"], feed["process"])
         self.assertEqual((self.rows, self.records), before)
         self.assertIn("errorReason", self.call(self.vs.replay, {"battleId": int(bid)}, "outsider"))
+
+    def test_unimplemented_skill_rejects_before_debit_receipt_or_matching_consumption(self):
+        formation = self.vs.formation
+        for text in ("不存在的效果。", "报酬所获得的「技能经验值」增加50%。",
+                     "※尚未支持的条件时发动。\n自身的攻击上升10%。"):
+            with self.subTest(text=text):
+                def equipped(*args, **kwargs):
+                    fighters, cards = formation(*args, **kwargs)
+                    fighters[0].skills = [(dict(id="unsupported", type="battle", battleType=[1],
+                        timing="round", multiple=True, ratio=100, conditionType="normal", sign="none",
+                        _equipment=text.startswith("※"), _description=text), 1)]
+                    return fighters, cards
+                before = deepcopy((self.rows, self.records))
+                with patch.object(self.vs, "formation", side_effect=equipped):
+                    self.assertIn("unimplemented VS skill rules", self.call(self.vs.execute, self.request())["errorReason"])
+                self.assertEqual((self.rows, self.records), before)
+
+    def test_unimplemented_tactic_rejects_without_debit_or_inventory_consumption(self):
+        formation = self.vs.formation
+        def equipped(*args, **kwargs):
+            fighters, cards = formation(*args, **kwargs)
+            fighters[0].tactics = dict(id="card_unknown", timing="battle", battleType=[1],
+                activateRatio=100, conditionType="normal", sign="none", condition1B="none",
+                effect1Target="self", effect1Action="unknown")
+            return fighters, cards
+        self.rows["actor"]["tactics"]["card_unknown"] = dict(amount=2)
+        before = deepcopy((self.rows, self.records))
+        with patch.object(self.vs, "formation", side_effect=equipped):
+            self.assertIn("unsupported_action", self.call(self.vs.execute, self.request())["errorReason"])
+        self.assertEqual((self.rows, self.records), before)
+
+    def test_shared_defense_tactic_affects_five_rounds_but_consumes_one_book_once(self):
+        formation = self.vs.formation
+        code = "shared_defense_book"
+        self.rows["rival"]["tactics"][code] = dict(amount=1)
+        def equipped(owner, *args, **kwargs):
+            fighters, cards = formation(owner, *args, **kwargs)
+            if owner["entity"]["playerId"] == "rival":
+                for f in fighters:
+                    f.tactics = dict(id=code, timing="round", battleType=[1], activateRatio=100,
+                        multiple=True, conditionType="normal", sign="none", condition1B="none",
+                        effect1Target="self", effect1Action="paramUpRatio", effect1ValueA="defense", effect1ValueB=150)
+            return fighters,cards
+        with patch.object(self.vs,"formation",side_effect=equipped):
+            request = self.request()
+            feed = self.call(self.vs.execute,request)
+            self.assertNotIn("errorReason",feed)
+            self.assertEqual(feed["log"]["winner"],"defender")
+            self.assertEqual(len(feed["information"]["battle"]["usedTactics"]["defender"]),5)
+            self.assertEqual(self.rows["rival"]["tactics"][code]["amount"],0)
+            before = deepcopy((self.rows,self.records))
+            self.assertEqual(self.call(self.vs.execute,request),feed)
+            self.assertEqual((self.rows,self.records),before)
 
     def test_retries_cannot_change_target_and_new_intent_requires_refresh(self):
         self.call(self.vs.execute, self.request())
@@ -112,7 +225,7 @@ class NormalVsTests(TestCase):
     def test_history_translates_battle_outcome_for_each_viewer_without_changing_replay(self):
         self.rows["actor"]["decks"]["attack"]["0"]["ids"]["0"] = "empty"
         self.rows["rival"]["decks"]["defense"]["0"]["ids"]["0"] = "empty"
-        self.rows["rival"]["characters"]["2"]["atk"] = 10000
+        self.rows["rival"]["characters"]["2"]["def"] = 10000
         feed = self.call(self.vs.execute, self.request())
         bid = feed["log"]["battleId"]
         before = deepcopy((self.rows, self.records))
@@ -224,7 +337,7 @@ class NormalVsTests(TestCase):
                 self.vs.atomic = original
 
     def test_original_trophy_grants_once_and_next_tier_stays_locked(self):
-        self.call(self.vs.execute, self.request())
+        self.win_battles(2)  # Two nearby wins reach the original five-point target.
         args = dict(category="vsBattlePoint", id="vsBattlePoint_001", week="2026-11-23")
         self.assertEqual(self.call(self.vs.claim, args)["rewards"], {"item11_0001201": 7})
         before = deepcopy(self.rows)
@@ -237,7 +350,7 @@ class NormalVsTests(TestCase):
         self.assertIn("errorReason", self.call(self.vs.claim, args))
 
     def test_trophy_grant_failure_is_atomic_and_retryable(self):
-        self.call(self.vs.execute, self.request())
+        self.win_battles(2)
         args = dict(category="vsBattlePoint", id="vsBattlePoint_001", week="2026-11-23")
         before = deepcopy(self.rows)
         with patch("app.business.normal_vs.ItemDelivery.grant", side_effect=ValueError("capacity")):
@@ -246,9 +359,7 @@ class NormalVsTests(TestCase):
         self.assertNotIn("errorReason", self.call(self.vs.claim, args))
 
     def test_native_claim_intent_cannot_advance_next_ready_tier_on_retry(self):
-        self.call(self.vs.execute, self.request())
-        self.call(self.vs.rivals)
-        self.call(self.vs.execute, self.request("operation_00000002"))
+        self.win_battles(4)  # Twelve points make both original target tiers ready.
         args = dict(category="vsBattlePoint", operationId="claim_intent_00000001")
         first = self.call(self.vs.claim, args)
         self.assertEqual(first["progress"]["vsBattlePoint"], dict(level=2, status="complete"))
@@ -326,6 +437,19 @@ class NormalVsTests(TestCase):
         self.assertEqual((self.rows, self.records), before)
         logs = self.call(self.vs.logs, dict(force="attacker"))
         self.assertTrue(logs["logs"][feed["log"]["battleId"]]["isBot"])
+        self.assertEqual(feed["result"]["points"]["attacker"], 2)
+        self.assertEqual(self.ranking()["myRecord"]["score"], 2)
+        self.assertEqual(self.vs.record(self.rows["actor"])["won"],1)
+
+    def test_country_rank_bonus_points_use_the_opponents_actual_office(self):
+        self.tables["countryRank"] = {"countryRank_001": {"vsBonusPoint": 4}}
+        self.rows["rival"]["countryRankId"] = "countryRank_001"
+        preview = self.call(self.vs.rivals)["rivals"]["rival"]
+        self.assertEqual(preview["countryRank"], "countryRank_001")
+        self.assertEqual(preview["gainPoint"]["countryRankBonus"], 4)
+        feed = self.call(self.vs.execute, self.request())
+        self.assertEqual(feed["result"]["points"]["attacker"], preview["gainPoint"]["base"] + 4)
+        self.assertEqual(self.ranking()["myRecord"]["score"], feed["result"]["points"]["attacker"])
 
     def test_cloud_mode_does_not_offer_or_accept_local_robot_snapshots(self):
         bot = next(iter(self.enable_bots()))
@@ -354,19 +478,21 @@ class NormalVsTests(TestCase):
         return self.vs.call(api, partial(self.vs.ranking, daily=daily, national=national),
                             dict(term="current", startIndex=0, endIndex=49) | params, {"playerId": "actor"})
 
-    def test_personal_ranking_uses_local_vs_wins_same_country_daily_weekly_and_previous(self):
+    def test_personal_ranking_uses_record_points_same_country_daily_weekly_and_previous(self):
         self.rows["actor"]["localVsV1"]["days"] = {"2026-11-24": 10, "2026-11-23": 5, "2026-11-22": 20}
-        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 15}}
+        self.rows["actor"]["localVsV1"]["winsByDay"] = {"2026-11-24": 1,"2026-11-23": 1,"2026-11-22": 4}
+        self.rows["outsider"]["localVsV1"] = {"days": {"2026-11-24": 15},"winsByDay":{"2026-11-24":9}}
         self.rows["rival"]["localVsV1"] = {"days": {"2026-11-24": 5000}}
         self.rows["actor"]["raidBossPoint"] = 999999
         before = deepcopy(self.rows["rival"])
         weekly = self.ranking()
         self.assertEqual(weekly["entries"], 2)
-        self.assertEqual(weekly["myRecord"]["score"], 3)
+        self.assertEqual(weekly["myRecord"]["score"], 15)
         self.assertEqual(weekly["myRecord"]["rank"], 1)
-        self.assertEqual(self.ranking(daily=True)["myRecord"]["score"], 2)
+        self.assertEqual(weekly["rankers"]["1"]["rank"],1)  # Same points tie despite different win counts.
+        self.assertEqual(self.ranking(daily=True)["myRecord"]["score"], 10)
         previous = self.ranking(term="last")
-        self.assertEqual(previous["myRecord"]["score"], 4)
+        self.assertEqual(previous["myRecord"]["score"], 20)
         self.assertEqual(self.rows["rival"], before)
 
     def test_ranking_pagination_and_invalid_parameters(self):
@@ -379,14 +505,66 @@ class NormalVsTests(TestCase):
         for params in (dict(term="bad"), dict(startIndex=-1), dict(endIndex=100)):
             self.assertIn("errorReason", self.ranking(**params))
 
-    def test_country_ranking_uses_vs_win_ratio_with_ties_and_no_fabricated_previous_snapshot(self):
-        self.rows["actor"]["localVsV1"].update(won=3, lost=1)
-        self.rows["rival"]["localVsV1"] = dict(won=2, lost=8, days={})
+    def country_feed(self, battle_id, winner="attacker", *, timestamp=None, bot=False):
+        return dict(log=dict(battleId=str(battle_id),time=str(int(self.now if timestamp is None else timestamp)),
+            attackerId="actor",defenderId="local-vs-bot-1" if bot else "rival",isBot=bot,
+            attackerCountryId="country30",defenderCountryId="country31",winner=winner))
+
+    def test_country_ranking_uses_dated_battles_not_cumulative_counters(self):
+        self.rows["actor"]["localVsV1"].update(won=999,lost=0,
+            battles={str(i):self.country_feed(i,"defender" if i==4 else "attacker") for i in range(1,5)})
+        self.rows["rival"]["localVsV1"] = dict(won=999, lost=0, days={})
         ranking = self.ranking(national=True)
         self.assertEqual(ranking["countries"]["0"]["countryId"], "country30")
         self.assertEqual(ranking["myRecord"]["score"], .75)
-        self.assertEqual(ranking["countries"]["1"]["score"], .2)
+        self.assertEqual(ranking["countries"]["1"]["score"], .25)
         self.assertEqual(self.ranking(national=True, term="last")["countries"], {})
+
+    def test_country_daily_boundary_excludes_previous_day_and_future_results(self):
+        start=datetime.fromtimestamp(self.now,TZ).replace(hour=0,minute=0,second=0).timestamp()
+        self.rows["actor"]["localVsV1"]["battles"]={str(i):self.country_feed(i,winner,timestamp=stamp)
+            for i,stamp,winner in ((1,start-1,"attacker"),(2,start,"attacker"),
+                                   (3,self.now+1,"defender"),(4,start+86401,"defender"))}
+        today=self.call(self.vs.country_record)
+        self.assertEqual((today["won"],today["lost"]),(1,0))
+        self.now+=86400
+        tomorrow=self.call(self.vs.country_record)
+        self.assertEqual((tomorrow["won"],tomorrow["lost"]),(0,1))
+        self.assertEqual(self.rows["actor"]["localVsV1"].get("won",0),0)
+
+    def test_country_receipts_survive_history_cap_and_duplicate_defense_copies(self):
+        feeds={str(i):self.country_feed(i,"defender" if i==61 else "attacker") for i in range(1,62)}
+        self.rows["actor"]["localVsV1"].update(receipts={"op_"+k:dict(feed=v) for k,v in feeds.items()},
+            battles={k:v for k,v in feeds.items() if int(k)>11})
+        self.rows["rival"]["localVsV1"]={"battles":deepcopy(feeds)}
+        before=deepcopy(self.rows)
+        result=self.call(self.vs.country_record)
+        self.assertEqual((result["won"],result["lost"]),(60,1))
+        neighbor=result["neighboring"]["0"]
+        self.assertEqual((neighbor["won"],neighbor["lost"]),(1,60))
+        self.assertEqual(result["score"],60/61)
+        self.assertEqual(self.rows,before)
+
+    def test_country_uses_battle_time_country_and_rejects_conflicting_copies(self):
+        feed=self.country_feed(1)
+        self.rows["actor"]["localVsV1"]["receipts"]={"op":dict(feed=feed)}
+        self.rows["actor"]["entity"]["country"]="country47"
+        ranking=self.ranking(national=True)
+        self.assertEqual(ranking["countries"]["0"]["countryId"],"country30")
+        self.assertEqual(ranking["myRecord"]["score"],0)
+        bad=deepcopy(feed);bad["log"]["winner"]="defender"
+        self.rows["rival"]["localVsV1"]={"battles":{"1":bad}}
+        before=deepcopy(self.rows)
+        self.assertIn("conflicting",self.ranking(national=True)["errorReason"])
+        self.assertEqual(self.rows,before)
+
+    def test_country_local_bot_has_no_fabricated_defender_national_record(self):
+        current=self.country_feed(1,bot=True)
+        legacy=self.country_feed(2,bot=True);legacy["log"]["isBot"]=False
+        self.rows["actor"]["localVsV1"]["battles"]={"1":current,"2":legacy}
+        record=self.call(self.vs.country_record)
+        self.assertEqual((record["won"],record["lost"]),(2,0))
+        self.assertEqual((record["neighboring"]["0"]["won"],record["neighboring"]["0"]["lost"]),(0,0))
 
     def test_self_record_costs_and_country_totals_read_actual_settlement(self):
         self.call(self.vs.execute, self.request())
@@ -394,7 +572,7 @@ class NormalVsTests(TestCase):
         self.assertTrue(record["open"])
         self.assertEqual(record["verificationCode"], "")
         self.assertEqual(record["costs"]["0"]["gold"], 500)
-        self.assertEqual(record["vsBattlePoint"]["status"], "complete")
+        self.assertEqual(record["vsBattlePoint"]["status"], "accept")
         country = self.call(self.vs.country_record)
         self.assertEqual((country["won"], country["lost"]), (1, 0))
 

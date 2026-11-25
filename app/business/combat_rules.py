@@ -144,7 +144,7 @@ class Combat:
         self.rng = rng
         self.mode = mode
         self.pve = pve
-        self.fired: set[tuple[str, str, int | str]] = set()
+        self.fired: set[tuple[str, str, str, int | str]] = set()
         self.used_tactics: dict[str, dict[str, str]] = {"attacker": {}, "defender": {}}
         self.process: dict[str, dict] = {}
         self.skill_count = 0
@@ -235,6 +235,10 @@ class Combat:
     def effects(self, row: dict) -> tuple:
         if row["id"].startswith("skill"):
             return battle_skill_rule(row, pve=self.pve)[0]
+        return self.structured_effects(row)
+
+    @staticmethod
+    def structured_effects(row: dict) -> tuple:
         return tuple((row.get(f"effect{i}Target"), row.get(f"effect{i}Action"),
                       row.get(f"effect{i}ValueA"), row.get(f"effect{i}ValueB"))
                      for i in (1, 2) if row.get(f"effect{i}Action") not in (None, "none"))
@@ -300,22 +304,30 @@ class Combat:
         if not any(targets):
             return
         group = row.get("group") or row["id"]
-        key = (fighter.side, kind, group)
+        # skill and equipSkill assign independent numeric group IDs. Only
+        # same-source evolutions are duplicate skills; an equipment skill must
+        # not be blocked by an unrelated character skill with the same number.
+        source = "equipSkill" if row.get("_equipment") else "skill"
+        key = (fighter.side, kind, source, group)
         if not row.get("multiple") and key in self.fired:
             return
-        chance = activation_chance(row, level)
+        chance = self.chance(row, level, fighter, kind)
         if chance < 0:
             return
-        if kind == "Skill":
-            chance += fighter.skill_chance_modifier
         if self.rng.randrange(100 * chance.denominator) >= chance.numerator:
             return
         self.fired.add(key)
         if kind == "Tactics":
             self.used_tactics[fighter.side][fighter.position] = row["id"]
-        else:
+        elif kind == "Skill":
             self.skill_count += 1
         self.apply(fighter, rival, row, kind, effects, targets)
+
+    def chance(self, row: dict, level: int, fighter: Fighter, kind: str) -> Fraction:
+        chance = activation_chance(row, level)
+        if chance >= 0 and kind == "Skill":
+            chance += fighter.skill_chance_modifier
+        return chance
 
     def targets(self, target: str, fighter: Fighter, rival: Fighter,
                 matching: list[Fighter] | None = None) -> list[Fighter]:
@@ -369,8 +381,7 @@ class Combat:
                 if action == "paramAbsorb":
                     b = 0
                     for member in sources:
-                        amount = member.stats[stat] * percent // 100
-                        member.stats[stat] -= amount
+                        amount = self.absorb(member, stat, percent)
                         b += amount
                         changed.append(member)
                 else:
@@ -390,6 +401,11 @@ class Combat:
                 self.add("changeParam", type=side, position=card.position, param=dict(card.stats))
             self.add("updateTotalParam", type=side, param=self.total(side))
         self.add("endExec" + kind)
+
+    def absorb(self, member: Fighter, stat: str, percent: int) -> int:
+        amount = member.stats[stat] * percent // 100
+        member.stats[stat] -= amount
+        return amount
 
     def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
         if action in ("paramUp", "paramDown"):

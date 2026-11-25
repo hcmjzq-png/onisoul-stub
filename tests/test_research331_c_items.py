@@ -89,6 +89,37 @@ class ItemTransactionsTest(unittest.TestCase):
     def remove(self, identity="remove-1"):
         return self.invoke(REMOVE, {"characterId": "90", "potionId": "potion0000201"}, identity)
 
+    def test_stone_totals_reach_combat_once_and_can_change_the_winner(self):
+        from random import Random
+        from types import SimpleNamespace
+        from app.business.combat_rules import Fighter
+        from app.business.quest_battle_formation import QuestBattleFormation
+        from app.business.vs_combat import VsCombat, VsFormation
+
+        used = self.use(potionId="potion0000416", count=5)["character"]
+        player = self.saved()
+        for kind in ("attack", "quest"):
+            player["decks"][kind]["0"] = dict(ids={"0": 90.0}, equip={}, tactics={})
+        before = copy.deepcopy(player)
+        totals = {stat: used[stat] for stat in ("atk", "def", "int")}
+        labels = {"item01": {"fixture": {"parameterId": used["baseId"], "nameId": "FIXTURE_NAME"}},
+                  "item01Message.json": {"FIXTURE_NAME": {"tw": "测试武将"}}}
+        service = SimpleNamespace(catalog=SimpleNamespace(load=lambda name:
+            labels[name] if name in labels else self.service.catalog.load(name)))
+        vs, cards = VsFormation(service).formation(player, "attack")
+        quest, _ = QuestBattleFormation(service).formation(player)
+        self.assertEqual(vs[0].stats, totals)
+        self.assertEqual(quest[0].stats, totals)
+        self.assertEqual({stat: cards["1st"][stat] for stat in totals}, totals)
+        self.assertEqual(player, before)
+        # A guard one point above the stored attack must win. Double-counting
+        # the 50-point stone component previously reversed this outcome.
+        defender = Fighter("defender", "1st", dict(atk=1, **{"def": totals["atk"] + 1, "int": 1}), "evil")
+        combat = VsCombat(vs, [defender], Random(0),
+            {"critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5}},
+            {"attacker": "human", "defender": "evil"})
+        self.assertEqual(combat.compare_round(vs[0], defender)[0], "defender")
+
     def test_actual_shop_use_refund_reload_loop(self):
         before = self.saved()
         bought = self.buy_bell()

@@ -105,6 +105,9 @@ def validate(value: Any, player: dict, level: dict) -> dict:
                 slots = deck[field]
                 if not isinstance(slots, dict) or any(k not in {str(i) for i in range(5)} for k in slots):
                     raise ValueError(f"invalid {field} slots")
+                if kind == "defense" and field == "tactics" and any(
+                        slot != "0" and raw != "empty" for slot, raw in slots.items()):
+                    raise ValueError("defense uses one shared tactic in slot 0")
                 seen = set()
                 for slot, raw in slots.items():
                     if raw == "empty":
