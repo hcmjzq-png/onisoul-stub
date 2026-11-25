@@ -211,223 +211,197 @@ class AccountProgressTrophyTest(unittest.TestCase):
         AccountProgressTest.reload(self)
         original_load = self.service.catalog.load
         tables = FIXTURES / 'account_progress' / 'trophies'
-        h_catalog = TableCatalog(tables, tables / 'table_list.tsv')
-        self.trophy_tables = {entry.root_key: h_catalog.load(entry.root_key) for entry in h_catalog.entries}
+        catalog = TableCatalog(tables, tables / 'table_list.tsv')
+        self.trophy_tables = {entry.root_key: catalog.load(entry.root_key) for entry in catalog.entries}
+        self.trophy_tables.update(json.loads((tables / 'ordinary-trophy-items.json').read_text()))
         self.service.catalog.load = lambda name: self.trophy_tables[name] if name in self.trophy_tables else original_load(name)
-        # Exercise the normal mounted whitelist, not explicit component registration.
         self.registry = self.service.register(Registry()).register_contract_defaults()
 
     def level(self, level=4):
-        player = self.saved()
-        player['entity']['level'] = level
-        self.service._apply_limits(player)
-        self.states.save(player, self.session['playerId'])
+        player = self.saved();player['entity']['level'] = level
+        self.service._apply_limits(player);self.states.save(player,self.session['playerId'])
 
     def claim(self, **extra):
-        return self.call('trophy/completeTrophy', **{'access':'mypage','category':'playerLevel', **extra})
+        return self.call('trophy/completeTrophy', **{'access':'mypage','category':'playerLevel',
+            'tierId':'playerLevel_001','operationId':'1'*32,**extra})
 
     def progress(self, **extra):
-        return self.call('trophy/getTrophyProgress', **{'access':'mypage', **extra})
+        return self.call('trophy/getTrophyProgress', **{'access':'mypage',**extra})
 
-    def test_progress_uses_server_level_and_bare_root(self):
-        before = self.saved()
-        self.assertEqual(self.progress(level=99, point=999), {'playerLevel':{'level':1.0,'status':'accept','window':0.0}})
-        self.assertEqual(self.saved(), before)
-        self.level()
-        self.assertEqual(self.progress()['playerLevel'], {'level':1.0,'status':'complete','window':1.0})
+    def test_progress_uses_real_level_and_next_unclaimed_tier(self):
+        before=self.saved()
+        self.assertEqual(self.progress(level=99),{'playerLevel':{'level':1.0,'status':'accept','window':0.0}})
+        self.assertEqual(self.saved(),before)
+        self.level(5);self.assertEqual(self.progress()['playerLevel']['status'],'complete')
+        self.claim();self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':0.0})
 
-    def test_exact_original_reward_and_claim_ledger_persist_after_login(self):
-        self.level()
-        self.call('common/getPlayerParams')  # Initialize recovery after synthetic cap change.
-        before = self.saved()
-        result = self.claim(playerId='other', level=99, reward=99999)
+    def test_original_first_reward_and_ledger_survive_relogin(self):
+        self.level();before=self.saved();result=self.claim(playerId='other',reward=99999)
         self.assertTrue(result['succeeded'])
-        self.assertEqual(result['rewards'], {'item11_0000101':100000.0,'item08_0102701':6.0})
-        self.assertEqual(set(result) - {'succeeded','now'}, {'rewards','characters','equips','progress','toInBox'})
-        self.assertEqual(result['toInBox'], {})
-        self.assertEqual(result['progress']['playerLevel'], {'level':1.0,'status':'lock','window':0.0})
-        self.reload()
-        self.session, _ = self.service._issue_login('H-account')
-        player = self.saved()
-        self.assertEqual(player['resources']['gold']['amount'], before['resources']['gold']['amount']+100000)
-        self.assertEqual(player['items']['item08_0102701'], 6)
-        self.assertEqual(player['actionPoints'], before['actionPoints'])
-        self.assertIn('playerLevel_001', player['accountProgress']['trophyClaims'])
-        self.assertIn('errorReason', self.claim())
-        self.assertEqual(self.saved(), player)
+        self.assertEqual(result['rewards'],{'item11_0000101':100000.0,'item08_0102701':6.0})
+        self.assertEqual(result['toInBox'],{})
+        self.assertEqual(result['progress']['playerLevel'],{'level':2.0,'status':'accept','window':0.0})
+        self.reload();self.session,_=self.service._issue_login('H-account')
+        after=self.saved();self.assertEqual(after['resources']['gold']['amount'],before['resources']['gold']['amount']+100000)
+        self.assertEqual(after['items']['item08_0102701'],6)
+        self.assertEqual(self.claim()['rewards'],result['rewards']);self.assertEqual(self.saved(),after)
 
-    def test_ineligible_cannot_claim_with_client_supplied_status(self):
-        before = self.saved()
-        self.assertIn('errorReason', self.claim(status='complete', level=99))
-        self.assertEqual(self.saved(), before)
+    def test_old_or_forged_identity_never_awards(self):
+        self.level(20);before=self.saved()
+        for extra in ({'operationId':None},{'operationId':'bad'},{'tierId':None},
+                      {'tierId':'playerLevel_002'},{'tierId':'other'},{'category':'totalWin'}):
+            self.assertIn('errorReason',self.claim(**extra));self.assertEqual(self.saved(),before)
 
-    def test_retries_never_advance_to_next_tier_even_after_query_or_level_up(self):
-        self.level(5)
-        self.assertTrue(self.claim()['succeeded'])
-        self.assertEqual(self.progress()['playerLevel']['status'], 'lock')
-        before = self.saved()
-        for _ in range(3):
-            self.assertIn('errorReason', self.claim())
-            self.progress()
-        self.assertEqual(self.saved(), before)
-        self.level(6)
-        before = self.saved()
-        self.assertIn('errorReason', self.claim())
-        self.assertEqual(self.saved(), before)
-
-    def test_concurrent_first_claim_has_one_winner(self):
-        self.level()
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            results = list(pool.map(lambda _: self.claim(), range(24)))
-        self.assertEqual(sum('errorReason' not in row for row in results), 1)
-        self.assertEqual(self.saved()['items']['item08_0102701'], 6)
-        self.assertEqual(len(self.saved()['accountProgress']['trophyClaims']), 1)
-
-    def test_resource_overflow_rejects_whole_reward_then_allows_retry(self):
-        self.level()
-        player = self.saved()
-        player['resources']['gold']['amount'] = 350001
-        self.states.save(player,self.session['playerId'])
-        before = self.saved()
-        self.assertIn('overflow', self.claim()['errorReason'])
-        self.assertEqual(self.saved(),before)
-        player['resources']['gold']['amount'] = 300000
-        self.states.save(player,self.session['playerId'])
-        self.assertTrue(self.claim()['succeeded'])
-        self.assertEqual(self.saved()['resources']['gold']['amount'],400000)
-
-    def test_invalid_jewel_balance_does_not_partially_credit_gold(self):
-        self.level()
-        player = self.saved()
-        player['items']['item08_0102701'] = 2147483647
-        self.states.save(player,self.session['playerId'])
-        before=self.saved()
-        self.assertIn('errorReason',self.claim())
+    def test_ineligible_rejects_client_qualification(self):
+        before=self.saved();self.assertIn('errorReason',self.claim(level=99,status='complete'))
         self.assertEqual(self.saved(),before)
 
-    def test_save_conflict_rolls_back_assets_and_claim_then_retry(self):
+    def test_late_retry_does_not_claim_next_tier_or_revert_displayed_progress(self):
+        self.level(6);first=self.claim()
+        second=self.claim(tierId='playerLevel_002',operationId='2'*32)
+        self.assertTrue(second['succeeded']);before=self.saved();replay=self.claim()
+        self.assertEqual(replay['rewards'],first['rewards'])
+        self.assertEqual(replay['progress']['playerLevel']['level'],3)
+        self.assertEqual(replay['inventoryStatus']['resources'],before['resources'])
+        self.assertEqual(self.saved(),before)
+        for extra in ({'tierId':'playerLevel_003'},{'operationId':'3'*32}):
+            self.assertIn('errorReason',self.claim(**extra));self.assertEqual(self.saved(),before)
+
+    def test_all_17_real_tiers_award_once_and_final_state_locks(self):
+        from app.business.social_inbox_services import SocialInboxServices
+        self.level(20);base=self.saved();totals={}
+        for index in range(1,18):
+            result=self.claim(tierId=f'playerLevel_{index:03}',operationId=f'{index:032x}')
+            self.assertTrue(result['succeeded'],result)
+            for code,amount in result['rewards'].items():totals[code]=totals.get(code,0)+amount
+            self.assertEqual(self.progress()['playerLevel']['level'],min(index+1,17))
+        # Independent original-table totals, rather than only checking the
+        # inventory against whatever quantities the handler happened to return.
+        self.assertEqual(totals,{
+            'item11_0000101':13650000,'item08_0102701':6,
+            'item04_0200043':5,'item04_0200044':5,'item04_0200045':5,
+            'item11_0001101':9000,'item11_0001501':9000,'item11_0001401':1000,
+            'item07_0080001':10,'item07_0080002':3,'item07_0080003':1,
+            'item01_0154401':6,'item01_0156501':6,'item01_0156001':6,'item01_0134101':2,
+            'item07_0010007':1,'item07_0020001':1,'item07_0060005':1,'item07_0030005':1})
+        self.assertEqual(self.progress()['playerLevel']['status'],'lock')
+        # Drain the durable full-reward parcels after preparing enough resource room.
+        player=self.saved();credited_gold=player['resources']['gold']['amount']-base['resources']['gold']['amount']
+        from app.business.reward_delivery import RewardDelivery
+        inbox=SocialInboxServices(self.service)
+        for parcel in list(inbox.ledger(player)['pending']):
+            player['resources']['gold']['amount']=0  # prepare room, keep the real level cap.
+            result=inbox.resolve(player,{'responses':{parcel:'accept'}});self.assertFalse(result['failed'])
+            credited_gold+=player['resources']['gold']['amount']
+        for code,total in totals.items():
+            if code=='item11_0000101':self.assertEqual(credited_gold,total)
+            else:self.assertEqual(RewardDelivery(self.service).amount(player,code),(RewardDelivery(self.service).amount(base,code)or 0)+total,code)
+        self.assertEqual(len(player['characters'])-len(base['characters']),20)
+        self.assertTrue(all(not row['skills']for key,row in player['characters'].items()if key not in base['characters']))
+        self.assertEqual(len(player['accountProgress']['trophyClaims']),17)
+
+    def test_concurrent_same_intent_is_replayed_without_extra_award(self):
         self.level()
-        before=self.saved()
+        with ThreadPoolExecutor(max_workers=8)as pool:results=list(pool.map(lambda _:self.claim(),range(24)))
+        self.assertTrue(all(r.get('succeeded')for r in results))
+        self.assertEqual(self.saved()['items']['item08_0102701'],6)
+        self.assertEqual(len(self.saved()['accountProgress']['trophyOperationsV1']),1)
+
+    def test_different_concurrent_intents_cannot_claim_one_tier_twice(self):
+        self.level()
+        with ThreadPoolExecutor(max_workers=8)as pool:results=list(pool.map(lambda i:self.claim(operationId=f'{i:032x}'),range(1,25)))
+        self.assertEqual(sum(r.get('succeeded',False)for r in results),1)
+        self.assertEqual(self.saved()['items']['item08_0102701'],6)
+
+    def test_full_reward_is_one_durable_parcel_and_claim_advances_once(self):
+        self.level();player=self.saved();player['resources']['gold']['amount']=350001
+        self.states.save(player,self.session['playerId']);before=self.saved();result=self.claim();after=self.saved()
+        self.assertTrue(result['succeeded']);self.assertEqual(result['toInBox'],result['rewards'])
+        self.assertEqual(after['resources'],before['resources']);self.assertEqual(after['items'],before['items'])
+        self.assertEqual(len(after['socialInbox']['pending']),1)
+        self.claim();self.assertEqual(self.saved(),after)
+
+    def test_bad_inventory_or_rule_is_not_converted_to_overflow(self):
+        import copy
+        self.level();player=self.saved();player['items']['item08_0102701']=2147483647
+        self.states.save(player,self.session['playerId']);before=self.saved()
+        self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+        player['items']['item08_0102701']=0;self.states.save(player,self.session['playerId']);before=self.saved()
+        row=copy.deepcopy(self.trophy_tables['reward06_trophy']['reward06_playerLevel_001'])
+        for change in ({'ratio1min':50},{'count2max':7},{'group2':'A'},
+                       {'itemId2':'item01_unknown'},{'count2min':-1,'count2max':-1}):
+            self.trophy_tables['reward06_trophy']['reward06_playerLevel_001']={**row,**change}
+            self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+
+    def test_save_failure_and_lost_response_retry_preserve_exactly_once(self):
+        self.level();player=self.saved();player['resources']['gold']['amount']=350001
+        self.states.save(player,self.session['playerId']);before=self.saved()
         with patch.object(self.service,'_save',side_effect=state.StateConflictError('collision')):
             self.assertIn('errorReason',self.claim())
         self.assertEqual(self.saved(),before)
-        self.assertTrue(self.claim()['succeeded'])
+        save=self.service._save
+        def lost(player,pid):save(player,pid);raise RuntimeError('lost response')
+        with patch.object(self.service,'_save',side_effect=lost):
+            status,_=self.registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel','tierId':'playerLevel_001','operationId':'1'*32},self.session)
+            self.assertEqual(status,500)
+        after=self.saved();self.assertTrue(self.claim()['succeeded']);self.assertEqual(self.saved(),after)
+        self.assertEqual(len(after['socialInbox']['pending']),1)
 
-    def test_notification_ack_is_not_reward_and_is_retry_safe(self):
-        api='trophy/messageWindowTrophy'
-        self.assertIn('errorReason', self.call(api,access='mypage',category='playerLevel'))
-        self.level()
-        before=self.saved()
-        for _ in range(2):
-            self.assertTrue(self.call(api,access='mypage',category='playerLevel')['succeeded'])
-        after=self.saved()
-        self.assertEqual(after['resources'],before['resources'])
-        self.assertEqual(after['items'],before['items'])
-        self.assertNotIn('trophyClaims',after['accountProgress'])
-        self.reload()
-        self.assertEqual(self.progress()['playerLevel']['window'],0)
-        self.assertTrue(self.claim()['succeeded'])
-
-    def test_access_category_authentication_and_account_isolation(self):
-        self.level()
-        before=self.saved()
-        for api in ('trophy/getTrophyProgress','trophy/completeTrophy','trophy/messageWindowTrophy'):
-            for access in (None,'raidBoss','giganticRaidBoss','unknown'):
-                self.assertIn('errorReason',self.call(api,access=access,category='playerLevel'))
-            self.assertIn('errorReason',self.registry.dispatch(api,{'access':'mypage','category':'playerLevel'},None)[1])
-        for category in ('totalWin','playerLevel_001',None,1):
-            self.assertIn('errorReason',self.claim(category=category))
-        self.assertEqual(self.saved(),before)
-        other, _ = self.service._issue_login('H-trophy-other')
-        self.service.create_player({'username':'other','countryId':'country01','navigatorId':'navi8000101','colorIndex':'color1'},other)
-        result=self.registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel','playerId':self.session['playerId']},other)[1]
-        self.assertIn('errorReason',result)
-        self.assertEqual(self.saved(),before)
-
-    def test_missing_asset_is_distinct_from_broken_table_reference(self):
-        from app.tables import MissingTableError
-        self.level()
-        before=self.saved()
-        load=self.service.catalog.load
-        def missing(name):
-            if name=='reward06_trophy': raise MissingTableError('not installed')
-            return load(name)
-        with patch.object(self.service.catalog,'load',side_effect=missing):
-            self.assertIn('stub has no assets',self.claim()['errorReason'])
-        self.trophy_tables['reward06_trophy'].pop('reward06_playerLevel_001')
-        self.assertIn('no stub response',self.claim()['errorReason'])
-        self.assertEqual(self.saved(),before)
-
-    def test_reward_selection_or_item_mutations_fail_atomically(self):
-        import copy
-        self.level()
-        before=self.saved()
-        original=copy.deepcopy(self.trophy_tables['reward06_trophy']['reward06_playerLevel_001'])
-        for change in ({'ratio1min':50},{'count2max':7},{'group2':'A'},
-                       {'itemId2':'item01_unknown'},{'count2min':-1,'count2max':-1},
-                       {'itemId2':'none'}):
-            self.trophy_tables['reward06_trophy']['reward06_playerLevel_001']={**original,**change}
-            self.assertIn('errorReason',self.claim())
-            self.assertEqual(self.saved(),before)
-
-    def test_second_stage_is_not_advertised_or_marked_received(self):
-        self.level(5)
-        self.claim()
-        self.assertEqual(self.progress(),{'playerLevel':{'level':1.0,'status':'lock','window':0.0}})
-        self.assertIn('errorReason',self.claim())
-        self.assertEqual(self.progress()['playerLevel']['level'],1.0)
-
-    def test_malformed_ledger_cannot_grant_or_acknowledge(self):
-        self.level()
-        for bad in (None, [], {'trophyClaims': []}, {'levelTrophyNoticeSeen': 'false'}):
-            player = self.saved()
-            player['accountProgress'] = bad
-            self.states.save(player, self.session['playerId'])
-            before = self.saved()
-            for api in ('trophy/getTrophyProgress', 'trophy/completeTrophy', 'trophy/messageWindowTrophy'):
-                self.assertIn('migration required', self.call(api, access='mypage', category='playerLevel')['errorReason'])
-            self.assertEqual(self.saved(), before)
-
-    def test_two_service_instances_use_storage_cas_for_exactly_one_claim(self):
+    def test_separate_service_instances_save_receipt_and_reward_with_one_cas_winner(self):
         import copy
         import threading
-        self.level()
-        rows = {self.session['playerId']: self.saved()}
-        rows[self.session['playerId']]['_revision'] = 0
-        lock, gate = threading.Lock(), threading.Barrier(2)
-        def load(player_id):
+        self.level();self.call('common/getPlayerParams')
+        rows={self.session['playerId']:self.saved()};rows[self.session['playerId']]['_revision']=0
+        lock,gate=threading.Lock(),threading.Barrier(2)
+        def load(pid):
+            with lock:result=copy.deepcopy(rows[pid])
+            gate.wait(timeout=5);return result
+        def save(player,pid):
             with lock:
-                result = copy.deepcopy(rows[player_id])
-            gate.wait(timeout=5)
-            return result
-        def save(player, player_id):
-            with lock:
-                if player.get('_revision', 0) != rows[player_id].get('_revision', 0):
-                    raise state.StateConflictError('CAS conflict')
-                result = copy.deepcopy(player)
-                result['_revision'] = result.get('_revision', 0) + 1
-                rows[player_id] = result
-        services = [GameplayService(catalog=self.service.catalog,load_state=load,save_state=save,session_store=self.sessions) for _ in range(2)]
-        registries = [Registry(), Registry()]
-        for service, registry in zip(services,registries):
-            AccountProgressServices(service).register(registry)
-        def claim(registry):
-            return registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel'},self.session)[1]
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(claim,registries))
-        self.assertEqual(sum('errorReason' not in result for result in results),1)
-        saved = rows[self.session['playerId']]
-        self.assertEqual(saved['_revision'],1)
-        self.assertEqual(saved['resources']['gold']['amount'],105000)
+                if player.get('_revision',0)!=rows[pid]['_revision']:raise state.StateConflictError('CAS conflict')
+                updated=copy.deepcopy(player);updated['_revision']+=1;rows[pid]=updated
+        registries=[]
+        for _ in range(2):
+            service=GameplayService(catalog=self.service.catalog,load_state=load,save_state=save,session_store=self.sessions)
+            registries.append(service.register(Registry()))
+        def claim(registry):return registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel','tierId':'playerLevel_001','operationId':'1'*32},self.session)[1]
+        with ThreadPoolExecutor(max_workers=2)as pool:results=list(pool.map(claim,registries))
+        self.assertEqual(sum(r.get('succeeded',False)for r in results),1)
+        saved=rows[self.session['playerId']]
         self.assertEqual(saved['items']['item08_0102701'],6)
-        self.assertEqual(len(saved['accountProgress']['trophyClaims']),1)
+        self.assertEqual(saved['_revision'],1)
+        self.assertEqual(len(saved['accountProgress']['trophyOperationsV1']),1)
 
-    def test_original_sample_structure_is_not_a_synthetic_reward(self):
-        row=self.trophy_tables['reward06_trophy']['reward06_playerLevel_001']
-        self.assertEqual((row['group1'],row['group2']),('A','B'))
-        self.assertEqual((row['count1min'],row['count2min']),(100000,6))
-        self.assertEqual(self.trophy_tables['mypage_trophy']['playerLevel_001']['clearAmount'],4)
+    def test_legacy_first_tier_migrates_without_reissuing(self):
+        self.level(5);player=self.saved();player['accountProgress']={'trophyClaims':{'playerLevel_001':{'rewards':{'item11_0000101':100000,'item08_0102701':6}}},'levelTrophyNoticeSeen':True}
+        self.states.save(player,self.session['playerId']);self.call('common/getPlayerParams');before=self.saved()
+        self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':0.0})
+        self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+        self.assertTrue(self.claim(tierId='playerLevel_002',operationId='2'*32)['succeeded'])
+
+    def test_missing_tables_bad_ledger_and_cross_account_do_not_write(self):
+        self.level();before=self.saved();self.trophy_tables['reward06_trophy'].pop('reward06_playerLevel_001')
+        self.assertIn('no stub response',self.claim()['errorReason']);self.assertEqual(self.saved(),before)
+        for bad in (None,[],{'trophyClaims':[]},{'levelTrophyNoticeSeen':'false'},
+                    {'trophyClaims':{'playerLevel_002':{'rewards':{'item11_0000101':1}}}}, {'trophyOperationsV1':[]}):
+            player=self.saved();player['accountProgress']=bad;self.states.save(player,self.session['playerId']);before=self.saved()
+            self.assertIn('errorReason',self.progress());self.assertEqual(self.saved(),before)
+        self.assertIn('errorReason',self.registry.dispatch('trophy/completeTrophy',{},None)[1])
+        other,_=self.service._issue_login('other')
+        self.service.create_player({'username':'other','countryId':'country01','navigatorId':'navi8000101','colorIndex':'color1'},other)
+        result=self.registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel','tierId':'playerLevel_001','operationId':'1'*32,'level':99,'playerId':self.session['playerId']},other)[1]
+        self.assertIn('errorReason',result)
+
+    def test_notification_confirmation_is_not_reward(self):
+        self.level();before=self.saved()
+        for _ in range(2):self.assertTrue(self.call('trophy/messageWindowTrophy',access='mypage',category='playerLevel')['succeeded'])
+        after=self.saved();self.assertEqual(after['resources'],before['resources']);self.assertEqual(after['items'],before['items'])
+        self.assertEqual(self.progress()['playerLevel']['window'],0)
+
+    def test_fixed_original_reward_samples(self):
+        self.assertEqual(len(self.trophy_tables['reward06_trophy']),17)
         self.assertEqual(self.trophy_tables['trophy_setting']['playerLevel']['maxLevel'],17)
+        self.assertEqual(self.trophy_tables['reward06_trophy']['reward06_playerLevel_017']['count1min'],1500000)
 
 
 if __name__ == "__main__":

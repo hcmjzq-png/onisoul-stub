@@ -304,7 +304,7 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `inbox/getParcels` 的 `parcels.<id>.createdTime/rewards`、根 `totalCount`；`resolveParcels` 的 `successful.<id>.rewards`、根 `failed` | bundle / 待验证 | InboxReader.cs:92-177、InboxResolveWorker、PluginRunner_DoReceiveMail、RewardProcessor。2026-11-25扩为通用实例／物品；包含 end 的分页、排序、500请求上限、永久已领取ID、重试空rewards均为兼容选择。可信发行已接内部能力，旧档迁移与原服通知仍未恢复；原PC每30封拆批。 |
 | `siege/getPairings.pairings.<index>.defender/attacker.<slot>` | bundle | HTMLSiegeMediator.request 的数字槽及国家 ID；名称、排名、isMe 为客户端产生，不当作服务端字段。真实配对生产端未提供。 |
 | `strategy/getStrategyWinLossRecords` 根 `totalCount`；`records.<index>.openTime`、该记录内 `decisions.<match>.winner` 及 `a/b.<slot>.countryId/rate` | bundle / 待验证 | HTMLStrategyMatchMediator_History.analize；a/b 在 match 内。rate 经 HashAccessFuncs.getInt，投影拒绝 float32/Int32 无法精确表示的整数。按已存完整记录计总数和排序为限定兼容行为，无真实历史来源。 |
-| `trophy/getTrophyProgress.<category>.level/status/window`；`completeTrophy.progress/rewards/characters/equips/toInBox` | bundle / 待验证 | TrophyWindow、mypageTrophyUpdate、mypageTrophyReward；mypage 查询裸根、toInBox 大小写已核实。仅 playerLevel 首档，清除提醒及重复拒绝是本服策略，首次 4 级阈值和固定奖励来自原表。其他 access、后续档和历史领取迁移未支持。 |
+| `trophy/getTrophyProgress.<category>.level/status/window`；`completeTrophy.progress/rewards/characters/equips/toInBox` | bundle / 待验证 | TrophyWindow、mypageTrophyUpdate、mypageTrophyReward；mypage 查询裸根、toInBox 大小写已核实。2026-11-25扩为playerLevel全部17档；门槛和确定奖励来自原表，连续领取／首档提醒为本服规则。其他access／普通类别和原服领取历史导入未支持。 |
 
 A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增公开响应字段，不据此开启生产或排行榜。
 
@@ -316,7 +316,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 
 ## 2026-11-15 首档成就与原表发布
 
-本批正式注册 3 个 trophy 入口，仅支持 `access=mypage` 的 `playerLevel` 首档。
+当时注册3个trophy入口并仅开放首档；2026-11-25扩为 `access=mypage/category=playerLevel` 全17档，字段扩展和证据见本文末段及[等级成就](analysis/ordinary-trophies-20261125.md)。
 详细限制和复现命令见 [实施记录](analysis/verified-trophies-20261115/README.md)。
 
 | 字段 / 行为 | 来源 | 证据与限制 |
@@ -325,7 +325,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | `completeTrophy.progress/rewards/characters/equips/toInBox` | bundle | mypageTrophyReward.cs:50-61；奖励逐项累加到客户端，重复领取必须失败，不能重放成功奖励增量。无角色、装备、溢出转信箱时对应 map 为空。 |
 | 首档阈值与奖励 | bundle | mypage_trophy.playerLevel_001.clearAmount=4；reward06_trophy.reward06_playerLevel_001 的 A/B 两组固定 100%：item11_0000101=100000、item08_0102701=6。item08 定义后者为启用的 jewel。原字节哈希见 recovered-tables-source-proof.json。 |
 | 领取后 `level=1,status=lock,window=0` | bundle + 待验证 | mypageTrophyItem.cs:70-94 证明该组合显示「首档已领取」、后续不显示领取按钮。只投影已支持首档是本服限制，不声称原服永远停在首档；不存在自动授予下一档。 |
-| 通知确认与首次旧档初始化 | 待验证 | `accountProgress.trophyClaims` / `levelTrophyNoticeSeen` 是本服内部状态。原 stub 尚未发放成就，缺失 ledger 视为未领取；已有合法 ledger 保留，损坏 ledger 拒绝。禁止未经迁移导入原服领取历史。通知确认不发奖励；超资源上限整笔拒绝，未实现信箱分流。 |
+| 通知确认与首次旧档初始化 | 待验证 | `accountProgress.trophyClaims` / `levelTrophyNoticeSeen` 是本服内部状态。原 stub 尚未发放成就，缺失 ledger 视为未领取；已有合法 ledger 保留，损坏 ledger 拒绝。禁止未经迁移导入原服领取历史。通知确认不发奖励；2026-11-25起明确的容量溢出整包转入收件箱，与领取账本／收据同笔保存。 |
 | 背景 mapId / 解锁边界 | bundle | mypageCastleTownItem.cs:101-147 仅 no=1 显示背景切换和商店按钮，并要求 mapEntry.isEnable、PoliticMissionManager.IsOpenSubMap。mypageBgSelectWindow.cs:135-150 明确发送 mapId=1 并更新同一 mapEntry。主城 no=0 隐藏按钮，不存在 0→1 偏移映射。 |
 | 背景内部归属与选择 | 待验证 | 候选购买/选择统一读取 items，选择保存于 mapBackgrounds["1"]。内部 subcity_enabled 提供者尚无正式实现，因此四个背景入口仍不挂载，不把旧 backgroundOwnership 或 mapBackgrounds["0"] 自动认定为原服权益。 |
 
@@ -428,3 +428,15 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | 旅交易 `receive3.toInbox` | 待验证（本服协议扩展） | 原PoliticErrantryRewardMenu.calcReward硬编码null；本批传给既有RewardMenu双表接口。结果奖励字段仍来自原表，toInbox为整批延后数量；没有发第二份。 |
 
 `socialInbox/socialInboxIssuances` 继续使用既有私有账本；容量不够保持原包可领，可信来源与永久墓碑防止来源重试再发。其他玩法尚未接入转投，不外推。字段、原PC连续操作、测试与回退见[通用收件箱](analysis/inbox-delivery-20261125.md)。
+
+
+## 2026-11-25 普通等级成就多档领取
+
+| 字段 | 来源 | 证据与本服解释 |
+| --- | --- | --- |
+| `getTrophyProgress.playerLevel.level/status/window` 和领取的 `progress.playerLevel` | bundle／待验证 | mypageTrophyUpdate展开原maxLevel并以level为当前档；mypageTrophyItem按前档／当前complete／accept／末档lock显示。17档门槛4..20及奖励引用来自原表；服务端顺序推进、首档提醒策略为本服实现，后续弹窗规则待验证。 |
+| `completeTrophy.rewards/characters/equips/toInBox` | bundle | 原mypageTrophyReward.load/update读取四表，rewards为itemId→number；characters/equips消费Count，本服只返回本次直接入库的真实实例ID。toInBox保留原大小写，整包转投为本服容量策略；非容量规则错误仍整笔拒绝。 |
+| `completeTrophy.tierId/operationId` 请求 | 待验证（本服兼容协议扩展） | 原WebApiClient只有token/access/category；新客户端从原窗口id_带出tierId，每次load生成一次32位GUID，RPC／HTTP重试复用。服务端绑定自身首个未领档及会话角色，相同编号变更档位拒绝，旧无身份请求不猜下一档。 |
+| `completeTrophy.inventoryStatus` 及 `resources/actionPoints/entity/characterCount/equipCount/inboxParcelCount` | 待验证（本服协议扩展） | 复用收件箱已接的绝对库存消费者，在原奖励窗更新后覆盖显示；不把原窗口直接累加的满仓奖励或重试再加一次。同操作重放返回原奖品、当前进度和当前快照。 |
+
+内部仍以accountProgress.trophyClaims存领取事实，trophyOperationsV1保存本服操作收据；旧首档账本连续校验后保留，不重新发奖。原服导入历史迁移不在本批范围。完整来源／样本、客户端证据及回退见[普通等级成就](analysis/ordinary-trophies-20261125.md)。

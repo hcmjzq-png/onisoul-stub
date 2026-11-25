@@ -1,0 +1,676 @@
+{
+  "item01": {
+    "item01_0134101": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01341_01"
+    },
+    "item01_0154401": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01544_01"
+    },
+    "item01_0156001": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01560_01"
+    },
+    "item01_0156501": {
+      "enable": true,
+      "category": "character",
+      "parameterId": "chara1_01565_01"
+    }
+  },
+  "character": {
+    "chara1_01341_01": {
+      "id": "chara1_01341_01",
+      "atk": 240,
+      "def": 240,
+      "int": 270,
+      "rarity": "C"
+    },
+    "chara1_01544_01": {
+      "id": "chara1_01544_01",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668,
+      "rarity": "SSS"
+    },
+    "chara1_01560_01": {
+      "id": "chara1_01560_01",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668,
+      "rarity": "SSS"
+    },
+    "chara1_01565_01": {
+      "id": "chara1_01565_01",
+      "atk": 1666,
+      "def": 1666,
+      "int": 1668,
+      "rarity": "SSS"
+    }
+  },
+  "item04": {
+    "item04_0200043": {
+      "id": "item04_0200043",
+      "enable": true,
+      "category": "draft",
+      "parameterId": "draft2000043"
+    },
+    "item04_0200044": {
+      "id": "item04_0200044",
+      "enable": true,
+      "category": "draft",
+      "parameterId": "draft2000044"
+    },
+    "item04_0200045": {
+      "id": "item04_0200045",
+      "enable": true,
+      "category": "draft",
+      "parameterId": "draft2000045"
+    }
+  },
+  "draft": {
+    "draft2000043": {
+      "id": "draft2000043"
+    },
+    "draft2000044": {
+      "id": "draft2000044"
+    },
+    "draft2000045": {
+      "id": "draft2000045"
+    }
+  },
+  "item07": {
+    "item07_0010007": {
+      "id": "item07_0010007",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000107"
+    },
+    "item07_0020001": {
+      "id": "item07_0020001",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000201"
+    },
+    "item07_0030005": {
+      "id": "item07_0030005",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000305"
+    },
+    "item07_0060005": {
+      "id": "item07_0060005",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000605"
+    },
+    "item07_0080001": {
+      "id": "item07_0080001",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000801"
+    },
+    "item07_0080002": {
+      "id": "item07_0080002",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000802"
+    },
+    "item07_0080003": {
+      "id": "item07_0080003",
+      "enable": true,
+      "category": "consumable",
+      "parameterId": "potion0000803"
+    }
+  },
+  "potion": {
+    "potion0000107": {
+      "id": "potion0000107",
+      "itemID": "item07_0010007"
+    },
+    "potion0000201": {
+      "id": "potion0000201",
+      "itemID": "item07_0020001"
+    },
+    "potion0000305": {
+      "id": "potion0000305",
+      "itemID": "item07_0030005"
+    },
+    "potion0000605": {
+      "id": "potion0000605",
+      "itemID": "item07_0060005"
+    },
+    "potion0000801": {
+      "id": "potion0000801",
+      "itemID": "item07_0080001"
+    },
+    "potion0000802": {
+      "id": "potion0000802",
+      "itemID": "item07_0080002"
+    },
+    "potion0000803": {
+      "id": "potion0000803",
+      "itemID": "item07_0080003"
+    }
+  },
+  "item08": {
+    "item08_0102701": {
+      "id": "item08_0102701",
+      "enable": true,
+      "category": "jewel",
+      "parameterId": "none"
+    }
+  },
+  "defines": {
+    "soul_limit": {
+      "id": "soul_limit",
+      "value": 60000
+    }
+  },
+  "playerLevel": {
+    "1": {
+      "id": 1,
+      "exp": 200,
+      "PP": 25,
+      "BP": 100,
+      "MP": 25,
+      "friend": 50,
+      "maxGold": 100000,
+      "maxFood": 100000,
+      "maxWood": 100000,
+      "maxIron": 100000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 1,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "2": {
+      "id": 2,
+      "exp": 500,
+      "PP": 30,
+      "BP": 100,
+      "MP": 30,
+      "friend": 51,
+      "maxGold": 200000,
+      "maxFood": 200000,
+      "maxWood": 200000,
+      "maxIron": 200000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 1,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "3": {
+      "id": 3,
+      "exp": 950,
+      "PP": 35,
+      "BP": 100,
+      "MP": 35,
+      "friend": 52,
+      "maxGold": 300000,
+      "maxFood": 300000,
+      "maxWood": 300000,
+      "maxIron": 300000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 1,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "4": {
+      "id": 4,
+      "exp": 1550,
+      "PP": 40,
+      "BP": 100,
+      "MP": 40,
+      "friend": 53,
+      "maxGold": 400000,
+      "maxFood": 400000,
+      "maxWood": 400000,
+      "maxIron": 400000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 1,
+      "dispMessage": "LVUP_MESS_0002"
+    },
+    "5": {
+      "id": 5,
+      "exp": 2525,
+      "PP": 45,
+      "BP": 100,
+      "MP": 45,
+      "friend": 54,
+      "maxGold": 500000,
+      "maxFood": 500000,
+      "maxWood": 500000,
+      "maxIron": 500000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "po_mission_07000",
+      "attackDeckCount": 2,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "6": {
+      "id": 6,
+      "exp": 3773,
+      "PP": 50,
+      "BP": 100,
+      "MP": 50,
+      "friend": 55,
+      "maxGold": 600000,
+      "maxFood": 600000,
+      "maxWood": 600000,
+      "maxIron": 600000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 2,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "7": {
+      "id": 7,
+      "exp": 5320,
+      "PP": 52,
+      "BP": 100,
+      "MP": 52,
+      "friend": 56,
+      "maxGold": 700000,
+      "maxFood": 700000,
+      "maxWood": 700000,
+      "maxIron": 700000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 2,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "8": {
+      "id": 8,
+      "exp": 7192,
+      "PP": 54,
+      "BP": 100,
+      "MP": 54,
+      "friend": 57,
+      "maxGold": 800000,
+      "maxFood": 800000,
+      "maxWood": 800000,
+      "maxIron": 800000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 2,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "9": {
+      "id": 9,
+      "exp": 9415,
+      "PP": 56,
+      "BP": 100,
+      "MP": 56,
+      "friend": 58,
+      "maxGold": 900000,
+      "maxFood": 900000,
+      "maxWood": 900000,
+      "maxIron": 900000,
+      "maxCharacter": 400,
+      "maxBuilding": 600,
+      "maxEquip": 100,
+      "mapSize0": [
+        30,
+        30
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 2,
+      "dispMessage": "LVUP_MESS_0003"
+    },
+    "10": {
+      "id": 10,
+      "exp": 11815,
+      "PP": 58,
+      "BP": 100,
+      "MP": 58,
+      "friend": 59,
+      "maxGold": 1000000,
+      "maxFood": 1000000,
+      "maxWood": 1000000,
+      "maxIron": 1000000,
+      "maxCharacter": 450,
+      "maxBuilding": 605,
+      "maxEquip": 100,
+      "mapSize0": [
+        34,
+        34
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "po_mission_07001",
+      "attackDeckCount": 3,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "11": {
+      "id": 11,
+      "exp": 17755,
+      "PP": 60,
+      "BP": 100,
+      "MP": 60,
+      "friend": 60,
+      "maxGold": 1100000,
+      "maxFood": 1100000,
+      "maxWood": 1100000,
+      "maxIron": 1100000,
+      "maxCharacter": 450,
+      "maxBuilding": 605,
+      "maxEquip": 100,
+      "mapSize0": [
+        34,
+        34
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 3,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "12": {
+      "id": 12,
+      "exp": 29275,
+      "PP": 62,
+      "BP": 100,
+      "MP": 62,
+      "friend": 61,
+      "maxGold": 1200000,
+      "maxFood": 1200000,
+      "maxWood": 1200000,
+      "maxIron": 1200000,
+      "maxCharacter": 450,
+      "maxBuilding": 605,
+      "maxEquip": 100,
+      "mapSize0": [
+        34,
+        34
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 3,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "13": {
+      "id": 13,
+      "exp": 44875,
+      "PP": 64,
+      "BP": 100,
+      "MP": 64,
+      "friend": 62,
+      "maxGold": 1300000,
+      "maxFood": 1300000,
+      "maxWood": 1300000,
+      "maxIron": 1300000,
+      "maxCharacter": 450,
+      "maxBuilding": 605,
+      "maxEquip": 100,
+      "mapSize0": [
+        34,
+        34
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 3,
+      "dispMessage": "LVUP_MESS_0004"
+    },
+    "14": {
+      "id": 14,
+      "exp": 70075,
+      "PP": 66,
+      "BP": 100,
+      "MP": 66,
+      "friend": 63,
+      "maxGold": 1400000,
+      "maxFood": 1400000,
+      "maxWood": 1400000,
+      "maxIron": 1400000,
+      "maxCharacter": 450,
+      "maxBuilding": 605,
+      "maxEquip": 100,
+      "mapSize0": [
+        38,
+        38
+      ],
+      "mapSize1": [],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 3,
+      "dispMessage": "LVUP_MESS_0005"
+    },
+    "15": {
+      "id": 15,
+      "exp": 107875,
+      "PP": 68,
+      "BP": 100,
+      "MP": 68,
+      "friend": 64,
+      "maxGold": 1500000,
+      "maxFood": 1500000,
+      "maxWood": 1500000,
+      "maxIron": 1500000,
+      "maxCharacter": 500,
+      "maxBuilding": 905,
+      "maxEquip": 100,
+      "mapSize0": [
+        38,
+        38
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [],
+      "requirementForNext": "po_mission_07002",
+      "attackDeckCount": 4,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "16": {
+      "id": 16,
+      "exp": 163869,
+      "PP": 70,
+      "BP": 100,
+      "MP": 70,
+      "friend": 65,
+      "maxGold": 1600000,
+      "maxFood": 1600000,
+      "maxWood": 1600000,
+      "maxIron": 1600000,
+      "maxCharacter": 500,
+      "maxBuilding": 905,
+      "maxEquip": 100,
+      "mapSize0": [
+        38,
+        38
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 4,
+      "dispMessage": "LVUP_MESS_0004"
+    },
+    "17": {
+      "id": 17,
+      "exp": 247795,
+      "PP": 72,
+      "BP": 100,
+      "MP": 72,
+      "friend": 66,
+      "maxGold": 1700000,
+      "maxFood": 1700000,
+      "maxWood": 1700000,
+      "maxIron": 1700000,
+      "maxCharacter": 500,
+      "maxBuilding": 905,
+      "maxEquip": 100,
+      "mapSize0": [
+        42,
+        42
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 4,
+      "dispMessage": "LVUP_MESS_0001"
+    },
+    "18": {
+      "id": 18,
+      "exp": 367100,
+      "PP": 74,
+      "BP": 100,
+      "MP": 74,
+      "friend": 67,
+      "maxGold": 1800000,
+      "maxFood": 1800000,
+      "maxWood": 1800000,
+      "maxIron": 1800000,
+      "maxCharacter": 500,
+      "maxBuilding": 905,
+      "maxEquip": 100,
+      "mapSize0": [
+        42,
+        42
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 4,
+      "dispMessage": "LVUP_MESS_0004"
+    },
+    "19": {
+      "id": 19,
+      "exp": 530120,
+      "PP": 76,
+      "BP": 100,
+      "MP": 76,
+      "friend": 68,
+      "maxGold": 1900000,
+      "maxFood": 1900000,
+      "maxWood": 1900000,
+      "maxIron": 1900000,
+      "maxCharacter": 500,
+      "maxBuilding": 905,
+      "maxEquip": 100,
+      "mapSize0": [
+        46,
+        46
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [],
+      "requirementForNext": "none",
+      "attackDeckCount": 4,
+      "dispMessage": "LVUP_MESS_0006"
+    },
+    "20": {
+      "id": 20,
+      "exp": 746105,
+      "PP": 78,
+      "BP": 100,
+      "MP": 78,
+      "friend": 69,
+      "maxGold": 2000000,
+      "maxFood": 2000000,
+      "maxWood": 2000000,
+      "maxIron": 2000000,
+      "maxCharacter": 525,
+      "maxBuilding": 910,
+      "maxEquip": 100,
+      "mapSize0": [
+        50,
+        50
+      ],
+      "mapSize1": [
+        40,
+        40
+      ],
+      "mapSize2": [
+        28,
+        28
+      ],
+      "requirementForNext": "po_mission_07003",
+      "attackDeckCount": 5,
+      "dispMessage": "LVUP_MESS_0001"
+    }
+  }
+}

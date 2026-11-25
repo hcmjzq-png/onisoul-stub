@@ -39,6 +39,8 @@ def run(table_dir: Path) -> dict:
         return service, registry, session
     service, registry, session = connect()
     def call(name, **params):
+        if name == 'completeTrophy':
+            params = {'tierId': 'playerLevel_001', 'operationId': '1' * 32, **params}
         code, body = registry.dispatch('trophy/' + name, {'access': 'mypage', **params}, session)
         check(code == 200 and isinstance(body, dict), 'invalid dispatch response')
         return body
@@ -59,7 +61,7 @@ def run(table_dir: Path) -> dict:
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda _: call('completeTrophy', category='playerLevel'), range(16)))
     wins = [result for result in results if 'errorReason' not in result]
-    check(len(wins) == 1, 'first claim did not have exactly one winner')
+    check(len(wins) == len(results), 'same-intent retries must return their receipt')
     check(wins[0]['rewards'] == {'item11_0000101': 100000.0, 'item08_0102701': 6.0},
           'original reward mismatch')
     service, registry, session = connect()
@@ -67,12 +69,12 @@ def run(table_dir: Path) -> dict:
     check(after['resources']['gold']['amount'] == before['resources']['gold']['amount'] + 100000,
           'gold not persisted once')
     check(after['items']['item08_0102701'] == 6, 'jewels not persisted once')
-    check(call('getTrophyProgress') == {'playerLevel': {'level': 1.0, 'status': 'lock', 'window': 0.0}},
-          'claim status not persisted or unsupported next tier advertised')
-    check('errorReason' in call('completeTrophy', category='playerLevel'), 'relogin replay granted reward')
+    check(call('getTrophyProgress') == {'playerLevel': {'level': 2.0, 'status': 'accept', 'window': 0.0}},
+          'next-tier progress not persisted')
+    check(call('completeTrophy', category='playerLevel')['rewards'] == wins[0]['rewards'], 'relogin replay lost receipt')
     check(states.load(session['playerId']) == after, 'read/replay changed persistent state')
     return {'ok': True, 'storage': 'isolated memory', 'unity_accepted': False,
-            'concurrent_requests': len(results), 'successful_claims': len(wins),
+            'concurrent_requests': len(results), 'successful_replies': len(wins), 'award_transactions': 1,
             'reward': wins[0]['rewards'], 'placeholders': sum(
                 handler.__module__ == 'app.business.placeholders' for handler in registry._handlers.values())}
 
