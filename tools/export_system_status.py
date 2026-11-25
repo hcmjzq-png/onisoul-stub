@@ -83,6 +83,12 @@ NOTES = {
     "trophy/completeTrophy": "普通恶鬼及普通VS原表奖励入库与幂等；其他access保持既有处理",
     "turfWar/getWarSituation": "未参战哨兵兼容回包；不代表战争实现",
     "common/getEventStatuses": "空活动状态；不生产活动",
+    "common/getLoginStampSheet": "本服每月14格签到计划与已存收据；不是原服活动恢复",
+    "common/stampLoginSheet": "本服日界线、每日一次、奖励与收据同笔保存；自动签到资源截上限",
+    "dailymission/getDailyMission": "4项正常结算产生的本服日常；原日常场景用本地兼容入口",
+    "dailymission/getDailyMissionReward": "按余额门槛每日各档一次，奖励与领取收据同笔保存",
+    "dailymission/exchangeDailyMissionItem": "本服两种回复药兑换，扣点与物品／每日收据同笔保存",
+    "dailymission/getPoint": "读取本服当前日常可用点数；客户端不能上报点数",
     "common/getShopsale": "空促销状态；不代表促销实现",
     "common/getPlayerEntity": "受限消费点仅返回 playerId；不是完整玩家快照",
     "common/getPlayerCogid": "本服会话身份兼容；不是原 COG 平台接入",
@@ -90,7 +96,8 @@ NOTES = {
     "common/getServerTime": "会话确认与信封时间；不是时间玩法",
     "auth/keepAliveContainer": "会话保活确认",
     "deck/getDeckBonus": "编队引用可读；未激活限时/排行加成",
-    "politic/lottery/getSouls": "仅读取已存七色魂余额；抽奖未实现",
+    "politic/lottery/getSouls": "读取已存七色魂余额；正常抽签见 ordinary-lottery-20261125.md",
+    "politic/lottery/lot": "普通魂签原表权重、扣魂和原子发奖；初始技能及无nonce重试仍有缺口",
     "plugin/getPluginData": "已存设置/时长可读；不生产挂机权益",
     "plugin/getPluginLog": "诊断日志；不是战果或奖励账本",
     "plugin/addPluginLog": "诊断日志；不发放奖励",
@@ -155,6 +162,8 @@ def export(output: Path) -> dict:
     summary = {
         "source_commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "source_worktree_dirty": bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, text=True).strip()),
         "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
         "registered": len(rows), "runtime_kinds": dict(sorted(totals.items())),
         "legacy_placeholder_total": sum(totals[k] for k in

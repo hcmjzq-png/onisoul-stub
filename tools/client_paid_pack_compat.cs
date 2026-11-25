@@ -14,6 +14,8 @@ public class OniPaidPackCompat : MonoBehaviour
     private bool national;
     private bool gigantic;
     private bool cog;
+    private bool daily;
+    private Hashtable dailyData;
     private string originalToken;
     private string giantStatus = "Join the test event first.";
     private double dedication;
@@ -56,11 +58,29 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.F9) || Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
+        { daily = false; window = new Rect(620, 40, 580, 310); }
         if (!Allowed()) visible = false;
         else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || cog || !visible; national = gigantic = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F12)) { visible = !cog || !visible; cog = true; national = gigantic = false; }
+        else if (Allowed() && Input.GetKeyDown(KeyCode.F7))
+        {
+            Component changer = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;
+            if (changer != null && Convert.ToString(changer.GetType().GetProperty("SceneName").GetValue(changer, null)) == "politic")
+                TryOpenDaily("dailyMission");
+        }
+        if (visible && daily)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) { daily = visible = false; window = new Rect(620,40,580,310); }
+            else if (!busy && Input.GetKeyDown(KeyCode.R)) Send("dailymission/getDailyMission",new Hashtable(),false);
+            else if (!busy && dailyData != null)
+            {
+                KeyCode[] keys = { KeyCode.Alpha1,KeyCode.Alpha2,KeyCode.Alpha3,KeyCode.Alpha4,KeyCode.Alpha5,KeyCode.Alpha6 };
+                for (int i=0;i<keys.Length;i++) if (Input.GetKeyDown(keys[i])) DailySubmit(i<4?i:i-4,i>=4);
+            }
+        }
         if (!visible)
         {
             if (heldInput && input != null) inputField.SetValue(input, previousInput);
@@ -83,11 +103,12 @@ public class OniPaidPackCompat : MonoBehaviour
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, "Local | F9 pack / F10 nation / F11 gigantic / F12 Cog");
+        window = GUI.Window(7909, window, Draw, daily ? "Daily Missions" : "Local | F9 pack / F10 nation / F11 gigantic / F12 Cog");
         GUI.depth = prior;
     }
     private void Draw(int id)
     {
+        if (daily) { DrawDaily(); return; }
         if (cog) { DrawCog(); return; }
         if (gigantic) { DrawGigantic(); return; }
         if (national) { DrawNation(); return; }
@@ -111,6 +132,85 @@ public class OniPaidPackCompat : MonoBehaviour
         if (GUILayout.Button("Close")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0, 0, window.width, 20));
+    }
+    public static bool TryOpenDaily(string sceneName)
+    {
+        if (sceneName != "dailyMission" || !Allowed()) return false;
+        Install();
+        instance.daily = true; instance.visible = true;
+        instance.national = instance.gigantic = instance.cog = false;
+        instance.busy = false;
+        instance.window = new Rect(170, 130, 900, 560);
+        instance.Send("dailymission/getDailyMission", new Hashtable(), false);
+        return true;
+    }
+    private void DrawDaily()
+    {
+        GUILayout.Label("Daily missions | local rules | 1-4 claim, 5-6 exchange, R refresh, Esc town");
+        if (dailyData != null)
+        {
+            GUILayout.Label("Active points: " + dailyData["point"] + " | Reset 00:00 UTC+8");
+            Hashtable missions = dailyData["mission"] as Hashtable;
+            string[] ids = { "daily_mission_9", "daily_mission_21", "daily_mission_28", "daily_mission_41" };
+            string[] names = { "Draw a soul lottery", "Finish an ordinary PVP battle", "Buy a building draft", "Harvest forestry / farm / refinery" };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                Hashtable row = missions[ids[i]] as Hashtable;
+                GUILayout.Label(names[i] + "   " + row["curCount"] + " / " + row["totalCount"] + "   +" + row["getPoint"]);
+            }
+            DrawDailyRewards("reward", "getDailyMissionReward", false);
+            DrawDailyRewards("exchange", "exchangeDailyMissionItem", true);
+        }
+        GUI.enabled = !busy;
+        if (GUILayout.Button("Refresh progress from server")) Send("dailymission/getDailyMission", new Hashtable(), false);
+        GUI.enabled = true;
+        if (GUILayout.Button("Return to town"))
+        {
+            daily = visible = false;
+            window = new Rect(620, 40, 580, 310);
+        }
+        GUILayout.Label(message);
+        GUI.DragWindow(new Rect(0, 0, window.width, 20));
+    }
+    private void DrawDailyRewards(string section, string api, bool exchange)
+    {
+        Hashtable rewards = dailyData[section] as Hashtable;
+        for (int i = 0; i < rewards.Count; i++)
+        {
+            Hashtable row = rewards[i.ToString()] as Hashtable;
+            bool claimed = Convert.ToBoolean(row["state"]);
+            GUI.enabled = !busy && !claimed && Convert.ToDouble(dailyData["point"]) >= Convert.ToDouble(row["point"]);
+            string item = Convert.ToString(row["itemId"]);
+            string name = item == "item11_0000101" ? "Gold" : item == "item11_0000201" ? "Wood" :
+                item == "item11_0000301" ? "Food" : item == "item11_0000401" ? "Iron" :
+                item == "item07_0010001" ? "Domestic point potion" : "Story point potion";
+            if (GUILayout.Button((exchange ? "Exchange " : "Claim ") + name + " x" + row["amount"]
+                + " | " + row["point"] + " points" + (claimed ? " | Received" : "")))
+            {
+                DailySubmit(i,exchange);
+            }
+        }
+        GUI.enabled = true;
+    }
+    private void OnDailyReply(object result)
+    {
+        Hashtable body = result as Hashtable;
+        if (body == null) { busy = false; message = "Missing daily response"; return; }
+        if (body.ContainsKey("daily"))
+        {
+            dailyData = body["daily"] as Hashtable;
+            Send("common/getPlayerParams", new Hashtable(), false);
+        }
+        else Send("dailymission/getDailyMission", new Hashtable(), false);
+    }
+    private void DailySubmit(int index,bool exchange)
+    {
+        if (busy || dailyData == null) return;
+        Hashtable rows = dailyData[exchange?"exchange":"reward"] as Hashtable;
+        Hashtable row = rows[index.ToString()] as Hashtable;
+        if (row==null || Convert.ToBoolean(row["state"]) || Convert.ToDouble(dailyData["point"])<Convert.ToDouble(row["point"])) return;
+        Hashtable args = new Hashtable(); args["rewardIndex"] = index;
+        Send("dailymission/"+(exchange?"exchangeDailyMissionItem":"getDailyMissionReward"),args,false);
     }
     private void DrawNation()
     {
@@ -148,6 +248,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
                 api == "common/getPlayerParams" ? "OnStatus" :
+                  api.StartsWith("dailymission/") ? "OnDailyReply" :
                 api == "debug/localCogTicket" ? "OnCogTicket" :
                 api.StartsWith("giganticRaidBoss/") ? "OnGiganticReply" :
                 (api == "common/dedicate" || api == "common/getBriefOfNationalPower" || api == "ranking/getBriefOfNationalPower")
@@ -266,7 +367,8 @@ public class OniPaidPackCompat : MonoBehaviour
             object owner = Type("Singleton`1").MakeGenericType(status).GetProperty("Instance").GetValue(null, null);
             status.GetMethod("updateResources").Invoke(owner, new object[] { body["resources"] });
             status.GetMethod("updateCharacterCount").Invoke(owner, new object[] { body });
-            message = national ? "Read back shared national power, ranking and gold balance."
+            message = daily ? "Progress and rewards read back; town HUD synchronized."
+                : national ? "Read back shared national power, ranking and gold balance."
                 : "Server readback synchronized HUD and character count. Range " + range
                   + ". Close and reopen native Formation to read inventory.";
         }

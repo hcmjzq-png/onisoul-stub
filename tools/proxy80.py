@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.protocol import envelope
+from app.protocol.legacy_msgpack import unpack as unpack_msgpack
 
 ROOT = os.environ.get("ONI_ROOT") or str(Path(__file__).resolve().parents[1])
 LOG_DIR = os.environ.get("ONI_LOG_DIR") or os.path.join(ROOT, "logs")
@@ -56,6 +57,11 @@ def capture_body(body: bytes, ctype: str, *, request: bool = False) -> str:
     # Parse before truncating: truncated JSON must never fall back to raw secrets.
     if request:
         value = envelope.parse_params(body, ctype)
+    elif "msgpack" in ctype.lower():
+        try:
+            value = unpack_msgpack(body)
+        except (ValueError, UnicodeError):
+            return "<unparsed response>"
     elif "json" in ctype.lower():
         try:
             value = json.loads(body)
