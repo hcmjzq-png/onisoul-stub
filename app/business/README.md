@@ -28,6 +28,7 @@
 | 身份兼容与插件日志 | `account_progress_services.py` | Cogid、插件读取/日志的白名单，不开放全部插件入口 |
 | 好友与包裹 | `social_services.py`、`social_inbox_services.py` | 7 个好友、2 个四资源包裹入口 |
 | 好友生产 | `friend_production.py` | 7 个原访城/配方/助收/加速入口；同一双玩家事务，日次数/分配采用兼容策略 |
+| 普通主城旅交易 | `travel_trade.py` | 出发/状态/领取/中止4接口；原表费用/时长/奖励，本服抽样；旅次和操作收据、锁定、连续多趟；水运后置 |
 | 周期通知 | `periodic.py`、`show_off.py` | 好友申请/待领通知、公告与展示字段；演示广播默认关闭 |
 | 未参战兼容状态 | `turf_war.py` | 只返回未参战哨兵，不是战争结算 |
 | 权限拒绝 | `admin_debug_services.py` | 32 个管理/调试入口禁用政策 |

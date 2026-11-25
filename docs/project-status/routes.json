@@ -1,14 +1,15 @@
 {
-  "source_commit": "6a713ded7811116c715e860ec9290e973303e099",
+  "source_commit": "2851abc871a525ebb67d8bf261b241754c0a9457",
+  "source_worktree_dirty": true,
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 239,
-    "dedicated_handler": 121,
+    "contract_default": 228,
+    "dedicated_handler": 132,
     "disabled": 32,
     "explicit_failure": 10
   },
-  "legacy_placeholder_total": 281,
+  "legacy_placeholder_total": 270,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -29,8 +30,8 @@
       "name": "新手任务与成长",
       "registered": 22,
       "runtime_kinds": {
-        "contract_default": 11,
-        "dedicated_handler": 11
+        "contract_default": 7,
+        "dedicated_handler": 15
       }
     },
     "S04": {
@@ -53,23 +54,23 @@
       "name": "武将与养成",
       "registered": 48,
       "runtime_kinds": {
-        "contract_default": 22,
-        "dedicated_handler": 26
+        "contract_default": 21,
+        "dedicated_handler": 27
       }
     },
     "S07": {
       "name": "商店与交易",
-      "registered": 35,
+      "registered": 39,
       "runtime_kinds": {
         "contract_default": 32,
-        "dedicated_handler": 3
+        "dedicated_handler": 7
       }
     },
     "S08": {
       "name": "物语与战斗",
-      "registered": 39,
+      "registered": 35,
       "runtime_kinds": {
-        "contract_default": 19,
+        "contract_default": 15,
         "dedicated_handler": 10,
         "explicit_failure": 10
       }
@@ -94,8 +95,8 @@
       "name": "排行与活动",
       "registered": 77,
       "runtime_kinds": {
-        "contract_default": 63,
-        "dedicated_handler": 14
+        "contract_default": 61,
+        "dedicated_handler": 16
       }
     },
     "S12": {

@@ -398,3 +398,21 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 同类模板审计还涉及两个建筑升级入口；四个真实处理器共用本次修复。
 尚未实现的 conflateBuilding 改为明确 no stub response，保留真正失败的 errorReason。
 普通重登缺失 scr2_000001 的临时锁另由客户端兼容补丁处理，不是协议字段或任务解锁修改。
+
+## 2026-11-25 普通主城旅交易与操作身份
+
+| 字段 | 来源 | 客户端证据与本服解释 |
+| --- | --- | --- |
+| `send3.mapId/buildingId/errantryId` 请求 | bundle | WebApiClient.cs:3480-3490；仅普通主城mapId=0开放。 |
+| `send3.isActive/dueTime/errantryId/buildingId` 响应 | bundle | UserStatus.TravelCommerce.updateTravel:603-624；bool／Unix秒number／string／number。费用与时长来自原errantry表。 |
+| `getStatus3.<mapId>.errantry` | bundle | UserStatus.updateErrantry:1765-1786；未出发只给isActive=false是兼容策略。 |
+| `getStatus3.0.politicDeck.<slot>.int/intAdd/baseId/grade/voice`、`totalIntelligence` | bundle／待验证 | PoliticDeckTableAccessor:28-52,87-113；字段类型有证据。数值按本人持久卡牌及满足品阶的已装备武具计算，总数求和为本服规则，未恢复国技／国力／临时效果叠加公式。 |
+| `receive3.catalog/errantryId/results.<slot>.resultId/reward.<itemId>` | bundle | PoliticFSMErrantryReward:26-82、PoliticScriptCommand:1129-1186；原奖励ID、组和数量来自原表，原生RewardMenu仅更新显示，入库在服务端领取事务中完成。 |
+| `call3` 请求mapId、成功回调 | bundle／待验证 | WebApiClient:3503-3512、PoliticErrantryEntryWindow.callErrantry；原回调只清旅次。本服未到期中止、不退款、不发奖、不加errantryTimes，原服中止规则待验证。 |
+| 旅交易写请求`operationId`，领取／中止请求`journeyId`；响应`journeyId` | 待验证（本服协议扩展） | 原包无这些字段。兼容补丁在WebApiClient.httpCall重试循环之前生成32位十六进制操作ID；TravelCommerce.updateTravel读取服务端旅次ID。旧无标识写请求扣费前拒绝；每趟独立，收据与余额同次CAS保存。 |
+| `getStatus3.0.options/availableBuildingId` | 待验证（本服兼容入口字段） | F6键盘入口读取六路线原nameId／门槛／费用／时长及本人可用城堡；原面板忽略扩展字段。不是原服字段声明。 |
+| `politic/lottery/lot.operationId` 请求 | 待验证（本服协议扩展） | 同一httpCall参数在内部10次重试间不变；相同ID／意图返回原结果，相同ID改池或次数拒绝，新ID可再次正常抽签。无ID请求不再重复扣魂。 |
+
+内部`travelTradeV1/travelTradeReceiptsV1/ordinaryLotteryReceiptsV1`不作为原协议字段。旅交易结果出发时冻结；本服抽样、中止、容量和收据上限的完整边界见[本轮记录](analysis/travel-trade-20261125.md)。
+
+任务`errantryTimes`条件来源为**bundle**：`PoliticMissionConditionOne.gafErrantryTimes:348-358`读取UserStatus完成次数；原任务144／147／148用`grade=any, level=none, target=none`与1／3／5次门槛。服务端只读取持久`counters.errantryTimes`，成功领取增加一次，中止和请求重发不增加；不接受客户端work值作完成证明。

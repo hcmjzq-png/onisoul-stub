@@ -8,6 +8,8 @@ from app import environment, state
 from app.business import decks, response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.player_services import PlayerServices, integer
+from app.business.ordinary_lottery import OrdinaryLottery
+from app.protocol.legacy_msgpack import NativeMsgpackResponse
 
 
 API = "politic/lottery/lot"
@@ -84,7 +86,8 @@ class LocalLottery(PlayerServices):
             with state.atomic(player_ids=(player_id,), shared_keys=(key,)) as unit:
                 record, player = unit.records[key], unit.players[player_id]
                 if not record or not record.get("active"):
-                    raise ValueError("请先在本地调试工具准备卡池和抽卡资源。")
+                    payload = OrdinaryLottery(self.service).settle_request(player, params)
+                    return NativeMsgpackResponse(response_shapes.success(API, payload))
                 if (pool_id, count) != (record["pool"], record["count"]):
                     raise ValueError("请按本地调试工具显示的卡池和抽卡次数操作。")
                 receipt = record.get("receipt")

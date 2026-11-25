@@ -1,4 +1,18 @@
 table_file	root_key	accessor_classes	purpose
+errantry_result_0001.json	errantry_result_0001	ErrantryResultTableAccessor	original ordinary main-map route results; local sampling policy
+errantry_result_0002.json	errantry_result_0002	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0003.json	errantry_result_0003	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0004.json	errantry_result_0004	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0005.json	errantry_result_0005	ErrantryResultTableAccessor	original ordinary main-map route results
+errantry_result_0006.json	errantry_result_0006	ErrantryResultTableAccessor	original ordinary main-map route results
+reward07_errantry.json	reward07_errantry	RewardTableAccessor	original reward groups/quantities; local sampling policy; waterborne deferred
+lottery_oni.json	lottery_oni		original purple soul lottery weights and quantities; availability exclusions are local policy
+lottery_turf_war.json	lottery_turf_war		original red soul lottery weights and quantities
+lottery_green.json	lottery_green		original green soul lottery weights and quantities
+lottery_blue.json	lottery_blue		original blue soul lottery weights and quantities
+lottery_yellow.json	lottery_yellow		original yellow soul lottery weights and quantities
+lottery_black.json	lottery_black		original black soul lottery weights and quantities
+lottery_white.json	lottery_white		original white soul lottery weights and quantities
 item01.json	item01	ItemsTableAccessor	beginning_equipment character item ids to base character ids
 item01Message.json	message	MessageTableAccessor	original character names for local debugging and battle results
 item07Message.json	message	MessageTableAccessor	original names for local debug consumables

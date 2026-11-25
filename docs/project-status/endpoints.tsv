@@ -46,7 +46,7 @@ S11	common/getBriefOfNationalPower	contract_default	app.business.placeholders	pl
 S06	common/getCharacters	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	common/getEquips	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S11	common/getEventStatuses	dedicated_handler	app.business.gameplay	guarded	空活动状态；不生产活动
-S11	common/getLoginStampSheet	contract_default	app.business.placeholders	placeholder_common_getLoginStampSheet	仅契约默认回包；未实现玩法
+S11	common/getLoginStampSheet	dedicated_handler	app.business.gameplay	guarded	本服每月14格签到计划与已存收据；不是原服活动恢复
 S01	common/getPlayerCogid	dedicated_handler	app.business.gameplay	guarded	本服会话身份兼容；不是原 COG 平台接入
 S02	common/getPlayerEntity	dedicated_handler	app.business.gameplay	guarded	受限消费点仅返回 playerId；不是完整玩家快照
 S02	common/getPlayerParams	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
@@ -61,7 +61,7 @@ S03	common/increasePlayerLevel	dedicated_handler	app.business.gameplay	guarded	�
 S01	common/periodicInquiry	dedicated_handler	app.business.periodic	handler	专用处理器；支持范围和验收见功能台账
 S09	common/recordChat	contract_default	app.business.placeholders	placeholder_common_recordChat	仅契约默认回包；未实现玩法
 S03	common/solvePlayerLevelCap	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S11	common/stampLoginSheet	contract_default	app.business.placeholders	placeholder_common_stampLoginSheet	仅契约默认回包；未实现玩法
+S11	common/stampLoginSheet	dedicated_handler	app.business.gameplay	guarded	本服日界线、每日一次、奖励与收据同笔保存；自动签到资源截上限
 S09	community/bbs/closeBbs	contract_default	app.business.placeholders	placeholder_community_bbs_closeBbs	仅契约默认回包；未实现玩法
 S09	community/bbs/closeThread	contract_default	app.business.placeholders	placeholder_community_bbs_closeThread	仅契约默认回包；未实现玩法
 S09	community/bbs/createBbs	contract_default	app.business.placeholders	placeholder_community_bbs_createBbs	仅契约默认回包；未实现玩法
@@ -79,10 +79,10 @@ S09	community/bbs/openBbs	contract_default	app.business.placeholders	placeholder
 S09	community/bbs/openThread	contract_default	app.business.placeholders	placeholder_community_bbs_openThread	仅契约默认回包；未实现玩法
 S09	community/bbs/postComment	contract_default	app.business.placeholders	placeholder_community_bbs_postComment	仅契约默认回包；未实现玩法
 S09	community/libs/bbsSession	contract_default	app.business.placeholders	placeholder_community_libs_bbsSession	仅契约默认回包；未实现玩法
-S03	dailymission/exchangeDailyMissionItem	contract_default	app.business.placeholders	placeholder_dailymission_exchangeDailyMissionItem	仅契约默认回包；未实现玩法
-S03	dailymission/getDailyMission	contract_default	app.business.placeholders	placeholder_dailymission_getDailyMission	仅契约默认回包；未实现玩法
-S03	dailymission/getDailyMissionReward	contract_default	app.business.placeholders	placeholder_dailymission_getDailyMissionReward	仅契约默认回包；未实现玩法
-S03	dailymission/getPoint	contract_default	app.business.placeholders	placeholder_dailymission_getPoint	仅契约默认回包；未实现玩法
+S03	dailymission/exchangeDailyMissionItem	dedicated_handler	app.business.gameplay	guarded	本服两种回复药兑换，扣点与物品／每日收据同笔保存
+S03	dailymission/getDailyMission	dedicated_handler	app.business.gameplay	guarded	4项正常结算产生的本服日常；原日常场景用本地兼容入口
+S03	dailymission/getDailyMissionReward	dedicated_handler	app.business.gameplay	guarded	按余额门槛每日各档一次，奖励与领取收据同笔保存
+S03	dailymission/getPoint	dedicated_handler	app.business.gameplay	guarded	读取本服当前日常可用点数；客户端不能上报点数
 S12	debug/addCollections	disabled	app.business.placeholders	placeholder_debug_addCollections	管理/调试入口刻意关闭；不以开放它减少占位数
 S12	debug/addItems	disabled	app.business.placeholders	placeholder_debug_addItems	管理/调试入口刻意关闭；不以开放它减少占位数
 S12	debug/clearBuildings	disabled	app.business.placeholders	placeholder_debug_clearBuildings	管理/调试入口刻意关闭；不以开放它减少占位数
@@ -208,16 +208,16 @@ S03	politic/edict/changeState	contract_default	app.business.placeholders	placeho
 S03	politic/edict/getMissionsInProgress	contract_default	app.business.placeholders	placeholder_politic_edict_getMissionsInProgress	仅契约默认回包；未实现玩法
 S03	politic/edict/raiseMission	contract_default	app.business.placeholders	placeholder_politic_edict_raiseMission	仅契约默认回包；未实现玩法
 S03	politic/edict/setWorkingValue	contract_default	app.business.placeholders	placeholder_politic_edict_setWorkingValue	仅契约默认回包；未实现玩法
-S08	politic/errantry/call3	contract_default	app.business.placeholders	placeholder_politic_errantry_call3	仅契约默认回包；未实现玩法
-S08	politic/errantry/getStatus3	contract_default	app.business.placeholders	placeholder_politic_errantry_getStatus3	仅契约默认回包；未实现玩法
-S08	politic/errantry/receive3	contract_default	app.business.placeholders	placeholder_politic_errantry_receive3	仅契约默认回包；未实现玩法
-S08	politic/errantry/send3	contract_default	app.business.placeholders	placeholder_politic_errantry_send3	仅契约默认回包；未实现玩法
+S07	politic/errantry/call3	dedicated_handler	app.business.gameplay	guarded	未到期按journeyId中止；本服不退款/不发奖，收据防重；原服中止规则待验证
+S07	politic/errantry/getStatus3	dedicated_handler	app.business.gameplay	guarded	持久旅次、编队智略、到期时间；兼容入口另读原表选项，不写旅次或免费补点
+S07	politic/errantry/receive3	dedicated_handler	app.business.gameplay	guarded	到期和journeyId校验、冻结结果整批入库与收据；满仓保留待领；可连续出发
+S07	politic/errantry/send3	dedicated_handler	app.business.gameplay	guarded	普通主城六路线原表费用/时长/门槛；可信内政队与合格武具智略，本服抽样；操作收据与出发同次CAS
 S05	politic/fixMapProduct	contract_default	app.business.placeholders	placeholder_politic_fixMapProduct	仅契约默认回包；未实现玩法
 S11	politic/kokugi/addPoint	contract_default	app.business.placeholders	placeholder_politic_kokugi_addPoint	仅契约默认回包；未实现玩法
 S11	politic/kokugi/develop	contract_default	app.business.placeholders	placeholder_politic_kokugi_develop	仅契约默认回包；未实现玩法
 S11	politic/kokugi/getStatus	contract_default	app.business.placeholders	placeholder_politic_kokugi_getStatus	仅契约默认回包；未实现玩法
-S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	仅读取已存七色魂余额；抽奖未实现
-S06	politic/lottery/lot	contract_default	app.business.placeholders	placeholder_politic_lottery_lot	仅契约默认回包；未实现玩法
+S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	读取已存七色魂余额；正常抽签见 ordinary-lottery-20261125.md
+S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	原表权重、扣魂和原子发奖；兼容客户端每次点击operationId防重，旧无nonce请求拒绝；初始技能/特殊规则仍缺
 S04	politic/map/cleanup	contract_default	app.business.placeholders	placeholder_politic_map_cleanup	仅契约默认回包；未实现玩法
 S04	politic/map/getBackgrounds	contract_default	app.business.placeholders	placeholder_politic_map_getBackgrounds	仅契约默认回包；未实现玩法
 S04	politic/map/getMap	contract_default	app.business.placeholders	placeholder_politic_map_getMap	仅契约默认回包；未实现玩法

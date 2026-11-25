@@ -338,5 +338,8 @@ class PlayerServices:
             player["resources"][key]["amount"] -= amount
         for key, amount in goods.items():
             player["items"][key] = int(player["items"].get(key) or 0) + amount * quantity
+        if row["category"] == "draft":
+            from app.business.daily_missions import record_progress
+            record_progress(player, "daily_mission_28", quantity)
         return {"resources": copy.deepcopy(player["resources"]),
                 "result": {key: float(player["items"][key]) for key in goods}}

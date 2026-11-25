@@ -39,7 +39,7 @@ def script():
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 
-def build(template: bytes, *, entry: str = NAME, xml: str | None = None):
+def build(template: bytes, *, entry: str = NAME, xml: str | None = None, messages: dict | None = None):
     import UnityPy
 
     objects = list(UnityPy.load(template).objects)
@@ -48,7 +48,7 @@ def build(template: bytes, *, entry: str = NAME, xml: str | None = None):
     if len(objects) != 3 or {o.read().m_Name for o in texts} != {OLD, OLD + "_stringtable.json"}:
         raise ValueError("unexpected installed PC startup script template")
     payloads = {entry: script() if xml is None else xml, entry + "_stringtable.json": json.dumps(
-        {"message": {"local_expired": {"JP": MESSAGE}}}, ensure_ascii=False)}
+        {"message": {"local_expired": {"JP": MESSAGE}} if messages is None else messages}, ensure_ascii=False)}
     changes = {}
     for obj in texts:
         tree = obj.read_typetree()
