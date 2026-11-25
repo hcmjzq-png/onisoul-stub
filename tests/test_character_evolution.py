@@ -1,0 +1,266 @@
+"""Evolution wire contract, actual grade table odds, costs and atomic failure."""
+from __future__ import annotations
+
+import copy
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from app import state
+from app.business.character_evolution import API
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
+from app.business.gameplay import GameplayService
+from app.business.registry import Registry
+from tests.test_character_powerup import BASE, SMALL, PowerUpCatalog
+from tools.gameplay_smoke import MemorySessions, MemoryState
+
+SKILL = "skill1_04001_01"
+
+
+class EvolutionCatalog(PowerUpCatalog):
+    def __init__(self):
+        super().__init__()
+        rows = json.loads((Path(__file__).parent / "fixtures/character_evolution/tables.json").read_text(encoding="utf8"))
+        for name, data in rows.items():
+            self.samples.setdefault(name, {}).update(data)
+
+
+class CharacterEvolutionTests(unittest.TestCase):
+    def setUp(self):
+        self.states, self.sessions, self.catalog = MemoryState(), MemorySessions(), EvolutionCatalog()
+        self.reload()
+        self.session, _ = self.service._issue_login("evolution")
+        self.service.create_player(dict(username="evolve", countryId="country01",
+                                        navigatorId="navi8000101", colorIndex="color1"), self.session)
+        player = self.saved()
+        for key in ("80", "90", "91"):
+            player["characters"][key] = self.service._new_character(BASE, self.catalog.load("character")[BASE])
+        player["characters"]["80"].update({"level": 50.0, "atk": 3210.0, "def": 3210.0, "int": 3210.0})
+        player["resources"]["gold"]["amount"] = 100000
+        player["counters"]["characterCount"] = len(player["characters"])
+        self.save(player)
+
+    def reload(self):
+        self.service = GameplayService(catalog=self.catalog, load_state=self.states.load,
+                                       save_state=self.states.save, session_store=self.sessions)
+        self.registry = self.service.register(Registry()).register_contract_defaults()
+
+    def saved(self):
+        return self.states.load(self.session["playerId"])
+
+    def save(self, player):
+        self.states.save(player, self.session["playerId"])
+
+    def call(self, **changes):
+        params = dict(baseId=80, materialId=90, itemId="empty")
+        params.update(changes)
+        status, result = self.registry.dispatch(API, params, self.session)
+        self.assertEqual(status, 200, result)
+        return result
+
+    def reject(self, **changes):
+        before = self.saved()
+        self.assertIn("errorReason", self.call(**changes))
+        self.assertEqual(self.saved(), before)
+
+    def grade_two(self):
+        player = self.saved()
+        player["characters"]["80"].update(grade=2.0, level=60.0)
+        self.save(player)
+
+    def test_grade_one_success_cost_consumption_full_snapshot_and_reload(self):
+        before = self.saved()
+        result = self.call()
+        self.assertEqual(result["result"], "succeeded")
+        self.assertEqual(result["usedId"], 90.0)
+        self.assertEqual(result["usedResources"], {"gold": 10000.0})
+        self.assertEqual(result["grade"], 2.0)
+        self.assertEqual(result["learningSkills"], {})
+        after = self.saved()
+        self.assertEqual(after["resources"]["gold"]["amount"], 90000)
+        self.assertNotIn("90", after["characters"])
+        self.assertEqual(after["counters"]["characterCount"], len(after["characters"]))
+        self.assertEqual(result["characterData"], character_wire(after["characters"]["80"]))
+        self.assertEqual((result["characterData"]["grade"], result["characterData"]["level"],
+                          result["characterData"]["exp"]), (2.0, 1.0, 0.0))
+        for key in before["characters"]["80"].keys() - {"grade", "level", "exp"}:
+            self.assertEqual(result["characterData"][key], character_wire(before["characters"]["80"])[key])
+        self.reload()
+        self.session, _ = self.service._issue_login("evolution")
+        _, cards = self.registry.dispatch("common/getCharacters", {}, self.session)
+        self.assertEqual(cards["80"], result["characterData"])
+        self.reject()
+
+    def test_75_percent_success_boundary_74_succeeds_75_fails(self):
+        for draw, expected in ((74, "succeeded"), (75, "failed")):
+            self.setUp()
+            self.grade_two()
+            before = self.saved()
+            with patch("app.business.character_evolution.randbelow", return_value=draw) as rng:
+                result = self.call()
+                rng.assert_called_once_with(100)
+            self.assertEqual(result["result"], expected)
+            self.assertEqual(result["usedResources"], {"gold": 30000.0})
+            self.assertNotIn("90", self.saved()["characters"])
+            self.assertEqual(self.saved()["resources"]["gold"]["amount"], 70000)
+            if expected == "failed":
+                self.assertEqual(result["characterData"], character_wire(before["characters"]["80"]))
+                self.assertEqual(result["grade"], 2.0)
+            else:
+                self.assertEqual(result["grade"], 3.0)
+                self.assertEqual(result["characterData"]["level"], 1.0)
+
+    def test_failed_outcome_cannot_be_rerolled_after_restart(self):
+        self.grade_two()
+        with patch("app.business.character_evolution.randbelow", return_value=99):
+            result = self.call()
+        self.assertEqual(result["result"], "failed")
+        self.reload()
+        self.session, _ = self.service._issue_login("evolution")
+        with patch("app.business.character_evolution.randbelow") as rng:
+            self.reject()
+            rng.assert_not_called()
+        # A different owned material is a new legitimate attempt.
+        with patch("app.business.character_evolution.randbelow", return_value=0):
+            self.assertEqual(self.call(materialId=91)["result"], "succeeded")
+
+    def test_saved_skill_awakens_without_replacing_inherited_skills_or_stones(self):
+        player = self.saved()
+        card = player["characters"]["80"]
+        card.update(atk=3310.0, atkAdd=100.0, combinedPoint=72.0)
+        card["skills"] = {
+            "0": {"id": SKILL, "learning": 1.0, "level": 3.0, "exp": 5.0, "visible": True},
+            "1": {"id": "skill1_04006_01", "learning": 2.0, "level": 2.0, "exp": 7.0, "visible": True},
+            "2": {"id": SKILL, "learning": 4.0, "level": 1.0, "exp": 0.0, "visible": True}}
+        self.save(player)
+        result = self.call()
+        self.assertEqual(result["learningSkills"], {"1": card["skills"]["1"]})
+        self.assertEqual(result["characterData"]["skills"], character_wire(card)["skills"])
+        self.assertEqual((result["characterData"]["atk"], result["characterData"]["atkAdd"],
+                          result["characterData"]["combinedPoint"]), (3310.0, 100.0, 72.0))
+
+    def test_failure_neither_awakens_nor_modifies_skills(self):
+        self.grade_two()
+        player = self.saved()
+        player["characters"]["80"]["skills"] = {"1": {"id": SKILL, "learning": 3.0,
+            "level": 1.0, "exp": 0.0, "visible": True}}
+        self.save(player)
+        with patch("app.business.character_evolution.randbelow", return_value=99):
+            result = self.call()
+        self.assertEqual(result["learningSkills"], {})
+        self.assertEqual(result["characterData"], character_wire(player["characters"]["80"]))
+
+    def test_same_grade_material_and_wildcard_use_the_material_grade(self):
+        self.grade_two()
+        player = self.saved()
+        player["characters"]["90"]["grade"] = 2.0
+        self.save(player)
+        with patch("app.business.character_evolution.randbelow") as rng:
+            self.assertEqual(self.call()["result"], "succeeded")
+            rng.assert_not_called()
+        self.setUp()
+        player = self.saved()
+        wild = next(k for k, v in self.catalog.load("character").items() if v.get("characterCode") == 65535)
+        player["characters"]["90"]["baseId"] = wild
+        self.save(player)
+        self.assertEqual(self.call()["result"], "succeeded")
+
+    def test_invalid_request_is_atomic_and_does_not_draw(self):
+        invalid = ({"baseId": 90}, {"materialId": 80}, {"materialId": True}, {"materialId": 90.5},
+                   {"materialId": 999}, {"baseId": BASE}, {"itemId": "potion0000304"},
+                   {"materialIds": [90]}, {"cost": 0})
+        with patch("app.business.character_evolution.randbelow") as rng:
+            for params in invalid:
+                self.reject(**params)
+            rng.assert_not_called()
+
+    def test_wrong_character_or_nonmax_base_is_atomic(self):
+        original = self.saved()
+        player = copy.deepcopy(original)
+        player["characters"]["90"]["baseId"] = SMALL
+        self.save(player)
+        self.reject()
+        player = copy.deepcopy(original)
+        player["characters"]["80"]["level"] = 49.0
+        self.save(player)
+        self.reject()
+
+    def test_max_grade_is_not_silently_turned_into_reincarnation(self):
+        player = self.saved()
+        player["characters"]["80"].update(grade=10.0, level=100.0)
+        self.save(player)
+        self.reject()
+
+    def test_protection_avatar_and_all_deck_pages_block_material_only(self):
+        original = self.saved()
+        for kind in KINDS:
+            player = copy.deepcopy(original)
+            player["decks"][kind]["2"] = {"ids": {"0": "90"}, "equip": {}, "tactics": {}}
+            self.save(player)
+            self.reject()
+        player = copy.deepcopy(original)
+        player["decks"]["avatar"]["id"] = "90"
+        self.save(player)
+        self.reject()
+        player = copy.deepcopy(original)
+        player["protectedCards"] = {"characters": ["90"]}
+        self.save(player)
+        self.reject()
+        player = copy.deepcopy(original)
+        player["protectedCards"] = {"characters": ["80"]}
+        player["decks"]["attack"]["0"]["ids"]["0"] = "80"
+        self.save(player)
+        self.assertEqual(self.call()["result"], "succeeded")
+        self.assertEqual(self.saved()["decks"], player["decks"])
+
+    def test_insufficient_funds_missing_data_and_campaign_reject_before_draw(self):
+        original = self.saved()
+        player = copy.deepcopy(original)
+        player["resources"]["gold"]["amount"] = 9999
+        self.save(player)
+        self.reject()
+        self.save(original)
+        for name in ("character", "characterGrade", "characterLevel", "eventCoef"):
+            self.catalog.missing = name
+            self.reject()
+        self.catalog.missing = None
+        self.catalog.samples["eventCoef"]["grade_up_success_coef"]["value"] = 2
+        self.reject()
+
+    def test_missing_awakening_skill_does_not_spend(self):
+        player = self.saved()
+        player["characters"]["80"]["skills"] = {"1": {"id": "not-a-skill", "learning": 2}}
+        self.save(player)
+        self.reject()
+
+    def test_concurrent_attempts_with_last_material_commit_once(self):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: self.call(), range(2)))
+        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(self.saved()["resources"]["gold"]["amount"], 90000)
+        self.assertEqual(self.saved()["characters"]["80"]["grade"], 2.0)
+        self.assertEqual(self.saved()[CHARACTER_DEBUG_HIGH_WATER], 91)
+
+    def test_cas_conflict_can_retry_without_previous_cost_or_material_loss(self):
+        before = self.saved()
+        self.service.save_state = lambda *args: (_ for _ in ()).throw(state.StateConflictError("conflict"))
+        self.assertIn("errorReason", self.call())
+        self.assertEqual(self.saved(), before)
+        self.service.save_state = self.states.save
+        self.assertEqual(self.call()["result"], "succeeded")
+
+    def test_evolved_card_can_strengthen_normally_using_grade_two_cost(self):
+        self.assertEqual(self.call()["result"], "succeeded")
+        status, result = self.registry.dispatch("deck/powerUpCharacter",
+            dict(baseId=80, materialIds=[91], itemId="empty"), self.session)
+        self.assertEqual(status, 200)
+        self.assertNotIn("errorReason", result)
+        self.assertEqual(result["usedResources"], {"gold": 342.0})
+        self.assertEqual((result["characterData"]["grade"], result["characterData"]["level"],
+                          result["characterData"]["exp"]), (2.0, 2.0, 372.0))
+
+
+if __name__ == "__main__":
+    unittest.main()

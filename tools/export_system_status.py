@@ -63,6 +63,11 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "deck/gradeUpCharacter": "普通进化原表费用/概率、成功/失败消耗和已有技能解锁；无随机觉醒池/辅助道具/转生，重置细则待验证",
+    "deck/inheritCharacterSkill": "普通对应槽技能继承、原表资格/费用/概率；成功技能回1级，点数生产细节为本服规则",
+    "politic/support_item/useDopingItem": "原20种能力石整批使用；角色总值/Add和道具同次保存；超上限整批拒绝，无请求操作身份",
+    "politic/support_item/useDopingRemoveItem": "原拆除铃清除Add并按原预览返单属性石；非整除拒绝，无请求操作身份",
+    "politic/support_item/useSkillPotion": "原技能宝珠、下一等级经验列及演进链；支持原PC全数/大批使用，跨阶结算细节待验证",
     "deck/powerUpCharacter": "普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证",
     "battle/executeBattle": "普通恶鬼及普通VS结算已接；其他模式仍委托原处理器，见玩法边界",
     "battle/getRivals2": "普通VS按原邻国表匹配真人；本地不足3补模拟CPU，其他环境关闭CPU",

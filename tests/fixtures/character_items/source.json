@@ -1,0 +1,44 @@
+{
+  "potion": {
+    "originalSha256": "8120c12f4f93dad913f82392a1d06af5d999cdd029b319c129397211d338dbfd",
+    "selectedKeys": [
+      "potion0000701"
+    ]
+  },
+  "skill": {
+    "originalSha256": "f1fa45ed69abb41a758b30445c038c39a2d17f92e78a410fa678df82ac9d5cd3",
+    "selectedKeys": [
+      "skill1_04006_01",
+      "skill1_04007_01",
+      "skill1_04008_01",
+      "skill1_04009_01",
+      "skill1_04010_01"
+    ]
+  },
+  "skillLevel": {
+    "originalSha256": "4fe879255d56dca5dcfd9eaf1a241ed9026859dcffa3cf92c5f1ccca839804b1",
+    "selectedKeys": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21"
+    ]
+  }
+}

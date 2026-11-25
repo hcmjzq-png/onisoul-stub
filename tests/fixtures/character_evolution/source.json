@@ -1,0 +1,41 @@
+{
+  "characterGrade": {
+    "originalSha256": "b589e60d0d201319d24a3d6e0c5a27128a9752edcbe2c8efc98dbe92bc705334",
+    "selectedKeys": [
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10"
+    ]
+  },
+  "characterLevel": {
+    "originalSha256": "78b5c85d31a997884ba77f46edc2184182dd963cfdc9b46cd16c61b1ac2856f7",
+    "selectedKeys": [
+      "2_60",
+      "3_1",
+      "3_70",
+      "4_1",
+      "9_100",
+      "10_1",
+      "10_100"
+    ]
+  },
+  "eventCoef": {
+    "originalSha256": "29e7115a594dd553427214af0a2e84f8a0c39c8a28de41c6b217182b4bd62bad",
+    "selectedKeys": [
+      "grade_up_cost_coef",
+      "grade_up_success_coef"
+    ]
+  },
+  "skill": {
+    "originalSha256": "f1fa45ed69abb41a758b30445c038c39a2d17f92e78a410fa678df82ac9d5cd3",
+    "selectedKeys": [
+      "skill1_04001_01",
+      "skill1_04006_01"
+    ]
+  }
+}

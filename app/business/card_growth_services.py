@@ -11,7 +11,7 @@ import time
 from functools import partial
 from typing import Any, Callable
 
-from app.business.decks import KINDS, character_id
+from app.business.decks import KINDS, character_id, character_wire
 from app.business.player_services import PlayerServices, integer
 from app.business.card_growth_transactions import OperationContext, settle_once
 
@@ -19,6 +19,7 @@ SOUL_COLORS = ("red", "blue", "purple", "yellow", "green", "black", "white")
 
 
 class CardGrowthServices(PlayerServices):
+    allow_assigned_doping = False
     def register_mutations(
         self, registry: Any, *, operation_context: Callable[[], OperationContext | None]
     ) -> None:
@@ -260,8 +261,8 @@ class CardGrowthServices(PlayerServices):
             raise ValueError("doping requires an owned carried character")
         # Conservative support policy: do not change protected or assigned cards.
         # This is not a claim that original item usage shares material-sale rules.
-        if (key in self.references(player, "characters")
-                or key in (player.get("protectedCards", {}).get("characters", []))):
+        if (not self.allow_assigned_doping and (key in self.references(player, "characters")
+                or key in (player.get("protectedCards", {}).get("characters", [])))):
             raise ValueError("character is protected or referenced by a deck/avatar")
         if target.get("baseId") not in self.table("character"):
             raise ValueError("no stub response: character base row missing")
@@ -319,7 +320,7 @@ class CardGrowthServices(PlayerServices):
         items[row["itemID"]] = remaining
         target.update(changed)
         return {"potion": {potion_id: {"amount": float(remaining)}},
-                "character": copy.deepcopy(target)}
+                "character": character_wire(target)}
 
     def remove_doping(self, player: dict, params: dict) -> dict:
         """Preview's descending-effect conversion, only exactly representable adds."""
@@ -359,7 +360,7 @@ class CardGrowthServices(PlayerServices):
             raise ValueError("character has no removable doping")
         items.update(item_balances)
         target.update(changed)
-        return {"addItems": refunds, "changeItems": balances, "character": copy.deepcopy(target)}
+        return {"addItems": refunds, "changeItems": balances, "character": character_wire(target)}
 
     @staticmethod
     def souls(player: dict, params: dict) -> dict:

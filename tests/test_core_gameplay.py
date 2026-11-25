@@ -238,7 +238,9 @@ class CoreGameplayTest(unittest.TestCase):
         self.assertEqual(player["entity"]["exp"], before["entity"]["exp"] + 50)
         self.assertEqual(player["items"]["item07_0010008"], 3)
         self.assertEqual(self.change(13, "closed")["reward"], {})
-        self.assertEqual(self.service.get_characters({}, self.session), player["characters"])
+        from app.business.decks import character_wire
+        self.assertEqual(self.service.get_characters({}, self.session),
+                         {key: character_wire(card) for key, card in player["characters"].items()})
 
     def test_unknown_completion_predicate_never_grants_reward(self):
         initial_gold = self.saved()["resources"]["gold"]["amount"]

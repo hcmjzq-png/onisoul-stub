@@ -9,6 +9,18 @@ KINDS = ("attack", "defense", "politic", "quest", "strategy", "siege")
 CHARACTER_DEBUG_HIGH_WATER = "localCharacterDebugHighWater"
 
 
+def character_wire(card: dict) -> dict:
+    """PC inheritance windows index exactly three skills, including empty ones.
+
+    CharacterStatus creates an empty Skill from id=empty without reading other
+    fields. Keep padding out of the save so it cannot become a learned skill.
+    """
+    result = copy.deepcopy(card)
+    skills = result.get("skills") or {}
+    result["skills"] = {str(slot): skills.get(str(slot), {"id": "empty"}) for slot in range(3)}
+    return result
+
+
 def character_id(value: Any) -> str:
     if isinstance(value, bool):
         raise ValueError("invalid character id")

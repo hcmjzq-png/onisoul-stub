@@ -126,9 +126,9 @@ S06	deck/getDecks	dedicated_handler	app.business.gameplay	guarded	专用处理�
 S06	deck/getFormation	contract_default	app.business.placeholders	placeholder_deck_getFormation	仅契约默认回包；未实现玩法
 S06	deck/getProtectedCharacterIds	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/getProtectedEquipIds	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S06	deck/gradeUpCharacter	contract_default	app.business.placeholders	placeholder_deck_gradeUpCharacter	仅契约默认回包；未实现玩法
+S06	deck/gradeUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通进化原表费用/概率、成功/失败消耗和已有技能解锁；无随机觉醒池/辅助道具/转生，重置细则待验证
 S06	deck/gradeUpEquip	contract_default	app.business.placeholders	placeholder_deck_gradeUpEquip	仅契约默认回包；未实现玩法
-S06	deck/inheritCharacterSkill	contract_default	app.business.placeholders	placeholder_deck_inheritCharacterSkill	仅契约默认回包；未实现玩法
+S06	deck/inheritCharacterSkill	dedicated_handler	app.business.gameplay	guarded	普通对应槽技能继承、原表资格/费用/概率；成功技能回1级，点数生产细节为本服规则
 S06	deck/powerUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证
 S06	deck/powerUpEquip	contract_default	app.business.placeholders	placeholder_deck_powerUpEquip	仅契约默认回包；未实现玩法
 S06	deck/sellCharacters	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
@@ -261,10 +261,10 @@ S07	politic/shop/getShopItemsCredit	contract_default	app.business.placeholders	p
 S07	politic/shop/getShopItemsFromNationalPower	contract_default	app.business.placeholders	placeholder_politic_shop_getShopItemsFromNationalPower	仅契约默认回包；未实现玩法
 S04	politic/shop/sellBuildings	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	politic/support_item/getPotions	dedicated_handler	app.business.gameplay	guarded	仅查询药品；使用药品另计
-S06	politic/support_item/useDopingItem	contract_default	app.business.placeholders	placeholder_politic_support_item_useDopingItem	仅契约默认回包；未实现玩法
-S06	politic/support_item/useDopingRemoveItem	contract_default	app.business.placeholders	placeholder_politic_support_item_useDopingRemoveItem	仅契约默认回包；未实现玩法
+S06	politic/support_item/useDopingItem	dedicated_handler	app.business.gameplay	guarded	原20种能力石整批使用；角色总值/Add和道具同次保存；超上限整批拒绝，无请求操作身份
+S06	politic/support_item/useDopingRemoveItem	dedicated_handler	app.business.gameplay	guarded	原拆除铃清除Add并按原预览返单属性石；非整除拒绝，无请求操作身份
 S06	politic/support_item/usePotions	dedicated_handler	app.business.gameplay	guarded	单瓶中回复药或全回复药；同次保存点数和扣瓶结果
-S06	politic/support_item/useSkillPotion	contract_default	app.business.placeholders	placeholder_politic_support_item_useSkillPotion	仅契约默认回包；未实现玩法
+S06	politic/support_item/useSkillPotion	dedicated_handler	app.business.gameplay	guarded	原技能宝珠、下一等级经验列及演进链；支持原PC全数/大批使用，跨阶结算细节待验证
 S05	politic/task/accelerateProduceTask	dedicated_handler	app.business.gameplay	guarded	自己生产按原加速表扣朱魂币、更新 dueTime；不提前发奖
 S05	politic/task/cancelTasks	dedicated_handler	app.business.gameplay	guarded	手动/固定生产取消，无退款；自动计时通过收纳停止
 S04	politic/task/completeTasks	dedicated_handler	app.business.gameplay	guarded	主城全部配方收获、特殊入账、自动续产及有限耐久；抽选/道路/技能叠加有明确兼容策略

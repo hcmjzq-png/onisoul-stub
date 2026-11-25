@@ -11,6 +11,7 @@ from unittest.mock import patch
 from app import state
 from app.business.card_growth_services import CardGrowthServices, SOUL_COLORS
 from app.business.gameplay import GameplayService
+from app.business.decks import character_wire
 from app.business.registry import Registry
 from app.tables import TableCatalog, MissingTableError
 from tools.gameplay_smoke import MemorySessions, MemoryState
@@ -123,7 +124,7 @@ class CardGrowthTest(unittest.TestCase):
         self.assertEqual(result["lastOpenDate"], 10000.0)
         self.assertEqual(result["nextOpenLimit"], 3600.0)
         self.reload()
-        self.assertEqual(self.call("deck/getCharactersInStore")["90"], original)
+        self.assertEqual(self.call("deck/getCharactersInStore")["90"], character_wire(original))
         self.assertNotIn("90", self.call("common/getCharacters"))
         self.assertIn("90", self.call("deck/getProtectedCharacterIds").values())
         with patch("app.business.card_growth_services.time.time", return_value=13601):

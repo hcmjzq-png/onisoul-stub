@@ -9,7 +9,7 @@ import unittest
 
 from app import state
 from app.business.character_powerup import API
-from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
 from app.business.gameplay import GameplayService
 from app.business.item_delivery import ItemDelivery
 from app.business.registry import Registry
@@ -87,7 +87,7 @@ class CharacterPowerUpTests(unittest.TestCase):
         self.assertEqual(result["powerUpRank"], 1.0)
         self.assertEqual(result["addLevel"], 0.0)
         self.assertEqual(result["addParams"], {"atk": 0.0, "def": 0.0, "int": 0.0})
-        self.assertEqual(result["characterData"], self.saved()["characters"]["80"])
+        self.assertEqual(result["characterData"], character_wire(self.saved()["characters"]["80"]))
         self.assertEqual(result["characterData"]["exp"], 18.0)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"],
                          before["resources"]["gold"]["amount"] - 20)
@@ -140,7 +140,7 @@ class CharacterPowerUpTests(unittest.TestCase):
         after = result["characterData"]
         self.assertEqual((after["level"], after["exp"], after["atk"]), (13.0, 18.0, 1830.0))
         for field in ("atkAdd", "grade", "combinedPoint", "skills", "voice", "purchasedVoiceId"):
-            self.assertEqual(after[field], target[field])
+            self.assertEqual(after[field], character_wire(target)[field])
 
     def test_levelled_material_points_and_single_truncation(self):
         player = self.saved()

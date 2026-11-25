@@ -11,7 +11,7 @@ from functools import partial
 from typing import Any
 
 from app.business import response_shapes
-from app.business.decks import character_id
+from app.business.decks import character_id, character_wire
 from app.business.shop_availability import shop_item_is_open
 from app.tables import TableError
 
@@ -82,6 +82,8 @@ class PlayerServices:
 
     @staticmethod
     def inventory(player: dict, params: dict, *, name: str) -> dict:
+        if name == "storedCharacters":
+            return {key: character_wire(card) for key, card in (player.get(name) or {}).items()}
         return player.get(name) or {}
 
     @staticmethod

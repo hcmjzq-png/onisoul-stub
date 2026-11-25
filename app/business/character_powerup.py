@@ -13,7 +13,7 @@ import math
 import struct
 
 from app.business.card_growth_services import CardGrowthServices
-from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id
+from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
 
 API = "deck/powerUpCharacter"
@@ -147,4 +147,4 @@ class CharacterPowerUp(CardGrowthServices):
                 "usedResources": {"gold": float(cost)}, "addExp": float(gained),
                 "addLevel": float(level - old_level),
                 "addParams": {field: float(value) for field, value in additions.items()},
-                "powerUpRank": 1.0, "characterData": deepcopy(upgraded)}
+                "powerUpRank": 1.0, "characterData": character_wire(upgraded)}
