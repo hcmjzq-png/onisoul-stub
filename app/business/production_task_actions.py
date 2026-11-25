@@ -39,7 +39,11 @@ class ProductionTaskActions(CityServices):
         row = self.table("accelerate_produce_task").get(code) if isinstance(code, str) else None
         if not isinstance(row, dict):
             raise ValueError("no stub response: unknown production acceleration")
-        count = integer(params.get("count", 1), 1)
+        count = params.get("count", 1)
+        # WebApiClient.accelerateProduceTask serializes count with ToString().
+        if isinstance(count, str) and 1 <= len(count) <= 10 and count.isascii() and count.isdecimal():
+            count = int(count)
+        count = integer(count, 1)
         credit = integer(integer(row.get("credit"), 1) * count)
         seconds = integer(integer(row.get("time"), 1) * count)
         now = engine.now()

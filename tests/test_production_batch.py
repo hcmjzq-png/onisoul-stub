@@ -155,11 +155,17 @@ class ProductionBatchTest(ResourceProductionCase):
         self.save(player)
         self.fails(HARVEST, buildingIds=[3, 1, 2])
         self.now += 900
+        active = self.saved()
+        limited = copy.deepcopy(active)
+        limited["actionPoints"]["politicPoint"]["point"] = 10
+        self.save(limited)
+        self.fails(HARVEST, buildingIds=[3, 1, 2])
+        self.save(active)
         result = self.call(HARVEST, buildingIds=[3, 1, 2])
         self.assertTrue(result["succeeded"], result)
         self.assertEqual(result["completeCount"], 3)
         self.assertEqual(set(result["buildings"]), {"1", "2", "3"})
-        self.assertEqual(self.saved()["actionPoints"]["politicPoint"]["point"], 988)
+        self.assertEqual(self.saved()["actionPoints"]["politicPoint"]["point"], 987)
 
     def test_direct_batch_component_preserves_input_on_failure(self):
         player = self.place_many([FURNITURE, FURNITURE])

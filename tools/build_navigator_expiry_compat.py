@@ -39,7 +39,7 @@ def script():
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 
-def build(template: bytes):
+def build(template: bytes, *, entry: str = NAME, xml: str | None = None):
     import UnityPy
 
     objects = list(UnityPy.load(template).objects)
@@ -47,16 +47,16 @@ def build(template: bytes):
     container, = [o for o in objects if o.type.name == "AssetBundle"]
     if len(objects) != 3 or {o.read().m_Name for o in texts} != {OLD, OLD + "_stringtable.json"}:
         raise ValueError("unexpected installed PC startup script template")
-    payloads = {NAME: script(), NAME + "_stringtable.json": json.dumps(
+    payloads = {entry: script() if xml is None else xml, entry + "_stringtable.json": json.dumps(
         {"message": {"local_expired": {"JP": MESSAGE}}}, ensure_ascii=False)}
     changes = {}
     for obj in texts:
         tree = obj.read_typetree()
-        name = tree["m_Name"].replace(OLD, NAME)
+        name = tree["m_Name"].replace(OLD, entry)
         tree.update(m_Name=name, m_Script=payloads[name], m_PathName="")
         changes[obj.path_id] = obj.save_typetree(tree)
     tree = container.read_typetree()
-    tree["m_Container"] = [(name.replace(OLD, NAME), ref) for name, ref in tree["m_Container"]]
+    tree["m_Container"] = [(name.replace(OLD, entry), ref) for name, ref in tree["m_Container"]]
     changes[container.path_id] = container.save_typetree(tree)
     serialized = container.assets_file
     body = repack_serialized(serialized.reader.bytes, serialized, changes)
