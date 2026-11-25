@@ -31,6 +31,18 @@
     "result": "YouTube visibly reports a private video and asks for authorized access; no frames or ordering evidence recovered",
     "action": "No login, access request or bypass attempted"
   },
+  "equipment_order_followup": {
+    "native_consumers": [
+      "CharacterConflateFablic.updateSkillRarityView RID 20525",
+      "EquipStatusSprites.setEquipStatusSprite RID 22389"
+    ],
+    "native_result": "Reads saved skills into UI arrays; does not establish combat activation order or justify sorting by learning grade",
+    "public_archive_query": "CDX: cog-members.oni-soul.jp/*111_7.jpg, status 200, collapsed by URL key",
+    "public_archive_captures": 0,
+    "documented_local_archive_image_hits": 0,
+    "checked_on": "2026-11-25",
+    "remaining_prerequisite": "Original ordering diagram, accessible original battle footage, or original process receipt"
+  },
   "additional_schedule_check": {
     "file": "crontab.json",
     "script_offset": 60435820,
