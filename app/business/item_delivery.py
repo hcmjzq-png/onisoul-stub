@@ -22,6 +22,10 @@ RETIRED_PATHS = {(decks.CHARACTER_DEBUG_HIGH_WATER,), (EQUIP_HIGH_WATER,),
                  ("counters", "nextBuildingId")}
 
 
+class InventoryFull(ValueError):
+    """A valid reward that can be deferred; invalid rules must never be mailed."""
+
+
 class ItemDelivery(PlayerServices):
     def definition(self, code: str) -> dict:
         if not isinstance(code, str) or not re.fullmatch(r"item\d{2}_\d{7}", code):
@@ -76,7 +80,7 @@ class ItemDelivery(PlayerServices):
             box = player["resources"][RESOURCES[code]]
             total = integer(integer(box.get("amount")) + count)
             if total > integer(box.get("maxAmount")):
-                raise ValueError("resource capacity is insufficient")
+                raise InventoryFull("resource capacity is insufficient")
             box["amount"] = total
             return
         if code in SOULS:
@@ -124,7 +128,7 @@ class ItemDelivery(PlayerServices):
         owned = player.setdefault(inventory, {})
         capacity = integer(self.service._possession_limits(player)[kind]["result"])
         if len(owned) + count > capacity:
-            raise ValueError(f"{kind} capacity is insufficient")
+            raise InventoryFull(f"{kind} capacity is insufficient")
         occupied = owned.keys() | (player.get("storedCharacters", {}).keys() if kind == "character" else set())
         index = max((int(decks.character_id(key)) for key in occupied), default=0)
         if kind == "building":

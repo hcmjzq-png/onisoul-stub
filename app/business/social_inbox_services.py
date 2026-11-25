@@ -15,7 +15,8 @@ from functools import partial
 from typing import Any
 
 from app.business.player_services import PlayerServices, integer
-from app.business.production_inventory import PLAYER_EXP, RESOURCES, ProductionInventory
+from app.business.production_inventory import RESOURCES
+from app.business.reward_delivery import RewardDelivery
 
 
 class SocialInboxServices(PlayerServices):
@@ -115,13 +116,9 @@ class SocialInboxServices(PlayerServices):
         rewards = row["rewards"]
         if not isinstance(rewards, dict) or not rewards:
             raise ValueError("no stub response: materialized parcel rewards required")
-        supported = {*self.RESOURCES, PLAYER_EXP}
-        if any(isinstance(item, str) and item.startswith("item07_") for item in rewards):
-            supported.update(self.potion_items())
-        if rewards.keys() - supported:
-            raise ValueError("no stub response: parcel reward category is not implemented")
+        validated = RewardDelivery(self.service).validate(rewards)
         return {"createdTime": float(stamp),
-                "rewards": {item: float(integer(amount, 1)) for item, amount in rewards.items()}}
+                "rewards": {item: float(amount) for item, amount in validated.items()}}
 
     @staticmethod
     def add_source_names(player: dict, parcels: dict) -> None:
@@ -170,7 +167,7 @@ class SocialInboxServices(PlayerServices):
                 or any(not isinstance(key, str) or not key for key in requests)):
             raise ValueError("responses must be a parcel-ID map of at most 500 entries")
         successful, failed = {}, {}
-        inventory = ProductionInventory(self.service)
+        inventory = RewardDelivery(self.service)
         for parcel_id, decision in requests.items():
             try:
                 if decision != "accept":
@@ -194,4 +191,12 @@ class SocialInboxServices(PlayerServices):
                 failed[parcel_id] = str(exc)
         if ledger != self.ledger(player):
             player["socialInbox"] = ledger
-        return {"successful": successful, "failed": failed}
+        # Compatible PC synchronizes this AFTER applying native reward deltas,
+        # including a lost-response retry whose rewards map is deliberately empty.
+        snapshot = {"resources": copy.deepcopy(player["resources"]),
+                    "actionPoints": copy.deepcopy(player["actionPoints"]),
+                    "entity": copy.deepcopy(player["entity"]),
+                    "inboxParcelCount": len(ledger["pending"]),
+                    "characterCount": len(player.get("characters", {})),
+                    "equipCount": len(player.get("equips", {}))}
+        return {"successful": successful, "failed": failed, "inventoryStatus": snapshot}

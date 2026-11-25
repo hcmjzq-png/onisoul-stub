@@ -8,6 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 from functools import partial
 import re
+import time
 from secrets import randbelow
 
 from app import environment, state
@@ -15,6 +16,7 @@ from app.business import response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
+from app.business.reward_delivery import grant_or_parcel
 
 LEGACY = "localCollectionDebugV1"
 CLAIMS = "collectionReceivesV1"
@@ -142,8 +144,10 @@ class CollectionServices(ItemDelivery):
                 before = deepcopy(player)
                 reward_id = row["rewardFirst" if current["receiveCount"] == 0 else "reward"]
                 amounts = self.reward(reward_id, player["entity"]["country"])
-                # Work on the transaction's draft: a full inventory cannot burn stock.
-                self.grant(player, amounts)
+                # Stock and either direct rewards or a durable parcel share this transaction.
+                to_inbox = grant_or_parcel(self.service, player, amounts,
+                    issuance_id="collection:"+operation, authority="collection",
+                    reference=kind+":"+series, created_time=time.time())
                 for item in items:
                     legacy = player.get(LEGACY, {}).get(kind, {}).get(series, {})
                     take = min(units, integer(legacy.get(item, 0)))
@@ -156,7 +160,7 @@ class CollectionServices(ItemDelivery):
                 player.setdefault(CLAIMS, {}).setdefault(kind, {})[series] = received
                 remaining = self.projection(player, kind, series)
                 payload = {"series": {series: {"payable": remaining["payableCount"], "receive": float(received)}},
-                           "reward": {item: float(amount) for item, amount in amounts.items()}, "toInbox": {}}
+                           "reward": {item: float(amount) for item, amount in amounts.items()}, "toInbox": to_inbox}
                 from app.business.local_state_debug import differences
 
                 receipt = unit.records[key] or {"_revision": 0, "active": False}

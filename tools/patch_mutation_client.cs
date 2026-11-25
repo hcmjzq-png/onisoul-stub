@@ -14,7 +14,7 @@ public static class PatchMutationClient
         yield return t;
         foreach(var c in t.NestedTypes) foreach(var v in All(c)) yield return v;
     }
-    private static string Fingerprint(MethodDefinition m)
+    public static string Fingerprint(MethodDefinition m)
     {
         if(!m.HasBody) return "none";
         var b=m.Body;var s=new StringBuilder();s.Append(b.InitLocals);
