@@ -216,8 +216,8 @@ S05	politic/fixMapProduct	contract_default	app.business.placeholders	placeholder
 S11	politic/kokugi/addPoint	contract_default	app.business.placeholders	placeholder_politic_kokugi_addPoint	仅契约默认回包；未实现玩法
 S11	politic/kokugi/develop	contract_default	app.business.placeholders	placeholder_politic_kokugi_develop	仅契约默认回包；未实现玩法
 S11	politic/kokugi/getStatus	contract_default	app.business.placeholders	placeholder_politic_kokugi_getStatus	仅契约默认回包；未实现玩法
-S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	仅读取已存七色魂余额；抽奖未实现
-S06	politic/lottery/lot	contract_default	app.business.placeholders	placeholder_politic_lottery_lot	仅契约默认回包；未实现玩法
+S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	读取已存七色魂余额；正常抽签见 ordinary-lottery-20261125.md
+S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	普通魂签原表权重、扣魂和原子发奖；初始技能及无nonce重试仍有缺口
 S04	politic/map/cleanup	contract_default	app.business.placeholders	placeholder_politic_map_cleanup	仅契约默认回包；未实现玩法
 S04	politic/map/getBackgrounds	contract_default	app.business.placeholders	placeholder_politic_map_getBackgrounds	仅契约默认回包；未实现玩法
 S04	politic/map/getMap	contract_default	app.business.placeholders	placeholder_politic_map_getMap	仅契约默认回包；未实现玩法
