@@ -125,6 +125,145 @@ class TutorialHarness(unittest.TestCase):
 
 
 class StoryTutorialTests(TutorialHarness):
+    def api_battle(self, encounter):
+        # Recovery tests accept only the ID delivered by an API response.
+        return self.call("battle/executeBattle",dict(battleInformation=dict(battleType="QUEST_BATTLE",
+            questType="story",encountId=encounter,deckIndex=dict(attacker=0,defender=0))))
+
+    def test_native_default_requests_complete_ten_steps_and_task12(self):
+        self.mission12()
+        before=self.saved()
+        self.assertEqual(self.okay(self.call("getQuestProgress",{}))["story"]["current"]["step"],0)
+        self.assertEqual(self.call("getQuestCompleteFlags",dict(questType="story"))[QUEST]["chapter1"],0)
+        self.assertEqual(self.saved(),before)
+        self.okay(self.call("openQuest",dict(questType="story")))
+        self.assertEqual(self.okay(self.call("getQuestProgress",{}))["story"]["current"]["step"],0)
+        params=dict(questType="story",chapterId=1,areaId=1,assets="map0")
+        initial=self.saved()["actionPoints"]["missionPoint"]["point"]
+        for step in range(1,11):
+            self.now+=2  # Native click/animation interval; no wall-clock sleep.
+            result=self.okay(self.call("executeQuestEx",params))
+            self.assertEqual(result["executeInfo"]["step"],step)
+            if step in (5,10):
+                encounter=result["eventInfo"]["encountInfo"]["encountId"]
+                self.assertEqual(self.okay(self.api_battle(encounter))["log"]["winner"],"attacker")
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"],initial-10)
+        self.okay(self.call("checkCompleteQuestEx",dict(questType="story",chapterId=1,areaId=1)))
+        self.assertEqual(self.call("getQuestCompleteFlags",dict(questType="story"))[QUEST]["chapter1"],1)
+        for target in ("finished","closed"):
+            self.okay(self.call("politic/mission/changeState",dict(missionIds=["po_mission_00012"],states=[target])))
+        sentinel=lambda p,s:dict(delegated=True)
+        self.assertEqual(self.tutorial.route("quest/getQuestProgress","getQuestProgress",sentinel,{},self.session),dict(delegated=True))
+
+    def test_native_pending_relogin_restores_encounter_from_apis_only(self):
+        self.mission12()
+        self.okay(self.call("openQuest",dict(questType="story")))
+        params=dict(questType="story",chapterId=1,areaId=1,assets="map0")
+        for step in range(1,11):
+            self.now+=2
+            result=self.okay(self.call("executeQuestEx",params))
+            self.assertEqual(result["executeInfo"]["step"],step)
+            if step not in (5,10):
+                continue
+            self.mount()
+            self.session,_=self.service._issue_login("tutorial-qa")
+            before=self.saved()
+            with patch("app.business.story_tutorial.randbelow",side_effect=AssertionError("recovery rerolled encounter")):
+                found=self.okay(self.call("getQuestEncount",{}))["story"]
+                recovered=self.okay(self.call("executeQuestEx",params))
+            self.assertEqual(recovered["eventInfo"],result["eventInfo"])
+            encounter=recovered["eventInfo"]["encountInfo"]["encountId"]
+            self.assertEqual(encounter,found["encountId"])
+            self.assertEqual(self.saved(),before)
+            strict=self.okay(self.call("executeQuestEx",dict(params,operationId=f"{step:032x}",expectedStep=step)))
+            self.assertEqual(strict["eventInfo"]["encountInfo"]["encountId"],encounter)
+            self.assertIn("stale",self.call("executeQuestEx",dict(params,operationId=f"{1000+step:032x}",expectedStep=step-1))["errorReason"])
+            self.assertEqual(self.okay(self.api_battle(encounter))["log"]["winner"],"attacker")
+        self.okay(self.call("checkCompleteQuestEx",dict(questType="story",chapterId=1,areaId=1)))
+
+    def test_native_duplicate_road_requests_replay_inside_window_and_partial_intents_fail(self):
+        self.mission12()
+        self.okay(self.call("openQuest",dict(questType="story")))
+        params=dict(questType="story",chapterId=1,areaId=1,assets="map0")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(lambda _:self.okay(self.call("executeQuestEx",params)),range(2)))
+        self.assertEqual(results[0],results[1])
+        before=self.saved()
+        self.assertEqual(self.call("executeQuestEx",params),results[0])
+        self.assertEqual(self.saved(),before)
+        for partial in (dict(operationId="a"*32),dict(expectedStep=1),dict(operationId=None,expectedStep=1)):
+            self.assertIn("errorReason",self.call("executeQuestEx",dict(params,**partial)))
+            self.assertEqual(self.saved(),before)
+        self.now+=2
+        self.assertEqual(self.okay(self.call("executeQuestEx",params))["executeInfo"]["step"],2)
+
+    def test_legacy_default_reads_and_pending_bridge_restore_without_saved_id_lookup(self):
+        p=self.saved()
+        events=AdventureEvents(self.service)
+        events.open_story(p,dict(questType="story"))
+        for expected in range(5): events.step(p,PARAMS,StepIntent(self.pid,f"native-legacy-{expected}",expected))
+        self.states.save(p,self.pid)
+        before=self.saved()
+        for omitted in ({},{"questId":None},{"questId":""}):
+            self.assertEqual(self.okay(self.call("getQuestProgress",omitted))["story"]["current"]["step"],5)
+            self.assertEqual(self.okay(self.call("getQuestEncount",omitted))["story"]["encountId"],5)
+        self.assertEqual(self.saved(),before)
+        params=dict(questType="story",chapterId=1,areaId=1,assets="map0")
+        recovered=self.okay(self.call("executeQuestEx",params))
+        self.assertEqual(self.okay(self.api_battle(recovered["eventInfo"]["encountInfo"]["encountId"]))["log"]["winner"],"attacker")
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"],before["actionPoints"]["missionPoint"])
+        sentinel=lambda p,s:dict(delegated=True)
+        for name in ("getQuestProgress","getQuestEncount","openQuest","executeQuestEx"):
+            self.assertEqual(self.tutorial.route("quest/"+name,name,sentinel,dict(PARAMS,questId=1),self.session),dict(delegated=True))
+
+    def test_zero_mp_rejects_both_intents_and_read_shapes_are_stable(self):
+        self.mission12()
+        self.okay(self.call("openQuest",dict(questType="story")))
+        self.update(lambda p:p["actionPoints"]["missionPoint"].update(point=0,confirmTime=float(self.now)))
+        before=self.saved()
+        for params in (dict(PARAMS),dict(PARAMS,operationId="a"*32,expectedStep=0)):
+            self.assertIn("insufficient mission points",self.call("executeQuestEx",params)["errorReason"])
+            self.assertEqual(self.saved(),before)
+        flags=self.call("getQuestCompleteFlags",dict(questType="story"))
+        self.assertEqual(flags,{QUEST:{f"chapter{i}":0.0 for i in range(1,6)}})
+        self.assertTrue(all(type(value) is float for value in flags[QUEST].values()))
+        reward=self.call("getQuestRewardOpenFlags",dict(questType="story",questId=None))
+        self.assertEqual({k:v for k,v in reward.items() if k not in ("now","succeeded")},
+                         {f"chapter{i}":False for i in range(1,6)})
+        auto=self.okay(self.call("getAutoStep",{}))
+        self.assertEqual({k:v for k,v in auto.items() if k not in ("now","succeeded")},
+                         dict(autoEnabled=False,modes=[],step=0.0,mutationApi="quest/executeQuestEx"))
+        self.assertEqual(self.saved(),before)
+
+    def test_policy_drift_and_malformed_table_events_fail_cleanly(self):
+        before=self.saved()
+        with patch.object(self.tutorial,"config",dict(self.tutorial.config,policyVersion="unknown")):
+            self.assertIn("policyVersion",self.call("openQuest")["errorReason"])
+        self.assertEqual(self.saved(),before)
+        rows=self.catalog.load(QUEST)
+        variants=[]
+        for value in (None,[],{},"",["bad"],[100],[100,1,None,"none","none","none","none"]):
+            changed=deepcopy(rows)
+            changed["1_1_1"]["event1"]=value
+            variants.append(changed)
+        changed=deepcopy(rows)
+        changed["1_1_1"]=None
+        variants.append(changed)
+        for changed in variants:
+            with self.subTest(event=changed["1_1_1"]),patch.object(self.tutorial,"table",side_effect=lambda name:changed if name==QUEST else self.catalog.load(name)):
+                with self.assertRaises(ValueError): self.tutorial.layout()
+                self.assertIn("errorReason",self.call("openQuest"))
+                self.assertEqual(self.saved(),before)
+
+    def test_reset_keeps_legacy_prefixes_zero_through_five(self):
+        for count in range(6):
+            p=self.saved()
+            events=AdventureEvents(self.service)
+            events.open_story(p,dict(questType="story"))
+            for expected in range(count): events.step(p,PARAMS,StepIntent(self.pid,f"reset-{count}-{expected}",expected))
+            fresh=LocalPlayerReset(self.service).fresh(self.pid,p)
+            self.assertEqual(fresh["adventureV1"],p["adventureV1"])
+
     def test_ten_paid_events_collection_first_clear_and_natural_task12_reward(self):
         self.mission12()
         initial = self.saved()
@@ -136,7 +275,8 @@ class StoryTutorialTests(TutorialHarness):
             collections.append(sum(chapter[f"item{i}"]["open"] for i in range(1, 5)))
             self.assertEqual(bool(result["bonusInfo"]), step == 8)
             if step in (5, 10):
-                self.assertIn("must be resolved", self.execute()["errorReason"])
+                recovery = self.okay(self.execute())
+                self.assertEqual(recovery["eventInfo"],result["eventInfo"])
                 self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
         self.assertEqual(events, [1,1,3,2,6,3,1,3,1,7])
         self.assertEqual(collections, [0,0,1,2,2,3,3,4,4,4])
@@ -334,7 +474,7 @@ class StoryTutorialTests(TutorialHarness):
     def test_intent_authentication_and_narrow_delegation(self):
         initial=self.saved()
         self.assertIn("authentication",self.call("executeQuestEx",session=None)["errorReason"])
-        self.assertIn("operationId",self.call("executeQuestEx")["errorReason"])
+        self.assertIn("operationId",self.call("executeQuestEx",dict(PARAMS,operationId="invalid",expectedStep=0))["errorReason"])
         self.assertEqual(self.saved(),initial)
         first=self.okay(self.execute())
         frozen=self.saved()
@@ -344,7 +484,7 @@ class StoryTutorialTests(TutorialHarness):
         self.assertIn("stale",self.call("executeQuestEx",dict(intent,expectedStep=1))["errorReason"])
         sentinel=lambda p,s:dict(delegated=True)
         for name,params in (("executeQuestEx",dict(PARAMS,questId=1)),("executeQuestEx",dict(PARAMS,questType="random")),
-                ("getQuestProgress",{}),("battle",dict(battleInformation=dict(battleType="RAID_BATTLE",questType="story",encountId=5))),
+                ("getQuestProgress",dict(questId=1)),("battle",dict(battleInformation=dict(battleType="RAID_BATTLE",questType="story",encountId=5))),
                 ("battle",dict(battleInformation=dict(battleType="QUEST_BATTLE",questType="story",encountId=123)))):
             self.assertEqual(self.tutorial.route("quest/"+name,name,sentinel,params,self.session),dict(delegated=True))
 

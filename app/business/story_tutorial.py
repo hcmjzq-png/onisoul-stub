@@ -17,15 +17,18 @@ from app.business.action_points import recover_action_points, sync_action_point_
 from app.business.adventure_events import AdventureEvents
 from app.business.adventure_obstacle_services import displayed_cost
 from app.business.decks import character_id
+from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import PlayerServices, integer
 from app.business.story_combat import StoryCombat
-from app.business.story_completion_facts import EVENT_TYPES, TUTORIAL_POLICY, record_tutorial
+from app.business.story_completion_facts import EVENT_TYPES, TUTORIAL_POLICY, episode_facts, record_tutorial
 from app.business.story_rewards import LEDGER, StoryRewards, digest
 
 QUEST = "quest_1_0000"
 READS = frozenset({"getQuestProgress", "getChapterData", "getQuestCompleteFlags",
                    "getQuestRewardOpenFlags", "getQuestEncount", "getQuestBossPunish", "getAutoStep"})
+TOKEN_READS = frozenset({"getQuestProgress", "getQuestEncount", "getAutoStep"})
+NATIVE_REPLAY_SECONDS = 1.0  # Local compatibility policy for requests without a nonce.
 
 
 class TutorialRewards(StoryRewards):
@@ -51,7 +54,14 @@ class StoryTutorial(PlayerServices):
 
     @cached_property
     def config(self) -> dict:
-        return json.loads((Path(__file__).resolve().parents[2] / "config/story-tutorial.json").read_text("utf-8"))
+        config = json.loads((Path(__file__).resolve().parents[2] / "config/story-tutorial.json").read_text("utf-8"))
+        self.check_config(config)
+        return config
+
+    @staticmethod
+    def check_config(config: dict) -> None:
+        if not isinstance(config, dict) or config.get("policyVersion") != TUTORIAL_POLICY:
+            raise ValueError("tutorial config policyVersion does not match tutorial producer")
 
     def register(self, registry: Any) -> None:
         for name in (*sorted(READS), "openQuest", "executeQuestEx", "checkCompleteQuestEx", "battle"):
@@ -66,6 +76,36 @@ class StoryTutorial(PlayerServices):
     @staticmethod
     def current(life: dict) -> dict | None:
         return life["runs"].get(life.get("currentRunId"))
+
+    @classmethod
+    def unfinished(cls, player: dict) -> bool:
+        life = cls.life(player)
+        if life:
+            return not life.get("completion") and (cls.current(life) or {}).get("status") != "completed"
+        adventure = player.get("adventureV1", {})
+        legacy = adventure.get("storyLifecycle", {})
+        # Recognition only. ensure/read still run the unchanged strict v1 validator.
+        return (legacy.get("producer") == "research331-story-prefix-v1"
+                and adventure.get("progress", {}).get("story", {}).get("current", {}).get("quest") == 0)
+
+    def selected(self, name: str, params: dict, player: dict) -> bool:
+        kind = params.get("questType")
+        if kind != "story" and not (name in TOKEN_READS and kind in (None, "")):
+            return False
+        quest = params.get("questId")
+        if quest not in (None, ""):
+            return type(quest) in (int, float) and quest == 0
+        if self.unfinished(player):
+            return True
+        # Native menu requests may lack IDs. A normally accepted city task12
+        # detail is the initial tutorial bridge, not the cached unlock bit alone.
+        # Existing ordinary accounts without that bridge retain their menu.
+        return (bool(player.get("entity", {}).get("created"))
+                and "adventureV1" not in player
+                and not player.get("storyQuestMvpV1", {}).get("runs")
+                and not episode_facts(player, 0, 1)
+                and player.get("missionProgress", {}).get("po_mission_00012", {}).get("state") == "accepted"
+                and bool(self.service._unlock_bits(player) & UNLOCK_BITS["unlockQuest"]))
 
     def route(self, api: str, name: str, previous: Callable, params: dict, session: dict | None) -> dict:
         if name == "battle":
@@ -86,13 +126,22 @@ class StoryTutorial(PlayerServices):
             if encounter not in (life or {}).get("encounters", {}) and not (
                     not life and encounter == "5" and legacy.get("encounter")):
                 return previous(params, session)
-        elif not (params.get("questType") == "story" and type(params.get("questId")) in (int, float)
-                  and params["questId"] == 0):
-            return previous(params, session)
+        else:
+            # An explicit ordinary quest never needs a tutorial state read.
+            quest = params.get("questId")
+            if quest not in (None, ""):
+                if not self.selected(name, params, {}):
+                    return previous(params, session)
+            else:
+                actor = self.service._player_id(session)
+                if not actor or not self.selected(name, params, self.load(actor)):
+                    return previous(params, session)
+            params = dict(params, questType="story", questId=0)
         actor = self.service._player_id(session)
         if not actor:
             return self.service._failure(api, "authentication required")
         try:
+            self.check_config(self.config)
             if name != "battle":
                 integer(params["questId"], 0, 0)
                 if name in {"getChapterData", "getQuestBossPunish", "executeQuestEx", "checkCompleteQuestEx"}:
@@ -121,20 +170,36 @@ class StoryTutorial(PlayerServices):
             raise ValueError("created player required")
 
     def layout(self) -> dict:
-        index = self.table("quest_1_index").get("0_1", {})
+        indexes = self.table("quest_1_index")
+        index = indexes.get("0_1") if isinstance(indexes, dict) else None
         rows = self.table(QUEST)
-        if (index.get("enable") is not True or index.get("clientEnable") is not True
+        if (not isinstance(index, dict) or not isinstance(rows, dict)
+                or index.get("enable") is not True or index.get("clientEnable") is not True
                 or index.get("areaCount") != 1 or index.get("areaStep1") != 10
                 or len(rows) != 10):
             raise ValueError("unsupported tutorial layout")
         for step, kind in enumerate(EVENT_TYPES, 1):
-            row = rows.get(f"1_1_{step}", {})
-            events = [row.get(f"event{i}", [0]) for i in range(1, 16)]
-            active = [event for event in events if event[0] > 0]
+            key = f"1_1_{step}"
+            row = rows.get(key)
+            if not isinstance(row, dict):
+                raise ValueError("invalid tutorial section row: " + key)
+            active = []
+            for slot in range(1, 16):
+                event = row.get(f"event{slot}", [0])
+                if not isinstance(event, list) or not event:
+                    raise ValueError(f"invalid tutorial event row: {key}.event{slot}")
+                try:
+                    weight = integer(event[0])
+                except ValueError as exc:
+                    raise ValueError(f"invalid tutorial event weight: {key}.event{slot}") from exc
+                if weight > 0:
+                    active.append(event)
             if (row.get("stepCount") != (-1 if step == 10 else 1) or len(active) != 1
                     or len(active[0]) != 7 or active[0][:2] != [100, kind]
+                    or active[0] != row.get("event1")
+                    or any(not isinstance(value, str) or not value for value in active[0][2:])
                     or displayed_cost(rows, 1, 1, step) != 1):
-                raise ValueError("unsupported tutorial fixed event")
+                raise ValueError("unsupported tutorial fixed event: " + key)
         return rows
 
     def ensure(self, player: dict) -> dict:
@@ -192,7 +257,7 @@ class StoryTutorial(PlayerServices):
 
     def encounter(self, life: dict, run: dict, paid: dict, source: list, *, encounter_id: int) -> dict:
         monster = deepcopy(self.table("monster_story_1").get(source[3]))
-        if not monster or monster.get("maxHp") != (1000 if paid["step"] == 5 else 1200):
+        if not isinstance(monster, dict) or monster.get("maxHp") != (1000 if paid["step"] == 5 else 1200):
             raise ValueError("tutorial monster source changed")
         record = dict(runId=run["runId"], step=paid["step"], originOperationId=paid["operationId"],
                       source=deepcopy(source), monster=monster, config=dict(run["config"], monsterId=source[3]), seed=token_hex(16))
@@ -225,7 +290,8 @@ class StoryTutorial(PlayerServices):
         if name == "getAutoStep":
             return dict(autoEnabled=False, modes=[], step=float(step), mutationApi="quest/executeQuestEx")
         if name == "getQuestEncount":
-            return dict(entry={}, **({"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(step))}
+            return dict(entry={}, **({"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(step),
+                                                    encountId=float(run["encounterId"]))}
                                     if run and run["status"] == "pending_battle" else {}))
         # Original scripts are returned, without inventing unavailable asset keys.
         script = "none"
@@ -252,15 +318,19 @@ class StoryTutorial(PlayerServices):
     def executeQuestEx(self, player: dict, params: dict) -> dict:
         if params.get("assets") != "map0":
             raise ValueError("tutorial requires map0")
+        explicit = "operationId" in params or "expectedStep" in params
         operation = params.get("operationId")
-        if not isinstance(operation, str) or not re.fullmatch(r"[0-9a-f]{32}", operation):
-            raise ValueError("stable operationId required")
-        expected = integer(params.get("expectedStep"), 0, 10)
+        if explicit:
+            if not isinstance(operation, str) or not re.fullmatch(r"[0-9a-f]{32}", operation):
+                raise ValueError("stable operationId required with expectedStep")
+            expected = integer(params.get("expectedStep"), 0, 10)
         life, now = self.life(player), int(self.clock())
         run = self.current(life)
+        if not explicit:
+            expected = (run or {}).get("step", 0)
         if params.get("runId") is not None and (not run or params["runId"] != run["runId"]):
             raise ValueError("stale tutorial run")
-        old = life["operations"].get(operation)
+        old = life["operations"].get(operation) if explicit else None
         if old:
             if old.get("expectedStep") != expected or old.get("runId") != (run or {}).get("runId") or not old.get("response"):
                 raise ValueError("stale tutorial operation; reload authoritative state")
@@ -269,14 +339,38 @@ class StoryTutorial(PlayerServices):
             raise ValueError("tutorial already completed; reload authoritative state")
         if expected != ((run or {}).get("step", 0)):
             raise ValueError("stale tutorial step")
+        if run and run["status"] == "pending_battle":
+            # Reconstruct only the persisted encounter; never pay or reroll on
+            # reconnect. No road reward is replayed by this recovery response.
+            record = life["encounters"][str(run["encounterId"])]
+            payload = dict(executeInfo=dict(step=float(run["step"]),
+                missionPoint=float(player["actionPoints"]["missionPoint"]["point"]), now=float(now), runId=run["runId"]),
+                eventInfo=dict(eventType=float(record["source"][1]), eventScript=record["source"][2],
+                    encountInfo=dict(encountId=float(run["encounterId"]), monsterId=record["source"][3])),
+                rewardInfo={}, bonusInfo={})
+            if explicit:
+                life["operations"][operation] = dict(runId=run["runId"], step=run["step"], expectedStep=expected, response=deepcopy(payload))
+            return payload
         if run and run["status"] not in {"in_progress", "defeated"}:
             raise ValueError("tutorial encounter must be resolved")
+        fingerprint = digest({key: params.get(key) for key in ("questType", "questId", "chapterId", "areaId", "assets")})
+        if not explicit:
+            cache = life.get("nativeReplay", {})
+            if (run and cache.get("runId") == run["runId"] and cache.get("step") == run["step"]
+                    and cache.get("fingerprint") == fingerprint
+                    and 0 <= self.clock() - cache["issuedAt"] < NATIVE_REPLAY_SECONDS):
+                return deepcopy(life["operations"][cache["operationId"]]["response"])
         recover_action_points(player, now)
         points = player["actionPoints"]["missionPoint"]
         if points["point"] < 1:
             raise ValueError("insufficient mission points")
         if not run or run["status"] == "defeated":
             run = self.new_run(life)
+        if not explicit:
+            # Server-owned run/step identity, not a new random nonce on arrival.
+            # A nonce-less delayed retry and the next click are indistinguishable;
+            # only the short replay window is guaranteed for native road steps.
+            operation = digest(dict(origin="native-tutorial", runId=run["runId"], expectedStep=expected))[:32]
         rows, next_step = self.layout(), expected+1
         if run["sourceDigest"] != digest(rows):
             raise ValueError("tutorial source changed during run")
@@ -323,6 +417,9 @@ class StoryTutorial(PlayerServices):
         if to_inbox:
             payload["toInbox"] = to_inbox
         life["operations"][operation] = dict(runId=run["runId"], step=next_step, expectedStep=expected, response=deepcopy(payload))
+        if not explicit:
+            life["nativeReplay"] = dict(runId=run["runId"], step=next_step, operationId=operation,
+                fingerprint=fingerprint, issuedAt=self.clock())
         self.project(player)
         return payload
 
@@ -361,6 +458,7 @@ class StoryTutorial(PlayerServices):
                 feed["result"]["paymentToInbox"] = {k: float(v) for k, v in receipt["toInbox"].items()}
             feed["result"]["skill"] = TutorialRewards(self.service).skill_wire(player, formation)
         life = self.life(player)
+        life.pop("nativeReplay", None)
         run = life["runs"][run["runId"]]
         life["encounters"][encounter]["battle"] = dict(policyVersion=TUTORIAL_POLICY, feed=deepcopy(feed),
             formation=formation, rewardReceipt=deepcopy(receipt))

@@ -65,6 +65,10 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
 
         # PoliticMissionConditionOne: any means quest0; target is parsed by PC
         # but is not used as an area/step selector. Completion is per episode.
+        # 2.4-B may emit ordinary_story/unit=episode only after every area in
+        # that episode has a validated normal completion. An area-clear counter,
+        # projection flag or raw run total must never be promoted to this fact.
+        # Missing/unsupported episode facts intentionally measure zero.
         values = ("0" if grade == "any" else grade, level, target)
         if any(not isinstance(value, str) or not value.isascii() or not value.isdecimal()
                or len(value) > 10 for value in values):
