@@ -1,4 +1,5 @@
 """G-only snapshot tests; fixture scores are synthetic, never original evidence."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -66,25 +67,25 @@ class RankingsTest(unittest.TestCase):
         self.assertEqual(self.call()["entries"], 0.)
         self.assertEqual(self.call(BRIEF)["brief"], {"rank": -1., "lastRank": -1.})
         self.pair = SnapshotPair(self.pair.current, None)
-        self.assertIn("no stub response", self.call(term="last")["errorReason"])
-        self.assertIn("errorReason", self.call(BRIEF))
+        self.assertIn("no stub response", failure_message(self, self.call(term="last")))
+        assert_failure(self, self.call(BRIEF))
         self.assertTrue(self.call()["succeeded"])
 
     def test_no_provider_fails_without_synthetic_ranking(self):
         self.mount(provider=False)
         for api in (LIST, BRIEF):
-            self.assertIn("no stub response", self.call(api)["errorReason"])
+            self.assertIn("no stub response", failure_message(self, self.call(api)))
 
     def test_authentication_and_country_scope(self):
         self.assertIn("errorReason", self.registry.dispatch(LIST, {}, None)[1])
         self.pair = SnapshotPair(Snapshot("country02", ()), None)
-        self.assertIn("scope", self.call()["errorReason"])
+        self.assertIn("scope", failure_message(self, self.call()))
 
     def test_invalid_pagination_and_period(self):
         for change in ({"term": "weekly"}, {"startIndex": -1}, {"endIndex": True},
                        {"startIndex": 2, "endIndex": 1}, {"endIndex": 100},
                        {"endIndex": float("nan")}, {"startIndex": "0"}):
-            self.assertIn("errorReason", self.call(**change))
+            assert_failure(self, self.call(**change))
 
     def test_snapshot_validation_and_tie_policy(self):
         records = (ScoreRecord("b", "B", "country01", 5),
@@ -259,7 +260,7 @@ class RankingsTest(unittest.TestCase):
                 with self.subTest(source=invalid, api=api):
                     body = self.call(api)
                     self.assertIs(body["succeeded"], False)
-                    self.assertIn("no stub response", body["errorReason"])
+                    self.assertIn("no stub response", failure_message(self, body))
 
         def invalid_score_source(country):
             # Constructing from an authoritative source can fail inside the
@@ -271,7 +272,7 @@ class RankingsTest(unittest.TestCase):
         for api in (LIST, BRIEF):
             body = self.call(api)
             self.assertIs(body["succeeded"], False)
-            self.assertIn("no stub response", body["errorReason"])
+            self.assertIn("no stub response", failure_message(self, body))
         self.assertEqual(self.states.load(self.pid), before)
 
 

@@ -3,6 +3,7 @@
 Memory tests here are NOT evidence of database durability. The separate adapter
 suite runs I's implementation, including an optional isolated MySQL exercise.
 """
+from tests.test_audit_batch1_errors_missions import assert_failure
 import copy
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -46,7 +47,7 @@ class Research331ELifecycleTest(unittest.TestCase):
         h.now += 604800
         before = copy.deepcopy(h.states.rows)
         h.states.fail_commit = True
-        self.assertIn("errorReason", h.call("updateFriendData", h.b))
+        assert_failure(self, h.call("updateFriendData", h.b))
         self.assertEqual(h.states.rows, before)
         h.states.fail_commit = False
         self.assertEqual(h.call("updateFriendData", h.b)["count"]["receive"], 0.)

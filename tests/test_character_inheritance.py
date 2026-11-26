@@ -1,5 +1,6 @@
 """PC three-slot contract, inheritance eligibility and single-save settlement."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 from concurrent.futures import ThreadPoolExecutor
@@ -56,7 +57,7 @@ class CharacterInheritanceTests(unittest.TestCase):
 
     def reject(self, **params):
         before = self.saved()
-        self.assertIn("errorReason", self.call(**params))
+        assert_failure(self, self.call(**params))
         self.assertEqual(self.saved(), before)
 
     def test_success_uses_pc_types_copies_selected_skill_and_preserves_card(self):
@@ -185,14 +186,14 @@ class CharacterInheritanceTests(unittest.TestCase):
         with patch("app.business.character_inheritance.randbelow", return_value=0):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for body in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 7000)
 
     def test_save_conflict_does_not_consume_or_replace_skill(self):
         before = self.saved()
         self.service.save_state = lambda *args: (_ for _ in ()).throw(state.StateConflictError("conflict"))
         with patch("app.business.character_inheritance.randbelow", return_value=0):
-            self.assertIn("errorReason", self.call())
+            assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
 
     def test_three_slot_wire_padding_is_read_only_and_preserves_real_slot_indices(self):

@@ -1,4 +1,5 @@
 """Tutorial RPCs use production registration and transactional, disposable saves."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
@@ -177,7 +178,7 @@ class StoryTutorialTests(TutorialHarness):
             self.assertEqual(self.saved(),before)
             strict=self.okay(self.call("executeQuestEx",dict(params,operationId=f"{step:032x}",expectedStep=step)))
             self.assertEqual(strict["eventInfo"]["encountInfo"]["encountId"],encounter)
-            self.assertIn("stale",self.call("executeQuestEx",dict(params,operationId=f"{1000+step:032x}",expectedStep=step-1))["errorReason"])
+            self.assertIn("stale",failure_message(self, self.call("executeQuestEx",dict(params,operationId=f"{1000+step:032x}",expectedStep=step-1))))
             self.assertEqual(self.okay(self.api_battle(encounter))["log"]["winner"],"attacker")
         self.okay(self.call("checkCompleteQuestEx",dict(questType="story",chapterId=1,areaId=1)))
 
@@ -192,7 +193,7 @@ class StoryTutorialTests(TutorialHarness):
         self.assertEqual(self.call("executeQuestEx",params),results[0])
         self.assertEqual(self.saved(),before)
         for partial in (dict(operationId="a"*32),dict(expectedStep=1),dict(operationId=None,expectedStep=1)):
-            self.assertIn("errorReason",self.call("executeQuestEx",dict(params,**partial)))
+            assert_failure(self, self.call("executeQuestEx",dict(params,**partial)))
             self.assertEqual(self.saved(),before)
         self.now+=2
         self.assertEqual(self.okay(self.call("executeQuestEx",params))["executeInfo"]["step"],2)
@@ -222,7 +223,7 @@ class StoryTutorialTests(TutorialHarness):
         self.update(lambda p:p["actionPoints"]["missionPoint"].update(point=0,confirmTime=float(self.now)))
         before=self.saved()
         for params in (dict(PARAMS),dict(PARAMS,operationId="a"*32,expectedStep=0)):
-            self.assertIn("insufficient mission points",self.call("executeQuestEx",params)["errorReason"])
+            self.assertIn("insufficient mission points",failure_message(self, self.call("executeQuestEx",params)))
             self.assertEqual(self.saved(),before)
         flags=self.call("getQuestCompleteFlags",dict(questType="story"))
         self.assertEqual(flags,{QUEST:{f"chapter{i}":0.0 for i in range(1,6)}})
@@ -238,7 +239,7 @@ class StoryTutorialTests(TutorialHarness):
     def test_policy_drift_and_malformed_table_events_fail_cleanly(self):
         before=self.saved()
         with patch.object(self.tutorial,"config",dict(self.tutorial.config,policyVersion="unknown")):
-            self.assertIn("policyVersion",self.call("openQuest")["errorReason"])
+            self.assertIn("policyVersion",failure_message(self, self.call("openQuest")))
         self.assertEqual(self.saved(),before)
         rows=self.catalog.load(QUEST)
         variants=[]
@@ -252,7 +253,7 @@ class StoryTutorialTests(TutorialHarness):
         for changed in variants:
             with self.subTest(event=changed["1_1_1"]),patch.object(self.tutorial,"table",side_effect=lambda name:changed if name==QUEST else self.catalog.load(name)):
                 with self.assertRaises(ValueError): self.tutorial.layout()
-                self.assertIn("errorReason",self.call("openQuest"))
+                assert_failure(self, self.call("openQuest"))
                 self.assertEqual(self.saved(),before)
 
     def test_reset_keeps_legacy_prefixes_zero_through_five(self):
@@ -369,7 +370,7 @@ class StoryTutorialTests(TutorialHarness):
         self.assertEqual(feed["result"]["payment"],{})
         self.assertEqual(self.active_run()["step"],0)
         self.assertNotIn(FACTS,self.saved())
-        self.assertIn("terminal victory",self.call("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("terminal victory",failure_message(self, self.call("checkCompleteQuestEx")))
         self.strong()
         old_issuances={k:v for k,v in before.get(LEDGER,{}).items() if k.startswith("tutorial:q0:")}
         self.advance()
@@ -423,7 +424,7 @@ class StoryTutorialTests(TutorialHarness):
         self.update(lambda p:p["characters"].update({str(1000+i):deepcopy(p["characters"]["1"]) for i in range(limit-len(p["characters"]))}))
         before=self.saved()
         self.fail_commit=True
-        self.assertIn("CAS failure",self.call("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("CAS failure",failure_message(self, self.call("checkCompleteQuestEx")))
         self.assertEqual(self.saved(),before)
         self.fail_commit=False
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -456,7 +457,7 @@ class StoryTutorialTests(TutorialHarness):
     def test_forged_flags_or_cached_mission_group_never_complete_task12(self):
         self.mission12()
         self.update(lambda p:p["missionChecks"].update(po_mission_00012=[1]))
-        self.assertIn("not satisfied",self.call("politic/mission/changeState",dict(missionIds=["po_mission_00012"],states=["finished"]))["errorReason"])
+        self.assertIn("not satisfied",failure_message(self, self.call("politic/mission/changeState",dict(missionIds=["po_mission_00012"],states=["finished"]))))
         self.assertNotIn(FACTS,self.saved())
         self.strong()
         self.advance()
@@ -474,14 +475,14 @@ class StoryTutorialTests(TutorialHarness):
     def test_intent_authentication_and_narrow_delegation(self):
         initial=self.saved()
         self.assertIn("authentication",self.call("executeQuestEx",session=None)["errorReason"])
-        self.assertIn("operationId",self.call("executeQuestEx",dict(PARAMS,operationId="invalid",expectedStep=0))["errorReason"])
+        self.assertIn("operationId",failure_message(self, self.call("executeQuestEx",dict(PARAMS,operationId="invalid",expectedStep=0))))
         self.assertEqual(self.saved(),initial)
         first=self.okay(self.execute())
         frozen=self.saved()
         intent=dict(PARAMS,operationId=f"{1:032x}",expectedStep=0)
         self.assertEqual(self.call("executeQuestEx",intent),first)
         self.assertEqual(self.saved(),frozen)
-        self.assertIn("stale",self.call("executeQuestEx",dict(intent,expectedStep=1))["errorReason"])
+        self.assertIn("stale",failure_message(self, self.call("executeQuestEx",dict(intent,expectedStep=1))))
         sentinel=lambda p,s:dict(delegated=True)
         for name,params in (("executeQuestEx",dict(PARAMS,questId=1)),("executeQuestEx",dict(PARAMS,questType="random")),
                 ("getQuestProgress",dict(questId=1)),("battle",dict(battleInformation=dict(battleType="RAID_BATTLE",questType="story",encountId=5))),

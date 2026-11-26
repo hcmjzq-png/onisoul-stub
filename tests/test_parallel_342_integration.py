@@ -1,4 +1,5 @@
 """Review integration via normal registration, shared locks and persisted state."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 import copy
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -114,15 +115,15 @@ class ParallelIntegrationTest(unittest.TestCase):
         self.assertEqual(self.call("plugin/getPluginData")["pluginTime"], {"pluginTime": 0.0})
         self.assertEqual(self.call("politic/lottery/getSouls")["red"], 7.0)
         for api, params in calls[:3]:
-            self.assertIn("errorReason", self.call(api, **params))
+            assert_failure(self, self.call(api, **params))
         self.assertEqual(self.saved(), after)
 
     def test_save_failure_and_invalid_batch_leave_all_groups_unchanged(self):
         before = self.saved()
-        self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[90, 999]))
+        assert_failure(self, self.call("deck/sellCharacters", characterIds=[90, 999]))
         with patch.object(self.service, "_save", side_effect=state.StateConflictError("review conflict")):
             result = self.call("politic/shop/sellBuildings", buildingIds=[20])
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
 
     def test_authentication_identity_and_soul_root_types(self):
@@ -135,7 +136,7 @@ class ParallelIntegrationTest(unittest.TestCase):
                        "friend/feedbackFriendOffer", "friend/sendFriendOffer"}:
                 self.assertIs(result["result"], False, api)
             else:
-                self.assertIn("errorReason", result, api)
+                assert_failure(self, result, api)
         self.assertEqual(self.saved(), before)
         result = self.call("politic/lottery/getSouls")
         self.assertEqual(set(result), {"red", "blue", "purple", "yellow", "green", "black", "white"})

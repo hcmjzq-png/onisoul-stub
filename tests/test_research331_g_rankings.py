@@ -4,6 +4,7 @@ DurableTestStore is an isolated JSON transaction oracle, NOT a production DB.
 All game scores come from building mutations or charged gold commands.
 """
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import failure_message
 
 import copy
 from concurrent.futures import ThreadPoolExecutor
@@ -182,7 +183,7 @@ class Research331GTest(unittest.TestCase):
         self.assertEqual(self.query()["myRecord"]["score"], 10.)  # city value carries forward
 
     def test_missing_history_is_not_empty_and_no_historical_inventory_backfill(self):
-        self.assertIn("no stub response", self.query("ranking/getBriefOfKokudaka")["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.query("ranking/getBriefOfKokudaka")))
         self.assertEqual(self.query()["entries"], 0.)
         self.now = 110
         self.build()
@@ -191,7 +192,7 @@ class Research331GTest(unittest.TestCase):
         state = self.store.read()
         state["ledger"]["coverageStart"] = 50
         self.store.commit(state)
-        self.assertIn("no stub response", self.query(term="last")["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.query(term="last")))
         self.assertEqual(self.query()["myRecord"]["score"], 10.)
 
     def test_retry_and_commit_failure_never_half_write_or_replay_client_increment(self):
@@ -297,7 +298,7 @@ class Research331GTest(unittest.TestCase):
         self.build()
         with self.assertRaisesRegex(ValueError, "disabled"):
             self.donate()
-        self.assertIn("no stub response", self.query("ranking/getRankersInNationalPower")["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.query("ranking/getRankersInNationalPower")))
 
     def test_watermark_rejects_late_events_and_one_read_per_query(self):
         self.build()

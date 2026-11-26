@@ -1,3 +1,4 @@
+from tests.test_audit_batch1_errors_missions import assert_failure
 from datetime import datetime, timezone
 from pathlib import Path
 import unittest
@@ -56,7 +57,7 @@ class DailyMissionTests(unittest.TestCase):
         self.assertEqual(self.call("getPoint")["Result"], 0)
         self.assertEqual(self.saved(), before)
         for params in ({"curCount": 10}, {"day": 1}, {"point": 100}):
-            self.assertIn("errorReason", self.call("getDailyMission", **params))
+            assert_failure(self, self.call("getDailyMission", **params))
         self.assertFalse(self.call("getDailyMissionReward", rewardIndex=0)["succeeded"])
         self.assertEqual(self.saved(), before)
 
@@ -106,7 +107,7 @@ class DailyMissionTests(unittest.TestCase):
         self.assertEqual(self.call("getPoint")["Result"], 10)
         player = self.saved(); player[KEY]["spent"] = 20
         self.save(player); before = self.saved()
-        self.assertIn("errorReason", self.call("getDailyMission"))
+        assert_failure(self, self.call("getDailyMission"))
         self.assertEqual(self.saved(), before)
 
     def test_real_shop_action_records_progress_only_on_success(self):

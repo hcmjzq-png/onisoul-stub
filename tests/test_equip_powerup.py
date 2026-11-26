@@ -1,5 +1,6 @@
 """Original PC equipment preview/response and atomic strengthening invariants."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import json
@@ -72,7 +73,7 @@ class EquipPowerUpTests(unittest.TestCase):
 
     def reject(self, **changes):
         before = self.saved()
-        self.assertIn("errorReason", self.call(**changes))
+        assert_failure(self, self.call(**changes))
         self.assertEqual(self.saved(), before)
 
     def test_native_preview_exp_cost_full_snapshot_and_continue_after_reload(self):
@@ -213,11 +214,11 @@ class EquipPowerUpTests(unittest.TestCase):
     def test_last_material_race_commits_once_and_save_conflict_spends_nothing(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             bodies = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in b for b in bodies), 1)
+        self.assertEqual(sum(b.get('succeeded') is not False for b in bodies), 1)
         self.setUp()
         before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
-            self.assertIn("errorReason", self.call())
+            assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
 
     def test_consumed_highest_identity_is_retired_for_future_item_delivery(self):

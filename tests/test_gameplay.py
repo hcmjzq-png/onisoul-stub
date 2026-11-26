@@ -1,5 +1,6 @@
 """End-to-end tests for login, main map, and novice missions 1-4."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import hashlib
@@ -265,7 +266,7 @@ class GameplayFlowTest(unittest.TestCase):
                     {"draftId": "missing-draft", "originCoord": [15, 15]}, session
                 )
                 self.assertFalse(result["succeeded"])
-                self.assertTrue(result["errorReason"])
+                assert_failure(self, result)
                 self.assertEqual(self.states.load(session["playerId"]), before)
 
     def test_unearned_client_unlock_bits_are_rejected(self):

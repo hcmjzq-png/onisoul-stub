@@ -1,5 +1,6 @@
 """Evolution wire contract, actual grade table odds, costs and atomic failure."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import json
@@ -62,7 +63,7 @@ class CharacterEvolutionTests(unittest.TestCase):
 
     def reject(self, **changes):
         before = self.saved()
-        self.assertIn("errorReason", self.call(**changes))
+        assert_failure(self, self.call(**changes))
         self.assertEqual(self.saved(), before)
 
     def grade_two(self):
@@ -238,7 +239,7 @@ class CharacterEvolutionTests(unittest.TestCase):
     def test_concurrent_attempts_with_last_material_commit_once(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for body in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 90000)
         self.assertEqual(self.saved()["characters"]["80"]["grade"], 2.0)
         self.assertEqual(self.saved()[CHARACTER_DEBUG_HIGH_WATER], 91)
@@ -246,7 +247,7 @@ class CharacterEvolutionTests(unittest.TestCase):
     def test_cas_conflict_can_retry_without_previous_cost_or_material_loss(self):
         before = self.saved()
         self.service.save_state = lambda *args: (_ for _ in ()).throw(state.StateConflictError("conflict"))
-        self.assertIn("errorReason", self.call())
+        assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
         self.service.save_state = self.states.save
         self.assertEqual(self.call()["result"], "succeeded")

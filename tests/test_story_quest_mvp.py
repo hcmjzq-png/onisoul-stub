@@ -2,6 +2,7 @@
 
 No service, client, database or local runtime is opened by these tests.
 """
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
@@ -157,8 +158,8 @@ class StoryMvpTests(StoryHarness):
         before = self.saved()
         for name in ("openQuest", "getChapterData", "getQuestProgress", "getQuestCompleteFlags", "getQuestRewardOpenFlags"):
             with self.subTest(name=name):
-                self.assertIn("unlock", self.query(name)["errorReason"])
-        self.assertIn("unlock", self.step(0)["errorReason"])
+                self.assertIn("unlock", failure_message(self, self.query(name)))
+        self.assertIn("unlock", failure_message(self, self.step(0)))
         self.assertEqual(self.saved(), before)
 
     def test_all_ten_paths_require_login(self):
@@ -197,7 +198,7 @@ class StoryMvpTests(StoryHarness):
         self.update(lambda p: p["actionPoints"]["missionPoint"].update(point=0, confirmTime=self.now))
         before = self.saved()
         with patch.object(self.story.raids, "advance") as advance:
-            self.assertIn("insufficient", self.step(0)["errorReason"])
+            self.assertIn("insufficient", failure_message(self, self.step(0)))
             advance.assert_not_called()
         self.assertEqual(self.saved(), before)
 
@@ -214,7 +215,7 @@ class StoryMvpTests(StoryHarness):
                 self.assertEqual(replay[key], value)
             replay["eventInfo"]["eventType"] = -1
             self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
-            self.assertIn("stale", self.step(0, "f" * 32)["errorReason"])
+            self.assertIn("stale", failure_message(self, self.step(0, "f" * 32)))
             self.assertEqual(self.saved(), before)
             self.assertEqual(advance.call_count, 1)
 
@@ -242,7 +243,7 @@ class StoryMvpTests(StoryHarness):
         self.advance(14)
         before = self.saved()
         self.fail_commit = True
-        self.assertIn("CAS", self.step(14)["errorReason"])
+        self.assertIn("CAS", failure_message(self, self.step(14)))
         self.assertEqual(self.saved(), before)
 
     def test_terminal_pending_relogin_restores_same_encounter_without_charge_or_discovery(self):
@@ -302,21 +303,21 @@ class StoryMvpTests(StoryHarness):
         self.advance()
         before = self.saved()
         # Even a recorded operation cannot bypass explicit run ownership.
-        self.assertIn("stale", self.step(14, runId="old-run")["errorReason"])
-        self.assertIn("stale", self.step(14, "a" * 32)["errorReason"])
+        self.assertIn("stale", failure_message(self, self.step(14, runId="old-run")))
+        self.assertIn("stale", failure_message(self, self.step(14, "a" * 32)))
         self.assertEqual(self.saved(), before)
         outsider = deepcopy(before)
         outsider.pop(KEY)
         outsider["entity"]["playerId"] = "p_outsider"
         self.states.save(outsider, "p_outsider")
-        self.assertIn("stale", self.query("executeQuestEx", dict(PARAMS, expectedStep=15,
+        self.assertIn("stale", failure_message(self, self.query("executeQuestEx", dict(PARAMS, expectedStep=15,
             operationId="b" * 32, runId=StoryQuest.current(before)["runId"]),
-            session={"playerId": "p_outsider"})["errorReason"])
+            session={"playerId": "p_outsider"})))
         self.assertEqual(self.saved(), before)
         self.assertEqual(self.states.load("p_outsider"), outsider)
         self.update(lambda p: p[KEY]["encounters"].clear())
         before = self.saved()
-        self.assertIn("owned", self.step(15, "b" * 32)["errorReason"])
+        self.assertIn("owned", failure_message(self, self.step(15, "b" * 32)))
         self.assertEqual(self.saved(), before)
 
     def test_boss_recovery_projection_separates_pending_won_and_claimed(self):
@@ -332,7 +333,7 @@ class StoryMvpTests(StoryHarness):
         self.assertNotIn("story", self.query("getQuestEncount"))
         self.assertEqual(self.query("getQuestBossPunish")["script"], self.story.config["script"])
         self.assertEqual(self.saved(), before)
-        self.assertIn("resolved", self.step(15, "c" * 32)["errorReason"])
+        self.assertIn("resolved", failure_message(self, self.step(15, "c" * 32)))
         self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
         self.assertNotIn("story", self.query("getQuestEncount"))
         self.assertTrue(self.query("getQuestBossPunish")["script"].endswith("_completed"))
@@ -425,7 +426,7 @@ class StoryMvpTests(StoryHarness):
         self.assertEqual(feed["information"]["attacker"]["hp"], 0)
         lost = StoryQuest.current(self.saved())
         self.assertEqual((lost["step"], lost["status"]), (0, "lost"))
-        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("persisted victory", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertIsNone(self.saved()[KEY]["firstClear"])
         new = self.advance(offset=100)
         self.assertNotEqual(old["runId"], new["runId"])
@@ -433,20 +434,20 @@ class StoryMvpTests(StoryHarness):
         before = self.saved()
         self.assertEqual(self.battle(old["encounterId"]), feed)
         self.assertEqual(self.saved(), before)
-        self.assertIn("stale", self.query("checkCompleteQuestEx", dict(PARAMS, runId=old["runId"]))["errorReason"])
-        self.assertIn("stale", self.step(15, "d" * 32, runId=old["runId"])["errorReason"])
-        self.assertIn("stale story operation", self.step(0)["errorReason"])
+        self.assertIn("stale", failure_message(self, self.query("checkCompleteQuestEx", dict(PARAMS, runId=old["runId"]))))
+        self.assertIn("stale", failure_message(self, self.step(15, "d" * 32, runId=old["runId"])))
+        self.assertIn("stale story operation", failure_message(self, self.step(0)))
         self.assertEqual(self.saved(), before)
 
     def test_completion_requires_paid_steps_battle_and_actual_victory(self):
-        self.assertIn("trusted", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("trusted", failure_message(self, self.query("checkCompleteQuestEx")))
         self.advance()
         before = self.saved()
-        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("persisted victory", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertEqual(self.saved(), before)
         self.okay(self.battle())
         self.update(lambda p: StoryQuest.current(p)["paidSteps"].pop())
-        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("persisted victory", failure_message(self, self.query("checkCompleteQuestEx")))
 
     def test_first_clear_grants_exact_two_characters_and_gold_with_component_ledger(self):
         self.win()
@@ -504,7 +505,7 @@ class StoryMvpTests(StoryHarness):
         self.win()
         self.catalog.rows[QUEST]["1_1_1"]["firstClearReward"] = "missing"
         before = self.saved()
-        self.assertIn("source not found", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("source not found", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertEqual(self.saved(), before)
 
     def test_relogin_preserves_assets_receipt_and_authoritative_completion(self):
@@ -535,11 +536,11 @@ class StoryMvpTests(StoryHarness):
         self.win()
         before = self.saved()
         self.fail_commit = True
-        self.assertIn("CAS", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("CAS", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertEqual(self.saved(), before)
         self.fail_commit = False
         with patch("app.business.story_rewards.grant_or_parcel", side_effect=ValueError("delivery failed")):
-            self.assertIn("delivery failed", self.query("checkCompleteQuestEx")["errorReason"])
+            self.assertIn("delivery failed", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertEqual(self.saved(), before)
 
     def test_reentering_cleared_area_does_not_debit_or_repeat_rewards(self):
@@ -559,7 +560,7 @@ class StoryMvpTests(StoryHarness):
             "step": 0, "complete": False, "receipts": {}, "battle": None}}}))
         self.update(lambda p: advance_patrol_step(p, dict(PARAMS, step=14)))
         self.update(lambda p: LocalStateDebug.complete_quest(p, {}))
-        self.assertIn("trusted", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIn("trusted", failure_message(self, self.query("checkCompleteQuestEx")))
         self.assertEqual(self.query("getChapterData")["area1"]["step"], 0)
         self.win()
         self.okay(self.query("checkCompleteQuestEx"))
@@ -571,7 +572,7 @@ class StoryMvpTests(StoryHarness):
     def test_other_player_encounter_and_stale_run_cannot_mutate_owned_run(self):
         run = self.advance()
         before = self.saved()
-        self.assertIn("stale", self.battle(runId="not-the-run")["errorReason"])
+        self.assertIn("stale", failure_message(self, self.battle(runId="not-the-run")))
         other = {"playerId": "p_outsider"}
         status, response = self.registry.dispatch("battle/executeBattle", {"battleInformation": dict(
             battleType="QUEST_BATTLE", questType="story", encountId=run["encounterId"],
@@ -584,7 +585,7 @@ class StoryMvpTests(StoryHarness):
         self.update(lambda p: LocalStateDebug.complete_quest(p, {}))
         before = self.saved()
         result = self.query("executeQuestEx", dict(PARAMS, areaId=2, expectedStep=0, operationId="a"*32))
-        self.assertIn("trusted completion", result["errorReason"])
+        self.assertIn("trusted completion", failure_message(self, result))
         self.assertEqual(self.saved(), before)
 
     def test_legacy_current_never_overrides_trusted_progress(self):
@@ -596,7 +597,7 @@ class StoryMvpTests(StoryHarness):
         with patch.object(self.story.raids, "advance", return_value=None) as discover:
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(lambda op: self.step(0, op), ("a" * 32, "b" * 32)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(discover.call_count, 1)
         self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
 
@@ -638,7 +639,7 @@ class StoryMvpTests(StoryHarness):
         self.story.config["steps"] = 14
         before = self.saved()
         with patch.object(self.story.raids, "advance") as discover:
-            self.assertIn("do not match original sections", self.step(0)["errorReason"])
+            self.assertIn("do not match original sections", failure_message(self, self.step(0)))
             discover.assert_not_called()
         self.assertEqual(self.saved(), before)
 
@@ -662,7 +663,7 @@ class StoryMvpTests(StoryHarness):
         run = StoryQuest.current(before)
         feed = StoryCombat(self.service).resolve(before, run["monster"], run["config"], run["battleSeed"], self.now)
         self.assertEqual(list(feed["information"]["battle"]["usedTactics"]["attacker"].values()), [code, code])
-        self.assertIn("not enough copies", self.battle()["errorReason"])
+        self.assertIn("not enough copies", failure_message(self, self.battle()))
         self.assertEqual(self.saved(), before)
         self.update(lambda p: p["tactics"][code].update(amount=2))
         self.okay(self.battle())
@@ -680,14 +681,14 @@ class StoryMvpTests(StoryHarness):
         self.advance()
         before = self.saved()
         self.fail_commit = True
-        self.assertIn("CAS", self.battle()["errorReason"])
+        self.assertIn("CAS", failure_message(self, self.battle()))
         self.assertEqual(self.saved(), before)
 
     def test_unowned_formation_is_a_business_failure_without_progress_mutation(self):
         self.advance()
         self.update(lambda p: p["decks"]["quest"]["0"]["ids"].update({"0": 99999}))
         before = self.saved()
-        self.assertIn("ownership", self.battle()["errorReason"])
+        self.assertIn("ownership", failure_message(self, self.battle()))
         self.assertEqual(self.saved(), before)
 
     def test_solver_replays_same_seed_and_uses_story_skill_mode(self):
@@ -781,7 +782,7 @@ class StoryMvpTests(StoryHarness):
         for key in ("adventureV1", "resourceAuctionV1", "localVsV1", "localGiganticV1", "missions"):
             self.assertEqual(after[key], before[key])
         response = self.query("trophy/completeTrophy", dict(category="storyQuestClearTimes"))
-        self.assertIn("errorReason", response)
+        assert_failure(self, response)
 
 
 class StoryCombatPolicyTests(unittest.TestCase):

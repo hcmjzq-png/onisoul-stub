@@ -1,4 +1,5 @@
 """Isolated lifecycle tests. AtomicMemory is a contract test adapter, not a DB adapter."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import json
 import threading
@@ -221,7 +222,7 @@ class SocialServicesTest(unittest.TestCase):
         self.assertEqual(result["status"], "")
         self.assertEqual(result["selfIntroduction"]["habits"], {"0": "none", "1": "none", "2": "none"})
         for target, html in ((self.b, True), ({"playerId": "missing"}, False)):
-            self.assertIn("errorReason", self.call("getFriendProfile", self.a, target, forHTML=html))
+            assert_failure(self, self.call("getFriendProfile", self.a, target, forHTML=html))
         self.assertEqual(before, self.states.rows)
 
     def test_broken_pair_and_missing_row_vs_missing_table(self):
@@ -231,7 +232,7 @@ class SocialServicesTest(unittest.TestCase):
         self.assertFalse(self.call("cancelFriendOffer", self.a, self.b)["result"])
         self.assertEqual(before, self.states.rows)
         self.tables["defines"].pop("friendoffer_expire_time")
-        self.assertIn("no stub response", self.call("getFriends", self.a, option="")["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.call("getFriends", self.a, option="")))
         self.social.table = SocialServices.table.__get__(self.social)
         with patch.object(self.service.catalog, "load", side_effect=MissingTableError("defines")):
             self.assertIn("stub has no assets", self.call("getFriends", self.a, option="")["errorReason"])
@@ -321,7 +322,7 @@ class SocialInboxServicesTest(unittest.TestCase):
         before = self.saved()
         with patch.object(self.h.service, "save_state", side_effect=state.StateConflictError("injected")):
             result = self.resolve({"synthetic-resource-1": "accept", "synthetic-resource-2": "accept"})
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(before, self.saved())
         self.assertEqual(self.resolve()["failed"], {})
 
@@ -435,9 +436,9 @@ class SocialInboxServicesTest(unittest.TestCase):
         self.assertEqual(self.call("getParcels", start=2, end=499)["parcels"], {})
         self.assertEqual(self.resolve({})["successful"], {})
         for requests in ([], None, {"": "accept"}, {str(i): "accept" for i in range(501)}):
-            self.assertIn("errorReason", self.call("resolveParcels", responses=requests))
+            assert_failure(self, self.call("resolveParcels", responses=requests))
         for start, end in ((True, 0), (-1, 1), (2, 1), (0, 500), (0, -2)):
-            self.assertIn("errorReason", self.call("getParcels", start=start, end=end))
+            assert_failure(self, self.call("getParcels", start=start, end=end))
 
     def test_plugin_can_resolve_more_than_ui_batch_size(self):
         row = self.saved()

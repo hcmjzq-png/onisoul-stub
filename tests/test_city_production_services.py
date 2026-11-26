@@ -1,4 +1,5 @@
 """Group A isolated state tests; fixture values are original table subsets."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 from concurrent.futures import ThreadPoolExecutor
 import copy
 from pathlib import Path
@@ -55,7 +56,7 @@ class CityProductionTest(unittest.TestCase):
         before = self.saved()
         result = self.call(api, **params)
         self.assertFalse(result["succeeded"], result)
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
         return result
 
@@ -102,7 +103,7 @@ class CityProductionTest(unittest.TestCase):
             self.assertIn("stub has no assets", result["errorReason"])
         with patch.object(self.catalog, "load", side_effect=lambda name: {} if name == "itemIdToShopId" else load(name)):
             result = self.failed("politic/shop/sellBuildings", buildingIds=[1])
-            self.assertIn("no stub response", result["errorReason"])
+            self.assertIn("no stub response", failure_message(self, result))
 
     def test_unsellable_sentinel_is_synthetic_rule_test(self):
         load = self.catalog.load

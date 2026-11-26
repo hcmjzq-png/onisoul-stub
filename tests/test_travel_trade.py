@@ -1,4 +1,5 @@
 """Normal mounted journeys, with small explicit fixture rules (not production RNG)."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 import unittest
@@ -131,7 +132,7 @@ class TravelTradeTests(unittest.TestCase):
                        lambda p:p["decks"]["politic"]["0"]["ids"].clear()):
             player = deepcopy(before);change(player)
             wrapped = self.service._guard("deck/setDecks", lambda params, session:self.service._save(player,self.session["playerId"]))
-            self.assertIn("errorReason", wrapped({}, self.session))
+            assert_failure(self, wrapped({}, self.session))
             self.assertEqual(self.saved(), before)
         self.fixture.now=1900
         self.call("receive3")

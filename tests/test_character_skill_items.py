@@ -1,5 +1,6 @@
 """Skill pearl EXP, one-based PC slots and original table evolution links."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import json
@@ -63,7 +64,7 @@ class CharacterSkillItemTests(unittest.TestCase):
 
     def reject(self, **params):
         before = self.saved()
-        self.assertIn("errorReason", self.call(**params))
+        assert_failure(self, self.call(**params))
         self.assertEqual(self.saved(), before)
 
     def test_five_pearls_grant_375_exp_and_use_original_next_level_column(self):
@@ -139,7 +140,7 @@ class CharacterSkillItemTests(unittest.TestCase):
     def test_last_batch_concurrent_calls_settle_once_from_inventory(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for body in results), 1)
         self.assertEqual(self.saved()["items"][self.item], 0)
         self.assertEqual(self.saved()["characters"]["90"]["skills"]["1"]["level"], 4.0)
 

@@ -59,7 +59,29 @@ def validate_progress(player: dict, rows: dict) -> None:
             raise ValueError("no stub response: mission progress/summary mismatch; audit the saved mission")
 
 
-def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str) -> int:
+def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str,
+             *, default_map_name: str | None = None) -> int:
+    if kind in ("checkMyTownName", "checkMyProfile"):
+        if (grade, level, target) != ("any", "any", ""):
+            raise ValueError("unsupported profile mission parameters")
+        if kind == "checkMyProfile":
+            # PC PoliticMissionConditionOne.cs:314-322; do not trust workN.
+            message = (player.get("selfIntroduction") or {}).get("message")
+            return int(isinstance(message, str) and message != "")
+        # PC :298-311 compares map 0 with country_setting.defaultMapName.
+        # An absent saved override still means the original default town name.
+        if not isinstance(default_map_name, str) or not default_map_name:
+            raise ValueError("stub has no assets: default town name is missing")
+        name = (player.get("mapNames") or {}).get("0", default_map_name)
+        return int(isinstance(name, str) and name != "" and name != default_map_name)
+    if kind == "payoutResource":
+        from app.business.player_services import integer
+        from app.business.production_inventory import RESOURCES
+
+        if grade != "any" or level != "any" or target not in RESOURCES:
+            raise ValueError("unsupported resource payment mission parameters")
+        # PC :336-345 measures the CURRENT balance, not cumulative spending.
+        return integer(player["resources"][RESOURCES[target]]["amount"])
     if kind == "storyQuestClear":
         from app.business.story_completion_facts import episode_facts
 
@@ -136,7 +158,7 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
     return count
 
 
-def completed(player: dict, rows: dict, buildings: dict, code: str) -> bool:
+def completed(player: dict, rows: dict, buildings: dict, code: str, *, default_map_name=None) -> bool:
     row = rows[code]
     needed = int(row.get("needClearCount") or 0)
     if needed <= 0:
@@ -145,9 +167,9 @@ def completed(player: dict, rows: dict, buildings: dict, code: str) -> bool:
     clear = set(proofs)
     for group in range(1, 4):
         count = int(row.get(f"conditionCount{group}") or 0)
-        # An old unqualified cached [1] is not proof of a real story clear.
-        # Remeasure only story groups; retain all other mission proof caches.
-        if "storyQuestClear" in (row.get(f"conditionTypes{group}") or []):
+        # Old caches cannot prove an episode clear or a CURRENT payable balance.
+        # Other predicates keep the PC's sticky, once-cleared behavior.
+        if {"storyQuestClear", "payoutResource"}.intersection(row.get(f"conditionTypes{group}") or []):
             clear.discard(group)
         if count <= 0 or group in clear:
             continue
@@ -157,16 +179,45 @@ def completed(player: dict, rows: dict, buildings: dict, code: str) -> bool:
             raise ValueError("mission condition columns are missing or inconsistent")
         passed = 0
         for kind, grade, level, target, checker, arg in zip(*columns):
-            if checker != "eq_greater_than":
+            if checker not in ("eq_greater_than", "greater_than"):
                 raise ValueError(f"unsupported mission comparator: {checker}")
-            passed += int(_measure(player, rows, buildings, kind, grade, level, target, code) >= int(arg))
+            value = _measure(player, rows, buildings, kind, grade, level, target, code,
+                             default_map_name=default_map_name)
+            passed += int(value >= int(arg) if checker == "eq_greater_than" else value > int(arg))
         if passed >= count:
             clear.add(group)
     player["missionChecks"][code] = sorted(clear)
     return len(clear) >= needed
 
 
-def transition(player: dict, rows: dict, buildings: dict, code: str, target: str, *, level_limit=None) -> str:
+def _pay_resources(player: dict, row: dict, groups: list[int]) -> None:
+    """Debit qualifying payment groups once, with the closing state transaction.
+
+    Only the original single-resource group structure is supported. New table
+    structures need evidence rather than silently selecting arbitrary costs.
+    """
+    from app.business.player_services import integer
+    from app.business.production_inventory import RESOURCES
+
+    costs = {}
+    for group in sorted(groups)[:int(row["needClearCount"])]:
+        kinds = row.get(f"conditionTypes{group}") or []
+        if "payoutResource" not in kinds:
+            continue
+        if kinds != ["payoutResource"] or row.get(f"conditionCount{group}") != 1:
+            raise ValueError("unsupported resource payment condition group")
+        item = row[f"conditionTargets{group}"][0]
+        key = RESOURCES[item]
+        costs[key] = integer(costs.get(key, 0) + integer(row[f"conditionArgs{group}"][0], 1))
+    for key, amount in costs.items():
+        if integer(player["resources"][key]["amount"]) < amount:
+            raise ValueError("insufficient resources for mission payment")
+    for key, amount in costs.items():
+        player["resources"][key]["amount"] -= amount
+
+
+def transition(player: dict, rows: dict, buildings: dict, code: str, target: str, *, level_limit=None,
+               default_map_name=None) -> str:
     if code == SYSTEM_MISSION or code not in rows or target not in STATE_TO_LETTER:
         raise ValueError("unknown mission or invalid state")
     previous = state_of(player, rows, code)
@@ -184,14 +235,16 @@ def transition(player: dict, rows: dict, buildings: dict, code: str, target: str
         # this does not permit locked -> finished or opened -> closed.
         allowed_previous = (previous in ("accepted", "finished")
                             or previous == "opened" and target == "finished")
-        if not allowed_previous or not completed(player, rows, buildings, code):
+        if not allowed_previous or not completed(player, rows, buildings, code, default_map_name=default_map_name):
             raise ValueError("mission completion conditions are not satisfied")
+        if target == "closed":
+            _pay_resources(player, rows[code], player["missionChecks"][code])
     player["missions"][str(rows[code]["index"])] = STATE_TO_LETTER[target]
     if target == "accepted":
         # A verified condition stays cleared, like PoliticMissionConditionOne.clearTime_.
         # Unsupported later missions may be accepted, but cannot be falsely completed.
         try:
-            completed(player, rows, buildings, code)
+            completed(player, rows, buildings, code, default_map_name=default_map_name)
         except (ValueError, TypeError):
             pass
     return previous

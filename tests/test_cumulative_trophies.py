@@ -1,4 +1,5 @@
 """Original ordinary trophy rewards and authoritative normal settlement counters."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -39,7 +40,7 @@ class CumulativeTrophiesTests(unittest.TestCase):
         self.assertTrue(all(row == {"level": 1., "status": "accept", "window": 0.}
                             for row in self.f.progress().values()))
         for category in self.trophies.SOURCES:
-            self.assertIn("errorReason", self.claim(category, level=9999, count=9999, status="complete"))
+            assert_failure(self, self.claim(category, level=9999, count=9999, status="complete"))
         self.assertEqual(self.f.saved(), before)
 
     def test_exact_original_25_tiers_rewards_and_independent_category_ledgers(self):
@@ -69,7 +70,7 @@ class CumulativeTrophiesTests(unittest.TestCase):
         player["localRaidV1"] = {"defeated": {"boss": 100}, "records": {"totalWin": 0}}
         player["raidBossPoint"] = 999999
         self.f.states.save(player, self.f.session["playerId"])
-        self.assertIn("errorReason", self.claim("raidBossKill"))
+        assert_failure(self, self.claim("raidBossKill"))
         self.prepare("raidBossKill", 1)
         self.assertTrue(self.claim("raidBossKill")["succeeded"])
 
@@ -79,8 +80,8 @@ class CumulativeTrophiesTests(unittest.TestCase):
         self.assertTrue(self.claim("errantryTimes", 2, "b"*32)["succeeded"])
         self.prepare("totalWin", 1)
         before = self.f.saved()
-        self.assertIn("errorReason", self.claim("totalWin", operation="a"*32))
-        self.assertIn("errorReason", self.claim("errantryTimes", 3, "a"*32))
+        assert_failure(self, self.claim("totalWin", operation="a"*32))
+        assert_failure(self, self.claim("errantryTimes", 3, "a"*32))
         replay = self.claim("errantryTimes", operation="a"*32)
         self.assertEqual(replay["rewards"], first["rewards"])
         self.assertEqual(replay["progress"]["errantryTimes"], {"level": 3., "status": "accept", "window": 0.})
@@ -117,17 +118,17 @@ class CumulativeTrophiesTests(unittest.TestCase):
         for category in self.trophies.SOURCES:
             self.prepare(category, -1)
             before = self.f.saved()
-            self.assertIn("errorReason", self.claim(category))
+            assert_failure(self, self.claim(category))
             self.assertEqual(self.f.saved(), before)
             self.prepare(category, 0)
         for category in ("entryTurfWarTimes", "entryStrategyTimes", "storyQuestClearTimes", "randomQuestClearTimes", "maxCastleGrade"):
-            self.assertIn("errorReason", self.f.claim(category=category, tierId=category+"_001"))
+            assert_failure(self, self.f.claim(category=category, tierId=category+"_001"))
 
     def test_weight_one_single_choice_is_certain_and_popup_ack_never_awards(self):
         self.prepare("errantryTimes", 1)
         self.assertEqual(self.claim("errantryTimes")["rewards"], {"item11_0000101": 1000., "item11_0001101": 100.})
         before = self.f.saved()
-        self.assertIn("errorReason", self.f.call("trophy/messageWindowTrophy", access="mypage", category="errantryTimes"))
+        assert_failure(self, self.f.call("trophy/messageWindowTrophy", access="mypage", category="errantryTimes"))
         self.assertEqual(self.f.saved(), before)
 
 
@@ -150,7 +151,7 @@ class GameplayCounterTests(unittest.TestCase):
         trophies = AccountProgressTrophies(f.service)
         self.assertTrue(f.call("send3")["succeeded"])
         self.assertEqual(trophies.score(f.saved(), "errantryTimes"), 0)
-        self.assertIn("errorReason", f.call("receive3"))
+        assert_failure(self, f.call("receive3"))
         f.fixture.now = 1900
         self.assertTrue(f.call("receive3")["succeeded"])
         self.assertTrue(f.call("receive3")["succeeded"])

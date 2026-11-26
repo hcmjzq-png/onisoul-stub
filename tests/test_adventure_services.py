@@ -1,4 +1,5 @@
 """Isolated saved-state projections; fixture progress is synthetic, not a starter grant."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -95,7 +96,7 @@ class AdventureServicesTest(unittest.TestCase):
         self.save(player)
         for name in ("getQuestProgress", "getChapterData", "getQuestCompleteFlags", "getQuestRewardOpenFlags"):
             result = self.call(name, questType="story", questId=0, chapterId=1)
-            self.assertIn("no stub response", result["errorReason"])
+            self.assertIn("no stub response", failure_message(self, result))
             self.assertEqual(self.saved(), player)
 
     def test_authentication_and_account_isolation(self):
@@ -105,7 +106,7 @@ class AdventureServicesTest(unittest.TestCase):
         other, _ = self.service._issue_login("adventure-other")
         status, body = self.registry.dispatch("quest/getQuestProgress", {"playerId": self.session["playerId"]}, other)
         self.assertEqual(status, 200)
-        self.assertIn("errorReason", body)
+        assert_failure(self, body)
         self.assertEqual(self.call("getQuestProgress", playerId=other["playerId"]), snapshot()["progress"])
 
     def test_invalid_ids_and_disabled_rows_have_no_side_effects(self):
@@ -116,8 +117,8 @@ class AdventureServicesTest(unittest.TestCase):
             params = dict(questType="story", questId=0, chapterId=1)
             params.update(changes)
             result = self.call("getChapterData", **params)
-            self.assertIn("errorReason", result)
-            self.assertNotIn("stub has no assets", result["errorReason"])
+            assert_failure(self, result)
+            self.assertNotIn("stub has no assets", failure_message(self, result))
             self.assertEqual(self.saved(), before)
 
     def test_missing_table_is_distinct_from_missing_row(self):
@@ -133,11 +134,11 @@ class AdventureServicesTest(unittest.TestCase):
             player = copy.deepcopy(original)
             player["adventureV1"]["quests"]["quest_1_0000"]["chapters"]["1"]["areas"]["1"][field] = value
             self.save(player)
-            self.assertIn("errorReason", self.call("getChapterData", questType="story", questId=0, chapterId=1))
+            assert_failure(self, self.call("getChapterData", questType="story", questId=0, chapterId=1))
         player = copy.deepcopy(original)
         player["adventureV1"]["quests"]["quest_1_0000"]["rewardOpenFlags"]["chapter1"] = 1
         self.save(player)
-        self.assertIn("errorReason", self.call("getQuestRewardOpenFlags", questType="story", questId=0))
+        assert_failure(self, self.call("getQuestRewardOpenFlags", questType="story", questId=0))
 
     def test_parallel_retries_are_read_only_and_detached(self):
         before = self.saved()
@@ -173,7 +174,7 @@ class AdventureServicesTest(unittest.TestCase):
                     del saved["progress"]["story"]["current"]
                 name, params = "getQuestProgress", {}
             self.save(player)
-            self.assertIn("errorReason", self.call(name, **params))
+            assert_failure(self, self.call(name, **params))
             self.assertEqual(self.saved(), player)
 
     def test_baseline_normalization_conflict_uses_existing_guard(self):
@@ -183,7 +184,7 @@ class AdventureServicesTest(unittest.TestCase):
         self.save(player)
         with patch.object(self.service, "save_state", side_effect=StateConflictError("test")):
             result = self.call("getQuestProgress")
-        self.assertIn("retry", result["errorReason"])
+        self.assertIn("retry", failure_message(self, result))
         self.assertEqual(self.saved(), player)
 
 

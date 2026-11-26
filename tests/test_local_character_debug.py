@@ -1,3 +1,4 @@
+from tests.test_audit_batch1_errors_missions import failure_message
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -113,7 +114,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
             status, body = registry.dispatch(API, self.params, {"playerId": "test"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
-        self.assertIn("retry", body["errorReason"])
+        self.assertIn("retry", failure_message(self, body))
         self.assertEqual(self.player, original)
         self.assertIsNone(self.receipt)
 

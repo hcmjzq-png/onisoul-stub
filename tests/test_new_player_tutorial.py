@@ -1,5 +1,6 @@
 """Regression for original resetList -> restoreMissions -> wakeupMission consumers."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 from pathlib import Path
@@ -67,7 +68,7 @@ class NewPlayerTutorialTest(unittest.TestCase):
         self.assertNotIn("po_mission_00001", self.service.get_missions_in_progress({}, self.session)["missions"])
 
     def test_unlock_accept_message_precedes_state_and_clear_requires_completion(self):
-        self.assertIn("errorReason", self.unlock(DEFAULT_BUTTON_BITS | 2))
+        assert_failure(self, self.unlock(DEFAULT_BUTTON_BITS | 2))
         self.change("po_mission_00001", "accepted")
         self.change("po_mission_00001", "closed")
         self.change("po_mission_00002", "opened")
@@ -77,7 +78,7 @@ class NewPlayerTutorialTest(unittest.TestCase):
         self.change("po_mission_00002", "accepted")
         self.restart()
         self.assertTrue(self.service.get_missions_in_progress({}, self.session)["missions"][SYSTEM_MISSION]["work0"] & 2)
-        self.assertIn("errorReason", self.unlock(DEFAULT_BUTTON_BITS | 2 | 16))
+        assert_failure(self, self.unlock(DEFAULT_BUTTON_BITS | 2 | 16))
         self.assertNotIn("errorReason", self.unlock(DEFAULT_BUTTON_BITS | 2))
 
     def test_rejected_batch_does_not_commit_experience_or_reward_receipt(self):
@@ -86,17 +87,17 @@ class NewPlayerTutorialTest(unittest.TestCase):
         result = self.service.change_mission_state(
             {"missionIds": ["po_mission_00001", "unknown"], "states": ["closed", "closed"]}, self.session,
         )
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
 
     def test_invalid_or_unearned_bits_never_change_saved_state(self):
         for value in (0xfffffff, -1, True, 1.5, "2", 0x8000, 0x20000000, 0x2000000):
             before = self.saved()
-            self.assertIn("errorReason", self.unlock(value))
+            assert_failure(self, self.unlock(value))
             self.assertEqual(self.saved(), before)
         for indexes, values in (([], []), ([0, 0], [0, 0]), ([1], [0]), ([False], [0])):
             result = self.service.set_working_value(dict(missionId=SYSTEM_MISSION, indexes=indexes, values=values), self.session)
-            self.assertIn("errorReason", result)
+            assert_failure(self, result)
 
     def test_reported_cache_cannot_grant_permissions_and_level_ten_screenshot_is_valid(self):
         p = self.saved(); p["unlockBits"] = 0xfffffff
