@@ -1,0 +1,117 @@
+{
+  "politicMission": {
+    "po_mission_00012": {
+      "id": "po_mission_00012",
+      "index": 12,
+      "iconFileName": "mission_000002",
+      "iconIndex": 13,
+      "bootCheckFunc": "clear_mission",
+      "bootCheckData": [
+        "po_mission_00011"
+      ],
+      "isAutoStart": "FALSE",
+      "missionType": "clientCheck",
+      "target": "all",
+      "needClearCount": 1,
+      "displayIcon1": "IconSignal",
+      "conditionCount1": 1,
+      "conditionTypes1": [
+        "storyQuestClear"
+      ],
+      "conditionGrades1": [
+        "any"
+      ],
+      "conditionLevels1": [
+        "1"
+      ],
+      "conditionTargets1": [
+        "1"
+      ],
+      "conditionCheckers1": [
+        "eq_greater_than"
+      ],
+      "conditionArgs1": [
+        1
+      ],
+      "displayIcon2": "IconConstruct",
+      "conditionCount2": 0,
+      "conditionTypes2": [],
+      "conditionGrades2": [],
+      "conditionLevels2": [],
+      "conditionTargets2": [],
+      "conditionCheckers2": [],
+      "conditionArgs2": [],
+      "displayIcon3": "IconConstruct",
+      "conditionCount3": 0,
+      "conditionTypes3": [],
+      "conditionGrades3": [],
+      "conditionLevels3": [],
+      "conditionTargets3": [],
+      "conditionCheckers3": [],
+      "conditionArgs3": [],
+      "clearReward": "reward01_04_00012_01",
+      "acceptUnlocks": [
+        "unlockQuest",
+        "unlockMyPage"
+      ],
+      "clearUnlocks": [],
+      "enterScript": "scr1_000012_01",
+      "exitScript": "scr1_000012_03"
+    },
+    "po_mission_00011": {
+      "id": "po_mission_00011",
+      "index": 11,
+      "iconFileName": "mission_000002",
+      "iconIndex": 11,
+      "bootCheckFunc": "clear_mission",
+      "bootCheckData": [
+        "po_mission_00010"
+      ],
+      "isAutoStart": "FALSE",
+      "missionType": "clientCheck",
+      "target": "all",
+      "needClearCount": 1,
+      "displayIcon1": "IconScroll",
+      "conditionCount1": 1,
+      "conditionTypes1": [
+        "missionStatus"
+      ],
+      "conditionGrades1": [
+        "any"
+      ],
+      "conditionLevels1": [
+        "accepted"
+      ],
+      "conditionTargets1": [
+        "po_mission_00011"
+      ],
+      "conditionCheckers1": [
+        "eq_greater_than"
+      ],
+      "conditionArgs1": [
+        1
+      ],
+      "displayIcon2": "IconConstruct",
+      "conditionCount2": 0,
+      "conditionTypes2": [],
+      "conditionGrades2": [],
+      "conditionLevels2": [],
+      "conditionTargets2": [],
+      "conditionCheckers2": [],
+      "conditionArgs2": [],
+      "displayIcon3": "IconConstruct",
+      "conditionCount3": 0,
+      "conditionTypes3": [],
+      "conditionGrades3": [],
+      "conditionLevels3": [],
+      "conditionTargets3": [],
+      "conditionCheckers3": [],
+      "conditionArgs3": [],
+      "clearReward": "reward01_04_00011_01",
+      "acceptUnlocks": [],
+      "clearUnlocks": [],
+      "enterScript": "scr1_000011_01",
+      "exitScript": "scr1_000011_03"
+    }
+  }
+}

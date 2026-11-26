@@ -1,0 +1,62 @@
+{
+  "quest_1_0000": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "09f3384f4af7f315e67e3c9dfd1376efd262ac81da8293b647508ee87dd17a2d",
+    "rows": 10
+  },
+  "quest_1_0000_reward": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "33683a1af7a5f7c7c118c560a12b7eca368e6d764ace9f8feb2e417887c6e5ea",
+    "rows": 9
+  },
+  "quest_1_index": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "8941d1b097a1a776ee2148d8c34a4136878e863fd24afcce30ce1cc521d9443e",
+    "rows": 1
+  },
+  "politicMission": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "1f8b764ee8d9f078d4fb4250f91d22ec055570162239b4be8613aa3c9e75863b",
+    "rows": 2
+  },
+  "reward01_politic": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "ba1c4d8ff335af146b020924bf7b9c6e51436ccd90496dc1e30afc9e28cfc525",
+    "rows": 1
+  },
+  "monster_story_1": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "e29a3e2bb2d320c3a61014b25c8f400e813a823e161e73c485a0711e2e3bbdd4",
+    "rows": 2
+  },
+  "item01": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+    "rows": 8
+  },
+  "item07": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "5650159c1fd4e5ff3d3b44bc6a4dfd25ea7d9b339c526b10f714cbe99256bf92",
+    "rows": 9
+  },
+  "item08": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "7946ce46ad7d811d10fe50f26d6cb1b34f5a3f3b30c64922ca6014169048c017",
+    "rows": 1
+  },
+  "item11": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "a09e50e911f785ee03a68c8a7224421ea8cacd2ab3e1c1801a7f40ed5abb6523",
+    "rows": 4
+  },
+  "character": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+    "rows": 8
+  },
+  "potion": {
+    "source": "original PC table, selected rows",
+    "sourceSha256": "8120c12f4f93dad913f82392a1d06af5d999cdd029b319c129397211d338dbfd",
+    "rows": 9
+  }
+}

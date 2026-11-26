@@ -1,0 +1,30 @@
+{
+  "quest_1_index": {
+    "0_1": {
+      "id": "0_1",
+      "questNo": 0,
+      "questTitle": "QUEST_1_MSG_0_NAME",
+      "questDetail": "QUEST_1_MSG_0_DESC",
+      "questReward": "none",
+      "enable": true,
+      "clientEnable": true,
+      "chapterNo": 1,
+      "nextId": "1_1",
+      "chapterTitle": "QUEST_1_MSG_0_1_NAME",
+      "chapterDetail": "QUEST_1_MSG_0_1_DESC",
+      "chapterReward": "none",
+      "raidBossEncountId": "none",
+      "areaCount": 1,
+      "areaStep1": 10,
+      "areaStep2": 0,
+      "areaStep3": 0,
+      "areaStep4": 0,
+      "areaStep5": 0,
+      "areaStep6": 0,
+      "areaStep7": 0,
+      "areaStep8": 0,
+      "areaStep9": 0,
+      "areaStep10": 0
+    }
+  }
+}

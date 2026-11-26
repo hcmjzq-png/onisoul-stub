@@ -535,3 +535,21 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | storyRewardIssuancesV1、collections、harvest、seed/sourceDigest/components/skillGrowth/skillOverflow | 待验证，本服内部存档 | 同一玩家事务冻结选择、入账与防重记录；每次首通／补欠、每run重通、每章收集、每话大奖及每encounter分开命名，重建角色也保留永久账本。无可成长的已习得技能时skillOverflow记录本次技能经验，不伪装库存或待补发债权；首通组件合并后同步保存到first、completions及1-1的firstClear |
 
 奖励权重、none独立百分比、数量闭区间、按国家列等概率抽样及两倍HP过量伤害阈值均是明确版本化的本服策略，不能标为原服实测规则；原表值不改动。
+
+## 物语第2.4-A步：鬼物语教学十格（2026-11-26）
+
+范围与验证边界见[教学后端记录](analysis/story-stage24a-20261126.md)。仅明确
+`questType="story", questId=0` 的请求进入新教学适配器；战斗按本玩家已持有的教学
+encountId分派，其他模式与普通物语原样委派。既有前五格生产者和严格校验不改。
+
+| 字段／行为 | 来源 | 说明 |
+| --- | --- | --- |
+| openQuest.addWork/questType/questIds，progress.story.last/current，chapter.area1.step/maxStep/item1..4.open | bundle | 原索引最大十格；四槽依次为阵笠、前田豪姬、毛利隆元、京极高次；读请求不迁移存档 |
+| executeInfo.step/missionPoint/now，eventInfo.eventType/eventScript/encountInfo，rewardInfo/bonusInfo、toInbox.reward/bonus | bundle | 固定事件1,1,3,2,6,3,1,3,1,7，每格1MP；第八格即时bonusInfo、途中奖永久一次是待验证兼容策略；满仓回包标明转投层 |
+| operationId/expectedStep/runId，executeInfo.runId | 待验证，本服扩展 | 每次点击稳定GUID；重复操作重放原响应，过期步数或run拒绝；不从相同原请求参数生成新身份 |
+| battle.log/information/process/result.payment/skill/paymentToInbox，原怪物name/maxHp/voice/images | bundle | QUEST_BATTLE与STORY_MONSTER单怪链；第五格1000HP、第十格1200HP；敌攻防智等见带待验证来源的独立配置 |
+| checkCompleteQuestEx.reward.area/chapter/quest、toInbox.area | bundle | 明确从quest_1_0000_reward解析首通；chapter/quest显式空map；满仓整包转投、重复结算空奖 |
+| getQuestCompleteFlags.quest_1_0000.chapter1..5，getQuestRewardOpenFlags.chapter1..5 | bundle（字段），待验证（资格投影） | 仅第一话在真实结算后为1／true，其他四项保持0／false |
+| getQuestEncount.story，getQuestBossPunish.script | bundle（字段） | 待战读回同encounter与原表eventScript；已胜待领／已通关返回原表endScriptId；探索途中script为none。原PC事件脚本资源和恢复演出待客户端批次回归 |
+| adventureV1.storyLifecycle.schemaVersion=2，storyCompletionFactsV1，sourceTable | 待验证，本服内部存档 | 旧前五格先原严格校验再承接，不补发途中奖／旧战斗奖；十笔支付、两笔owned胜利与真实奖励收据形成tutorial_q0完成事实；永久保留，不计普通成就 |
+| 主城storyQuestClear谓词 | bundle（语义），待验证（可信事实存储） | any映射quest0，level为话号，target仅校验数字；读取中立episode事实，含该谓词的旧缓存组重新测量；任务12仍走原missionRewards发奖 |
