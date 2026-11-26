@@ -1,0 +1,41 @@
+# HTTPS-only alternative to nginx. Replace the sample hostname and public path.
+# Automatic TLS-ALPN-01 uses 443; existing game proxy80 retains port 80.
+{
+    auto_https disable_redirects
+    servers {
+        protocols h1 h2
+    }
+}
+
+https://portal.example.com {
+    tls {
+        issuer acme {
+            disable_http_challenge
+        }
+    }
+    encode gzip
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        X-Frame-Options DENY
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    }
+    handle /portal-api/* {
+        reverse_proxy 127.0.0.1:18100 {
+            header_up Host {host}
+            header_up X-Forwarded-For {remote_host}
+        }
+    }
+    handle /assets/* {
+        root * /var/www/onisoul-portal/current
+        header Cache-Control "public, max-age=86400"
+        file_server
+    }
+    handle {
+        root * /var/www/onisoul-portal/current
+        try_files {path} /index.html
+        header Cache-Control "no-store"
+        file_server
+    }
+}

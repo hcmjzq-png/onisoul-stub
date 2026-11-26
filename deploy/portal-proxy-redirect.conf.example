@@ -1,0 +1,8 @@
+# systemd drop-in for the existing port 80 proxy service.
+# Replace both source paths with the actual portal release and game directory.
+# Uses the original game proxy handler; only website GET/HEAD navigation redirects.
+[Service]
+Environment=PYTHONPATH=/srv/onisoul/server
+EnvironmentFile=/etc/onisoul/portal-proxy.env
+ExecStart=
+ExecStart=/srv/onisoul/.venv/bin/python -m portal.proxy_gateway --listen 80 --upstream 18080

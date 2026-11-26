@@ -1,0 +1,27 @@
+[Unit]
+Description=OniSoul website and admin console
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=oni
+Group=oni
+WorkingDirectory=/srv/onisoul/server
+# Set ONI_PORTAL_CONTENT_DB=/srv/onisoul/data/portal/content.sqlite3 in this
+# private file; older web-portal/portal.env examples still use /opt/onisoul.
+EnvironmentFile=/etc/onisoul/portal.env
+ExecStart=/srv/onisoul/.venv/bin/python -m portal.server --host 127.0.0.1 --port 18100
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/onisoul/data/portal
+MemoryHigh=160M
+MemoryMax=256M
+TasksMax=48
+
+[Install]
+WantedBy=multi-user.target
