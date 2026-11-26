@@ -18,6 +18,11 @@ class StoryStage21Tests(StoryHarness):
 
     def setUp(self):
         super().setUp()
+        # Preserve the Stage 2.1 historical contract. Stage 2.2 is covered by
+        # its own reward-enabled harness and production-table preflight.
+        legacy_rewards = patch.object(StoryQuest, "full_rewards", new=property(lambda _: False))
+        legacy_rewards.start()
+        self.addCleanup(legacy_rewards.stop)
         self.operation = 1000
         self.update(lambda p: (p["actionPoints"]["missionPoint"].update(point=5000, maxPoint=5000),
             [c.update(atk=3000, **{"def": 3000, "int": 3000}, skills={}) for c in p["characters"].values()]))

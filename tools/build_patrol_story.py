@@ -180,21 +180,26 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
     pre_state, pre_bg = emit(parts[:fight], "pre")
     seq.extend([ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
                 call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
+                branch("eq", call("quest_localCanStep"), integer(0), "no_points"),
                 call("quest_QuestButtonWait"), call("quest_setValidButtons", boolean(False)),
                 call("quest_stepNext", integer(0), integer(0)),
                 # stepNext updates target/eventId but does not execute the
                 # yielded original script inside Script.Interpreter's call.
                 branch("eq", call("quest_getLastEventId"), integer(6), "battle"),
                 branch("eq", call("quest_getLastEventId"), integer(7), "battle"),
-                call("quest_playItemGainResult"), jump("explore"),
+                branch("eq", call("quest_getLastEventId"), integer(8), "raid_found"),
+                call("quest_playItemGainDemo"), jump("explore"),
+                ET.Element("label", id="no_points"), call("quest_checkQuestActionPoint"), jump("explore"),
+                ET.Element("label", id="raid_found"), assign("autoStopped", call("quest_localStopAuto")),
+                call("quest_transitionRaidBossList"),
                 ET.Element("label", id="resume"),
                 branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
-                ET.Element("label", id="battle"), call("quest_transitionBattle"),
+                ET.Element("label", id="battle"), assign("autoStopped", call("quest_localStopAuto")), call("quest_transitionBattle"),
                 ET.Element("label", id="post")])
     emit(parts[post:], "post", pre_state, pre_bg)
     # Both are native IEnumerator calls: the script VM waits for settlement,
     # then for RewardMenu completion before changing the scene.
-    seq.extend([call("quest_processQuestResult"), call("quest_playItemGainResult"), ET.Element("label", id="finished"),
+    seq.extend([assign("autoStopped", call("quest_localStopAuto")), call("quest_processQuestResult"), call("quest_playItemGainResult"), ET.Element("label", id="finished"),
                 call("quest_transitionQuestSelect")])
     for suffix in ("pending", "explore", "completed"):
         ET.SubElement(root, name.rsplit("_", 1)[0]+"_"+suffix).append(call("playScript", string(name)))

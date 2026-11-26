@@ -518,3 +518,20 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | runId/operationId/expectedStep，storyQuestMvpV1.completions/areaRunIds/encounterRecords/episodeRewards | 待验证（本服内部契约） | 逐章真实完成与逐遭遇不可变战报；与旧patrolStoryV1完全隔离；debug重置保留永久收据。不宣称原服务端存储结构 |
 
 第2.1步评审补充：账本级版本在写入时升级到schema2，run保留自身旧版本；新战报仅存encounterRecords，run通过encounterId取回，旧v1的run.battle继续兼容。getQuestEncount增加待验证的本服可选请求范围questId=0／1，分别查询教学／巡检待战；原版无范围查询优先未完教学，已有run不会遮蔽它，当前客户端可通过_pending脚本接点恢复同时存在的巡检待战。获得物4/4与原itemComplete奖励留第2.2步，不以收集图标作为下一章真实通关资格。
+
+## 物语第2.2步候选：四层奖励与自动探索（尚未部署）
+
+图标门禁未通过，不能将本候选记为原PC验收完成。依据及缺图清单见[候选记录](analysis/story-stage22-20261126.md)。
+
+| 字段／行为 | 来源 | 说明 |
+| --- | --- | --- |
+| rewardInfo、bonusInfo、toInbox.reward/bonus | bundle | QuestScriptCommand.processStepEvent读取；前者触发quest_playItemGainDemo及onEventCharactor，后者为itemComplete一次性奖励；原QuestItemGainPopup通过QuestShowItemBinder.open当场点亮获得物 |
+| result.payment/bonus、paymentToInbox/bonusToInbox | bundle | BattleLogManager.Result.Payment及Result.setup；按事件胜／败／过量伤害奖励列返回itemId→double，不把转投字段误写成result.toInbox |
+| result.skill.order.slot.prevRatio/afterRatio/levelUpCount/changeId | bundle（形状），待验证（本服成长策略） | BattleLogManager.Result.Skill按战位及1起技能槽消费；经验进入已习得技能，按skillLevel阈值与skill.changeLevel/changeId成长，不进入items或包裹 |
+| reward.area/chapter/quest、toInbox.area/chapter | bundle | 首通补欠与当前run重通独立记账；整话10章真实完成后chapter一次发放。范围仅前两话，quest始终为空；历史A/B/C组件逐组保护 |
+| itemN.open、rewardOpenFlags.chapterN | bundle（类型），待验证（本服资格投影） | 永久收集与当前run分离；整话旗标取已发永久账本。已完成run下次进入以step=0投影重刷，complete仍为1；不以4/4作为下一章解锁条件 |
+| quest/getAutoStep.autoEnabled/modes/step/mutationApi | 待验证，本服能力查询 | 原WebApiClient只有token包装器，本反编译树没有调用点；这是只读本服扩展，绝不扣点或推进 |
+| executeQuestEx.autoMode、quest_localCanStep/quest_localStopAuto | 待验证，本服兼容接点 | 原按钮通过Layouter.IsSkip结束QuestButtonWait，然后调用原付费单步RPC；客户端标simple/full供服务端开关约束。遇怪、恶鬼、末格或点数不足清除两种自动状态；不自动使用回复药 |
+| storyRewardIssuancesV1、collections、harvest、seed/sourceDigest/components/skillGrowth | 待验证，本服内部存档 | 同一玩家事务冻结选择、入账与防重记录；每次首通／补欠、每run重通、每章收集、每话大奖及每encounter分开命名，重建角色也保留永久账本 |
+
+奖励权重、none独立百分比、数量闭区间、按国家列等概率抽样及两倍HP过量伤害阈值均是明确版本化的本服策略，不能标为原服实测规则；原表值不改动。

@@ -117,7 +117,7 @@ def client_check(root: Path) -> dict:
     return result
 
 
-def live_check(catalog: TableCatalog, profiles: Path, backup_root: Path) -> dict:
+def live_check(catalog: TableCatalog, profiles: Path, backup_root: Path, *, additional=None, resume_checkpoint=None) -> dict:
     settings = json.loads(profiles.read_text(encoding="utf-8-sig"))
     # Fixed loopback-only existing instance; never take a host from profiles.
     os.environ.update(ONI_DB_HOST="127.0.0.1", ONI_DB_PORT="3307", ONI_DB_NAME="onisoul_local_test",
@@ -191,6 +191,19 @@ def live_check(catalog: TableCatalog, profiles: Path, backup_root: Path) -> dict
             expectedStep=run["step"] if run else 0, operationId=f"{operation:032x}", **extra))
     try:
         call("auth/createPlayer", dict(username="S21QA"+uuid4().hex[:10], countryId="country01", navigatorId="navi8000101", colorIndex="color1"))
+        if resume_checkpoint is not None:
+            checkpoint = json.loads(resume_checkpoint.read_text(encoding="utf-8"))
+            assert checkpoint["kind"] == "story-stage22-disposable-qa"
+            with state.atomic(player_ids=(pid,)) as unit:
+                qa = deepcopy(checkpoint["qaState"])
+                qa["entity"]["playerId"] = pid
+                qa["_revision"] = unit.players[pid]["_revision"]
+                unit.players[pid].clear()
+                unit.players[pid].update(qa)
+            result.update(checkpoint["chainEvidence"], resumedDisposableQa=True)
+            additional(catalog, service, call, pid, result)
+            result["additionalRpcCalls"] = call_count
+            return result
         with state.atomic(player_ids=(pid,)) as unit:
             p = unit.players[pid]
             p["missions"]["12"] = "A"
@@ -276,13 +289,17 @@ def live_check(catalog: TableCatalog, profiles: Path, backup_root: Path) -> dict
                 assert "story" not in call("quest/getQuestEncount", {})
                 call("quest/getQuestBossPunish", claim_params)
                 claim = call("quest/checkCompleteQuestEx", claim_params)
-                assert bool(claim["reward"]["area"]) == ((c, a) == (1, 1))
+                assert bool(claim["reward"]["area"])
+                assert bool(claim["reward"]["chapter"]) == (a == 10)
+                assert not claim["reward"]["quest"]
                 assert call("quest/checkCompleteQuestEx", claim_params)["reward"] == dict(area={}, chapter={}, quest={})
                 states_seen.add("completed")
                 print(f"verified story/1/{c}/{a}", flush=True)
             assert call("quest/getQuestCompleteFlags", dict(questType="story"))[QUEST][f"chapter{c}"] == 1
         saved = state.load(pid)[KEY]
         assert len(saved["completions"]) == 20
+        assert call("quest/getQuestRewardOpenFlags", dict(questType="story", questId=1))["chapter1"] is True
+        assert call("quest/getQuestRewardOpenFlags", dict(questType="story", questId=1))["chapter2"] is True
         mode_errors = {}
         for mode in ("RAIDBOSS_BATTLE", "VS_BATTLE", "GIGANTIC_RAIDBOSS_BATTLE"):
             before = state.load(pid)[KEY]
@@ -293,6 +310,13 @@ def live_check(catalog: TableCatalog, profiles: Path, backup_root: Path) -> dict
         result.update(rpcCalls=call_count, completedAreas=20, paidSteps=300, battles=battles, sourceEventCounts=dict(event_counts),
                       recoveryStates=sorted(states_seen), receiptCount=len(saved["operations"]), firstClearGold=saved["firstClear"]["goldDelta"],
                       crossModeRejections=mode_errors)
+        if additional is not None:
+            checkpoint = backup.with_name(backup.stem+"-qa-checkpoint.json")
+            checkpoint.write_text(json.dumps(dict(kind="story-stage22-disposable-qa", qaState=state.load(pid),
+                chainEvidence={k:result[k] for k in ("rpcCalls", "completedAreas", "paidSteps", "battles",
+                    "sourceEventCounts", "recoveryStates", "receiptCount", "firstClearGold", "crossModeRejections")})), encoding="utf-8")
+            additional(catalog, service, call, pid, result)
+        result["rpcCalls"] = call_count
     finally:
         # Preserve every pre-existing row, including concurrent owner activity.
         with db.connection() as connection, connection.cursor() as cursor:

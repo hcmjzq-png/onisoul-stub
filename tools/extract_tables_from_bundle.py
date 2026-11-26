@@ -95,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bundle", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--only-missing", action="store_true")
+    parser.add_argument("--table", action="append", help="extract only these manifest filenames (repeatable)")
     parser.add_argument("--report", help="JSON report with hashes and TextAsset byte offsets")
     args = parser.parse_args(argv)
     declared: dict[str, str] = {}
@@ -104,6 +105,11 @@ def main(argv: list[str] | None = None) -> int:
             if name in declared and declared[name] != root:
                 raise ValueError(f"conflicting table root: {name}")
             declared[name] = root
+    if args.table:
+        unknown = set(args.table) - declared.keys()
+        if unknown:
+            parser.error("tables not declared: " + ", ".join(sorted(unknown)))
+        declared = {name: declared[name] for name in args.table}
     container = decompress_bundle(args.bundle)
     assets = extract_assets(container, declared)
     out = Path(args.out)

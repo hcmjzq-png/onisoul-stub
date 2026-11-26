@@ -109,7 +109,9 @@ class LocalPlayerReset:
         # A local role rebuild must never erase real story first-clear/component
         # provenance and make the same account eligible for another issuance.
         from app.business.story_quest import KEY as STORY_LEDGER
+        from app.business.story_rewards import LEDGER as STORY_REWARDS
         if STORY_LEDGER in old:new[STORY_LEDGER]=deepcopy(old[STORY_LEDGER])
+        if STORY_REWARDS in old:new[STORY_REWARDS]=deepcopy(old[STORY_REWARDS])
         new["_revision"]=old.get("_revision",0)
         return new
 
