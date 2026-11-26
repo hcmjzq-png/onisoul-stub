@@ -200,7 +200,11 @@ def _pay_resources(player: dict, row: dict, groups: list[int]) -> None:
     from app.business.production_inventory import RESOURCES
 
     costs = {}
-    for group in sorted(groups)[:int(row["needClearCount"])]:
+    selected = sorted(groups)[:int(row["needClearCount"])]
+    if any("payoutResource" in (row.get(f"conditionTypes{group}") or [])
+           for group in set(groups) - set(selected)):
+        raise ValueError("unsupported resource payment group selection")
+    for group in selected:
         kinds = row.get(f"conditionTypes{group}") or []
         if "payoutResource" not in kinds:
             continue

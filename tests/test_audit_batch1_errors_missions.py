@@ -13,16 +13,16 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from app import state
-from app.business import mission_validation
-from app.business.gameplay import GameplayService
+from app.business import mission_validation, response_shapes
+from app.business.gameplay import GameplayService, TUTORIAL_FINALE
 from app.business.social_inbox_services import SocialInboxServices
 from app.tables import TableCatalog
 from tools.gameplay_smoke import MemorySessions, MemoryState
 from tools.patch_recoverable_error_client import ORIGINAL, RECOVERABLE, transform
 
 FIXTURES = Path(__file__).parent / "fixtures/gameplay/tables"
-REAL_TABLES = Path(os.environ.get("ONISOUL_REAL_TABLE_DIR", "D:/OniSoul-Local/assets/pc/tables"))
-PC_SOURCE = Path(os.environ.get("ONISOUL_PC_SOURCE", "D:/onisoul-analysis/country-select-20261115/pc"))
+REAL_TABLES = Path(os.environ["ONISOUL_REAL_TABLE_DIR"]) if os.environ.get("ONISOUL_REAL_TABLE_DIR") else None
+PC_SOURCE = Path(os.environ["ONISOUL_PC_SOURCE"]) if os.environ.get("ONISOUL_PC_SOURCE") else None
 
 
 def assert_failure(test: unittest.TestCase, body: dict, msg=None) -> dict:
@@ -102,8 +102,8 @@ class Batch1Fixture(unittest.TestCase):
 
 
 class RecoverableErrorTests(Batch1Fixture):
-    def test_business_refusals_are_nonfatal_even_on_bare_callbacks(self):
-        for api in ("politic/shop/buyShopItem", "deck/setDecks", "politic/mission/changeState"):
+    def test_business_refusals_are_nonfatal_on_supported_envelope_callbacks(self):
+        for api in ("politic/shop/buyShopItem", "politic/mission/changeState"):
             for reason in ("insufficient gold", "resource capacity is insufficient", "character not owned",
                            "material already consumed", "state changed concurrently; retry",
                            "unsupported feature", "invalid deck parameters", "obstacle location mismatch"):
@@ -114,6 +114,32 @@ class RecoverableErrorTests(Batch1Fixture):
                     self.assertNotIn("errorReason", body)
                     self.assertIn(reason, body["message"])
                     self.assertEqual(json.loads(json.dumps(body))["succeeded"], False)
+
+    def test_bare_map_refusals_keep_only_error_reason_including_deck_save(self):
+        self.assertIn("deck/setDecks", response_shapes.BARE_MAP_ENDPOINTS)
+        for api in sorted(response_shapes.BARE_MAP_ENDPOINTS):
+            for reason in ("invalid deck parameters", "insufficient gold", "state changed concurrently; retry"):
+                with self.subTest(api=api, reason=reason):
+                    self.assertEqual(self.service._failure(api, reason, fatal=False), {"errorReason": reason})
+
+    def test_create_player_validation_and_duplicate_name_keep_native_fatal_filter(self):
+        session, _ = self.service._issue_login("audit-create-refusal")
+        before = self.states.load(session["playerId"])
+        request = dict(username="new-player", countryId="country01", navigatorId="navi8000101", colorIndex="color1")
+        for change in ({"username": ""}, {"countryId": "invalid"}, {"navigatorId": "invalid"}, {"colorIndex": "invalid"}):
+            with self.subTest(change=change):
+                body = self.service.create_player(request | change, session)
+                self.assertIs(body["succeeded"], False)
+                self.assertTrue(body["errorReason"])
+                self.assertNotIn("recoverable", body)
+        with patch.object(self.service, "save_state", side_effect=RuntimeError("duplicate")), patch(
+                "app.business.gameplay.db.duplicate_player_name", return_value=True):
+            body = self.service.create_player(request, session)
+        self.assertIs(body["succeeded"], False)
+        self.assertEqual(body["errorReason"], "player name is already in use")
+        self.assertNotIn("recoverable", body)
+        self.assertEqual(self.states.load(session["playerId"]), before)
+        self.assertIn("errorReason", self.service._failure("auth/createPlayer", "business rejection", fatal=False))
 
     def test_auth_and_corrupt_state_still_trigger_the_native_filter(self):
         for reason in ("authentication required", "invalid token", "no stub response: active mission summary/progress mismatch; audit the saved mission"):
@@ -136,6 +162,23 @@ class RecoverableErrorTests(Batch1Fixture):
 
 
 class MissionOverflowTests(Batch1Fixture):
+    def test_tutorial_card_identity_voice_and_integer_stats_stay_strict_even_for_parcels(self):
+        item, definition = next(iter(self.base_load("item01").items()))
+        base = definition["parameterId"]
+        source = self.base_load("character")[base]
+        self.extra["item01"] = {item: {**definition, "enable": True, "category": "character"}}
+        for change in ({"id": "wrong-character"}, {"voice": None}, {"voice": 123}, {"atk": 1.5}):
+            for limit in (0, 400):
+                with self.subTest(change=change, capacity=limit):
+                    self.extra["character"] = {base: {**source, **change}}
+                    player = self.saved()
+                    before = copy.deepcopy(player)
+                    with patch.object(self.service, "_mission_reward_items", return_value={item: 1}), patch.object(
+                            self.service, "_possession_limits", return_value={"character": {"result": limit}}):
+                        with self.assertRaisesRegex(ValueError, "missing tutorial character data"):
+                            self.service._mission_reward(player, TUTORIAL_FINALE)
+                    self.assertEqual(player, before)
+
     def test_literal_99_of_100_grant_10_persists_only_100_and_parcels_9(self):
         player = self.saved()
         player["resources"]["gold"] = {"amount": 99, "maxAmount": 100}
@@ -241,7 +284,7 @@ class MissionOverflowTests(Batch1Fixture):
         self.assertEqual(sum(statuses[key]["reward"]["item11_0000101"] -
                              statuses[key]["toInbox"]["item11_0000101"] for key in (code, second)), 1)
 
-    @unittest.skipUnless(REAL_TABLES.is_dir(), "original PC tables not mounted")
+    @unittest.skipUnless(REAL_TABLES is not None and REAL_TABLES.is_dir(), "set ONISOUL_REAL_TABLE_DIR to original PC tables")
     def test_full_equip_inventory_is_compatible_with_existing_parcel_reader(self):
         real = TableCatalog(REAL_TABLES)
         item = next(k for k, row in real.load("item16").items() if row.get("enable") is True and row.get("category") == "equip")
@@ -269,7 +312,24 @@ class MissionOverflowTests(Batch1Fixture):
         self.assertEqual(self.saved(), before)
 
 
-@unittest.skipUnless(REAL_TABLES.is_dir(), "original PC tables not mounted")
+class PaymentGroupSelectionTests(unittest.TestCase):
+    def test_cleared_payment_group_outside_selected_groups_cannot_close_without_debit(self):
+        code = "payment-selection-fixture"
+        row = {"index": 9001, "bootCheckFunc": "none", "needClearCount": 1,
+               "conditionCount1": 1, "conditionTypes1": ["missionStatus"],
+               "conditionGrades1": ["any"], "conditionLevels1": ["accepted"],
+               "conditionTargets1": [code], "conditionCheckers1": ["eq_greater_than"], "conditionArgs1": [1],
+               "conditionCount2": 1, "conditionTypes2": ["payoutResource"],
+               "conditionGrades2": ["any"], "conditionLevels2": ["any"],
+               "conditionTargets2": ["item11_0000301"], "conditionCheckers2": ["greater_than"], "conditionArgs2": [100]}
+        player = {"missions": {"9001": "F"}, "resources": {"food": {"amount": 101}}}
+        with self.assertRaisesRegex(ValueError, "resource payment group selection"):
+            mission_validation.transition(player, {code: row}, {}, code, "closed")
+        self.assertEqual(player["missions"]["9001"], "F")
+        self.assertEqual(player["resources"]["food"]["amount"], 101)
+
+
+@unittest.skipUnless(REAL_TABLES is not None and REAL_TABLES.is_dir(), "set ONISOUL_REAL_TABLE_DIR to original PC tables")
 class OriginalMissionPredicateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -337,7 +397,7 @@ class OriginalMissionPredicateTests(unittest.TestCase):
 
 
 class RecoverableClientPatchTests(unittest.TestCase):
-    @unittest.skipUnless((PC_SOURCE / "PoliticMissionProgressList.cs").is_file(), "original PC source not mounted")
+    @unittest.skipUnless(PC_SOURCE is not None and (PC_SOURCE / "PoliticMissionProgressList.cs").is_file(), "set ONISOUL_PC_SOURCE to original PC source")
     def test_batch_callback_uses_each_missions_overflow_and_patch_reverts(self):
         with (PC_SOURCE / "PoliticMissionProgressList.cs").open(encoding="utf-8", newline="") as handle:
             source = handle.read()
@@ -347,7 +407,7 @@ class RecoverableClientPatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             transform(updated)
 
-    @unittest.skipUnless((PC_SOURCE / "WebApiClient.cs").is_file(), "original PC source not mounted")
+    @unittest.skipUnless(PC_SOURCE is not None and (PC_SOURCE / "WebApiClient.cs").is_file(), "set ONISOUL_PC_SOURCE to original PC source")
     def test_original_source_patch_reverts_exactly_and_preserves_filter_and_teardown(self):
         with (PC_SOURCE / "WebApiClient.cs").open(encoding="utf-8", newline="") as handle:
             source = handle.read()

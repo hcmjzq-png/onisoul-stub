@@ -254,9 +254,15 @@ class GameplayService:
         fatal: bool | None = None,
     ) -> dict[str, Any]:
         # PC GameRestarter.cs:70-114 checks presence, not the value, of
-        # errorReason. Only authentication / untrustworthy saved state belongs
-        # on that path; ordinary refusals must reach the local callback.
-        if fatal is None:
+        # errorReason. Bare-map consumers enumerate the root or treat unknown
+        # keys as a successful save; they cannot safely consume envelope errors.
+        if response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
+            return {"errorReason": message}
+        # LoginEnvironment.createNewPlayer ignores its result and unconditionally
+        # calls callback(true). Keep the native filter until that callback changes.
+        if api == "auth/createPlayer":
+            fatal = True
+        elif fatal is None:
             fatal = (message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
                      or message.startswith(("stub has no assets:", "session store "))
                      or any(marker in message for marker in (
@@ -264,8 +270,6 @@ class GameplayService:
                          "duplicate inventory", "saved mission", "missing trusted",
                          "production settlement state mismatch",
                          "mission reward table row is missing")))
-        if fatal and response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
-            return {"errorReason": message}
         body = placeholders.payload(api)
         body.pop("errorReason", None)
         body.update(payload or {})
@@ -1161,7 +1165,8 @@ class GameplayService:
     ) -> tuple[dict[str, int], dict[str, int]]:
         items = self._mission_reward_items(mission_id, str(player["entity"].get("country") or ""))
         if mission_id in TUTORIAL_CARD_REWARDS:
-            self._tutorial_card_items(mission_id, items)
+            cards = self._tutorial_card_items(mission_id, items)
+            self._tutorial_card_sources(cards)
         overflow = self._grant_items(player, items, issuance_id=f"politic-mission:{mission_id}",
                                      reference=mission_id)
         return items, overflow
@@ -1203,6 +1208,23 @@ class GameplayService:
             raise ValueError("no stub response: unsupported tutorial card reward")
         return cards
 
+    def _tutorial_card_sources(self, items: dict[str, int]) -> dict[str, tuple[str, dict]]:
+        # Keep the stricter tutorial contract for direct AND parcel delivery.
+        item_table, character_table = self._table("item01"), self._table("character")
+        sources = {}
+        for item_id in items:
+            item = item_table.get(item_id) or {}
+            if item.get("category") != "character" or item.get("enable") is not True:
+                raise ValueError("no stub response: invalid tutorial card item")
+            base = item.get("parameterId")
+            source = character_table.get(base) or {}
+            if (not isinstance(base, str) or source.get("id") != base
+                    or not isinstance(source.get("voice"), str)
+                    or any(type(source.get(stat)) is not int for stat in ("atk", "def", "int"))):
+                raise ValueError("no stub response: missing tutorial character data")
+            sources[item_id] = (base, source)
+        return sources
+
     def _grant_tutorial_cards(self, player: dict, items: dict[str, int]) -> None:
         owned = player["characters"]
         stored = player.get("storedCharacters", {})
@@ -1213,18 +1235,8 @@ class GameplayService:
             raise ValueError("no stub response: insufficient space for tutorial cards")
         last_id = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
         last_id = max(last_id, integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
-        item_table, character_table = self._table("item01"), self._table("character")
         granted = {}
-        for offset, item_id in enumerate(items, 1):
-            item = item_table.get(item_id) or {}
-            if item.get("category") != "character" or item.get("enable") is not True:
-                raise ValueError("no stub response: invalid tutorial card item")
-            base = item.get("parameterId")
-            source = character_table.get(base) or {}
-            if (not isinstance(base, str) or source.get("id") != base
-                    or not isinstance(source.get("voice"), str)
-                    or any(type(source.get(stat)) is not int for stat in ("atk", "def", "int"))):
-                raise ValueError("no stub response: missing tutorial character data")
+        for offset, (base, source) in enumerate(self._tutorial_card_sources(items).values(), 1):
             granted[decks.character_id(last_id + offset)] = self._new_character(base, source)
         owned.update(granted)
         player[decks.CHARACTER_DEBUG_HIGH_WATER] = last_id + len(granted)

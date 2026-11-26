@@ -4,6 +4,8 @@
 
 本批只读指定反编译源码及表、修改工作树源码、运行内存/临时文件测试；未操作 GUI，未改运行客户端 DLL/unity3d、运行目录或 MySQL，未接触云端。客户端待合并后批次回归；代码接线、离线源码补丁、原客户端验收、部署分别记录。
 
+**上线门禁尚未完成：必须先编译并安装独立客户端补丁产生的两份 C# 源码，再通过下文面板批次回归，才能上线新的服务端失败契约。PR #142 须等 #137/#138/#140 合并并同步其新增错误断言后再合并；当前 `mergeable=true` 不能代替这两项门禁。**
+
 ## 客户端先行证据与分歧
 
 源码根记为 `<pc-source>`，即任务指定的 `country-select-20261115/pc`；表根记为 `<table-root>`，即任务指定运行资源中的 `assets/pc/tables`。下面是实际读到的文件，不以未找到的类名补造协议。
@@ -11,7 +13,8 @@
 - `GameRestarter.cs:70-90`：结果不是 Hashtable 或存在 `errorReason`（除固定忽略值 `hoge`）即全局错误；不检查 `succeeded`、`errorCode` 或 `message`。`:108-114` 暂停服务、丢 RPC、清 WebApiClient、取消加载并清全局场景读取。
 - `WebApiClient.cs:315-341`：解析后先执行 `errorFilter_`，之后调用 responder；responder 异常又走 `errorNotifer_`。因此仅在服务端删掉 `errorReason`，不足以保证旧消费者安全。
 - 搜索指定反编译目录及其父分析目录，没有读到 `RpcBase.cs`、`ErrorWindow.cs`、`CommonDialog*` 或 `SystemError*`。实际队列是 `RpcQueue.cs:50-104,128-134`，实际错误窗口是 `ErrorDialog.cs`、`GameRestarterDialog.cs`、`MessageWindow.cs`；未把不存在的类当证据。
-- `LoginEnvironment.cs:261-275` 原生使用 `succeeded` 处理重名；`SessionKeeper.cs:47,70,110,130` 把它用于玩家是否存在；`UserStatus.cs:1382-1404` 的改城名按容器分支读取布尔或空根映射。它们都不能证明全体业务 RPC 有统一的可恢复错误 UI。
+- `LoginEnvironment.cs:256-277` 的 **`registerName`** 才读取 `succeeded` 处理命名检查，不能把它当成建角回调的证据。`:280-300` 的 **`createNewPlayer` / `auth/createPlayer` 回调完全忽略结果，`:297` 无条件 `callback(isOK: true)`**；因此建角的所有拒绝（包括重名）必须保留 `errorReason`，先由原全局过滤器截住，绝不能静默放行未创建角色。`SessionKeeper.cs:47,70,110,130` 把 `succeeded` 用于玩家是否存在，也不能证明建角已成功。
+- `UserStatus.cs:1382-1404` 改城名按容器分支读取布尔或空根映射；`DeckMake.cs:906-976` 仅认 `*DeckWarning` / `errorReason`，未知的 `succeeded/recoverable/errorCode/message` 根键会被当成无警告、保存成功。其他裸映射消费者还会把根值直接强转为记录。因此全部 `BARE_MAP` 拒绝必须保留 `{errorReason: ...}`，不能把裸元数据根当成可恢复失败契约。
 - `DeckConflate_Conflate.cs:262-282,524`、`DeckConflate_Evo.cs:206-210`、`DeckEquip_Conflate.cs:261,537`、`DeckEquip_Evo.cs:202`、`DeckConflate_SkillRefresh.cs:252,438` 只按 `errorReason` 分支，直接删字段可能进入错误的成功路径或提前返回。
 - `ShopItemBuild.cs:159-172`、`ShopItemSupport.cs:341-344`、`ShopItemNationalPower.cs:193-196` 有局部错误分支；`ErrorDialog.cs:49-98` / `MessageWindow.cs:265-314` 仅映射少数固定错误字符串，不能直接显示任意中文服务端诊断。`MessageWindow.cs:166-174` 的 `DirectMessage` 才是明确的直接文本消费入口。
 - `InventoryEvolutionList.cs:115-122` 使用局部失败窗口；`PoliticFSMAutoHarvest.cs:89-94`、`PluginRunner_DoHarvest.cs:66-69` 读 `errorReason` 后恢复/报告失败；`mypageSelfIntroduction.cs:95-112` 在非 ymbga 分支只要没此字段就当成功。`DeckMake.cs:904-959` 按空根/警告/errorReason 判断保存结果。这些调用点需要局部兼容，而不是把普通拒绝升级为掉线。
@@ -35,7 +38,9 @@
 
 ### X01
 
-`gameplay.py` 的统一 `_failure` 默认返回可恢复拒绝：`succeeded=false`、无 `errorReason`、`recoverable=true`、结构化 `errorCode`、中文前缀及原始诊断 `message`。资源/仓库不足、失效材料、参数/编队校验、普通功能关闭及 CAS 冲突均走此路径。认证缺失/失效、缺失必要表、明确需要修复/迁移的存档和石高可信状态错误保留致命 `errorReason`；致命裸映射保留原形状。错误诊断中的普通 `location mismatch` 不被泛化为致命错误。
+`gameplay.py` 的统一 `_failure` 对已支持的非裸映射业务路径返回可恢复拒绝：`succeeded=false`、无 `errorReason`、`recoverable=true`、结构化 `errorCode`、中文前缀及原始诊断 `message`。资源/仓库不足、失效材料、普通参数校验、普通功能关闭及 CAS 冲突走此路径。**全部 `BARE_MAP` 拒绝直接返回 `{errorReason: ...}`，`auth/createPlayer` 的全部拒绝也强制保留 `errorReason`，即使内部显式传 `fatal=False` 也不能绕过；`deck/setDecks` 在未来接入原生 `*DeckWarning` 之前继续走原错误过滤器。** 这是原消费者不能识别新失败形状时的兼容保护，不宣称这些例外已做到局部恢复。
+
+认证缺失/失效、缺失必要表、明确需要修复/迁移的存档和石高可信状态错误同样保留致命 `errorReason`。普通业务诊断中的 `location mismatch` 不被泛化为致命错误。二次定向测试遍历全部已登记裸映射端点，并实跑无效建角参数及模拟唯一约束冲突，确保拒绝不会被未打补丁原客户端误当成功。
 
 任务拒绝与 CAS 冲突回包还返回保存中的任务状态及空奖励，使原 `callbackChangeStatus` 能解除冻结；没有提前保存失败批次中的中间状态。
 
@@ -49,15 +54,39 @@
 
 `_grant_items` 在玩家草稿内分别计算四资源的 `maxAmount` 余量、七魂的 `defines.soul_limit` 余量及武将/武具余位；只接收可容纳部分，剩余奖品通过既有 `SocialInboxServices.stage_parcel` 入持久收件箱。角色/武具定义校验和实例分配复用 `RewardDelivery` / `ItemDelivery`；收件箱依旧由既有 reader/resolver 验证、领取和维护 consumed tombstone，没有另造包裹格式。`grant_or_parcel` 是整批直发或整包转投的策略，不能表达本次要求的精确余量拆分，因此复用其下层交付器和包裹 API。
 
+教程武将通过共用的严格表校验后才能直发或转投：`character.id == item.parameterId`、`voice` 必须为字符串、三围必须为整数，连同 item 启用/类别检查一起保留原校验强度。原教程卡恢复路径也复用相同校验；满仓不构成跳过校验的理由。
+
 `missionRewards` 收据、直接入库、溢流包裹及任务关闭同一次 `_save` 提交；稳定 issuance ID 为 `politic-mission:<mission-id>`。入箱验证失败、后续批次失败、CAS 失败均不提交；发现已有 issuance 但缺对应任务收据时拒绝继续发奖，要求修复。重试关闭已领任务返回空顶层/逐任务奖励及空 `toInbox`，不会重发存档奖励，也不会重复增加客户端显示。
 
 顶层 `toInbox` 返回真实整批 `{itemId: quantity}`，每个 `mission[id].toInbox` 同时保留自己的差量。独立离线源码补丁使原批量任务回调优先读取逐任务值；否则原回调会把整批量重复减到每个任务。单任务响应仍符合原格式。收件箱的财货/魂/角色/武具都走既有支持的类别；credit 原客户端/现存初始化用 `maxAmount=-1` 表示无上限，仍按该规则直发，未虚构 credit 包裹支持。
+
+**存量老存档已经超上限的余额不自动回收、截断或迁移。** 本改动限制新发奖励的直接入账；旧余额超过上限时只把本次新奖转投，既有超限余额原样保留。本 PR 不新增历史余额修复或补偿流程。
 
 ### M03
 
 `mission_validation.py` 新增三项可信测量：主城名与原国家默认名不同、已保存简介非空、当前真实资源余额。没有使用客户端 `workN` 或自报计数，也没有默认通过。
 
 补上原 `greater_than` 比较；支付组每次重测当前余额，不能使用之前缓存的满足状态绕过扣款资格。若未来由单独授权开启原支付任务，关闭时在同一玩家事务内按原表参数扣资源一次；重复关闭不再扣。当前仅支持实读的单资源支付组，未知组合明确拒绝。当前 #70 禁用；测试仅复制一行到内存开启，验证粮 101→1、重发仍 1，以及完成后余额降到 100 时拒绝关闭。本服选择在关闭事务内扣款属于兼容结算位置，未冒充已观测到原服扣费 RPC。
+
+若已经满足的支付组不在 `sorted(cleared)[:needClearCount]` 选中集合内，明确拒绝关闭，绝不因为其他条件组排在前面就漏掉扣款。新增纯内存组合组测试证明该情况保持任务 `finished` 且不扣余额，不会免费关闭。
+
+## 上线与合并门禁（本轮不执行部署）
+
+1. 发布负责人先用 `tools/patch_recoverable_error_client.py` 分别生成 `WebApiClient.cs`、`PoliticMissionProgressList.cs` 的离线改动，**编译并安装到目标客户端**，核对版本/可回滚备份，再在既有本地测试端接入本 PR 的服务端候选版本。仅生成源码或通过内存 C# probe 均不等于已编译安装完整客户端。
+2. 下面面板必须按批回归通过，才能发布服务端。特别检查普通拒绝的中文提示、输入恢复、客户端预扣后的真实余额读回、重复提示与丢响应重试；不能仅凭 HTTP 200 或异常被吞掉判为通过。
+3. **合并顺序：先由 owner 合并 PR #137、#138、#140，再把其最新 `main` 同步到 #142，保留并核对它们新增的 `errorReason` 断言。** 裸映射/建角/认证/严重存档错误继续要求 `errorReason`；其余明确可恢复的路径按新契约逐项同步，不能批量删除新增失败断言。冲突解决后重新跑定向、全量、契约和公开配置检查，再由 owner 合并 #142。本轮只更新 #142，未合并任何 PR。
+
+| 待批次回归面板 | 通过标准 |
+| --- | --- |
+| 登录命名/建角 | `registerName` 能显示原命名拒绝；重名、非法国家/导航人的 `createPlayer` 拒绝必须被原过滤器截住，不能进入无角色主城 |
+| 编成保存及武将/武具/战术库存读取 | `deck/setDecks` 非法阵容不被当成功；所有裸映射拒绝不进入根记录强转；原成功空映射及合法阵容不受影响 |
+| 武将强化/进化/继承/吃石/拆铃/未开放技能入口 | 普通拒绝不清全局场景；材料、余额、预览与保护按钮不产生假成功，提示后可继续操作 |
+| 武具强化/合成及建筑进化 | 失效材料/资格拒绝正确恢复面板，库数量与余额读回一致，无永久等待状态 |
+| 普通商店与主城建造/升级/手动及自动收菜 | 余额不足、满仓、旧任务、CAS 拒绝有提示且不出现幽灵图纸/建筑；预扣显示与服务端读回一致 |
+| 旅交易发出/领取 | 未到期、旧旅次、重复领取拒绝后仍可操作；不重复消费、发奖或增加 HUD |
+| 主城任务/奖励 HUD/收件箱 | 拒绝返回旧任务状态并解除冻结；单任务及批量同奖品截顶/转投正确，满武将/武具包裹正常领取，重试零双发 |
+
+当前状态：只完成源码与自动化验证，未编译安装完整客户端，未操作上述面板；上线门禁仍待后续独立执行。#171/#70 的禁用标志在这些门禁中也不得擅自开启。
 
 ## 字段来源
 
@@ -70,7 +99,7 @@
 | `mission[id].toInbox` | **待验证**，解决批量差量歧义的本服扩展，需配套源码补丁 |
 | `missionRewards.toInbox`、issuance 来源/收据 | 本服内部持久化设计，不是原客户端线协议 |
 
-## 验证记录
+## 首轮验证记录（`a5e0223`，评审修订前）
 
 | 验证 | 实际结果 |
 | --- | --- |
@@ -86,6 +115,38 @@
 18 项定向覆盖：普通/致命错误及裸映射、CAS 原子回退及旧状态恢复、字面 99/100+10→100+包裹9、四资源和七魂余量、武将部分入库/余量转投、武具满仓、入箱失败/失败批次回退、同时领奖零双发、丢响应重试零差量、包裹正常领取及重领空奖、批量同奖品逐任务差量、真实任务 28/171/70 未满足与满足、禁用保持、支付旧缓存重测及未来关闭扣款防重、原源码补丁严格基线/精确撤回和实际 emitted C# 回调执行。
 
 为诚实保留迁移过程，完整回归中间结果分别为 1623 tests / 436 failures / 104 errors、1623 / 39 / 34、1627 / 0 / 4；前两轮收敛旧错误字段/成功计数检查，第三轮余下四项是“缺行不能误报缺文件”诊断读取仍使用旧字段，现已保留原诊断意图并迁移。没有跳过失败用例或修改测试预期为无条件通过。
+
+## 跨模型评审修订与本轮验证
+
+在 `a5e0223` 上处理二次评审的五项代码/测试问题；本轮只修改 `gameplay.py`、`mission_validation.py`、本批新增测试及本报告四个既有 PR 文件，没有改其他生产模块或再次迁移那 46 份测试。
+
+| 项目 | 修订与定向证据 |
+| --- | --- |
+| P1-1 裸映射误成功 | `_failure` 在信封分层前处理全部 `BARE_MAP`，只回非空 `errorReason`；遍历所有登记端点（含 `deck/setDecks`）验证 `fatal=False` 也不能输出裸元数据根 |
+| P1-2 建角误成功 | `auth/createPlayer` 全部拒绝保留 `errorReason`；实跑无效姓名/国家/导航人/颜色及内存模拟唯一约束冲突，存档不变，不再把 `registerName` 的消费者证据误用于建角 |
+| P2-1 漏扣支付组 | 已满足支付组落在选中组之外时拒绝关闭；新组合组用例保持任务 F 和粮 101，无免费关闭 |
+| P2-2 教程校验变松 | 共用严格验证同时覆盖直发、满仓转投和旧教程卡恢复；错误 id、非字符串 voice、非整数三围均在草稿变动前拒绝 |
+| P3-1 本机绝对路径默认值 | 测试仅从 `ONISOUL_REAL_TABLE_DIR` / `ONISOUL_PC_SOURCE` 取路径；未配置时为 `None`，7 项外部资源用例通过 skip 条件退出；测试文件不再含盘符路径默认值 |
+
+本机本轮通过会话环境变量注入实际只读资源根，未写入代码或运行配置；可复现命令的路径占位符沿用本报告开头定义：
+
+```powershell
+$env:ONISOUL_REAL_TABLE_DIR = "<table-root>"
+$env:ONISOUL_PC_SOURCE = "<pc-source>"
+python -B -m unittest discover -s tests -p test_audit_batch1_errors_missions.py -v
+python -B -m unittest discover -s tests -v
+```
+
+| 本轮检查 | 实际结果 |
+| --- | --- |
+| 两个路径环境变量均未配置时的本批定向测试 | **22 tests，0 failures / 0 errors，7 skipped**；其余 15 项执行通过 |
+| 配置实际表/反编译目录后的本批定向测试 | **22 tests，0 failures / 0 errors / 0 skipped**；真实任务表、武具表和反编译检查全部执行 |
+| 同样配置下的完整 unittest 发现套件 | **1631 tests，0 failures / 0 errors，71 既有环境条件 skipped，174.879 秒** |
+| `python -B tools/contract_check.py` | **402 端点，392 调用边，1167 响应键，0 issues** |
+| `python -B tools/check_public_config.py` | **checked=1322，findings=0** |
+| `git diff --check` / 本轮文件范围审计 | **无空白错误；仅上述四文件** |
+
+本轮完整日志为 `%TEMP%/onisoul-batch1b-review-unittest.txt`，结构化结果为同名 `.json`；71 项既有跳过原因与首轮一致。P1-3/P1-4/P2-3 已在“上线与合并门禁”和 M01 余额边界中明确记录；源码与测试修订通过不表示客户端已编译安装、依赖 PR 已合并或上线门禁已完成。
 
 ## 既有测试迁移授权与清单
 
@@ -146,6 +207,6 @@ tests/test_war_campaigns_services.py
 
 ## 交付与回滚
 
-交付分支：`codex/audit-batch1-b-errors-missions-20261127`，目标 `main`，由 owner 评审合并；提交号、未合并 PR URL 及远端 mergeable 检查由本批最终交付回执提供。生产源码仍只修改 `app/business/gameplay.py`（错误分层 :248、任务状态/奖励 :1076、交付 :1278）、`app/business/mission_validation.py`（测量 :62、比较 :161、支付 :193）；独立新增补丁（`transform` :56）、测试及本报告。
+交付分支：`codex/audit-batch1-b-errors-missions-20261127`，未合并 PR 为 [#142](https://github.com/hcmjzq-png/onisoul-stub/pull/142)，目标 `main`，由 owner 按上述依赖顺序评审合并；本轮提交号及远端 mergeable 检查由最终交付回执提供。生产源码仍只修改 `app/business/gameplay.py`（错误分层 :248、任务状态/奖励 :1080、教程严格校验 :1211、交付 :1290）、`app/business/mission_validation.py`（测量 :62、比较 :161、支付 :193）；独立补丁（`transform` :56）本轮未改，未安装。
 
 客户端源码输出和运行程序集均未部署；回滚服务端提交即可回到本批前逻辑，离线源码输出可用 `--revert` 精确还原。新增包裹/收据属于受现有版本化 reader 支持的正常账本，不自动删玩家已得奖励。下一个验收闭环是合并后在既有 PC 测试端批次回归可恢复错误窗口、任务领奖/HUD 与收件箱；本批不新增业务路由。
