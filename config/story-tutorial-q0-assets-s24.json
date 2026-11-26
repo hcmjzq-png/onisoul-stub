@@ -1,0 +1,3543 @@
+{
+  "schema_version": 1,
+  "id": "story-tutorial-q0-assets-s24",
+  "content": "story-tutorial-q0-dialogue-s24.json",
+  "policy": {
+    "output": "explicit_new_review_directory_only",
+    "source_read_only": true,
+    "runtime_install": false,
+    "hash_algorithm": "MD5(logical_name encoded UTF-16LE)",
+    "repack": "PC platform 7; RGBA32; full-size same-name original; no resize/crop/recolor; decode readback pixel SHA256 must equal input.",
+    "visual_fallback": "Only reward icons may use declared reversible same-category donor; scene/character substitution forbidden.",
+    "download_evidence": "磁盘包路径和PC容器读回；未启动HTTP/代理/GUI，不能将本清单写成网络下载或客户端验收。"
+  },
+  "source_tables": [
+    {
+      "path": "tables/quest_1_0000.json",
+      "sha256": "09f3384f4af7f315e67e3c9dfd1376efd262ac81da8293b647508ee87dd17a2d",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/quest_1_0000_reward.json",
+      "sha256": "33683a1af7a5f7c7c118c560a12b7eca368e6d764ace9f8feb2e417887c6e5ea",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/quest_1_index.json",
+      "sha256": "8941d1b097a1a776ee2148d8c34a4136878e863fd24afcce30ce1cc521d9443e",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/monster_story_1.json",
+      "sha256": "e29a3e2bb2d320c3a61014b25c8f400e813a823e161e73c485a0711e2e3bbdd4",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/questCharacter.json",
+      "sha256": "2d884f97b3b7751e5be02ebc7ac2ea3e075f07bf814fbe0a8658c732af1477b0",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/reward99_country.json",
+      "sha256": "042a8ab8e900eb2f58e5ab94da1a804e46bfe14c93564ab33631273e609c9118",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/reward01_politic.json",
+      "sha256": "ba1c4d8ff335af146b020924bf7b9c6e51436ccd90496dc1e30afc9e28cfc525",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/item01.json",
+      "sha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/item07.json",
+      "sha256": "5650159c1fd4e5ff3d3b44bc6a4dfd25ea7d9b339c526b10f714cbe99256bf92",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/item08.json",
+      "sha256": "7946ce46ad7d811d10fe50f26d6cb1b34f5a3f3b30c64922ca6014169048c017",
+      "source": "bundle"
+    },
+    {
+      "path": "tables/item11.json",
+      "sha256": "a09e50e911f785ee03a68c8a7224421ea8cacd2ab3e1c1801a7f40ed5abb6523",
+      "source": "bundle"
+    }
+  ],
+  "templates": {
+    "portrait": "bundles/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d",
+    "script": "bundles/stq/da83c61a24cb68a768ad88bcaa95fc05.unity3d",
+    "item_character": "bundles/item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+    "item_consumable": "bundles/item/47453607987ec3c9afe1c2e458880327.unity3d"
+  },
+  "visuals": [
+    {
+      "logical_name": "qbg3_0018_01",
+      "label": "教学背景1",
+      "category": "qbg",
+      "bundle_path": "qbg/9a24dc314a1999a6a50319f5b149957c.unity3d",
+      "url_path": "/client/pc/jp/assets/qbg/9a24dc314a1999a6a50319f5b149957c.unity3d",
+      "source": "bundle",
+      "evidence": "quest_1_0000.bgImage",
+      "lookup_candidates": [
+        "bundles/qbg/9a24dc314a1999a6a50319f5b149957c.unity3d",
+        "patrol-first-two/qbg/9a24dc314a1999a6a50319f5b149957c.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/qbg/9a24dc314a1999a6a50319f5b149957c.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "qbg3_0018_01",
+            "size": [
+              512,
+              512
+            ],
+            "pixel_sha256": "5f2f66ca3020163a2ec2399dfcd5762b33c127aaabbf2fab4a42123cebfa4a3e"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "existing_sha256": "90da1ee16a75d3dfdd8b6430efc46b7dc8e3a1ed84f369798dcb09d2159e760e",
+      "textures": [
+        {
+          "name": "qbg3_0018_01",
+          "size": [
+            512,
+            512
+          ],
+          "pixel_sha256": "b5daf8b401550e60baa6a77b65839b7f7b31d347262d35f308093cd2fe5757c8"
+        }
+      ]
+    },
+    {
+      "logical_name": "qbg3_0019_01",
+      "label": "教学背景2",
+      "category": "qbg",
+      "bundle_path": "qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d",
+      "url_path": "/client/pc/jp/assets/qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d",
+      "source": "bundle",
+      "evidence": "quest_1_0000.bgImage",
+      "lookup_candidates": [
+        "bundles/qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d",
+        "patrol-first-two/qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "qbg3_0019_01",
+            "size": [
+              512,
+              512
+            ],
+            "pixel_sha256": "46ea0271909a28eba09d47b3a06a9011f59b60948194a25353562459faf2ca7d"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "existing_sha256": "9dac84c8d88fcc80d9ebad514fcd1bdb6edeb5dfd916211fe0aa3fcba0bc865c",
+      "textures": [
+        {
+          "name": "qbg3_0019_01",
+          "size": [
+            512,
+            512
+          ],
+          "pixel_sha256": "650161f231fc581c88449defad4c8e4bee8cdfe04c743c514074e2dd5307e9ef"
+        }
+      ]
+    },
+    {
+      "logical_name": "qbg3_0017_01",
+      "label": "教学背景3",
+      "category": "qbg",
+      "bundle_path": "qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d",
+      "url_path": "/client/pc/jp/assets/qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d",
+      "source": "bundle",
+      "evidence": "quest_1_0000.bgImage",
+      "lookup_candidates": [
+        "bundles/qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d",
+        "patrol-first-two/qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "qbg3_0017_01",
+            "size": [
+              512,
+              512
+            ],
+            "pixel_sha256": "a92548cb7713cfd2419b5347b7bb7632823d6e89d145f99d25e9a21b27d2054f"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "existing_sha256": "ea42328be7f57dec961265e2270d850610c01c5901b8d0657bf016c24c599539",
+      "textures": [
+        {
+          "name": "qbg3_0017_01",
+          "size": [
+            512,
+            512
+          ],
+          "pixel_sha256": "3b41a928a2f9a5f58433a6ebfdd43c87e0dfcc4a319243cc2617b8da7c03a06a"
+        }
+      ]
+    },
+    {
+      "logical_name": "cch1_90077_01_3_01",
+      "label": "豆吉",
+      "category": "cch",
+      "bundle_path": "cch/fe4071fa9257f47c90b375c4df99345b.unity3d",
+      "url_path": "/client/pc/jp/assets/cch/fe4071fa9257f47c90b375c4df99345b.unity3d",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_mino.image1",
+      "lookup_candidates": [
+        "bundles/cch/fe4071fa9257f47c90b375c4df99345b.unity3d",
+        "patrol-first-two/cch/fe4071fa9257f47c90b375c4df99345b.unity3d"
+      ],
+      "existing_candidates": [
+        "patrol-first-two/cch/fe4071fa9257f47c90b375c4df99345b.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "cch1_90077_01_3_01",
+            "size": [
+              1024,
+              1024
+            ],
+            "pixel_sha256": "2350df05d7c82b9e531f723e2f7856ac3b1041f7e24e515f1d927eca55481a62"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "existing_sha256": "e7ad0f8d9af4789bd722ae1e311c02bf217d4f0fb61f66db8c4709bdbc34aa5b",
+      "textures": [
+        {
+          "name": "cch1_90077_01_3_01",
+          "size": [
+            1024,
+            1024
+          ],
+          "pixel_sha256": "2350df05d7c82b9e531f723e2f7856ac3b1041f7e24e515f1d927eca55481a62"
+        }
+      ]
+    },
+    {
+      "logical_name": "cch1_90097_01_3_01",
+      "label": "柳生十兵卫·茜",
+      "category": "cch",
+      "bundle_path": "cch/d04bbf55323eb4174e387c0de02409e7.unity3d",
+      "url_path": "/client/pc/jp/assets/cch/d04bbf55323eb4174e387c0de02409e7.unity3d",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_yj_akane.image1",
+      "lookup_candidates": [
+        "bundles/cch/d04bbf55323eb4174e387c0de02409e7.unity3d",
+        "patrol-first-two/cch/d04bbf55323eb4174e387c0de02409e7.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "repack_named_original",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "cch1_90097_01_3_01",
+            "size": [
+              1024,
+              1024
+            ],
+            "pixel_sha256": "f135b7084e1ef6b911b5e6e0a5ccbe45dbe2148757bd7792d4ee286b3690c173"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null
+    },
+    {
+      "logical_name": "cch1_90203_01_3_01",
+      "label": "织田信长",
+      "category": "cch",
+      "bundle_path": "cch/560c9d81e29b3ff06851c134fab004b5.unity3d",
+      "url_path": "/client/pc/jp/assets/cch/560c9d81e29b3ff06851c134fab004b5.unity3d",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_nobunaga.image1",
+      "lookup_candidates": [
+        "bundles/cch/560c9d81e29b3ff06851c134fab004b5.unity3d",
+        "patrol-first-two/cch/560c9d81e29b3ff06851c134fab004b5.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "repack_named_original",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "cch1_90203_01_3_01",
+            "size": [
+              1024,
+              1024
+            ],
+            "pixel_sha256": "14e6f21d2e05da5cc752a6091f35f00889740088a82be5ba11fca6f0b4ab5e2d"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null
+    },
+    {
+      "logical_name": "cch2_00007_01_3_01",
+      "label": "刀足轻",
+      "category": "cch",
+      "bundle_path": "cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d",
+      "url_path": "/client/pc/jp/assets/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d",
+      "source": "bundle",
+      "evidence": "monster_story_1.q_mons_0000_01.images + _01_3_01",
+      "lookup_candidates": [
+        "bundles/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d",
+        "patrol-first-two/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "cch2_00007_01_3_01",
+            "size": [
+              1024,
+              1024
+            ],
+            "pixel_sha256": "7f0ec0040c7f2f89ad582193ef02703ec8f88c2f33d962d3015137e87fe5147d"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "existing_sha256": "ce32f91b489e17fff6d92601a14eb85449bc3b3083ea65dc2fb550cce37da2dd",
+      "textures": [
+        {
+          "name": "cch2_00007_01_3_01",
+          "size": [
+            1024,
+            1024
+          ],
+          "pixel_sha256": "cca3b11fecd31627cc8e0cedcbccd9c416ef540a257848331461b7b566dcab2f"
+        }
+      ]
+    },
+    {
+      "logical_name": "cch2_00004_01_3_01",
+      "label": "弓足轻",
+      "category": "cch",
+      "bundle_path": "cch/820949fee1d6feb244de5ddce54b402e.unity3d",
+      "url_path": "/client/pc/jp/assets/cch/820949fee1d6feb244de5ddce54b402e.unity3d",
+      "source": "bundle",
+      "evidence": "monster_story_1.q_mons_0000_02.images + _01_3_01",
+      "lookup_candidates": [
+        "bundles/cch/820949fee1d6feb244de5ddce54b402e.unity3d",
+        "patrol-first-two/cch/820949fee1d6feb244de5ddce54b402e.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "repack_named_original",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "cch2_00004_01_3_01",
+            "size": [
+              1024,
+              1024
+            ],
+            "pixel_sha256": "98685da4c19d1c1c0131caf4b0c4b6ce071cd6a78c2ad73bf5b50b384a044cba"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null
+    }
+  ],
+  "reward_icons": [
+    {
+      "item_id": "item01_0032401",
+      "label": "前田豪姬",
+      "logical_name": "item01_0000324",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0032401.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_03_002"
+      ],
+      "bundle_path": "item/a664aaf7f34fe5e8512315b793e7f12b.unity3d",
+      "url_path": "/client/pc/jp/assets/item/a664aaf7f34fe5e8512315b793e7f12b.unity3d",
+      "expected_members": [
+        "item01_0000324_01",
+        "item01_0000324_02",
+        "item01_0000324_03",
+        "item01_0000324_04",
+        "item01_0000324_05",
+        "item01_0000324_06",
+        "item01_0000324_07",
+        "item01_0000324_08",
+        "item01_0000324_09",
+        "item01_0000324_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/a664aaf7f34fe5e8512315b793e7f12b.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/a664aaf7f34fe5e8512315b793e7f12b.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0000324_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "3262cfa6594627b2dbdaa903fada8527ec11719cc0dec50752450dc30b5ed2e0"
+          },
+          {
+            "name": "item01_0000324_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "6f255baea53de5f1ee4e548fdeb8b029970b2bb5758d51f7b379a4075906590e"
+          },
+          {
+            "name": "item01_0000324_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c8abb55b3fd97c6eb7ff416657884a106c237f9b0fc11a7ef16e6d9f5e431bb8"
+          },
+          {
+            "name": "item01_0000324_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a7b43fd5104761f97a6cdd279ffa8289f6b0354a4f4bb4a725556b77cde43ab4"
+          },
+          {
+            "name": "item01_0000324_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a39abb1bc96fe7be2621f95dbb8d0d4ac083272345044c5eaf2f5a9ed58b42c2"
+          },
+          {
+            "name": "item01_0000324_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "fdbea0a32c6aab9e50528fd74528a86efe095b353f714b8f3cccb4f18ec857dc"
+          },
+          {
+            "name": "item01_0000324_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "f2b7a2f26c1343229d6851ae73ee5041c9046713a8adabda84f0e2ec33c8f005"
+          },
+          {
+            "name": "item01_0000324_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "418236382e8ef74abb868c489f4e923306a29b68d75095b239acdb1592572194"
+          },
+          {
+            "name": "item01_0000324_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "3a89f343ec2aab5b2870d5fd13cb7765ec9379853720180d95b0ac5039ac6af8"
+          },
+          {
+            "name": "item01_0000324_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "888519d98e0e9dcb817e712de0f7678b27f9bc4d2e9a19c3cfc81d76c730c7db"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "6f4a486d7ba7cc384920b1e2ee8ed86977e0d3941a27b8bcc8beb64ea697e45f",
+      "textures": [
+        {
+          "name": "item01_0000324_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "3262cfa6594627b2dbdaa903fada8527ec11719cc0dec50752450dc30b5ed2e0"
+        },
+        {
+          "name": "item01_0000324_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "6f255baea53de5f1ee4e548fdeb8b029970b2bb5758d51f7b379a4075906590e"
+        },
+        {
+          "name": "item01_0000324_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c8abb55b3fd97c6eb7ff416657884a106c237f9b0fc11a7ef16e6d9f5e431bb8"
+        },
+        {
+          "name": "item01_0000324_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a7b43fd5104761f97a6cdd279ffa8289f6b0354a4f4bb4a725556b77cde43ab4"
+        },
+        {
+          "name": "item01_0000324_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a39abb1bc96fe7be2621f95dbb8d0d4ac083272345044c5eaf2f5a9ed58b42c2"
+        },
+        {
+          "name": "item01_0000324_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "fdbea0a32c6aab9e50528fd74528a86efe095b353f714b8f3cccb4f18ec857dc"
+        },
+        {
+          "name": "item01_0000324_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "f2b7a2f26c1343229d6851ae73ee5041c9046713a8adabda84f0e2ec33c8f005"
+        },
+        {
+          "name": "item01_0000324_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "418236382e8ef74abb868c489f4e923306a29b68d75095b239acdb1592572194"
+        },
+        {
+          "name": "item01_0000324_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "3a89f343ec2aab5b2870d5fd13cb7765ec9379853720180d95b0ac5039ac6af8"
+        },
+        {
+          "name": "item01_0000324_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "888519d98e0e9dcb817e712de0f7678b27f9bc4d2e9a19c3cfc81d76c730c7db"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0076701",
+      "label": "京极高次",
+      "logical_name": "item01_0000767",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0076701.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_03_004"
+      ],
+      "bundle_path": "item/38f61e4f04634f26ed02665b2852e85a.unity3d",
+      "url_path": "/client/pc/jp/assets/item/38f61e4f04634f26ed02665b2852e85a.unity3d",
+      "expected_members": [
+        "item01_0000767_01",
+        "item01_0000767_02",
+        "item01_0000767_03",
+        "item01_0000767_04",
+        "item01_0000767_05",
+        "item01_0000767_06",
+        "item01_0000767_07",
+        "item01_0000767_08",
+        "item01_0000767_09",
+        "item01_0000767_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/38f61e4f04634f26ed02665b2852e85a.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/38f61e4f04634f26ed02665b2852e85a.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0000767_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "7680d1ea6ff6daf40fd6309866950b25584542398889c3fb901b6444047ff174"
+          },
+          {
+            "name": "item01_0000767_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e40ecfb9d120c15cbe85a0baad1bfff875ae6bc2158c6153fb4c780190c29e15"
+          },
+          {
+            "name": "item01_0000767_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "b93163ad41505512e046b372ebde887bab4a69b7843f8f82c3ef7f1861de7f2a"
+          },
+          {
+            "name": "item01_0000767_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "45470a3dbf73a68a4e1de9303f28ae19db435a4f05ea099f4a21312013698003"
+          },
+          {
+            "name": "item01_0000767_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "3b1f8654fb5f62d5123ade900fe6de79bc05f534c268a0cc037f84fc8db3329c"
+          },
+          {
+            "name": "item01_0000767_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a6f7b82cd0ce39d465aa9f35ac301156a0437b8dd7510009251ea748540d3f67"
+          },
+          {
+            "name": "item01_0000767_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "66e5ef10b2bfb01f36fe5a4ee6d2075e7bc5fc269f966fe6570d8dc94664fa2b"
+          },
+          {
+            "name": "item01_0000767_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33480ee3102c37c21ce726860fe3ce40c5c48d29cb07b2e44b57a77d67e242eb"
+          },
+          {
+            "name": "item01_0000767_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "f8e4a66ad480db74a258b9742ca9ae3e3691f726ba5d4b7756a354b05c88b56f"
+          },
+          {
+            "name": "item01_0000767_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "bf20fabe8fedd15aedfca82fa11f966ff099582e59ca4e90e34d326620d3a04a"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "6d201627ad3f655cefef1577f340f0e6ee31230b8270916ce7b9b2f6454c7ef6",
+      "textures": [
+        {
+          "name": "item01_0000767_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "7680d1ea6ff6daf40fd6309866950b25584542398889c3fb901b6444047ff174"
+        },
+        {
+          "name": "item01_0000767_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e40ecfb9d120c15cbe85a0baad1bfff875ae6bc2158c6153fb4c780190c29e15"
+        },
+        {
+          "name": "item01_0000767_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "b93163ad41505512e046b372ebde887bab4a69b7843f8f82c3ef7f1861de7f2a"
+        },
+        {
+          "name": "item01_0000767_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "45470a3dbf73a68a4e1de9303f28ae19db435a4f05ea099f4a21312013698003"
+        },
+        {
+          "name": "item01_0000767_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "3b1f8654fb5f62d5123ade900fe6de79bc05f534c268a0cc037f84fc8db3329c"
+        },
+        {
+          "name": "item01_0000767_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a6f7b82cd0ce39d465aa9f35ac301156a0437b8dd7510009251ea748540d3f67"
+        },
+        {
+          "name": "item01_0000767_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "66e5ef10b2bfb01f36fe5a4ee6d2075e7bc5fc269f966fe6570d8dc94664fa2b"
+        },
+        {
+          "name": "item01_0000767_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33480ee3102c37c21ce726860fe3ce40c5c48d29cb07b2e44b57a77d67e242eb"
+        },
+        {
+          "name": "item01_0000767_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "f8e4a66ad480db74a258b9742ca9ae3e3691f726ba5d4b7756a354b05c88b56f"
+        },
+        {
+          "name": "item01_0000767_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "bf20fabe8fedd15aedfca82fa11f966ff099582e59ca4e90e34d326620d3a04a"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0080201",
+      "label": "高山妙",
+      "logical_name": "item01_0000802",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0080201.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_09_001",
+        "quest_1_0000_reward:quest_1_0001_09_101"
+      ],
+      "bundle_path": "item/c20b93cec03def0541624dd1ae3750a2.unity3d",
+      "url_path": "/client/pc/jp/assets/item/c20b93cec03def0541624dd1ae3750a2.unity3d",
+      "expected_members": [
+        "item01_0000802_01",
+        "item01_0000802_02",
+        "item01_0000802_03",
+        "item01_0000802_04",
+        "item01_0000802_05",
+        "item01_0000802_06",
+        "item01_0000802_07",
+        "item01_0000802_08",
+        "item01_0000802_09",
+        "item01_0000802_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/c20b93cec03def0541624dd1ae3750a2.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/c20b93cec03def0541624dd1ae3750a2.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0000802_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "41c9b3d13d1c2790048032cc562a88cbd8fdf4fb207f60ebe080b1f6d8a6fdc6"
+          },
+          {
+            "name": "item01_0000802_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e14b90a14f035192002cb1667928032eaea7a9591e714c05533e7265cb929cfd"
+          },
+          {
+            "name": "item01_0000802_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e6ecc40840382daa1ff3d008646955611ae43958e900e7f759b791c0b857e30e"
+          },
+          {
+            "name": "item01_0000802_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c1dda8a45534b2cad12642f459faca01aa198e331882bd3eca336fcce089dfe8"
+          },
+          {
+            "name": "item01_0000802_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "3d7972bfb9776d2903106a5ce5d238c28ee07e8e4b81e442d2c74b78db21d730"
+          },
+          {
+            "name": "item01_0000802_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "164adb487837c766afa7ddde45039d4a2035e876ff62de2713e2ff280a8f14d1"
+          },
+          {
+            "name": "item01_0000802_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "9a6ea7772bd81e153680dcafa2ce355460ae6eb8cc52e3d3a788832eb1d61795"
+          },
+          {
+            "name": "item01_0000802_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "7424232b891f309fdd93c6e79ecbbf7ee2c08f8a281954cc50faee76af2e657e"
+          },
+          {
+            "name": "item01_0000802_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a91af83057a5679f40f6d3751c1dd2823997b87961d96b2487598f97e9f9ebd5"
+          },
+          {
+            "name": "item01_0000802_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "015c3f845986aa8b76303fcce7796f1f543117bf15aa1ef4a48a899ddb22902f"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "aa51deaa2c8afb80c3524e938bd2176877bfa0150904f71fd4c04a2722650b28",
+      "textures": [
+        {
+          "name": "item01_0000802_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "41c9b3d13d1c2790048032cc562a88cbd8fdf4fb207f60ebe080b1f6d8a6fdc6"
+        },
+        {
+          "name": "item01_0000802_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e14b90a14f035192002cb1667928032eaea7a9591e714c05533e7265cb929cfd"
+        },
+        {
+          "name": "item01_0000802_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e6ecc40840382daa1ff3d008646955611ae43958e900e7f759b791c0b857e30e"
+        },
+        {
+          "name": "item01_0000802_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c1dda8a45534b2cad12642f459faca01aa198e331882bd3eca336fcce089dfe8"
+        },
+        {
+          "name": "item01_0000802_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "3d7972bfb9776d2903106a5ce5d238c28ee07e8e4b81e442d2c74b78db21d730"
+        },
+        {
+          "name": "item01_0000802_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "164adb487837c766afa7ddde45039d4a2035e876ff62de2713e2ff280a8f14d1"
+        },
+        {
+          "name": "item01_0000802_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "9a6ea7772bd81e153680dcafa2ce355460ae6eb8cc52e3d3a788832eb1d61795"
+        },
+        {
+          "name": "item01_0000802_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "7424232b891f309fdd93c6e79ecbbf7ee2c08f8a281954cc50faee76af2e657e"
+        },
+        {
+          "name": "item01_0000802_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a91af83057a5679f40f6d3751c1dd2823997b87961d96b2487598f97e9f9ebd5"
+        },
+        {
+          "name": "item01_0000802_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "015c3f845986aa8b76303fcce7796f1f543117bf15aa1ef4a48a899ddb22902f"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0091901",
+      "label": "宇喜多忠家",
+      "logical_name": "item01_0000919",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0091901.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_09_001",
+        "quest_1_0000_reward:quest_1_0001_09_101"
+      ],
+      "bundle_path": "item/94b0adfebeb059e8e8ee2a9afbe337f3.unity3d",
+      "url_path": "/client/pc/jp/assets/item/94b0adfebeb059e8e8ee2a9afbe337f3.unity3d",
+      "expected_members": [
+        "item01_0000919_01",
+        "item01_0000919_02",
+        "item01_0000919_03",
+        "item01_0000919_04",
+        "item01_0000919_05",
+        "item01_0000919_06",
+        "item01_0000919_07",
+        "item01_0000919_08",
+        "item01_0000919_09",
+        "item01_0000919_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/94b0adfebeb059e8e8ee2a9afbe337f3.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/94b0adfebeb059e8e8ee2a9afbe337f3.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0000919_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "606e8a3bcddf822759950fb5fb874d27acf79aa4157b5cb3ccc8491aad86c3e8"
+          },
+          {
+            "name": "item01_0000919_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "0779e27fe1f521628ce99d4714222d7494e811991f57744c30b31a06b8ad422c"
+          },
+          {
+            "name": "item01_0000919_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "af7d9072157064de2fa80f094072bd1e2d3350a6f0a12077093cf127d72dfe8a"
+          },
+          {
+            "name": "item01_0000919_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "b2dd985cc31df7ae5ee11a9303c55f404e1bff626d22035efe061a9d9c4036e1"
+          },
+          {
+            "name": "item01_0000919_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "07f5f524edd3b6d0f04cd9075cb4f670b65bc0fb04a0aadc12f0de6c1c0ee245"
+          },
+          {
+            "name": "item01_0000919_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "718958131cc5d5557e4b14bec63f38d277289b0aa8bf09d1db345cf6f11bb2e3"
+          },
+          {
+            "name": "item01_0000919_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e76c88ebf130fd2f80666ce32027c8ff0f30a126043aeb95eb799f91d48f5702"
+          },
+          {
+            "name": "item01_0000919_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "0838412cbadf5d56e7012a5d2e3c5b1e40594c4ceb327abb216bf1f4a4bf042f"
+          },
+          {
+            "name": "item01_0000919_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "34e591e6eb7b68187a9129fc6c0b0a935ce895fbf296065715ceea2bf4ec569e"
+          },
+          {
+            "name": "item01_0000919_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "b520eef3f5d94ddd3da010dc46ef386129da2ad7070d6b32f1eef7da812aacef"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "57e14536f0ca8f4d2470e303be41413722179836b920314eb9e026e9a97b9c6c",
+      "textures": [
+        {
+          "name": "item01_0000919_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "606e8a3bcddf822759950fb5fb874d27acf79aa4157b5cb3ccc8491aad86c3e8"
+        },
+        {
+          "name": "item01_0000919_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "0779e27fe1f521628ce99d4714222d7494e811991f57744c30b31a06b8ad422c"
+        },
+        {
+          "name": "item01_0000919_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "af7d9072157064de2fa80f094072bd1e2d3350a6f0a12077093cf127d72dfe8a"
+        },
+        {
+          "name": "item01_0000919_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "b2dd985cc31df7ae5ee11a9303c55f404e1bff626d22035efe061a9d9c4036e1"
+        },
+        {
+          "name": "item01_0000919_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "07f5f524edd3b6d0f04cd9075cb4f670b65bc0fb04a0aadc12f0de6c1c0ee245"
+        },
+        {
+          "name": "item01_0000919_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "718958131cc5d5557e4b14bec63f38d277289b0aa8bf09d1db345cf6f11bb2e3"
+        },
+        {
+          "name": "item01_0000919_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e76c88ebf130fd2f80666ce32027c8ff0f30a126043aeb95eb799f91d48f5702"
+        },
+        {
+          "name": "item01_0000919_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "0838412cbadf5d56e7012a5d2e3c5b1e40594c4ceb327abb216bf1f4a4bf042f"
+        },
+        {
+          "name": "item01_0000919_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "34e591e6eb7b68187a9129fc6c0b0a935ce895fbf296065715ceea2bf4ec569e"
+        },
+        {
+          "name": "item01_0000919_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "b520eef3f5d94ddd3da010dc46ef386129da2ad7070d6b32f1eef7da812aacef"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0094201",
+      "label": "毛利隆元",
+      "logical_name": "item01_0000942",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0094201.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_03_001"
+      ],
+      "bundle_path": "item/1529c8ee653204d8ab12efc30a8e9ec1.unity3d",
+      "url_path": "/client/pc/jp/assets/item/1529c8ee653204d8ab12efc30a8e9ec1.unity3d",
+      "expected_members": [
+        "item01_0000942_01",
+        "item01_0000942_02",
+        "item01_0000942_03",
+        "item01_0000942_04",
+        "item01_0000942_05",
+        "item01_0000942_06",
+        "item01_0000942_07",
+        "item01_0000942_08",
+        "item01_0000942_09",
+        "item01_0000942_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/1529c8ee653204d8ab12efc30a8e9ec1.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/1529c8ee653204d8ab12efc30a8e9ec1.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0000942_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "35e5ffdc2928dae077ecbcd7481f4224861d467658c150a1ae634430785ad46c"
+          },
+          {
+            "name": "item01_0000942_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "16b832c6895e0f377928a9424d8fe3c47d5f8b5191b93a34767e19432e53e951"
+          },
+          {
+            "name": "item01_0000942_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c2442c1edcbe51dc6bd8f0c00833379703a5d36249ba89e8b19d7071353888ed"
+          },
+          {
+            "name": "item01_0000942_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "5380e8ba69b16805b30f3ab696913b2dee0a7ea9ff8fb907f8a08e1136a1fbd9"
+          },
+          {
+            "name": "item01_0000942_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c5c6f373be1d691f9de55324c85d9f4a187f8ae5feb28a48c072216cfb907a3b"
+          },
+          {
+            "name": "item01_0000942_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "686918699f4ad81bd978d67574a45ae24a30d8b36ea63e0ce9c5d96d278e7f1f"
+          },
+          {
+            "name": "item01_0000942_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "43030edf0287446a978e5f9c7ae296a2aafd8157efbe99bdd0ceeb6dccd12e64"
+          },
+          {
+            "name": "item01_0000942_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "622d25223ee54c89cc110150ef1af62279e71515f197eea77c7cb4d1b6faec6b"
+          },
+          {
+            "name": "item01_0000942_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "b612168f84a4b734af51026497a7fc56b522560f4b639b8718a82a7fe9869d86"
+          },
+          {
+            "name": "item01_0000942_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "f8a69f274fc60fb4c6eb5ace6bd5afebdb3efc961f513a2330a87095f250db5d"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "5ecc2d62370cfb3a0ded234370a14cd47bc7ed1a8f35f0d74794fd742243d235",
+      "textures": [
+        {
+          "name": "item01_0000942_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "35e5ffdc2928dae077ecbcd7481f4224861d467658c150a1ae634430785ad46c"
+        },
+        {
+          "name": "item01_0000942_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "16b832c6895e0f377928a9424d8fe3c47d5f8b5191b93a34767e19432e53e951"
+        },
+        {
+          "name": "item01_0000942_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c2442c1edcbe51dc6bd8f0c00833379703a5d36249ba89e8b19d7071353888ed"
+        },
+        {
+          "name": "item01_0000942_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "5380e8ba69b16805b30f3ab696913b2dee0a7ea9ff8fb907f8a08e1136a1fbd9"
+        },
+        {
+          "name": "item01_0000942_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c5c6f373be1d691f9de55324c85d9f4a187f8ae5feb28a48c072216cfb907a3b"
+        },
+        {
+          "name": "item01_0000942_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "686918699f4ad81bd978d67574a45ae24a30d8b36ea63e0ce9c5d96d278e7f1f"
+        },
+        {
+          "name": "item01_0000942_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "43030edf0287446a978e5f9c7ae296a2aafd8157efbe99bdd0ceeb6dccd12e64"
+        },
+        {
+          "name": "item01_0000942_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "622d25223ee54c89cc110150ef1af62279e71515f197eea77c7cb4d1b6faec6b"
+        },
+        {
+          "name": "item01_0000942_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "b612168f84a4b734af51026497a7fc56b522560f4b639b8718a82a7fe9869d86"
+        },
+        {
+          "name": "item01_0000942_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "f8a69f274fc60fb4c6eb5ace6bd5afebdb3efc961f513a2330a87095f250db5d"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0154501",
+      "label": "武将强化祭品【杯】",
+      "logical_name": "item01_0001545",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0154501.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/7b2e522c5b560be25ceef4c6764002d4.unity3d",
+      "url_path": "/client/pc/jp/assets/item/7b2e522c5b560be25ceef4c6764002d4.unity3d",
+      "expected_members": [
+        "item01_0001545_01",
+        "item01_0001545_02",
+        "item01_0001545_03",
+        "item01_0001545_04",
+        "item01_0001545_05",
+        "item01_0001545_06",
+        "item01_0001545_07",
+        "item01_0001545_08",
+        "item01_0001545_09",
+        "item01_0001545_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/7b2e522c5b560be25ceef4c6764002d4.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001545_01",
+          "item01_0001545_02",
+          "item01_0001545_03",
+          "item01_0001545_04",
+          "item01_0001545_05",
+          "item01_0001545_06",
+          "item01_0001545_07",
+          "item01_0001545_08",
+          "item01_0001545_09",
+          "item01_0001545_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001561",
+        "source_bundle_path": "item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类杯祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item01_0154701",
+      "label": "武将强化祭品【鹿】",
+      "logical_name": "item01_0001547",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0154701.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/b93bef01e9547a39452678187f04ebd5.unity3d",
+      "url_path": "/client/pc/jp/assets/item/b93bef01e9547a39452678187f04ebd5.unity3d",
+      "expected_members": [
+        "item01_0001547_01",
+        "item01_0001547_02",
+        "item01_0001547_03",
+        "item01_0001547_04",
+        "item01_0001547_05",
+        "item01_0001547_06",
+        "item01_0001547_07",
+        "item01_0001547_08",
+        "item01_0001547_09",
+        "item01_0001547_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/b93bef01e9547a39452678187f04ebd5.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001547_01",
+          "item01_0001547_02",
+          "item01_0001547_03",
+          "item01_0001547_04",
+          "item01_0001547_05",
+          "item01_0001547_06",
+          "item01_0001547_07",
+          "item01_0001547_08",
+          "item01_0001547_09",
+          "item01_0001547_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001568",
+        "source_bundle_path": "item/a36b426213bbeb339f40d7feca54cfff.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类鹿祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item01_0154801",
+      "label": "武将强化祭品【猪】",
+      "logical_name": "item01_0001548",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0154801.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_04_001",
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/74ceef8477cdd1ccd28580be9fe5b9f8.unity3d",
+      "url_path": "/client/pc/jp/assets/item/74ceef8477cdd1ccd28580be9fe5b9f8.unity3d",
+      "expected_members": [
+        "item01_0001548_01",
+        "item01_0001548_02",
+        "item01_0001548_03",
+        "item01_0001548_04",
+        "item01_0001548_05",
+        "item01_0001548_06",
+        "item01_0001548_07",
+        "item01_0001548_08",
+        "item01_0001548_09",
+        "item01_0001548_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/74ceef8477cdd1ccd28580be9fe5b9f8.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001548_01",
+          "item01_0001548_02",
+          "item01_0001548_03",
+          "item01_0001548_04",
+          "item01_0001548_05",
+          "item01_0001548_06",
+          "item01_0001548_07",
+          "item01_0001548_08",
+          "item01_0001548_09",
+          "item01_0001548_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001564",
+        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类猪祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item01_0156101",
+      "label": "武将强化祭品【杯】",
+      "logical_name": "item01_0001561",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156101.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
+      "url_path": "/client/pc/jp/assets/item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
+      "expected_members": [
+        "item01_0001561_01",
+        "item01_0001561_02",
+        "item01_0001561_03",
+        "item01_0001561_04",
+        "item01_0001561_05",
+        "item01_0001561_06",
+        "item01_0001561_07",
+        "item01_0001561_08",
+        "item01_0001561_09",
+        "item01_0001561_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0001561_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          },
+          {
+            "name": "item01_0001561_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "8a1067f284a4044fb752458c0929ebf9ce8e1a245cf52059f91fd188566346cc",
+      "textures": [
+        {
+          "name": "item01_0001561_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        },
+        {
+          "name": "item01_0001561_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "33698c980acd3a094e82b1e1c910ef6d02f9e1c58d3dc45b46c84bdb542a23d2"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0156301",
+      "label": "武将强化祭品【鹿】",
+      "logical_name": "item01_0001563",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156301.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/aa5c5f81446f074d8e1d37430f48c9f6.unity3d",
+      "url_path": "/client/pc/jp/assets/item/aa5c5f81446f074d8e1d37430f48c9f6.unity3d",
+      "expected_members": [
+        "item01_0001563_01",
+        "item01_0001563_02",
+        "item01_0001563_03",
+        "item01_0001563_04",
+        "item01_0001563_05",
+        "item01_0001563_06",
+        "item01_0001563_07",
+        "item01_0001563_08",
+        "item01_0001563_09",
+        "item01_0001563_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/aa5c5f81446f074d8e1d37430f48c9f6.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001563_01",
+          "item01_0001563_02",
+          "item01_0001563_03",
+          "item01_0001563_04",
+          "item01_0001563_05",
+          "item01_0001563_06",
+          "item01_0001563_07",
+          "item01_0001563_08",
+          "item01_0001563_09",
+          "item01_0001563_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001568",
+        "source_bundle_path": "item/a36b426213bbeb339f40d7feca54cfff.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类鹿祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item01_0156401",
+      "label": "武将强化祭品【猪】",
+      "logical_name": "item01_0001564",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156401.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_04_001",
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+      "url_path": "/client/pc/jp/assets/item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+      "expected_members": [
+        "item01_0001564_01",
+        "item01_0001564_02",
+        "item01_0001564_03",
+        "item01_0001564_04",
+        "item01_0001564_05",
+        "item01_0001564_06",
+        "item01_0001564_07",
+        "item01_0001564_08",
+        "item01_0001564_09",
+        "item01_0001564_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/e753ac16adb693383376dd9f9ecd99e3.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/e753ac16adb693383376dd9f9ecd99e3.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0001564_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "81f7107d6ddc1aaa8607d8a5cd715c598e4aca248c3270c820fc56504226ce76"
+          },
+          {
+            "name": "item01_0001564_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "65617600ff3f470c74da634af168fbce3b4d7a5132789f7d9910b61721004b60"
+          },
+          {
+            "name": "item01_0001564_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "65617600ff3f470c74da634af168fbce3b4d7a5132789f7d9910b61721004b60"
+          },
+          {
+            "name": "item01_0001564_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "ea76ae44ebd34da4ef7785e9be12e987c599b4c639b2929c2778fe6a9dae104b"
+          },
+          {
+            "name": "item01_0001564_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "ea76ae44ebd34da4ef7785e9be12e987c599b4c639b2929c2778fe6a9dae104b"
+          },
+          {
+            "name": "item01_0001564_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "2ad6f5d3621dce89d0f621657fd2ad58246e46eee2c72605e6d6955a9415bef4"
+          },
+          {
+            "name": "item01_0001564_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "2ad6f5d3621dce89d0f621657fd2ad58246e46eee2c72605e6d6955a9415bef4"
+          },
+          {
+            "name": "item01_0001564_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "6242b18ed619fd32ae485bd617999e7150412a748be7afebbafb3a15244d2f69"
+          },
+          {
+            "name": "item01_0001564_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "77e02422e55508095fdeedb4c866bcc9b95df739d05655c66f067dd94d1d19b6"
+          },
+          {
+            "name": "item01_0001564_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "3a1064d778f097994528e027fbc58a73ad93025d68a80b0c54566d000818653e"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "588451ffbb9bb6f6b65d3e39e6ce3372e04d73c458f9d62441c187e9caadf4cf",
+      "textures": [
+        {
+          "name": "item01_0001564_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "81f7107d6ddc1aaa8607d8a5cd715c598e4aca248c3270c820fc56504226ce76"
+        },
+        {
+          "name": "item01_0001564_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "65617600ff3f470c74da634af168fbce3b4d7a5132789f7d9910b61721004b60"
+        },
+        {
+          "name": "item01_0001564_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "65617600ff3f470c74da634af168fbce3b4d7a5132789f7d9910b61721004b60"
+        },
+        {
+          "name": "item01_0001564_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "ea76ae44ebd34da4ef7785e9be12e987c599b4c639b2929c2778fe6a9dae104b"
+        },
+        {
+          "name": "item01_0001564_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "ea76ae44ebd34da4ef7785e9be12e987c599b4c639b2929c2778fe6a9dae104b"
+        },
+        {
+          "name": "item01_0001564_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "2ad6f5d3621dce89d0f621657fd2ad58246e46eee2c72605e6d6955a9415bef4"
+        },
+        {
+          "name": "item01_0001564_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "2ad6f5d3621dce89d0f621657fd2ad58246e46eee2c72605e6d6955a9415bef4"
+        },
+        {
+          "name": "item01_0001564_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "6242b18ed619fd32ae485bd617999e7150412a748be7afebbafb3a15244d2f69"
+        },
+        {
+          "name": "item01_0001564_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "77e02422e55508095fdeedb4c866bcc9b95df739d05655c66f067dd94d1d19b6"
+        },
+        {
+          "name": "item01_0001564_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "3a1064d778f097994528e027fbc58a73ad93025d68a80b0c54566d000818653e"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0156601",
+      "label": "武将强化祭品【杯】",
+      "logical_name": "item01_0001566",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156601.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/f5d309f849496242938d5b09262745f2.unity3d",
+      "url_path": "/client/pc/jp/assets/item/f5d309f849496242938d5b09262745f2.unity3d",
+      "expected_members": [
+        "item01_0001566_01",
+        "item01_0001566_02",
+        "item01_0001566_03",
+        "item01_0001566_04",
+        "item01_0001566_05",
+        "item01_0001566_06",
+        "item01_0001566_07",
+        "item01_0001566_08",
+        "item01_0001566_09",
+        "item01_0001566_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/f5d309f849496242938d5b09262745f2.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001566_01",
+          "item01_0001566_02",
+          "item01_0001566_03",
+          "item01_0001566_04",
+          "item01_0001566_05",
+          "item01_0001566_06",
+          "item01_0001566_07",
+          "item01_0001566_08",
+          "item01_0001566_09",
+          "item01_0001566_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001561",
+        "source_bundle_path": "item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类杯祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item01_0156801",
+      "label": "武将强化祭品【鹿】",
+      "logical_name": "item01_0001568",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156801.iconName",
+      "usages": [
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/a36b426213bbeb339f40d7feca54cfff.unity3d",
+      "url_path": "/client/pc/jp/assets/item/a36b426213bbeb339f40d7feca54cfff.unity3d",
+      "expected_members": [
+        "item01_0001568_01",
+        "item01_0001568_02",
+        "item01_0001568_03",
+        "item01_0001568_04",
+        "item01_0001568_05",
+        "item01_0001568_06",
+        "item01_0001568_07",
+        "item01_0001568_08",
+        "item01_0001568_09",
+        "item01_0001568_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/a36b426213bbeb339f40d7feca54cfff.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/a36b426213bbeb339f40d7feca54cfff.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item01_0001568_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "6debf7d65d37d85cfb56e57ea61827ea31dccce0cad4f8f4f1b3855bb0e9730b"
+          },
+          {
+            "name": "item01_0001568_02",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "57c57592471f28093c8e19b46b80cd04112c3029e84bd8f3cbc983964cca8253"
+          },
+          {
+            "name": "item01_0001568_03",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "57c57592471f28093c8e19b46b80cd04112c3029e84bd8f3cbc983964cca8253"
+          },
+          {
+            "name": "item01_0001568_04",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a578708f4653f495ac22b28de4c022c8dca96f4be7b54e9526c581d6f3529c21"
+          },
+          {
+            "name": "item01_0001568_05",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a578708f4653f495ac22b28de4c022c8dca96f4be7b54e9526c581d6f3529c21"
+          },
+          {
+            "name": "item01_0001568_06",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e1f89a813fff39a6cb3d1997ff4904ecefd908532671d4daad257209f3e3084e"
+          },
+          {
+            "name": "item01_0001568_07",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "e1f89a813fff39a6cb3d1997ff4904ecefd908532671d4daad257209f3e3084e"
+          },
+          {
+            "name": "item01_0001568_08",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "bc6bba20409547fa0b0e02ca5d515e41dcb5821aa081f9b36364f8244f6e9d56"
+          },
+          {
+            "name": "item01_0001568_09",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "09ea7df9dbb370d5116be8d0163939817fe76f9adeb410fa010d8d5d9e45c6ef"
+          },
+          {
+            "name": "item01_0001568_10",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c5c79c405cabfbe243fb989492e1fdfec4053eb50fad298e3a7af8184ce72030"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "a0b755fb0fc2b89ef1657523a0c9d40618e8e9001e438553463d9c94dacc9984",
+      "textures": [
+        {
+          "name": "item01_0001568_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "6debf7d65d37d85cfb56e57ea61827ea31dccce0cad4f8f4f1b3855bb0e9730b"
+        },
+        {
+          "name": "item01_0001568_02",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "57c57592471f28093c8e19b46b80cd04112c3029e84bd8f3cbc983964cca8253"
+        },
+        {
+          "name": "item01_0001568_03",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "57c57592471f28093c8e19b46b80cd04112c3029e84bd8f3cbc983964cca8253"
+        },
+        {
+          "name": "item01_0001568_04",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a578708f4653f495ac22b28de4c022c8dca96f4be7b54e9526c581d6f3529c21"
+        },
+        {
+          "name": "item01_0001568_05",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a578708f4653f495ac22b28de4c022c8dca96f4be7b54e9526c581d6f3529c21"
+        },
+        {
+          "name": "item01_0001568_06",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e1f89a813fff39a6cb3d1997ff4904ecefd908532671d4daad257209f3e3084e"
+        },
+        {
+          "name": "item01_0001568_07",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "e1f89a813fff39a6cb3d1997ff4904ecefd908532671d4daad257209f3e3084e"
+        },
+        {
+          "name": "item01_0001568_08",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "bc6bba20409547fa0b0e02ca5d515e41dcb5821aa081f9b36364f8244f6e9d56"
+        },
+        {
+          "name": "item01_0001568_09",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "09ea7df9dbb370d5116be8d0163939817fe76f9adeb410fa010d8d5d9e45c6ef"
+        },
+        {
+          "name": "item01_0001568_10",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c5c79c405cabfbe243fb989492e1fdfec4053eb50fad298e3a7af8184ce72030"
+        }
+      ]
+    },
+    {
+      "item_id": "item01_0156901",
+      "label": "武将强化祭品【猪】",
+      "logical_name": "item01_0001569",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item01.item01_0156901.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_04_001",
+        "reward99_country:country_00101_random"
+      ],
+      "bundle_path": "item/eae03dcd8f8e3f15ea07b81e71b79cd2.unity3d",
+      "url_path": "/client/pc/jp/assets/item/eae03dcd8f8e3f15ea07b81e71b79cd2.unity3d",
+      "expected_members": [
+        "item01_0001569_01",
+        "item01_0001569_02",
+        "item01_0001569_03",
+        "item01_0001569_04",
+        "item01_0001569_05",
+        "item01_0001569_06",
+        "item01_0001569_07",
+        "item01_0001569_08",
+        "item01_0001569_09",
+        "item01_0001569_10"
+      ],
+      "lookup_candidates": [
+        "bundles/item/eae03dcd8f8e3f15ea07b81e71b79cd2.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "visual_fallback",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [],
+        "missing_members": [
+          "item01_0001569_01",
+          "item01_0001569_02",
+          "item01_0001569_03",
+          "item01_0001569_04",
+          "item01_0001569_05",
+          "item01_0001569_06",
+          "item01_0001569_07",
+          "item01_0001569_08",
+          "item01_0001569_09",
+          "item01_0001569_10"
+        ]
+      },
+      "visual_fallback": {
+        "status": "visual_fallback",
+        "source_logical_name": "item01_0001564",
+        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source": "existing_named_art",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类猪祭品原图，不改变奖励ID、数量或国家。",
+        "reversible": true,
+        "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
+      },
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item07_0010002",
+      "label": "物语全回复药",
+      "logical_name": "item07_0010002",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0010002.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/3897b8ae4f923b274f3e1be5288fa778.unity3d",
+      "url_path": "/client/pc/jp/assets/item/3897b8ae4f923b274f3e1be5288fa778.unity3d",
+      "expected_members": [
+        "item07_0010002_01",
+        "item07_0010002_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/3897b8ae4f923b274f3e1be5288fa778.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "repack_named_original",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0010002_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "6727e4a776561bb3919a9858b21c6245f4db96a3434d7aca38e3c93b1290d6ef"
+          },
+          {
+            "name": "item07_0010002_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "38eee2f5874ea2ac6d64110fd5cdc58addbb10b645969f6024aaafd53dc5d861"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item07_0010003",
+      "label": "恶鬼中回复药",
+      "logical_name": "item07_0010003",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0010003.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_09_001"
+      ],
+      "bundle_path": "item/47453607987ec3c9afe1c2e458880327.unity3d",
+      "url_path": "/client/pc/jp/assets/item/47453607987ec3c9afe1c2e458880327.unity3d",
+      "expected_members": [
+        "item07_0010003_01",
+        "item07_0010003_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/47453607987ec3c9afe1c2e458880327.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/47453607987ec3c9afe1c2e458880327.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0010003_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "97a5d4cb3a0c77e2c091b35bcfff78b93907f471fd892ff8ef93eb27f4ea2e94"
+          },
+          {
+            "name": "item07_0010003_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "03ed9829e8ff33b6e8eb03124a9e26f45ac5d5805ad54fc2f6d79b9b2483f674"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "5a93dab7a7bddbac6a00c51cb40f681aa0b3abb1ab814a90e7b00474b959fa8b",
+      "textures": [
+        {
+          "name": "item07_0010003_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "989eb5ed7e1b1a952c83ab1a10c2eb999e6fac38ea5f5ab22e4159e02bd2fd3a"
+        },
+        {
+          "name": "item07_0010003_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "2131be1760039f77995da065a97080fe32423311afca48e4cc2035ad1007051e"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0010004",
+      "label": "恶鬼全回复药",
+      "logical_name": "item07_0010004",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0010004.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/736bcdfd4538ed2849b89351c2be2d04.unity3d",
+      "url_path": "/client/pc/jp/assets/item/736bcdfd4538ed2849b89351c2be2d04.unity3d",
+      "expected_members": [
+        "item07_0010004_01",
+        "item07_0010004_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/736bcdfd4538ed2849b89351c2be2d04.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/736bcdfd4538ed2849b89351c2be2d04.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0010004_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "a0f7438ffe95683f6a19248958e24b8fac0131e991a15e3e0b84aa0125aa592f"
+          },
+          {
+            "name": "item07_0010004_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "9dd791ca703bcbfe716e6ac9e56c9eefa1dee7671f0e1ab2f69069e7988fe22c"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "48ed597a830b37a9134e9e1211c43857dc8574345f6230bb2319bfab111c6e94",
+      "textures": [
+        {
+          "name": "item07_0010004_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "a0f7438ffe95683f6a19248958e24b8fac0131e991a15e3e0b84aa0125aa592f"
+        },
+        {
+          "name": "item07_0010004_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "9dd791ca703bcbfe716e6ac9e56c9eefa1dee7671f0e1ab2f69069e7988fe22c"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0010005",
+      "label": "内政中回复药",
+      "logical_name": "item07_0010005",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0010005.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_09_001"
+      ],
+      "bundle_path": "item/260d893ab040238315f81640897df3fc.unity3d",
+      "url_path": "/client/pc/jp/assets/item/260d893ab040238315f81640897df3fc.unity3d",
+      "expected_members": [
+        "item07_0010005_01",
+        "item07_0010005_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/260d893ab040238315f81640897df3fc.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/260d893ab040238315f81640897df3fc.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0010005_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "5d06585403aa52db756a8e1e49c87fa71472bf8c5bee67a495e960f297fe8620"
+          },
+          {
+            "name": "item07_0010005_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "81b9040298199d3bafddd26643b89903a883a2657fe965b0a0406cd29265dd39"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "e8c24f4bda8a4a10ae38d4fe616854a82694a94fc4b09f4f4b79644660345317",
+      "textures": [
+        {
+          "name": "item07_0010005_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "9508cd9a7212b0bcd67283ce96a7c701b3556e45607515cae8b3b6390d884e9a"
+        },
+        {
+          "name": "item07_0010005_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "512784af5d7798e398d9d1011d36940202891a8d8639a28bc5abdc9c518fe4bc"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0040005",
+      "label": "攻石（极）",
+      "logical_name": "item07_0040005",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0040005.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/da5a16db555cbe87987ab0d1976cc38a.unity3d",
+      "url_path": "/client/pc/jp/assets/item/da5a16db555cbe87987ab0d1976cc38a.unity3d",
+      "expected_members": [
+        "item07_0040005_01",
+        "item07_0040005_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/da5a16db555cbe87987ab0d1976cc38a.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/da5a16db555cbe87987ab0d1976cc38a.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0040005_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "c24b9e481e62428076899bc8e952c2f0a7129f8d460fb7f7be449d4966277368"
+          },
+          {
+            "name": "item07_0040005_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "320b4d0ba96d200097b75b260b8744458804960020cd802a0e604bec017f36bb"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "4f944ccba42f98badd4aa2a3dad7c52723b4fe28cdba81e54d4696826cff2c93",
+      "textures": [
+        {
+          "name": "item07_0040005_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "c24b9e481e62428076899bc8e952c2f0a7129f8d460fb7f7be449d4966277368"
+        },
+        {
+          "name": "item07_0040005_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "320b4d0ba96d200097b75b260b8744458804960020cd802a0e604bec017f36bb"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0040010",
+      "label": "防石（极）",
+      "logical_name": "item07_0040010",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0040010.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/d63961fba79456b829fb6ad16b352856.unity3d",
+      "url_path": "/client/pc/jp/assets/item/d63961fba79456b829fb6ad16b352856.unity3d",
+      "expected_members": [
+        "item07_0040010_01",
+        "item07_0040010_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/d63961fba79456b829fb6ad16b352856.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/d63961fba79456b829fb6ad16b352856.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0040010_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "5d03ea50d5ab2fc7e1777c81952830c191e388794050148807b8243e1384e887"
+          },
+          {
+            "name": "item07_0040010_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "919973fe9ec11ddc9f0050f512beb324456a77e81bb082944e85550f893209d9"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "eb4e2fb5a89494ed7c3abf90f4b38963e1fc6a57f267c53f0548682f11ffb682",
+      "textures": [
+        {
+          "name": "item07_0040010_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "5d03ea50d5ab2fc7e1777c81952830c191e388794050148807b8243e1384e887"
+        },
+        {
+          "name": "item07_0040010_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "919973fe9ec11ddc9f0050f512beb324456a77e81bb082944e85550f893209d9"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0040015",
+      "label": "知石（极）",
+      "logical_name": "item07_0040015",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0040015.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/4c5ed69a4041d3e3039e5522a4d19c44.unity3d",
+      "url_path": "/client/pc/jp/assets/item/4c5ed69a4041d3e3039e5522a4d19c44.unity3d",
+      "expected_members": [
+        "item07_0040015_01",
+        "item07_0040015_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/4c5ed69a4041d3e3039e5522a4d19c44.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/4c5ed69a4041d3e3039e5522a4d19c44.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0040015_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "0220558c20526c983cf2ec5941e0d0e93bd47837fd965b27c3666b111376baf1"
+          },
+          {
+            "name": "item07_0040015_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "ad35ca26fc9e4bf5856fdcf48ee8e6c062462d89fadf0c9111f4a19d2b93f917"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "1ea10b3f150fdb7d2932d93efbf5b8e616927b8476409e30f0d74107c0af0653",
+      "textures": [
+        {
+          "name": "item07_0040015_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "0220558c20526c983cf2ec5941e0d0e93bd47837fd965b27c3666b111376baf1"
+        },
+        {
+          "name": "item07_0040015_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "ad35ca26fc9e4bf5856fdcf48ee8e6c062462d89fadf0c9111f4a19d2b93f917"
+        }
+      ]
+    },
+    {
+      "item_id": "item07_0040016",
+      "label": "神石（小）",
+      "logical_name": "item07_0040016",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0040016.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_04_001"
+      ],
+      "bundle_path": "item/c482548ec8f145af8bff3b39f0827994.unity3d",
+      "url_path": "/client/pc/jp/assets/item/c482548ec8f145af8bff3b39f0827994.unity3d",
+      "expected_members": [
+        "item07_0040016_01",
+        "item07_0040016_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/c482548ec8f145af8bff3b39f0827994.unity3d"
+      ],
+      "existing_candidates": [],
+      "action": "repack_named_original",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0040016_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "55575b75fe3f8c6528c20f9d035d5758d6e85df3c6aa02ce3f5e776ec5c35d71"
+          },
+          {
+            "name": "item07_0040016_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "f56bfdd349fa3fee66c6e14867db32e3a017ca2a890ec725574d3fb1053e1406"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      }
+    },
+    {
+      "item_id": "item07_0040020",
+      "label": "神石（极）",
+      "logical_name": "item07_0040020",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item07.item07_0040020.iconName",
+      "usages": [
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/253dd4c71f2f67c0024f23b5563c56e3.unity3d",
+      "url_path": "/client/pc/jp/assets/item/253dd4c71f2f67c0024f23b5563c56e3.unity3d",
+      "expected_members": [
+        "item07_0040020_01",
+        "item07_0040020_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/253dd4c71f2f67c0024f23b5563c56e3.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/253dd4c71f2f67c0024f23b5563c56e3.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item07_0040020_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "63e2fa2891bd109a354d0acf28a78ad27728dd55dff509c574e39c4f9998927e"
+          },
+          {
+            "name": "item07_0040020_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "c481323a95a3e99c304ef0ec126aac10de8cb6e5ec7965fba9cdadaead7ebc17"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "4ab3246fb80eca7e29c29b38787cc84598f5a119498a5728965ba1864bf7c006",
+      "textures": [
+        {
+          "name": "item07_0040020_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "63e2fa2891bd109a354d0acf28a78ad27728dd55dff509c574e39c4f9998927e"
+        },
+        {
+          "name": "item07_0040020_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "c481323a95a3e99c304ef0ec126aac10de8cb6e5ec7965fba9cdadaead7ebc17"
+        }
+      ]
+    },
+    {
+      "item_id": "item08_0102701",
+      "label": "阵笠",
+      "logical_name": "item08_0102701",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item08.item08_0102701.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_03_003"
+      ],
+      "bundle_path": "item/5d74f71f7ffa3ec77e5126535dfad755.unity3d",
+      "url_path": "/client/pc/jp/assets/item/5d74f71f7ffa3ec77e5126535dfad755.unity3d",
+      "expected_members": [
+        "item08_0102701_01",
+        "item08_0102701_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/5d74f71f7ffa3ec77e5126535dfad755.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/5d74f71f7ffa3ec77e5126535dfad755.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item08_0102701_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "fa8c97dac6b6a675c1dd2e944d787a8d4968d257da1b5caea6f5ca4389501445"
+          },
+          {
+            "name": "item08_0102701_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "975d5c90081c21befcbdb2557a5d3a1bb7cfec1de8f789143937c64e1cea84bc"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "93dbdb8dd61f19df973f9eb09043f045c098abc27250178a1937738d93524b98",
+      "textures": [
+        {
+          "name": "item08_0102701_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "fa8c97dac6b6a675c1dd2e944d787a8d4968d257da1b5caea6f5ca4389501445"
+        },
+        {
+          "name": "item08_0102701_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "975d5c90081c21befcbdb2557a5d3a1bb7cfec1de8f789143937c64e1cea84bc"
+        }
+      ]
+    },
+    {
+      "item_id": "item11_0000101",
+      "label": "金钱",
+      "logical_name": "item11_0000101",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item11.item11_0000101.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0001_04_001",
+        "quest_1_0000_reward:quest_1_0001_09_001",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "quest_1_0000_reward:quest_1_0001_09_101",
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/c497220561df790e43c4dd38373aec41.unity3d",
+      "url_path": "/client/pc/jp/assets/item/c497220561df790e43c4dd38373aec41.unity3d",
+      "expected_members": [
+        "item11_0000101_01",
+        "item11_0000101_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/c497220561df790e43c4dd38373aec41.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/c497220561df790e43c4dd38373aec41.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item11_0000101_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "5a47790fef5fc70e002c64ae9200872a30ef5bf1483af3d391500573da20c967"
+          },
+          {
+            "name": "item11_0000101_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "de4f58944e87d7a4cf44471452d9ca5adf3a06d0f43f5a4cc744bd441f3c83b0"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "44a641da9f66e42e945c23d491ef9b957ccd46dda6d8fe03815730612783be77",
+      "textures": [
+        {
+          "name": "item11_0000101_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "fd495becbe839ec59ffb160a57514fc38baae17976c8b83fbb821d2a0c4f38d7"
+        },
+        {
+          "name": "item11_0000101_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "86546aaa9766c41c5164969ec275913c30b6336d26ffee075e31161ed4d8378e"
+        }
+      ]
+    },
+    {
+      "item_id": "item11_0000501",
+      "label": "经验值",
+      "logical_name": "item11_0000501",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item11.item11_0000501.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_06_0001",
+        "quest_1_0000_reward:quest_1_0000_06_0002",
+        "reward01_politic:reward01_04_00012_01"
+      ],
+      "bundle_path": "item/52fda9b71611af3247b9777ceb4236bd.unity3d",
+      "url_path": "/client/pc/jp/assets/item/52fda9b71611af3247b9777ceb4236bd.unity3d",
+      "expected_members": [
+        "item11_0000501_01",
+        "item11_0000501_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/52fda9b71611af3247b9777ceb4236bd.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/52fda9b71611af3247b9777ceb4236bd.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item11_0000501_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "96d7415fd80d01abde3fed43a4d09d20230062b4292e9ff8bf03df60434afb98"
+          },
+          {
+            "name": "item11_0000501_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "400ac66f3d387998a3696b3037e2925b2fbc9429e22e3e030256c8bdbe1545d6"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "5a6582b1899aa95c83914ab36a82211b8cb723988f17c4707ad0a3d3d0c8928a",
+      "textures": [
+        {
+          "name": "item11_0000501_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "492e39bf95c0b9ee726b616861c82fffd63dd1b703ae73ddd238ca277d29860d"
+        },
+        {
+          "name": "item11_0000501_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "8353025f612bbb35018caa6af0268de4700421ef1ce6157e3011d8e57d162c54"
+        }
+      ]
+    },
+    {
+      "item_id": "item11_0000601",
+      "label": "技能经验值",
+      "logical_name": "item11_0000601",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item11.item11_0000601.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_06_0001",
+        "quest_1_0000_reward:quest_1_0000_06_0002"
+      ],
+      "bundle_path": "item/cd6b7286bf976baf30439a753339f163.unity3d",
+      "url_path": "/client/pc/jp/assets/item/cd6b7286bf976baf30439a753339f163.unity3d",
+      "expected_members": [
+        "item11_0000601_01",
+        "item11_0000601_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/cd6b7286bf976baf30439a753339f163.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/cd6b7286bf976baf30439a753339f163.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item11_0000601_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "952c7a3fc5ad13937c610027c0e941669e5ead6620b6ed2503b4377eeb08cb38"
+          },
+          {
+            "name": "item11_0000601_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "5d9fd21a7a4d5d97a287451a330210b6cd872579294373377e50bd637c0e6315"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "8552819b81337f0edfb7821e77007d1d29e02a519719af80a53b403a98e2d479",
+      "textures": [
+        {
+          "name": "item11_0000601_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "952c7a3fc5ad13937c610027c0e941669e5ead6620b6ed2503b4377eeb08cb38"
+        },
+        {
+          "name": "item11_0000601_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "5d9fd21a7a4d5d97a287451a330210b6cd872579294373377e50bd637c0e6315"
+        }
+      ]
+    },
+    {
+      "item_id": "item11_0001101",
+      "label": "紫魂",
+      "logical_name": "item11_0001101",
+      "category": "item",
+      "source": "bundle",
+      "source_ref": "item11.item11_0001101.iconName",
+      "usages": [
+        "quest_1_0000_reward:quest_1_0000_06_0001",
+        "quest_1_0000_reward:quest_1_0000_06_0001",
+        "quest_1_0000_reward:quest_1_0000_06_0001",
+        "quest_1_0000_reward:quest_1_0000_06_0002",
+        "quest_1_0000_reward:quest_1_0000_06_0002",
+        "quest_1_0000_reward:quest_1_0000_06_0002"
+      ],
+      "bundle_path": "item/f763fab45a6b821f0495af3516b257e0.unity3d",
+      "url_path": "/client/pc/jp/assets/item/f763fab45a6b821f0495af3516b257e0.unity3d",
+      "expected_members": [
+        "item11_0001101_01",
+        "item11_0001101_91"
+      ],
+      "lookup_candidates": [
+        "bundles/item/f763fab45a6b821f0495af3516b257e0.unity3d"
+      ],
+      "existing_candidates": [
+        "bundles/item/f763fab45a6b821f0495af3516b257e0.unity3d"
+      ],
+      "action": "reuse_existing",
+      "original_match": {
+        "method": "exact_stem",
+        "extensions": [
+          ".png",
+          ".tga"
+        ],
+        "members": [
+          {
+            "name": "item11_0001101_01",
+            "size": [
+              64,
+              64
+            ],
+            "pixel_sha256": "15013ad57fe070404c0a0e5a24a829b1e352d4e8e7f60dfbc72878f8f97c98d5"
+          },
+          {
+            "name": "item11_0001101_91",
+            "size": [
+              128,
+              256
+            ],
+            "pixel_sha256": "201bd6c90312d083fd0a201d7c65b94baaa8a6f40a79b2c10d8512cba3da5219"
+          }
+        ],
+        "missing_members": []
+      },
+      "visual_fallback": null,
+      "download_check": {
+        "scope": "local_file_and_pc_bundle_readback",
+        "http_verified": false
+      },
+      "existing_sha256": "db6886f30c4de93f144c11ed12bf8e10abc83c9a5c8deed70a76cf054f33e63e",
+      "textures": [
+        {
+          "name": "item11_0001101_01",
+          "size": [
+            64,
+            64
+          ],
+          "pixel_sha256": "15013ad57fe070404c0a0e5a24a829b1e352d4e8e7f60dfbc72878f8f97c98d5"
+        },
+        {
+          "name": "item11_0001101_91",
+          "size": [
+            128,
+            256
+          ],
+          "pixel_sha256": "201bd6c90312d083fd0a201d7c65b94baaa8a6f40a79b2c10d8512cba3da5219"
+        }
+      ]
+    }
+  ],
+  "country_random": {
+    "logical_reward": "country_00101_random",
+    "source": "bundle",
+    "table": "reward99_country",
+    "row": "country_00101",
+    "country_columns": 47,
+    "resolved_item_ids": [
+      "item01_0154501",
+      "item01_0154701",
+      "item01_0154801",
+      "item01_0156101",
+      "item01_0156301",
+      "item01_0156401",
+      "item01_0156601",
+      "item01_0156801",
+      "item01_0156901"
+    ],
+    "weighting_source": "待验证",
+    "note": "仅穷尽47国映射的图标；不在本工具实现或推断随机抽奖。"
+  },
+  "script_groups": [
+    {
+      "logical_name": "stq0_100010",
+      "bundle_path": "stq/7791537fac4c803514f42a1fb4edf408.unity3d",
+      "url_path": "/client/pc/jp/assets/stq/7791537fac4c803514f42a1fb4edf408.unity3d",
+      "source": "bundle",
+      "original_xml_available": false,
+      "source_status": "author_completed",
+      "action": "compile_authored_content"
+    },
+    {
+      "logical_name": "stq0_300001",
+      "bundle_path": "stq/6860e792eb792a8c23dafd94d81ad50e.unity3d",
+      "url_path": "/client/pc/jp/assets/stq/6860e792eb792a8c23dafd94d81ad50e.unity3d",
+      "source": "bundle",
+      "original_xml_available": false,
+      "source_status": "author_completed",
+      "action": "compile_authored_content"
+    }
+  ],
+  "acceptance": {
+    "runtime_verified": false,
+    "http_verified": false,
+    "client_status": "客户端待合并接线后批次回归",
+    "stage": "S08.2/S12.2/S12.3 content and assets only"
+  },
+  "template_sha256": {
+    "portrait": "ce32f91b489e17fff6d92601a14eb85449bc3b3083ea65dc2fb550cce37da2dd",
+    "script": "eda849064c861fb87c79d9a58e6e4dec384568cf75013397d26830e21e32f73f",
+    "item_character": "588451ffbb9bb6f6b65d3e39e6ce3372e04d73c458f9d62441c187e9caadf4cf",
+    "item_consumable": "5a93dab7a7bddbac6a00c51cb40f681aa0b3abb1ab814a90e7b00474b959fa8b"
+  }
+}
