@@ -1,0 +1,11 @@
+{
+  "schema": "story-s23-offline-images-v1",
+  "description": "Synthetic decoder fixtures, never eligible as game artwork.",
+  "cases": [
+    {"name": "visible", "width": 64, "height": 64, "rgba": [[20, 100, 180, 255], [200, 40, 80, 255]], "real_image": true},
+    {"name": "transparent", "width": 64, "height": 64, "rgba": [[20, 100, 180, 0], [200, 40, 80, 0]], "real_image": false},
+    {"name": "flat_black", "width": 64, "height": 64, "rgba": [[0, 0, 0, 255], [0, 0, 0, 255]], "real_image": false},
+    {"name": "almost_invisible", "width": 64, "height": 64, "rgba": [[20, 100, 180, 1], [200, 40, 80, 1]], "real_image": false},
+    {"name": "tiny", "width": 2, "height": 2, "rgba": [[20, 100, 180, 255], [200, 40, 80, 255]], "real_image": false}
+  ]
+}
