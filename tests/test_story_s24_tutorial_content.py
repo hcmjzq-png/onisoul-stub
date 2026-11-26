@@ -1,9 +1,10 @@
 """Portable quest/0 content checks; no client, database, or local asset paths."""
 from copy import deepcopy
+import builtins
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipIf
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -11,7 +12,14 @@ from tools.build_tutorial_q0_assets import (
     CONTENT, MANIFEST, bundle_name, compile_entry, entry_name, load_originals,
     relative_path, review_destination, source_file, stage,
 )
-from tools.verify_story_s24_tutorial_content import validate_content
+from tools.verify_story_s24_tutorial_content import (
+    BINDING_FIELDS, validate_content, verify_completion_bindings, verify_templates,
+)
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 
 class TutorialS24ContentTest(TestCase):
@@ -128,9 +136,73 @@ class TutorialS24ContentTest(TestCase):
             self.assertFalse((root / "review").exists())
             self.assertEqual(source_file(root, "assets/example"), (root / "assets/example").resolve())
 
-    def test_conflicting_exact_name_art_fails_without_resizing(self):
-        from PIL import Image
+    def test_preflight_rejects_invalid_content_and_sources_without_media_imports(self):
+        import_module = builtins.__import__
+        def without_media(name, *args, **kwargs):
+            if name.split(".")[0] in {"UnityPy", "PIL"} or name == "tools.build_navigator_compat":
+                self.fail("preflight imported optional media dependency: " + name)
+            return import_module(name, *args, **kwargs)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            invalid = deepcopy(self.content)
+            invalid["sections"].pop()
+            with patch("builtins.__import__", side_effect=without_media):
+                with self.assertRaisesRegex(ValueError, "exactly ten"):
+                    stage(root / "assets", root / "art", root / "review", invalid, self.manifest)
+                with patch("tools.verify_story_s24_tutorial_content.verify_assets", return_value={"issues": ["bad source"]}):
+                    with self.assertRaisesRegex(ValueError, "bad source"):
+                        stage(root / "assets", root / "art", root / "review", self.content, self.manifest)
+            self.assertFalse((root / "review").exists())
 
+    def test_first_section_and_mission_rewards_are_cross_checked_with_real_fields(self):
+        fixture = CONTENT.parents[1] / "tests/fixtures/research331/b-adventure/quest_1_0000.json"
+        first = json.loads(fixture.read_text(encoding="utf-8"))["quest_1_0000"]["1_1_1"]
+        # Source-qualified mission12 row snapshot; deliberately separate from
+        # content so item identity, group, weight and count drift are detected.
+        mission = {"id": "reward01_04_00012_01"}
+        for i, (item, count) in enumerate((
+            ("item11_0000101", 5000), ("item11_0000501", 50), ("item07_0040005", 10), ("item07_0040010", 10),
+            ("item07_0040015", 10), ("item07_0040020", 10), ("item07_0010002", 1), ("item07_0010004", 1)), 1):
+            mission.update({f"group{i}": chr(64+i), f"itemId{i}": item, f"ratio{i}min": 1, f"ratio{i}max": 1,
+                            f"count{i}min": count, f"count{i}max": count})
+        self.assertEqual(verify_completion_bindings(self.content, first, mission), [])
+        for field in BINDING_FIELDS:
+            changed = first | {field: "none"}
+            with self.subTest(binding=field):
+                self.assertIn("live first-section binding differs: " + field, verify_completion_bindings(self.content, changed, mission))
+        for field in ("id", "group1", "itemId1", "ratio1min", "ratio1max", "count1min", "count1max"):
+            changed = mission | {field: "changed"}
+            with self.subTest(mission_field=field):
+                self.assertTrue(any("live mission12" in issue for issue in verify_completion_bindings(self.content, first, changed)))
+
+    def test_template_bytes_and_missing_files_are_checked_before_unpacking(self):
+        from tools.build_tutorial_q0_assets import digest
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "template").write_bytes(b"expected template")
+            manifest = dict(templates=dict(portrait="template"), template_sha256=dict(portrait=digest(b"expected template")))
+            self.assertEqual(verify_templates(root, manifest), [])
+            (root / "template").write_bytes(b"changed template")
+            self.assertTrue(any("fingerprint changed" in issue for issue in verify_templates(root, manifest)))
+            manifest["templates"]["portrait"] = "missing"
+            self.assertTrue(any("missing build template" in issue for issue in verify_templates(root, manifest)))
+        manifest = deepcopy(self.manifest)
+        manifest["template_sha256"].pop("script")
+        self.assertTrue(any("template fingerprint" in issue for issue in validate_content(self.content, manifest)))
+
+    def test_visual_fallbacks_use_matching_cup_deer_and_boar_subtypes(self):
+        expected = {"item01_0001545": "item01_0001561", "item01_0001547": "item01_0001568", "item01_0001548": "item01_0001564",
+                    "item01_0001563": "item01_0001568", "item01_0001566": "item01_0001561", "item01_0001569": "item01_0001564"}
+        actual = {row["logical_name"]: row["visual_fallback"]["source_logical_name"] for row in self.manifest["reward_icons"] if row["visual_fallback"]}
+        self.assertEqual(actual, expected)
+        manifest = deepcopy(self.manifest)
+        row = next(r for r in manifest["reward_icons"] if r["logical_name"] == "item01_0001545")
+        row["visual_fallback"].update(source_logical_name="item01_0001564", source_bundle_path="item/" + bundle_name("item01_0001564"))
+        self.assertTrue(any("subtype differs" in issue for issue in validate_content(self.content, manifest)))
+
+    @skipIf(Image is None, "optional Pillow is required for original-art image fixtures")
+    def test_conflicting_exact_name_art_fails_without_resizing(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             a, b = root / "first.png", root / "second.png"

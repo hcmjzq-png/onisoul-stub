@@ -7,7 +7,7 @@
   "title": "鬼物语新手教学",
   "source": {
     "status": "author_completed",
-    "reference": "依据原表事件与归档的原版实况演出骨架整理；本轮未复看原视频。",
+    "reference": "据既有记录与原表事件整理，本服补写；原视频逐页演出未核实。",
     "original_xml_available": false,
     "wording": "未拿到原版 XML 原文；全部对白、逐页角色站位与节奏为可替换补写，不宣称原文复原。",
     "fields": {
@@ -1232,5 +1232,121 @@
     "phases": "entry_points.json列出每个独立入口；战后、收齐、结语必须由权威收据触发。",
     "tutorial_popups": "未取得原版图文页；以原生消息框逐页教学，图片页映射待验证。",
     "runtime_verified": false
+  },
+  "first_section_bindings": {
+    "source": "bundle",
+    "source_ref": "quest_1_0000.1_1_1",
+    "item1": "item08_0102701",
+    "item2": "item01_0032401",
+    "item3": "item01_0094201",
+    "item4": "item01_0076701",
+    "itemComplete": "quest_1_0001_04_001",
+    "firstClearReward": "quest_1_0001_09_001",
+    "clearReward": "quest_1_0001_09_101",
+    "startScriptId": "stq0_100010_00",
+    "endScriptId": "stq0_100010_99"
+  },
+  "mission_reward": {
+    "id": "reward01_04_00012_01",
+    "table": "reward01_politic",
+    "source": "bundle",
+    "components": [
+      {
+        "group": "A",
+        "item_id": "item11_0000101",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          5000,
+          5000
+        ]
+      },
+      {
+        "group": "B",
+        "item_id": "item11_0000501",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          50,
+          50
+        ]
+      },
+      {
+        "group": "C",
+        "item_id": "item07_0040005",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          10,
+          10
+        ]
+      },
+      {
+        "group": "D",
+        "item_id": "item07_0040010",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          10,
+          10
+        ]
+      },
+      {
+        "group": "E",
+        "item_id": "item07_0040015",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          10,
+          10
+        ]
+      },
+      {
+        "group": "F",
+        "item_id": "item07_0040020",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          10,
+          10
+        ]
+      },
+      {
+        "group": "G",
+        "item_id": "item07_0010002",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          1,
+          1
+        ]
+      },
+      {
+        "group": "H",
+        "item_id": "item07_0010004",
+        "weight": [
+          1,
+          1
+        ],
+        "count": [
+          1,
+          1
+        ]
+      }
+    ]
   }
 }

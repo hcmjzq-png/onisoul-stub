@@ -1517,10 +1517,10 @@
       },
       "visual_fallback": {
         "status": "visual_fallback",
-        "source_logical_name": "item01_0001564",
-        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source_logical_name": "item01_0001561",
+        "source_bundle_path": "item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类杯祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -1580,10 +1580,10 @@
       },
       "visual_fallback": {
         "status": "visual_fallback",
-        "source_logical_name": "item01_0001564",
-        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source_logical_name": "item01_0001568",
+        "source_bundle_path": "item/a36b426213bbeb339f40d7feca54cfff.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类鹿祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -1647,7 +1647,7 @@
         "source_logical_name": "item01_0001564",
         "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类猪祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -1917,10 +1917,10 @@
       },
       "visual_fallback": {
         "status": "visual_fallback",
-        "source_logical_name": "item01_0001564",
-        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source_logical_name": "item01_0001568",
+        "source_bundle_path": "item/a36b426213bbeb339f40d7feca54cfff.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类鹿祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -2191,10 +2191,10 @@
       },
       "visual_fallback": {
         "status": "visual_fallback",
-        "source_logical_name": "item01_0001564",
-        "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
+        "source_logical_name": "item01_0001561",
+        "source_bundle_path": "item/f48db98b78e8f91c716ef6cfb1e3242f.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类杯祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -2468,7 +2468,7 @@
         "source_logical_name": "item01_0001564",
         "source_bundle_path": "item/e753ac16adb693383376dd9f9ecd99e3.unity3d",
         "source": "existing_named_art",
-        "reason": "当前原画目录缺目标完整成员；仅外观暂借同类图，不改变奖励ID、数量或国家。",
+        "reason": "当前原画目录缺目标完整成员；仅暂借同子类猪祭品原图，不改变奖励ID、数量或国家。",
         "reversible": true,
         "replacement_policy": "找到同名完整原画即重封替换；不得将借图记为目标原图恢复。"
       },
@@ -3533,5 +3533,11 @@
     "http_verified": false,
     "client_status": "客户端待合并接线后批次回归",
     "stage": "S08.2/S12.2/S12.3 content and assets only"
+  },
+  "template_sha256": {
+    "portrait": "ce32f91b489e17fff6d92601a14eb85449bc3b3083ea65dc2fb550cce37da2dd",
+    "script": "eda849064c861fb87c79d9a58e6e4dec384568cf75013397d26830e21e32f73f",
+    "item_character": "588451ffbb9bb6f6b65d3e39e6ce3372e04d73c458f9d62441c187e9caadf4cf",
+    "item_consumable": "5a93dab7a7bddbac6a00c51cb40f681aa0b3abb1ab814a90e7b00474b959fa8b"
   }
 }

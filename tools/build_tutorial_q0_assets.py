@@ -210,15 +210,20 @@ def load_originals(record: dict[str, Any], found: dict[str, list[Path]]) -> dict
 
 
 def stage(assets: Path, art: Path, out: Path, content: dict[str, Any], manifest: dict[str, Any]) -> dict[str, Any]:
-    from tools.build_navigator_compat import rebuild
     from tools.verify_story_s24_tutorial_content import validate_content, verify_assets
-    import UnityPy
 
     out = review_destination(assets, art, out)
     issues = validate_content(content, manifest)
+    if issues:
+        raise ValueError("content/assets validation failed: " + "; ".join(issues))
     source_report = verify_assets(assets, content, manifest)
-    if issues or source_report["issues"]:
-        raise ValueError("content/assets validation failed: " + "; ".join(issues + source_report["issues"]))
+    if source_report["issues"]:
+        raise ValueError("content/assets validation failed: " + "; ".join(source_report["issues"]))
+    # Invalid paths/content need no optional media libraries. Import only after
+    # preflight succeeds and this call is actually going to unpack/build assets.
+    from tools.build_navigator_compat import rebuild
+    import UnityPy
+
     records = manifest["visuals"] + manifest["reward_icons"]
     names = {name for row in records if row["action"] == "repack_named_original"
              for name in row.get("expected_members", [row["logical_name"]])}

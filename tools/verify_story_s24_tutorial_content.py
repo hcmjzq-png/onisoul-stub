@@ -27,6 +27,7 @@ SCRIPTS = [f"stq0_100010_{i:02d}" for i in range(1, 6)] + [
 GAINS = {3: "item01_0032401", 4: "item08_0102701", 6: "item01_0076701", 8: "item01_0094201"}
 MISSION_ITEMS = {"item11_0000101", "item11_0000501", "item07_0040005", "item07_0040010", "item07_0040015",
                  "item07_0040020", "item07_0010002", "item07_0010004"}
+BINDING_FIELDS = ("item1", "item2", "item3", "item4", "itemComplete", "firstClearReward", "clearReward", "startScriptId", "endScriptId")
 
 
 def validate_content(content: dict[str, Any], manifest: dict[str, Any]) -> list[str]:
@@ -57,6 +58,12 @@ def validate_content(content: dict[str, Any], manifest: dict[str, Any]) -> list[
         if i in (5, 10):
             require(section.get("monster", {}).get("maxHp") == (1000 if i == 5 else 1200), f"original monster HP: {i}")
     require(content.get("collection_items") == ["item08_0102701", "item01_0032401", "item01_0094201", "item01_0076701"], "four-slot order differs")
+    bindings = content.get("first_section_bindings", {})
+    expected_bindings = dict(zip((f"item{i}" for i in range(1, 5)), content.get("collection_items", []))) | dict(
+        itemComplete="quest_1_0001_04_001", firstClearReward="quest_1_0001_09_001", clearReward="quest_1_0001_09_101",
+        startScriptId="stq0_100010_00", endScriptId="stq0_100010_99")
+    require(bindings.get("source") == "bundle" and bindings.get("source_ref") == "quest_1_0000.1_1_1"
+            and all(bindings.get(key) == value for key, value in expected_bindings.items()), "first-section bindings differ")
     gains = content.get("gain_presentations", [])
     require({row.get("step"): row.get("item_id") for row in gains} == GAINS and len(gains) == 4, "gain presentations incomplete")
     require(all(row.get("count") == 1 and row.get("trigger") == "owned_gain_receipt" for row in gains), "gain presentation receipt guard missing")
@@ -109,6 +116,10 @@ def validate_content(content: dict[str, Any], manifest: dict[str, Any]) -> list[
         require(bool(row.get("components")), "empty reward components")
         reward_ids.add(row.get("id"))
     require(len(reward_ids) == 9, "nine tutorial reward rows required")
+    mission = content.get("mission_reward", {})
+    require(mission.get("table") == "reward01_politic" and mission.get("id") == "reward01_04_00012_01"
+            and mission.get("source") == "bundle" and len(mission.get("components", [])) == 8
+            and {c.get("item_id") for c in mission.get("components", [])} == MISSION_ITEMS, "mission12 reward snapshot differs")
     needed = {c["item_id"] for row in content.get("reward_rows", []) for c in row.get("components", [])} - {"country_00101_random"}
     needed |= set(manifest.get("country_random", {}).get("resolved_item_ids", [])) | MISSION_ITEMS
     require(item_ids == needed, "reward icons do not cover tutorial/country/mission12 union")
@@ -137,6 +148,9 @@ def validate_content(content: dict[str, Any], manifest: dict[str, Any]) -> list[
                         and bool(fallback.get("reason")) and bool(fallback.get("replacement_policy")), "fallback disclosure incomplete: " + name)
                 require(donor.startswith(name.split("_")[0] + "_") and donor != name, "fallback donor category/identity invalid: " + name)
                 require(fallback.get("source_bundle_path") == "item/" + bundle_name(donor), "fallback donor hash mismatch: " + name)
+                donor_record = next((icon for icon in icons if icon["logical_name"] == donor), {})
+                require(donor_record.get("label") == row.get("label") and donor_record.get("action") == "reuse_existing",
+                        "fallback donor subtype differs: " + name)
         else:
             require(fallback is None, "unexpected fallback on original/existing media: " + name)
     groups = manifest.get("script_groups", [])
@@ -144,6 +158,45 @@ def validate_content(content: dict[str, Any], manifest: dict[str, Any]) -> list[
     for group in groups:
         require(group.get("bundle_path") == "stq/" + bundle_name(group["logical_name"]), "script group MD5 mismatch")
         require(group.get("original_xml_available") is False and group.get("source_status") == "author_completed", "script authorship disclosure missing")
+    templates = manifest.get("templates", {})
+    fingerprints = manifest.get("template_sha256", {})
+    require(set(templates) == set(fingerprints) == {"portrait", "script", "item_character", "item_consumable"}, "template fingerprint coverage differs")
+    for name, path in templates.items():
+        try:
+            relative_path(path)
+        except ValueError:
+            issues.append("unsafe template path: " + name)
+        require(re.fullmatch(r"[0-9a-f]{64}", fingerprints.get(name, "")) is not None, "invalid template fingerprint: " + name)
+    return issues
+
+
+def reward_components(row: dict[str, Any]) -> list[dict[str, Any]]:
+    return [dict(group=row.get(f"group{i}"), item_id=row.get(f"itemId{i}"),
+                 weight=[row.get(f"ratio{i}min"), row.get(f"ratio{i}max")], count=[row.get(f"count{i}min"), row.get(f"count{i}max")])
+            for i in range(1, 11) if row.get(f"itemId{i}") not in (None, "", 0, "none")]
+
+
+def verify_completion_bindings(content: dict[str, Any], first: dict[str, Any], mission_row: dict[str, Any]) -> list[str]:
+    """Cross-check content against actual table fields, independent of file SHA."""
+    issues = []
+    for field in BINDING_FIELDS:
+        if first.get(field) != content["first_section_bindings"].get(field):
+            issues.append("live first-section binding differs: " + field)
+    reward = content["mission_reward"]
+    if mission_row.get("id") != reward["id"] or reward_components(mission_row) != reward["components"]:
+        issues.append("live mission12 reward differs: reward01_politic." + reward["id"])
+    return issues
+
+
+def verify_templates(assets: Path, manifest: dict[str, Any]) -> list[str]:
+    """Template existence and byte digests require only the standard library."""
+    issues = []
+    for name, value in manifest["templates"].items():
+        path = source_file(assets, value)
+        if not path.is_file():
+            issues.append("missing build template: " + value)
+        elif digest(path.read_bytes()) != manifest.get("template_sha256", {}).get(name):
+            issues.append("build template fingerprint changed: " + name)
     return issues
 
 
@@ -161,6 +214,8 @@ def verify_assets(assets: Path, content: dict[str, Any], manifest: dict[str, Any
             issues.append("source table fingerprint changed: " + row["path"])
         tables[path.stem] = json.loads(raw)[path.stem]
     quest = tables.get("quest_1_0000", {})
+    issues.extend(verify_completion_bindings(content, quest.get("1_1_1", {}),
+                  tables.get("reward01_politic", {}).get("reward01_04_00012_01", {})))
     for section in content["sections"]:
         original = quest.get(section["id"], {})
         for field in ("id", "nextId", "stepCount", "cost", "bgImage", "event1"):
@@ -172,9 +227,7 @@ def verify_assets(assets: Path, content: dict[str, Any], manifest: dict[str, Any
                 issues.append("live monster differs: " + section["id"])
     for reward in content["reward_rows"]:
         row = tables.get(reward["table"], {}).get(reward["id"], {})
-        actual = [dict(group=row.get(f"group{i}"), item_id=row.get(f"itemId{i}"),
-                       weight=[row.get(f"ratio{i}min"), row.get(f"ratio{i}max")], count=[row.get(f"count{i}min"), row.get(f"count{i}max")])
-                  for i in range(1, 11) if row.get(f"itemId{i}") not in (None, "", 0, "none")]
+        actual = reward_components(row)
         if actual != reward["components"]:
             issues.append("live reward differs: " + reward["id"])
     country = tables.get("reward99_country", {}).get("country_00101", {})
@@ -184,6 +237,9 @@ def verify_assets(assets: Path, content: dict[str, Any], manifest: dict[str, Any
     for row in manifest["reward_icons"]:
         if tables.get(row["item_id"][:6], {}).get(row["item_id"], {}).get("iconName") != row["logical_name"]:
             issues.append("live icon mapping differs: " + row["item_id"])
+    issues.extend(verify_templates(assets, manifest))
+    if issues:
+        return dict(issues=issues, tables=len(tables), media=[], bundle_inspection_skipped=True, runtime_modified=False, http_verified=False)
     for row in manifest["visuals"] + manifest["reward_icons"]:
         candidates = [value for value in row["lookup_candidates"] if source_file(assets, value).is_file()]
         record = dict(logical_name=row["logical_name"], local_candidates=candidates, action=row["action"], http_verified=False)
@@ -199,9 +255,6 @@ def verify_assets(assets: Path, content: dict[str, Any], manifest: dict[str, Any
             donor = source_file(assets, "bundles/" + row["visual_fallback"]["source_bundle_path"])
             if not donor.is_file():
                 issues.append("missing fallback donor: " + row["logical_name"])
-    for path in manifest["templates"].values():
-        if not source_file(assets, path).is_file():
-            issues.append("missing build template: " + path)
     return dict(issues=issues, tables=len(tables), media=media, local_existing=sum(bool(r["local_candidates"]) for r in media),
                 pending_media=sum(not r["local_candidates"] for r in media), runtime_modified=False, http_verified=False)
 
