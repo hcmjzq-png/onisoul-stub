@@ -1,0 +1,5349 @@
+{
+  "schema_version": 1,
+  "scope": "story/1/{3..5}/{1..10}",
+  "runtime_integrated": false,
+  "client_verified": false,
+  "rollback": "Delete this independent content pack or stop consuming it; no runtime assets or reward quantities are changed.",
+  "format": "story-patrol-dialogue-s31-v1",
+  "source_status": "author_completed",
+  "notice": "本服补写中文剧情，非原版脚本原稿或逐句翻译，可整章撤回替换；标题、行动与情节为补写，怪物名/HP及章节结构另据真实表。",
+  "native_stringtable": {
+    "root": "message",
+    "locale": "JP",
+    "page_terminator": "@",
+    "status": "bundle",
+    "evidence": {
+      "source_status": "bundle",
+      "path": "bundles/stq/da83c61a24cb68a768ad88bcaa95fc05.unity3d",
+      "text_asset": "stq0_main_01_stringtable.json",
+      "sha256": "d2e99546e1425d57200f3db74d808c2fca876b928a71271217272fd88febeeaa",
+      "original_pages": 82,
+      "original_terminated_pages": 82
+    }
+  },
+  "episodes": {
+    "3": {
+      "title_from_table": "第三话「被遗忘的矿山」",
+      "description_from_table": "因为矿山出现幻魔，而出现生锈状况",
+      "source_status": "bundle",
+      "index_row": {
+        "id": "1_3",
+        "questNo": 1,
+        "questTitle": "QUEST_1_MSG_1_NAME",
+        "questDetail": "QUEST_1_MSG_1_DESC",
+        "questReward": "",
+        "enable": true,
+        "clientEnable": true,
+        "chapterNo": 3,
+        "nextId": "1_4",
+        "chapterTitle": "QUEST_1_MSG_1_3_NAME",
+        "chapterDetail": "QUEST_1_MSG_1_3_DESC",
+        "chapterReward": "reward03_02_0001_03",
+        "raidBossEncountId": "raidBossEncount_1_0001",
+        "areaCount": 10,
+        "areaStep1": 15,
+        "areaStep2": 15,
+        "areaStep3": 15,
+        "areaStep4": 15,
+        "areaStep5": 15,
+        "areaStep6": 15,
+        "areaStep7": 15,
+        "areaStep8": 15,
+        "areaStep9": 15,
+        "areaStep10": 15
+      }
+    },
+    "4": {
+      "title_from_table": "第四话「铁青色的街道」",
+      "description_from_table": "因为山贼出没会对商业产生负面影响，所以要击退他们",
+      "source_status": "bundle",
+      "index_row": {
+        "id": "1_4",
+        "questNo": 1,
+        "questTitle": "QUEST_1_MSG_1_NAME",
+        "questDetail": "QUEST_1_MSG_1_DESC",
+        "questReward": "",
+        "enable": true,
+        "clientEnable": true,
+        "chapterNo": 4,
+        "nextId": "1_5",
+        "chapterTitle": "QUEST_1_MSG_1_4_NAME",
+        "chapterDetail": "QUEST_1_MSG_1_4_DESC",
+        "chapterReward": "reward03_02_0001_04",
+        "raidBossEncountId": "raidBossEncount_1_0001",
+        "areaCount": 10,
+        "areaStep1": 15,
+        "areaStep2": 15,
+        "areaStep3": 15,
+        "areaStep4": 15,
+        "areaStep5": 15,
+        "areaStep6": 15,
+        "areaStep7": 15,
+        "areaStep8": 15,
+        "areaStep9": 15,
+        "areaStep10": 15
+      }
+    },
+    "5": {
+      "title_from_table": "第五话「幻魔光辉之地 」",
+      "description_from_table": "幻魔开始入侵领地外的荒野",
+      "source_status": "bundle",
+      "index_row": {
+        "id": "1_5",
+        "questNo": 1,
+        "questTitle": "QUEST_1_MSG_1_NAME",
+        "questDetail": "QUEST_1_MSG_1_DESC",
+        "questReward": "",
+        "enable": true,
+        "clientEnable": true,
+        "chapterNo": 5,
+        "nextId": "2_1",
+        "chapterTitle": "QUEST_1_MSG_1_5_NAME",
+        "chapterDetail": "QUEST_1_MSG_1_5_DESC",
+        "chapterReward": "reward03_02_0001_05",
+        "raidBossEncountId": "raidBossEncount_1_0001",
+        "areaCount": 10,
+        "areaStep1": 15,
+        "areaStep2": 15,
+        "areaStep3": 15,
+        "areaStep4": 15,
+        "areaStep5": 15,
+        "areaStep6": 15,
+        "areaStep7": 15,
+        "areaStep8": 15,
+        "areaStep9": 15,
+        "areaStep10": 15
+      }
+    }
+  },
+  "chapters": {
+    "story/1/3/1": {
+      "quest_key": "story/1/3/1",
+      "episode": 3,
+      "chapter": 1,
+      "title_cn": "锈色山路",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒弃矿村与山道，锈斑沿着旧矿具蔓延",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_1_1",
+        "3_1_2",
+        "3_1_3",
+        "3_1_4",
+        "3_1_5",
+        "3_1_6",
+        "3_1_7",
+        "3_1_8",
+        "3_1_9",
+        "3_1_10",
+        "3_1_11",
+        "3_1_12",
+        "3_1_13",
+        "3_1_14",
+        "3_1_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_21",
+      "boss_name_cn": "刀足轻",
+      "boss_hp": 7132,
+      "encounter_monster_ids": [
+        "q_mons_0001_13",
+        "q_mons_0001_14",
+        "q_mons_0001_17"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c01_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0382_01",
+          "text_cn": "矿道的风把锈粉吹到了村口，连昨日磨亮的镐头也红了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0382_01",
+          "text_cn": "みの吉，先问清最后一班矿工走了哪条路。矿山可以停工，人不能失踪。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0277_01",
+          "text_cn": "足迹到这里乱成了一团；路旁有休肯恩、盖兰、斧足轻留下的痕迹。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0277_01",
+          "text_cn": "别碰倒下的支木。把退路标好，带不动的人先送回村。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "那名刀足轻堵住了去矿口的路，刀刃上也沾着红锈！",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "阵列收紧，让它离开坡顶。别让滚石伤了后队。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "路口已清，地上的矿灯还温着，矿工应当没有走远。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "留两人看住山道，其余随我继续找。今天先救人，再查锈从何来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "村口重新燃起了引路火，第一队伤者已经下山。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c01_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "可风里的腥味仍从矿口飘来。巡检队循着矿灯的方向向前。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c01_opening_01": {
+            "JP": "矿道的风把锈粉吹到了村口，连昨日磨亮的镐头也红了。@"
+          },
+          "s31_e03_c01_opening_02": {
+            "JP": "みの吉，先问清最后一班矿工走了哪条路。矿山可以停工，人不能失踪。@"
+          },
+          "s31_e03_c01_journey_01": {
+            "JP": "足迹到这里乱成了一团；路旁有休肯恩、盖兰、斧足轻留下的痕迹。@"
+          },
+          "s31_e03_c01_journey_02": {
+            "JP": "别碰倒下的支木。把退路标好，带不动的人先送回村。@"
+          },
+          "s31_e03_c01_pre_battle_01": {
+            "JP": "那名刀足轻堵住了去矿口的路，刀刃上也沾着红锈！@"
+          },
+          "s31_e03_c01_pre_battle_02": {
+            "JP": "阵列收紧，让它离开坡顶。别让滚石伤了后队。@"
+          },
+          "s31_e03_c01_post_battle_01": {
+            "JP": "路口已清，地上的矿灯还温着，矿工应当没有走远。@"
+          },
+          "s31_e03_c01_post_battle_02": {
+            "JP": "留两人看住山道，其余随我继续找。今天先救人，再查锈从何来。@"
+          },
+          "s31_e03_c01_closing_01": {
+            "JP": "村口重新燃起了引路火，第一队伤者已经下山。@"
+          },
+          "s31_e03_c01_closing_02": {
+            "JP": "可风里的腥味仍从矿口飘来。巡检队循着矿灯的方向向前。@"
+          }
+        }
+      }
+    },
+    "story/1/3/2": {
+      "quest_key": "story/1/3/2",
+      "episode": 3,
+      "chapter": 2,
+      "title_cn": "矿口回声",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "山道过渡到封闭坑道，远处有铁器碰撞声",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_2_1",
+        "3_2_2",
+        "3_2_3",
+        "3_2_4",
+        "3_2_5",
+        "3_2_6",
+        "3_2_7",
+        "3_2_8",
+        "3_2_9",
+        "3_2_10",
+        "3_2_11",
+        "3_2_12",
+        "3_2_13",
+        "3_2_14",
+        "3_2_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_22",
+      "boss_name_cn": "巴兹",
+      "boss_hp": 20394,
+      "encounter_monster_ids": [
+        "q_mons_0001_13",
+        "q_mons_0001_14",
+        "q_mons_0001_17"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c02_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0280_01",
+          "text_cn": "矿口的封绳被人割断了，里面却传来像凿石一样的声音。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0280_01",
+          "text_cn": "若是困住的矿工，便回话！若有幻魔，我们也不会把人留在里面。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0280_01",
+          "text_cn": "没有人回答，只有休肯恩、盖兰、斧足轻从暗处逼近的声响。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0280_01",
+          "text_cn": "火把沿壁排开，别让影子遮住脚下。这里每退一步都要看清。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "堵在入口的是巴兹，它正把碎石推向通道。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "抢下入口，再清碎石。若硬冲进去，后队就会被封在山里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "塌下来的只有表层，里面的旧支架还撑得住。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "先把门口加固。每救出一人，都要问清其余人的去向。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "坑口终于能容伤者通过，回声里也出现了人声。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c02_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "巡检队把矿灯留作路标，沿着尚未断绝的呼救深入。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c02_opening_01": {
+            "JP": "矿口的封绳被人割断了，里面却传来像凿石一样的声音。@"
+          },
+          "s31_e03_c02_opening_02": {
+            "JP": "若是困住的矿工，便回话！若有幻魔，我们也不会把人留在里面。@"
+          },
+          "s31_e03_c02_journey_01": {
+            "JP": "没有人回答，只有休肯恩、盖兰、斧足轻从暗处逼近的声响。@"
+          },
+          "s31_e03_c02_journey_02": {
+            "JP": "火把沿壁排开，别让影子遮住脚下。这里每退一步都要看清。@"
+          },
+          "s31_e03_c02_pre_battle_01": {
+            "JP": "堵在入口的是巴兹，它正把碎石推向通道。@"
+          },
+          "s31_e03_c02_pre_battle_02": {
+            "JP": "抢下入口，再清碎石。若硬冲进去，后队就会被封在山里。@"
+          },
+          "s31_e03_c02_post_battle_01": {
+            "JP": "塌下来的只有表层，里面的旧支架还撑得住。@"
+          },
+          "s31_e03_c02_post_battle_02": {
+            "JP": "先把门口加固。每救出一人，都要问清其余人的去向。@"
+          },
+          "s31_e03_c02_closing_01": {
+            "JP": "坑口终于能容伤者通过，回声里也出现了人声。@"
+          },
+          "s31_e03_c02_closing_02": {
+            "JP": "巡检队把矿灯留作路标，沿着尚未断绝的呼救深入。@"
+          }
+        }
+      }
+    },
+    "story/1/3/3": {
+      "quest_key": "story/1/3/3",
+      "episode": 3,
+      "chapter": 3,
+      "title_cn": "无人的凿声",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "幽暗坑道与岔路，幻魔模仿劳动声诱人深入",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_3_1",
+        "3_3_2",
+        "3_3_3",
+        "3_3_4",
+        "3_3_5",
+        "3_3_6",
+        "3_3_7",
+        "3_3_8",
+        "3_3_9",
+        "3_3_10",
+        "3_3_11",
+        "3_3_12",
+        "3_3_13",
+        "3_3_14",
+        "3_3_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_23",
+      "boss_name_cn": "休肯恩",
+      "boss_hp": 7400,
+      "encounter_monster_ids": [
+        "q_mons_0001_13",
+        "q_mons_0001_14",
+        "q_mons_0001_17"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c03_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "凿声一停，那边就有人喊开工；可这座矿早已停了半月。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "别应声。把同伴的名字再点一遍，我们只跟着活人的脚步走。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "岔路的石壁上全是新划痕，休肯恩、盖兰、斧足轻在这里来回巡游。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "取一段绳索系在路口。若灯灭了，就循绳回去，谁也不许独走。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "前面的休肯恩又敲响了岩壁，声音和矿工的凿子一模一样。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "不必追它的回声。守住这条岔路，让后队绕过去救人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "假凿声停了，真正的呼救从另一侧传来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "是这里。敲三下回应，叫他们离开石壁，我们来开路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "被困者认出了巡检队的旗号，终于敢从避难处探头。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c03_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0133_01",
+          "text_cn": "他们说，矿石先变了色，随后连人的影子也不对了。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c03_opening_01": {
+            "JP": "凿声一停，那边就有人喊开工；可这座矿早已停了半月。@"
+          },
+          "s31_e03_c03_opening_02": {
+            "JP": "别应声。把同伴的名字再点一遍，我们只跟着活人的脚步走。@"
+          },
+          "s31_e03_c03_journey_01": {
+            "JP": "岔路的石壁上全是新划痕，休肯恩、盖兰、斧足轻在这里来回巡游。@"
+          },
+          "s31_e03_c03_journey_02": {
+            "JP": "取一段绳索系在路口。若灯灭了，就循绳回去，谁也不许独走。@"
+          },
+          "s31_e03_c03_pre_battle_01": {
+            "JP": "前面的休肯恩又敲响了岩壁，声音和矿工的凿子一模一样。@"
+          },
+          "s31_e03_c03_pre_battle_02": {
+            "JP": "不必追它的回声。守住这条岔路，让后队绕过去救人。@"
+          },
+          "s31_e03_c03_post_battle_01": {
+            "JP": "假凿声停了，真正的呼救从另一侧传来。@"
+          },
+          "s31_e03_c03_post_battle_02": {
+            "JP": "是这里。敲三下回应，叫他们离开石壁，我们来开路。@"
+          },
+          "s31_e03_c03_closing_01": {
+            "JP": "被困者认出了巡检队的旗号，终于敢从避难处探头。@"
+          },
+          "s31_e03_c03_closing_02": {
+            "JP": "他们说，矿石先变了色，随后连人的影子也不对了。@"
+          }
+        }
+      }
+    },
+    "story/1/3/4": {
+      "quest_key": "story/1/3/4",
+      "episode": 3,
+      "chapter": 4,
+      "title_cn": "锈水入井",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "矿边聚落与被污染的水道，村人守着空桶",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_4_1",
+        "3_4_2",
+        "3_4_3",
+        "3_4_4",
+        "3_4_5",
+        "3_4_6",
+        "3_4_7",
+        "3_4_8",
+        "3_4_9",
+        "3_4_10",
+        "3_4_11",
+        "3_4_12",
+        "3_4_13",
+        "3_4_14",
+        "3_4_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_24",
+      "boss_name_cn": "博尔珍曼德",
+      "boss_hp": 21569,
+      "encounter_monster_ids": [
+        "q_mons_0001_13",
+        "q_mons_0001_15",
+        "q_mons_0001_17"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c04_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0253_01",
+          "text_cn": "村人不敢再用这口井。吊上来的水一夜之间染红了木桶。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0253_01",
+          "text_cn": "先封井，派人送清水来。查到缘由之前，不许再让村里试喝。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0253_01",
+          "text_cn": "井边有休肯恩、凯斯涅斯、斧足轻徘徊，通向山里的沟渠也被翻开了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0253_01",
+          "text_cn": "沿沟查上去。锈水若还在流，光换井绳救不了人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "博尔珍曼德守在水渠的窄口，把那片积水搅得翻涌。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "从干地接敌，别踏进水里。先把村人和水桶送到上坡。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "窄口清出来了，污水的来路直指矿山。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "挖一道临时旁沟，让它远离村井。回城后还要请懂水脉的人复查。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "村口收到第一车清水，井旁终于不再有人争抢。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c04_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0105_01",
+          "text_cn": "可被锈水浸过的石头仍泛着异色，巡检队循流折回山中。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c04_opening_01": {
+            "JP": "村人不敢再用这口井。吊上来的水一夜之间染红了木桶。@"
+          },
+          "s31_e03_c04_opening_02": {
+            "JP": "先封井，派人送清水来。查到缘由之前，不许再让村里试喝。@"
+          },
+          "s31_e03_c04_journey_01": {
+            "JP": "井边有休肯恩、凯斯涅斯、斧足轻徘徊，通向山里的沟渠也被翻开了。@"
+          },
+          "s31_e03_c04_journey_02": {
+            "JP": "沿沟查上去。锈水若还在流，光换井绳救不了人。@"
+          },
+          "s31_e03_c04_pre_battle_01": {
+            "JP": "博尔珍曼德守在水渠的窄口，把那片积水搅得翻涌。@"
+          },
+          "s31_e03_c04_pre_battle_02": {
+            "JP": "从干地接敌，别踏进水里。先把村人和水桶送到上坡。@"
+          },
+          "s31_e03_c04_post_battle_01": {
+            "JP": "窄口清出来了，污水的来路直指矿山。@"
+          },
+          "s31_e03_c04_post_battle_02": {
+            "JP": "挖一道临时旁沟，让它远离村井。回城后还要请懂水脉的人复查。@"
+          },
+          "s31_e03_c04_closing_01": {
+            "JP": "村口收到第一车清水，井旁终于不再有人争抢。@"
+          },
+          "s31_e03_c04_closing_02": {
+            "JP": "可被锈水浸过的石头仍泛着异色，巡检队循流折回山中。@"
+          }
+        }
+      }
+    },
+    "story/1/3/5": {
+      "quest_key": "story/1/3/5",
+      "episode": 3,
+      "chapter": 5,
+      "title_cn": "炉火将熄",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "矿边工坊与林道，废弃炉边还留着生活痕迹",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_5_1",
+        "3_5_2",
+        "3_5_3",
+        "3_5_4",
+        "3_5_5",
+        "3_5_6",
+        "3_5_7",
+        "3_5_8",
+        "3_5_9",
+        "3_5_10",
+        "3_5_11",
+        "3_5_12",
+        "3_5_13",
+        "3_5_14",
+        "3_5_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_25",
+      "boss_name_cn": "休巴杰伊德",
+      "boss_hp": 10650,
+      "encounter_monster_ids": [
+        "q_mons_0001_14",
+        "q_mons_0001_15",
+        "q_mons_0001_17"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c05_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0214_01",
+          "text_cn": "工坊的炉火只剩一点，匠人却守在门边，不肯离开。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0214_01",
+          "text_cn": "你要保住的是手艺与性命。炉子冷了还能重开，人先跟我们走。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0042_01",
+          "text_cn": "林道上有盖兰、凯斯涅斯、斧足轻游荡，原本运矿的车辙已被杂草遮住。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0042_01",
+          "text_cn": "把匠人的工具装好，旧矿车留在原地，别为了铁料拖慢队伍。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "休巴杰伊德截住了工坊外的出口，身后就是还没撤完的人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "我们在这里挡住它。听见哨声才动身，不要争着挤过窄门。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "最后一名学徒出来了，怀里还抱着师父的木尺。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "很好。让他们跟着护送队下山，我们去截断追兵。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "山下的临时炉棚接住了工匠，也保住了重开矿山的希望。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c05_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0043_01",
+          "text_cn": "巡检队不再追逐散落的矿料，转向幻魔聚集的深处。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c05_opening_01": {
+            "JP": "工坊的炉火只剩一点，匠人却守在门边，不肯离开。@"
+          },
+          "s31_e03_c05_opening_02": {
+            "JP": "你要保住的是手艺与性命。炉子冷了还能重开，人先跟我们走。@"
+          },
+          "s31_e03_c05_journey_01": {
+            "JP": "林道上有盖兰、凯斯涅斯、斧足轻游荡，原本运矿的车辙已被杂草遮住。@"
+          },
+          "s31_e03_c05_journey_02": {
+            "JP": "把匠人的工具装好，旧矿车留在原地，别为了铁料拖慢队伍。@"
+          },
+          "s31_e03_c05_pre_battle_01": {
+            "JP": "休巴杰伊德截住了工坊外的出口，身后就是还没撤完的人。@"
+          },
+          "s31_e03_c05_pre_battle_02": {
+            "JP": "我们在这里挡住它。听见哨声才动身，不要争着挤过窄门。@"
+          },
+          "s31_e03_c05_post_battle_01": {
+            "JP": "最后一名学徒出来了，怀里还抱着师父的木尺。@"
+          },
+          "s31_e03_c05_post_battle_02": {
+            "JP": "很好。让他们跟着护送队下山，我们去截断追兵。@"
+          },
+          "s31_e03_c05_closing_01": {
+            "JP": "山下的临时炉棚接住了工匠，也保住了重开矿山的希望。@"
+          },
+          "s31_e03_c05_closing_02": {
+            "JP": "巡检队不再追逐散落的矿料，转向幻魔聚集的深处。@"
+          }
+        }
+      }
+    },
+    "story/1/3/6": {
+      "quest_key": "story/1/3/6",
+      "episode": 3,
+      "chapter": 6,
+      "title_cn": "甲胄上的矿尘",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "古旧遗迹与山间通路，重甲拖行声压过风声",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_6_1",
+        "3_6_2",
+        "3_6_3",
+        "3_6_4",
+        "3_6_5",
+        "3_6_6",
+        "3_6_7",
+        "3_6_8",
+        "3_6_9",
+        "3_6_10",
+        "3_6_11",
+        "3_6_12",
+        "3_6_13",
+        "3_6_14",
+        "3_6_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_26",
+      "boss_name_cn": "闇甲冑",
+      "boss_hp": 36806,
+      "encounter_monster_ids": [
+        "q_mons_0001_14",
+        "q_mons_0001_15",
+        "q_mons_0001_18"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c06_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0037_01",
+          "text_cn": "石阶上没有车辙，只有一列沉重的甲印，直往旧遗迹去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0037_01",
+          "text_cn": "矿尘还没有落定。放慢脚步，别在它们身后扬起烟来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0037_01",
+          "text_cn": "盖兰、凯斯涅斯、吉拉乔达从石阶间穿过，像是在给什么东西让路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0037_01",
+          "text_cn": "把队伍拆成前后两列。重甲转身慢，我们不可在窄处挤作一团。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "前面是闇甲冑。甲缝里落下的矿尘，和坑道里的一样。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "别砍最厚的正面。牵住它的步子，等它转身时合击。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "沉重的甲胄倒下，石阶暂时安静了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "检查附近有没有被压住的人，取证的人只带矿尘和碎片。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "遗迹边找到了矿工丢下的腰牌，失踪者的路线终于接上。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c06_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0038_01",
+          "text_cn": "他们越过了这道石阶；巡检队也必须越过去。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c06_opening_01": {
+            "JP": "石阶上没有车辙，只有一列沉重的甲印，直往旧遗迹去。@"
+          },
+          "s31_e03_c06_opening_02": {
+            "JP": "矿尘还没有落定。放慢脚步，别在它们身后扬起烟来。@"
+          },
+          "s31_e03_c06_journey_01": {
+            "JP": "盖兰、凯斯涅斯、吉拉乔达从石阶间穿过，像是在给什么东西让路。@"
+          },
+          "s31_e03_c06_journey_02": {
+            "JP": "把队伍拆成前后两列。重甲转身慢，我们不可在窄处挤作一团。@"
+          },
+          "s31_e03_c06_pre_battle_01": {
+            "JP": "前面是闇甲冑。甲缝里落下的矿尘，和坑道里的一样。@"
+          },
+          "s31_e03_c06_pre_battle_02": {
+            "JP": "别砍最厚的正面。牵住它的步子，等它转身时合击。@"
+          },
+          "s31_e03_c06_post_battle_01": {
+            "JP": "沉重的甲胄倒下，石阶暂时安静了。@"
+          },
+          "s31_e03_c06_post_battle_02": {
+            "JP": "检查附近有没有被压住的人，取证的人只带矿尘和碎片。@"
+          },
+          "s31_e03_c06_closing_01": {
+            "JP": "遗迹边找到了矿工丢下的腰牌，失踪者的路线终于接上。@"
+          },
+          "s31_e03_c06_closing_02": {
+            "JP": "他们越过了这道石阶；巡检队也必须越过去。@"
+          }
+        }
+      }
+    },
+    "story/1/3/7": {
+      "quest_key": "story/1/3/7",
+      "episode": 3,
+      "chapter": 7,
+      "title_cn": "被封的运道",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "山口连接地下运道，封门内传来乱石滑动声",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_7_1",
+        "3_7_2",
+        "3_7_3",
+        "3_7_4",
+        "3_7_5",
+        "3_7_6",
+        "3_7_7",
+        "3_7_8",
+        "3_7_9",
+        "3_7_10",
+        "3_7_11",
+        "3_7_12",
+        "3_7_13",
+        "3_7_14",
+        "3_7_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_27",
+      "boss_name_cn": "德拉巴祖",
+      "boss_hp": 26446,
+      "encounter_monster_ids": [
+        "q_mons_0001_14",
+        "q_mons_0001_16",
+        "q_mons_0001_18"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c07_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "旧运道的封门从里面裂开了，门栓却还好端端挂在外面。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "这不是矿工自己开的。先探清里面的气息，再让人搬石。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "盖兰、斧足轻．改、吉拉乔达沿着运道涌出，脚下仍有新鲜的矿屑。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0261_01",
+          "text_cn": "守住门口，别让它们冲向聚落。搬石的人退到我们的盾后。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "德拉巴祖挤过了裂隙，再迟一步，整道封门都会塌。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "引它到空地。运道是救人的路，不能在这里把它打坏。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "空地上的战斗结束，封门虽然倾斜，仍能通行。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "加两根支木，留人照看。伤者从这里下去，会少走一段险路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "封了多年的运道再次亮起矿灯，山上的人终于多了一条归途。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c07_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "灯光照不到的深处，却还有幻魔正在聚集。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c07_opening_01": {
+            "JP": "旧运道的封门从里面裂开了，门栓却还好端端挂在外面。@"
+          },
+          "s31_e03_c07_opening_02": {
+            "JP": "这不是矿工自己开的。先探清里面的气息，再让人搬石。@"
+          },
+          "s31_e03_c07_journey_01": {
+            "JP": "盖兰、斧足轻．改、吉拉乔达沿着运道涌出，脚下仍有新鲜的矿屑。@"
+          },
+          "s31_e03_c07_journey_02": {
+            "JP": "守住门口，别让它们冲向聚落。搬石的人退到我们的盾后。@"
+          },
+          "s31_e03_c07_pre_battle_01": {
+            "JP": "德拉巴祖挤过了裂隙，再迟一步，整道封门都会塌。@"
+          },
+          "s31_e03_c07_pre_battle_02": {
+            "JP": "引它到空地。运道是救人的路，不能在这里把它打坏。@"
+          },
+          "s31_e03_c07_post_battle_01": {
+            "JP": "空地上的战斗结束，封门虽然倾斜，仍能通行。@"
+          },
+          "s31_e03_c07_post_battle_02": {
+            "JP": "加两根支木，留人照看。伤者从这里下去，会少走一段险路。@"
+          },
+          "s31_e03_c07_closing_01": {
+            "JP": "封了多年的运道再次亮起矿灯，山上的人终于多了一条归途。@"
+          },
+          "s31_e03_c07_closing_02": {
+            "JP": "灯光照不到的深处，却还有幻魔正在聚集。@"
+          }
+        }
+      }
+    },
+    "story/1/3/8": {
+      "quest_key": "story/1/3/8",
+      "episode": 3,
+      "chapter": 8,
+      "title_cn": "深处的涡声",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "幽深矿道与积水，风声像旋涡一样兜转",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_8_1",
+        "3_8_2",
+        "3_8_3",
+        "3_8_4",
+        "3_8_5",
+        "3_8_6",
+        "3_8_7",
+        "3_8_8",
+        "3_8_9",
+        "3_8_10",
+        "3_8_11",
+        "3_8_12",
+        "3_8_13",
+        "3_8_14",
+        "3_8_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_28",
+      "boss_name_cn": "佐尔涡姆",
+      "boss_hp": 57149,
+      "encounter_monster_ids": [
+        "q_mons_0001_15",
+        "q_mons_0001_16",
+        "q_mons_0001_18"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c08_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "越往里走，风越像在水底打转，连火焰也朝洞内弯。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0125_01",
+          "text_cn": "把火把放低，查一查每个人的呼吸。若气闷，立刻退到通风处。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "凯斯涅斯、斧足轻．改、吉拉乔达盘踞在积水边，矿工留下的绳结被它们扯断了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "重接绳索，先找高地。不能让救援队在水里失了方向。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "佐尔涡姆就在前方，涡声随着它的动作越来越急。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "守住两侧落脚点，别盯着水面。听我号令，一起向前。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "涡声散去，洞里的风终于能向外流动了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "把湿透的伤者裹好，先送出去取暖。还没找到的人，我们继续找。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "避难台上的矿工全数离开了积水区，临时名册又添了几笔。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c08_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0128_01",
+          "text_cn": "最后一条线索，是一名矿工指向的更深石阶。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c08_opening_01": {
+            "JP": "越往里走，风越像在水底打转，连火焰也朝洞内弯。@"
+          },
+          "s31_e03_c08_opening_02": {
+            "JP": "把火把放低，查一查每个人的呼吸。若气闷，立刻退到通风处。@"
+          },
+          "s31_e03_c08_journey_01": {
+            "JP": "凯斯涅斯、斧足轻．改、吉拉乔达盘踞在积水边，矿工留下的绳结被它们扯断了。@"
+          },
+          "s31_e03_c08_journey_02": {
+            "JP": "重接绳索，先找高地。不能让救援队在水里失了方向。@"
+          },
+          "s31_e03_c08_pre_battle_01": {
+            "JP": "佐尔涡姆就在前方，涡声随着它的动作越来越急。@"
+          },
+          "s31_e03_c08_pre_battle_02": {
+            "JP": "守住两侧落脚点，别盯着水面。听我号令，一起向前。@"
+          },
+          "s31_e03_c08_post_battle_01": {
+            "JP": "涡声散去，洞里的风终于能向外流动了。@"
+          },
+          "s31_e03_c08_post_battle_02": {
+            "JP": "把湿透的伤者裹好，先送出去取暖。还没找到的人，我们继续找。@"
+          },
+          "s31_e03_c08_closing_01": {
+            "JP": "避难台上的矿工全数离开了积水区，临时名册又添了几笔。@"
+          },
+          "s31_e03_c08_closing_02": {
+            "JP": "最后一条线索，是一名矿工指向的更深石阶。@"
+          }
+        }
+      }
+    },
+    "story/1/3/9": {
+      "quest_key": "story/1/3/9",
+      "episode": 3,
+      "chapter": 9,
+      "title_cn": "名册的空白",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "矿道深处连接石室，灯下逐一核对失踪名单",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_9_1",
+        "3_9_2",
+        "3_9_3",
+        "3_9_4",
+        "3_9_5",
+        "3_9_6",
+        "3_9_7",
+        "3_9_8",
+        "3_9_9",
+        "3_9_10",
+        "3_9_11",
+        "3_9_12",
+        "3_9_13",
+        "3_9_14",
+        "3_9_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_29",
+      "boss_name_cn": "德拉休肯恩",
+      "boss_hp": 9115,
+      "encounter_monster_ids": [
+        "q_mons_0001_15",
+        "q_mons_0001_16",
+        "q_mons_0001_18"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c09_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0144_01",
+          "text_cn": "名册还空着三个名字，撤下去的人却都说没有见过他们。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0144_01",
+          "text_cn": "名字不能含混带过。问清最后见面的地方，再沿原路找一次。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "凯斯涅斯、斧足轻．改、吉拉乔达在石室外出没，散落的饭包说明这里曾有人歇脚。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "分辨人走过的痕迹，别被幻魔拖出的杂物引开。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "德拉休肯恩堵住了那道石阶，后方传来微弱的敲击。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "先把它从阶口逼开。有人还活着，不能让碎石滚下去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "敲击声又响了。三个人都在石缝后，还能自己答话。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "告诉他们别急，我们先撑住上面的石板，再一个个接出来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "名册上的空白终于填满，带队的老矿工却仍望着山内。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c09_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0147_01",
+          "text_cn": "人已救齐，矿山的异变还未结束。巡检队继续向源头前行。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c09_opening_01": {
+            "JP": "名册还空着三个名字，撤下去的人却都说没有见过他们。@"
+          },
+          "s31_e03_c09_opening_02": {
+            "JP": "名字不能含混带过。问清最后见面的地方，再沿原路找一次。@"
+          },
+          "s31_e03_c09_journey_01": {
+            "JP": "凯斯涅斯、斧足轻．改、吉拉乔达在石室外出没，散落的饭包说明这里曾有人歇脚。@"
+          },
+          "s31_e03_c09_journey_02": {
+            "JP": "分辨人走过的痕迹，别被幻魔拖出的杂物引开。@"
+          },
+          "s31_e03_c09_pre_battle_01": {
+            "JP": "德拉休肯恩堵住了那道石阶，后方传来微弱的敲击。@"
+          },
+          "s31_e03_c09_pre_battle_02": {
+            "JP": "先把它从阶口逼开。有人还活着，不能让碎石滚下去。@"
+          },
+          "s31_e03_c09_post_battle_01": {
+            "JP": "敲击声又响了。三个人都在石缝后，还能自己答话。@"
+          },
+          "s31_e03_c09_post_battle_02": {
+            "JP": "告诉他们别急，我们先撑住上面的石板，再一个个接出来。@"
+          },
+          "s31_e03_c09_closing_01": {
+            "JP": "名册上的空白终于填满，带队的老矿工却仍望着山内。@"
+          },
+          "s31_e03_c09_closing_02": {
+            "JP": "人已救齐，矿山的异变还未结束。巡检队继续向源头前行。@"
+          }
+        }
+      }
+    },
+    "story/1/3/10": {
+      "quest_key": "story/1/3/10",
+      "episode": 3,
+      "chapter": 10,
+      "title_cn": "矿灯重明",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "最深石室与归途，残存的幻魔气息笼罩矿脉",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "3_10_1",
+        "3_10_2",
+        "3_10_3",
+        "3_10_4",
+        "3_10_5",
+        "3_10_6",
+        "3_10_7",
+        "3_10_8",
+        "3_10_9",
+        "3_10_10",
+        "3_10_11",
+        "3_10_12",
+        "3_10_13",
+        "3_10_14",
+        "3_10_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_30",
+      "boss_name_cn": "维吉",
+      "boss_hp": 39392,
+      "encounter_monster_ids": [
+        "q_mons_0001_15",
+        "q_mons_0001_16",
+        "q_mons_0001_18"
+      ],
+      "pages": [
+        {
+          "id": "s31_e03_c10_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0149_01",
+          "text_cn": "最后一盏矿灯在石室门口熄了，里面的矿脉仍泛着异光。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0149_01",
+          "text_cn": "人都已平安下山。现在轮到我们，让这座山能重新迎人进来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0028_01",
+          "text_cn": "余下的凯斯涅斯、斧足轻．改、吉拉乔达向深处退去，像在护着最后的据点。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0028_01",
+          "text_cn": "别急于采矿。先把所有岔路看住，免得它们从背后逃回村里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "维吉守在矿脉前。一路的锈粉，都在它脚下堆成了暗红的一层。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "到此为止。守住阵形，把它与矿脉分开，再合力击破！",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "异光正在退，石壁也不再渗出那种红色的水。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "矿山暂且封存，清理通风、水道之后再复工。谁也不许抢先下井。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "被遗忘的矿山重新挂起了灯，矿工的名字一个也没有少。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e03_c10_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0025_01",
+          "text_cn": "运矿的路将重新通往市集；巡检队接着要查的，便是那条日渐冷清的街道。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e03_c10_opening_01": {
+            "JP": "最后一盏矿灯在石室门口熄了，里面的矿脉仍泛着异光。@"
+          },
+          "s31_e03_c10_opening_02": {
+            "JP": "人都已平安下山。现在轮到我们，让这座山能重新迎人进来。@"
+          },
+          "s31_e03_c10_journey_01": {
+            "JP": "余下的凯斯涅斯、斧足轻．改、吉拉乔达向深处退去，像在护着最后的据点。@"
+          },
+          "s31_e03_c10_journey_02": {
+            "JP": "别急于采矿。先把所有岔路看住，免得它们从背后逃回村里。@"
+          },
+          "s31_e03_c10_pre_battle_01": {
+            "JP": "维吉守在矿脉前。一路的锈粉，都在它脚下堆成了暗红的一层。@"
+          },
+          "s31_e03_c10_pre_battle_02": {
+            "JP": "到此为止。守住阵形，把它与矿脉分开，再合力击破！@"
+          },
+          "s31_e03_c10_post_battle_01": {
+            "JP": "异光正在退，石壁也不再渗出那种红色的水。@"
+          },
+          "s31_e03_c10_post_battle_02": {
+            "JP": "矿山暂且封存，清理通风、水道之后再复工。谁也不许抢先下井。@"
+          },
+          "s31_e03_c10_closing_01": {
+            "JP": "被遗忘的矿山重新挂起了灯，矿工的名字一个也没有少。@"
+          },
+          "s31_e03_c10_closing_02": {
+            "JP": "运矿的路将重新通往市集；巡检队接着要查的，便是那条日渐冷清的街道。@"
+          }
+        }
+      }
+    },
+    "story/1/4/1": {
+      "quest_key": "story/1/4/1",
+      "episode": 4,
+      "chapter": 1,
+      "title_cn": "空车进城",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "白日街道与商路，车轮空响而店门紧闭",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_1_1",
+        "4_1_2",
+        "4_1_3",
+        "4_1_4",
+        "4_1_5",
+        "4_1_6",
+        "4_1_7",
+        "4_1_8",
+        "4_1_9",
+        "4_1_10",
+        "4_1_11",
+        "4_1_12",
+        "4_1_13",
+        "4_1_14",
+        "4_1_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_31",
+      "boss_name_cn": "闇鸦",
+      "boss_hp": 10589,
+      "encounter_monster_ids": [
+        "q_mons_0001_19",
+        "q_mons_0001_20",
+        "q_mons_0001_23"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c01_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "进城的车上没有货，车夫却付了两次过路钱，仍挨了一顿打。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "伤先包好。把被拦的地方指出来，领内的路不能任人设卡。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0248_01",
+          "text_cn": "路边出现弓足轻、巴萨、杰伊德，商队被迫从林间小路绕行。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0248_01",
+          "text_cn": "护住车夫，跟紧旗号。今日先送他们过这段路，再查山贼藏处。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "闇鸦拦住路口，连空车也不肯放过。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "让车先靠到路内侧。我们把它逼开，别在车马中间交战。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "路口已经畅通，车夫却还不敢把缰绳握稳。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "巡检队会陪你走到下一处驿站。失去的货，之后逐项报来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "第一辆空车平安驶过关口，紧闭的店门开了一条缝。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c01_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0207_01",
+          "text_cn": "要让车里重新装上货物，还得把沿路的威胁查到底。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c01_opening_01": {
+            "JP": "进城的车上没有货，车夫却付了两次过路钱，仍挨了一顿打。@"
+          },
+          "s31_e04_c01_opening_02": {
+            "JP": "伤先包好。把被拦的地方指出来，领内的路不能任人设卡。@"
+          },
+          "s31_e04_c01_journey_01": {
+            "JP": "路边出现弓足轻、巴萨、杰伊德，商队被迫从林间小路绕行。@"
+          },
+          "s31_e04_c01_journey_02": {
+            "JP": "护住车夫，跟紧旗号。今日先送他们过这段路，再查山贼藏处。@"
+          },
+          "s31_e04_c01_pre_battle_01": {
+            "JP": "闇鸦拦住路口，连空车也不肯放过。@"
+          },
+          "s31_e04_c01_pre_battle_02": {
+            "JP": "让车先靠到路内侧。我们把它逼开，别在车马中间交战。@"
+          },
+          "s31_e04_c01_post_battle_01": {
+            "JP": "路口已经畅通，车夫却还不敢把缰绳握稳。@"
+          },
+          "s31_e04_c01_post_battle_02": {
+            "JP": "巡检队会陪你走到下一处驿站。失去的货，之后逐项报来。@"
+          },
+          "s31_e04_c01_closing_01": {
+            "JP": "第一辆空车平安驶过关口，紧闭的店门开了一条缝。@"
+          },
+          "s31_e04_c01_closing_02": {
+            "JP": "要让车里重新装上货物，还得把沿路的威胁查到底。@"
+          }
+        }
+      }
+    },
+    "story/1/4/2": {
+      "quest_key": "story/1/4/2",
+      "episode": 4,
+      "chapter": 2,
+      "title_cn": "断桥旁的税旗",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "街道边与林地，假税旗挂在绕行的窄路上",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_2_1",
+        "4_2_2",
+        "4_2_3",
+        "4_2_4",
+        "4_2_5",
+        "4_2_6",
+        "4_2_7",
+        "4_2_8",
+        "4_2_9",
+        "4_2_10",
+        "4_2_11",
+        "4_2_12",
+        "4_2_13",
+        "4_2_14",
+        "4_2_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_32",
+      "boss_name_cn": "闇蜘蛛",
+      "boss_hp": 19441,
+      "encounter_monster_ids": [
+        "q_mons_0001_19",
+        "q_mons_0001_20",
+        "q_mons_0001_23"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c02_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "桥头挂着税旗，旗上的印却歪了半边，连看守也不敢报姓名。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "把旗收下，留作证据。谁准许你们拦商队，就叫谁来答话。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0248_01",
+          "text_cn": "小路旁有弓足轻、巴萨、杰伊德活动，断桥把来往车马挤进了同一条窄道。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0248_01",
+          "text_cn": "先让行人退开。桥要修，假税也要查，一件都不能落下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "闇蜘蛛从窄道逼来，退后就是还没过路的百姓。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "守在桥头外接敌，不能再把桥墩震坏了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "窄道清出来，假税旗的绳索也被解下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "留下护路的人，立块告示：修桥期间过路不另收钱。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "商贩开始结伴过桥，仍有人把钱紧紧攥在手里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c02_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "那面假旗背后还有谁，巡检队要沿驿路继续追查。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c02_opening_01": {
+            "JP": "桥头挂着税旗，旗上的印却歪了半边，连看守也不敢报姓名。@"
+          },
+          "s31_e04_c02_opening_02": {
+            "JP": "把旗收下，留作证据。谁准许你们拦商队，就叫谁来答话。@"
+          },
+          "s31_e04_c02_journey_01": {
+            "JP": "小路旁有弓足轻、巴萨、杰伊德活动，断桥把来往车马挤进了同一条窄道。@"
+          },
+          "s31_e04_c02_journey_02": {
+            "JP": "先让行人退开。桥要修，假税也要查，一件都不能落下。@"
+          },
+          "s31_e04_c02_pre_battle_01": {
+            "JP": "闇蜘蛛从窄道逼来，退后就是还没过路的百姓。@"
+          },
+          "s31_e04_c02_pre_battle_02": {
+            "JP": "守在桥头外接敌，不能再把桥墩震坏了。@"
+          },
+          "s31_e04_c02_post_battle_01": {
+            "JP": "窄道清出来，假税旗的绳索也被解下。@"
+          },
+          "s31_e04_c02_post_battle_02": {
+            "JP": "留下护路的人，立块告示：修桥期间过路不另收钱。@"
+          },
+          "s31_e04_c02_closing_01": {
+            "JP": "商贩开始结伴过桥，仍有人把钱紧紧攥在手里。@"
+          },
+          "s31_e04_c02_closing_02": {
+            "JP": "那面假旗背后还有谁，巡检队要沿驿路继续追查。@"
+          }
+        }
+      }
+    },
+    "story/1/4/3": {
+      "quest_key": "story/1/4/3",
+      "episode": 4,
+      "chapter": 3,
+      "title_cn": "驿站的口供",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "长街转入驿站，空仓里留下被拆散的货签",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_3_1",
+        "4_3_2",
+        "4_3_3",
+        "4_3_4",
+        "4_3_5",
+        "4_3_6",
+        "4_3_7",
+        "4_3_8",
+        "4_3_9",
+        "4_3_10",
+        "4_3_11",
+        "4_3_12",
+        "4_3_13",
+        "4_3_14",
+        "4_3_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_33",
+      "boss_name_cn": "喀迦迦",
+      "boss_hp": 25382,
+      "encounter_monster_ids": [
+        "q_mons_0001_19",
+        "q_mons_0001_20",
+        "q_mons_0001_23"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c03_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "驿站的货签散在一地，守仓人说，山贼只拿货，不碰粮。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "一件一件认清，先别急着指人。抢走什么，往哪边走，都要记下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "仓外有弓足轻、巴萨、杰伊德游走，夜里已经没有车队敢停在这里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "把过夜的人集中到明处，别让他们为了守住半车货各自落单。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "喀迦迦堵在驿路出口，正好挡住追查货车的方向。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "留人看仓，我们在路上接战。货签与口供都要好好保全。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "驿路清了，仓后也找到了山贼留下的拖车痕。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "沿着痕迹走。先确认货主和护送的人有没有一起被带走。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "驿站的灯重新点亮，失主们守着一张刚写好的登记簿。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c03_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0249_01",
+          "text_cn": "登记簿上没有夺回来的货名，巡检队要把它们一项项找回来。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c03_opening_01": {
+            "JP": "驿站的货签散在一地，守仓人说，山贼只拿货，不碰粮。@"
+          },
+          "s31_e04_c03_opening_02": {
+            "JP": "一件一件认清，先别急着指人。抢走什么，往哪边走，都要记下。@"
+          },
+          "s31_e04_c03_journey_01": {
+            "JP": "仓外有弓足轻、巴萨、杰伊德游走，夜里已经没有车队敢停在这里。@"
+          },
+          "s31_e04_c03_journey_02": {
+            "JP": "把过夜的人集中到明处，别让他们为了守住半车货各自落单。@"
+          },
+          "s31_e04_c03_pre_battle_01": {
+            "JP": "喀迦迦堵在驿路出口，正好挡住追查货车的方向。@"
+          },
+          "s31_e04_c03_pre_battle_02": {
+            "JP": "留人看仓，我们在路上接战。货签与口供都要好好保全。@"
+          },
+          "s31_e04_c03_post_battle_01": {
+            "JP": "驿路清了，仓后也找到了山贼留下的拖车痕。@"
+          },
+          "s31_e04_c03_post_battle_02": {
+            "JP": "沿着痕迹走。先确认货主和护送的人有没有一起被带走。@"
+          },
+          "s31_e04_c03_closing_01": {
+            "JP": "驿站的灯重新点亮，失主们守着一张刚写好的登记簿。@"
+          },
+          "s31_e04_c03_closing_02": {
+            "JP": "登记簿上没有夺回来的货名，巡检队要把它们一项项找回来。@"
+          }
+        }
+      }
+    },
+    "story/1/4/4": {
+      "quest_key": "story/1/4/4",
+      "episode": 4,
+      "chapter": 4,
+      "title_cn": "林间的退路",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "街道转向密林，车辙在树影中分岔",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_4_1",
+        "4_4_2",
+        "4_4_3",
+        "4_4_4",
+        "4_4_5",
+        "4_4_6",
+        "4_4_7",
+        "4_4_8",
+        "4_4_9",
+        "4_4_10",
+        "4_4_11",
+        "4_4_12",
+        "4_4_13",
+        "4_4_14",
+        "4_4_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_34",
+      "boss_name_cn": "巴拉巴兹",
+      "boss_hp": 13217,
+      "encounter_monster_ids": [
+        "q_mons_0001_19",
+        "q_mons_0001_21",
+        "q_mons_0001_23"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c04_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "车辙进林后分成了两道，较深的一道却故意盖上了树枝。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "看轮印，别只看脚印。他们能藏住人，藏不住一车货的重量。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "弓足轻、刀足轻、杰伊德在林缘徘徊，山贼竟把商队往更危险的地方赶。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0019_01",
+          "text_cn": "留好回路的记号。找到人就先护出来，追逃的事交给前队。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "前方是巴拉巴兹，恰好守在两道车辙汇合的地方。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "两翼别散进树林。我们守住这一个出口，让后队搜清车厢。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "被弃的车上找到了捆住的伙计，他还认得自家的货签。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "解绳，给水。告诉他，货有登记，人先回去，家里正等着。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "获救的伙计指向林外：山贼的落脚点还在更远的旧道上。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c04_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0018_01",
+          "text_cn": "巡检队送走伤者，沿着车轮碾出的深痕继续向前。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c04_opening_01": {
+            "JP": "车辙进林后分成了两道，较深的一道却故意盖上了树枝。@"
+          },
+          "s31_e04_c04_opening_02": {
+            "JP": "看轮印，别只看脚印。他们能藏住人，藏不住一车货的重量。@"
+          },
+          "s31_e04_c04_journey_01": {
+            "JP": "弓足轻、刀足轻、杰伊德在林缘徘徊，山贼竟把商队往更危险的地方赶。@"
+          },
+          "s31_e04_c04_journey_02": {
+            "JP": "留好回路的记号。找到人就先护出来，追逃的事交给前队。@"
+          },
+          "s31_e04_c04_pre_battle_01": {
+            "JP": "前方是巴拉巴兹，恰好守在两道车辙汇合的地方。@"
+          },
+          "s31_e04_c04_pre_battle_02": {
+            "JP": "两翼别散进树林。我们守住这一个出口，让后队搜清车厢。@"
+          },
+          "s31_e04_c04_post_battle_01": {
+            "JP": "被弃的车上找到了捆住的伙计，他还认得自家的货签。@"
+          },
+          "s31_e04_c04_post_battle_02": {
+            "JP": "解绳，给水。告诉他，货有登记，人先回去，家里正等着。@"
+          },
+          "s31_e04_c04_closing_01": {
+            "JP": "获救的伙计指向林外：山贼的落脚点还在更远的旧道上。@"
+          },
+          "s31_e04_c04_closing_02": {
+            "JP": "巡检队送走伤者，沿着车轮碾出的深痕继续向前。@"
+          }
+        }
+      }
+    },
+    "story/1/4/5": {
+      "quest_key": "story/1/4/5",
+      "episode": 4,
+      "chapter": 5,
+      "title_cn": "不能烧的账簿",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "林间旧仓与山道，赃货堆里藏着来往账簿",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_5_1",
+        "4_5_2",
+        "4_5_3",
+        "4_5_4",
+        "4_5_5",
+        "4_5_6",
+        "4_5_7",
+        "4_5_8",
+        "4_5_9",
+        "4_5_10",
+        "4_5_11",
+        "4_5_12",
+        "4_5_13",
+        "4_5_14",
+        "4_5_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_35",
+      "boss_name_cn": "果萨雷斯",
+      "boss_hp": 58608,
+      "encounter_monster_ids": [
+        "q_mons_0001_20",
+        "q_mons_0001_21",
+        "q_mons_0001_23"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c05_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0017_01",
+          "text_cn": "旧仓里堆着布、盐和药材，山贼却急着把一叠纸扔进火里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0017_01",
+          "text_cn": "先灭火，守住出口。那不是废纸，是百姓失去的生计。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0030_01",
+          "text_cn": "附近的巴萨、刀足轻、杰伊德被动静引来，仓里的伙计又缩回了角落。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0030_01",
+          "text_cn": "把他们带到背风处。清点赃货的人先停手，别让队伍被分开。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "果萨雷斯压向旧仓，火星正沿着地上的碎布蔓延。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "拖住它，给灭火的人争出时间。别让战斗把仓门堵死。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "火灭了，账簿只焦了边，货主的名字还辨得清。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "每一包都贴回原来的签。归还之前，要让失主当面认领。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "旧仓保住了，街道上的损失终于有了可核对的来处。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c05_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0231_01",
+          "text_cn": "账末还有一批未运到的货，目的地指向山道的另一头。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c05_opening_01": {
+            "JP": "旧仓里堆着布、盐和药材，山贼却急着把一叠纸扔进火里。@"
+          },
+          "s31_e04_c05_opening_02": {
+            "JP": "先灭火，守住出口。那不是废纸，是百姓失去的生计。@"
+          },
+          "s31_e04_c05_journey_01": {
+            "JP": "附近的巴萨、刀足轻、杰伊德被动静引来，仓里的伙计又缩回了角落。@"
+          },
+          "s31_e04_c05_journey_02": {
+            "JP": "把他们带到背风处。清点赃货的人先停手，别让队伍被分开。@"
+          },
+          "s31_e04_c05_pre_battle_01": {
+            "JP": "果萨雷斯压向旧仓，火星正沿着地上的碎布蔓延。@"
+          },
+          "s31_e04_c05_pre_battle_02": {
+            "JP": "拖住它，给灭火的人争出时间。别让战斗把仓门堵死。@"
+          },
+          "s31_e04_c05_post_battle_01": {
+            "JP": "火灭了，账簿只焦了边，货主的名字还辨得清。@"
+          },
+          "s31_e04_c05_post_battle_02": {
+            "JP": "每一包都贴回原来的签。归还之前，要让失主当面认领。@"
+          },
+          "s31_e04_c05_closing_01": {
+            "JP": "旧仓保住了，街道上的损失终于有了可核对的来处。@"
+          },
+          "s31_e04_c05_closing_02": {
+            "JP": "账末还有一批未运到的货，目的地指向山道的另一头。@"
+          }
+        }
+      }
+    },
+    "story/1/4/6": {
+      "quest_key": "story/1/4/6",
+      "episode": 4,
+      "chapter": 6,
+      "title_cn": "车队过险坡",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "丘陵旧道与废屋，沉重车队等待巡检队开路",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_6_1",
+        "4_6_2",
+        "4_6_3",
+        "4_6_4",
+        "4_6_5",
+        "4_6_6",
+        "4_6_7",
+        "4_6_8",
+        "4_6_9",
+        "4_6_10",
+        "4_6_11",
+        "4_6_12",
+        "4_6_13",
+        "4_6_14",
+        "4_6_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_36",
+      "boss_name_cn": "嘎迦",
+      "boss_hp": 33667,
+      "encounter_monster_ids": [
+        "q_mons_0001_20",
+        "q_mons_0001_21",
+        "q_mons_0001_24"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c06_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0030_01",
+          "text_cn": "山坡上的车队等了两天，宁可让货淋雨，也不敢再往前走。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0030_01",
+          "text_cn": "今日我们走在前面。车夫依次出发，遇到哨声就停车，别抢道。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "巴萨、刀足轻、巴兹沿旧道出现，坡下的人已经听见了战斗的响声。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "稳住车轮，把最轻的车先送过弯。重车等我们的旗号。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "嘎迦守在坡道尽头，身后就是车队唯一的下山路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "不要在斜坡和它角力。把它引到平地，再让车队慢慢通过。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "最后一辆重车过了弯，车夫们这才敢回头。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "检查车轴，再走到下一处歇脚地。平安抵达才算护送完。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "山道第一次没有留下被丢弃的货车，雨中的铃声渐渐远去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c06_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0268_01",
+          "text_cn": "巡检队顺着被截货物的去向，继续查那处藏在街后的据点。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c06_opening_01": {
+            "JP": "山坡上的车队等了两天，宁可让货淋雨，也不敢再往前走。@"
+          },
+          "s31_e04_c06_opening_02": {
+            "JP": "今日我们走在前面。车夫依次出发，遇到哨声就停车，别抢道。@"
+          },
+          "s31_e04_c06_journey_01": {
+            "JP": "巴萨、刀足轻、巴兹沿旧道出现，坡下的人已经听见了战斗的响声。@"
+          },
+          "s31_e04_c06_journey_02": {
+            "JP": "稳住车轮，把最轻的车先送过弯。重车等我们的旗号。@"
+          },
+          "s31_e04_c06_pre_battle_01": {
+            "JP": "嘎迦守在坡道尽头，身后就是车队唯一的下山路。@"
+          },
+          "s31_e04_c06_pre_battle_02": {
+            "JP": "不要在斜坡和它角力。把它引到平地，再让车队慢慢通过。@"
+          },
+          "s31_e04_c06_post_battle_01": {
+            "JP": "最后一辆重车过了弯，车夫们这才敢回头。@"
+          },
+          "s31_e04_c06_post_battle_02": {
+            "JP": "检查车轴，再走到下一处歇脚地。平安抵达才算护送完。@"
+          },
+          "s31_e04_c06_closing_01": {
+            "JP": "山道第一次没有留下被丢弃的货车，雨中的铃声渐渐远去。@"
+          },
+          "s31_e04_c06_closing_02": {
+            "JP": "巡检队顺着被截货物的去向，继续查那处藏在街后的据点。@"
+          }
+        }
+      }
+    },
+    "story/1/4/7": {
+      "quest_key": "story/1/4/7",
+      "episode": 4,
+      "chapter": 7,
+      "title_cn": "仓后的铁影",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "旧仓与石墙间，披甲身影阻断狭窄街口",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_7_1",
+        "4_7_2",
+        "4_7_3",
+        "4_7_4",
+        "4_7_5",
+        "4_7_6",
+        "4_7_7",
+        "4_7_8",
+        "4_7_9",
+        "4_7_10",
+        "4_7_11",
+        "4_7_12",
+        "4_7_13",
+        "4_7_14",
+        "4_7_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_37",
+      "boss_name_cn": "闇甲冑",
+      "boss_hp": 43917,
+      "encounter_monster_ids": [
+        "q_mons_0001_20",
+        "q_mons_0001_22",
+        "q_mons_0001_24"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c07_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0263_01",
+          "text_cn": "失主认出了仓后的封条，山贼却已换上了不属于他们的甲。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0263_01",
+          "text_cn": "让证人退下。这些甲从哪里来，要等把眼前的路夺回来再问。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0264_01",
+          "text_cn": "巴萨、弓足轻‧改、巴兹在墙外活动，里面的人始终不肯开门。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0264_01",
+          "text_cn": "围住出入口，留出百姓离开的通道，不许把求救的人逼回去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "闇甲冑站到了街口，甲片磨擦声压住了仓内的呼喊。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "盾列向前，别让它冲进人群。看准空隙，一次逼退一步。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "街口稳住了，仓门后的人终于肯把门闩抬起。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "点清人数，再清点货物。被迫替山贼搬货的人，先带到安全处说明。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "仓库交还了钥匙，街上的秩序却还没有真正恢复。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c07_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0266_01",
+          "text_cn": "有人供出了最后的落脚处，巡检队趁消息未散继续赶路。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c07_opening_01": {
+            "JP": "失主认出了仓后的封条，山贼却已换上了不属于他们的甲。@"
+          },
+          "s31_e04_c07_opening_02": {
+            "JP": "让证人退下。这些甲从哪里来，要等把眼前的路夺回来再问。@"
+          },
+          "s31_e04_c07_journey_01": {
+            "JP": "巴萨、弓足轻‧改、巴兹在墙外活动，里面的人始终不肯开门。@"
+          },
+          "s31_e04_c07_journey_02": {
+            "JP": "围住出入口，留出百姓离开的通道，不许把求救的人逼回去。@"
+          },
+          "s31_e04_c07_pre_battle_01": {
+            "JP": "闇甲冑站到了街口，甲片磨擦声压住了仓内的呼喊。@"
+          },
+          "s31_e04_c07_pre_battle_02": {
+            "JP": "盾列向前，别让它冲进人群。看准空隙，一次逼退一步。@"
+          },
+          "s31_e04_c07_post_battle_01": {
+            "JP": "街口稳住了，仓门后的人终于肯把门闩抬起。@"
+          },
+          "s31_e04_c07_post_battle_02": {
+            "JP": "点清人数，再清点货物。被迫替山贼搬货的人，先带到安全处说明。@"
+          },
+          "s31_e04_c07_closing_01": {
+            "JP": "仓库交还了钥匙，街上的秩序却还没有真正恢复。@"
+          },
+          "s31_e04_c07_closing_02": {
+            "JP": "有人供出了最后的落脚处，巡检队趁消息未散继续赶路。@"
+          }
+        }
+      }
+    },
+    "story/1/4/8": {
+      "quest_key": "story/1/4/8",
+      "episode": 4,
+      "chapter": 8,
+      "title_cn": "夜路不收买路钱",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "阴沉街巷与街外据点，暗处递来招降的银袋",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_8_1",
+        "4_8_2",
+        "4_8_3",
+        "4_8_4",
+        "4_8_5",
+        "4_8_6",
+        "4_8_7",
+        "4_8_8",
+        "4_8_9",
+        "4_8_10",
+        "4_8_11",
+        "4_8_12",
+        "4_8_13",
+        "4_8_14",
+        "4_8_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_38",
+      "boss_name_cn": "大瓦舍",
+      "boss_hp": 31843,
+      "encounter_monster_ids": [
+        "q_mons_0001_21",
+        "q_mons_0001_22",
+        "q_mons_0001_24"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c08_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0281_01",
+          "text_cn": "有人把银袋推到路中央，说只要巡检队今夜绕行便好。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0281_01",
+          "text_cn": "收作赃证。拿百姓的钱买路，这条路反而更要走到底。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0279_01",
+          "text_cn": "刀足轻、弓足轻‧改、巴兹在暗处移动，几条出口都被故意堆满杂物。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0279_01",
+          "text_cn": "先搬开一条疏散路，叫住附近的人家，不要开窗围看。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "大瓦舍从遮挡后现身，正守着通往据点的门道。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "分清门后的人再出手。我们的目标是断它的退路，不是毁掉街坊。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "门道清了，银袋旁滚出了几枚熟悉的商号印记。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "封好交给失主核认。今夜仍要巡街，不能打完一场就撤旗。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "街巷里第一次有人敢提灯出来，照见自家仍在的门牌。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c08_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0283_01",
+          "text_cn": "巡检队留下夜哨，把追查的方向转向最后一处高地。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c08_opening_01": {
+            "JP": "有人把银袋推到路中央，说只要巡检队今夜绕行便好。@"
+          },
+          "s31_e04_c08_opening_02": {
+            "JP": "收作赃证。拿百姓的钱买路，这条路反而更要走到底。@"
+          },
+          "s31_e04_c08_journey_01": {
+            "JP": "刀足轻、弓足轻‧改、巴兹在暗处移动，几条出口都被故意堆满杂物。@"
+          },
+          "s31_e04_c08_journey_02": {
+            "JP": "先搬开一条疏散路，叫住附近的人家，不要开窗围看。@"
+          },
+          "s31_e04_c08_pre_battle_01": {
+            "JP": "大瓦舍从遮挡后现身，正守着通往据点的门道。@"
+          },
+          "s31_e04_c08_pre_battle_02": {
+            "JP": "分清门后的人再出手。我们的目标是断它的退路，不是毁掉街坊。@"
+          },
+          "s31_e04_c08_post_battle_01": {
+            "JP": "门道清了，银袋旁滚出了几枚熟悉的商号印记。@"
+          },
+          "s31_e04_c08_post_battle_02": {
+            "JP": "封好交给失主核认。今夜仍要巡街，不能打完一场就撤旗。@"
+          },
+          "s31_e04_c08_closing_01": {
+            "JP": "街巷里第一次有人敢提灯出来，照见自家仍在的门牌。@"
+          },
+          "s31_e04_c08_closing_02": {
+            "JP": "巡检队留下夜哨，把追查的方向转向最后一处高地。@"
+          }
+        }
+      }
+    },
+    "story/1/4/9": {
+      "quest_key": "story/1/4/9",
+      "episode": 4,
+      "chapter": 9,
+      "title_cn": "败兵的刀",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒旧战场与高地，落武者横刀守住岔口",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_9_1",
+        "4_9_2",
+        "4_9_3",
+        "4_9_4",
+        "4_9_5",
+        "4_9_6",
+        "4_9_7",
+        "4_9_8",
+        "4_9_9",
+        "4_9_10",
+        "4_9_11",
+        "4_9_12",
+        "4_9_13",
+        "4_9_14",
+        "4_9_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_39",
+      "boss_name_cn": "落武者",
+      "boss_hp": 8483,
+      "encounter_monster_ids": [
+        "q_mons_0001_21",
+        "q_mons_0001_22",
+        "q_mons_0001_24"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c09_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0348_01",
+          "text_cn": "高地上坐着一名败兵，身旁没有商货，只有一把磨薄的刀。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0348_01",
+          "text_cn": "你若见过劫货的人，便说清去向。拿起刀阻路，我们就只能应战。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0349_01",
+          "text_cn": "四周仍有刀足轻、弓足轻‧改、巴兹游荡，败兵没有带人离开的意思。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0349_01",
+          "text_cn": "先让后队避开旧战场。这里埋着太多断刃，别伤了找路的人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "落武者举起了刀。到这一步，话已经传不到他耳中了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "稳住，不必泄愤。夺下这处高地，别让他再伤过路的人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "刀落在地上，高地终于能看清通往据点的道路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "救治伤者，收好兵刃。若还有话，等他能说清时再记入口供。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "被截断的路重新连了起来，商队的旗号在远处出现。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c09_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0347_01",
+          "text_cn": "巡检队没有停在战场上，最后的封锁还在前方。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c09_opening_01": {
+            "JP": "高地上坐着一名败兵，身旁没有商货，只有一把磨薄的刀。@"
+          },
+          "s31_e04_c09_opening_02": {
+            "JP": "你若见过劫货的人，便说清去向。拿起刀阻路，我们就只能应战。@"
+          },
+          "s31_e04_c09_journey_01": {
+            "JP": "四周仍有刀足轻、弓足轻‧改、巴兹游荡，败兵没有带人离开的意思。@"
+          },
+          "s31_e04_c09_journey_02": {
+            "JP": "先让后队避开旧战场。这里埋着太多断刃，别伤了找路的人。@"
+          },
+          "s31_e04_c09_pre_battle_01": {
+            "JP": "落武者举起了刀。到这一步，话已经传不到他耳中了。@"
+          },
+          "s31_e04_c09_pre_battle_02": {
+            "JP": "稳住，不必泄愤。夺下这处高地，别让他再伤过路的人。@"
+          },
+          "s31_e04_c09_post_battle_01": {
+            "JP": "刀落在地上，高地终于能看清通往据点的道路。@"
+          },
+          "s31_e04_c09_post_battle_02": {
+            "JP": "救治伤者，收好兵刃。若还有话，等他能说清时再记入口供。@"
+          },
+          "s31_e04_c09_closing_01": {
+            "JP": "被截断的路重新连了起来，商队的旗号在远处出现。@"
+          },
+          "s31_e04_c09_closing_02": {
+            "JP": "巡检队没有停在战场上，最后的封锁还在前方。@"
+          }
+        }
+      }
+    },
+    "story/1/4/10": {
+      "quest_key": "story/1/4/10",
+      "episode": 4,
+      "chapter": 10,
+      "title_cn": "街道再开",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "据点外的阴云与街道归途，商队在远处等待",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "4_10_1",
+        "4_10_2",
+        "4_10_3",
+        "4_10_4",
+        "4_10_5",
+        "4_10_6",
+        "4_10_7",
+        "4_10_8",
+        "4_10_9",
+        "4_10_10",
+        "4_10_11",
+        "4_10_12",
+        "4_10_13",
+        "4_10_14",
+        "4_10_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_40",
+      "boss_name_cn": "雷纳多",
+      "boss_hp": 63052,
+      "encounter_monster_ids": [
+        "q_mons_0001_21",
+        "q_mons_0001_22",
+        "q_mons_0001_24"
+      ],
+      "pages": [
+        {
+          "id": "s31_e04_c10_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0378_01",
+          "text_cn": "前面就是山贼最后倚仗的据点，后面的商队已等到天色发暗。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0378_01",
+          "text_cn": "让车队暂歇。今日不留下一个新的关口，明日才会有人肯再出门。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0378_01",
+          "text_cn": "余下的刀足轻、弓足轻‧改、巴兹向据点退去，沿路散着来不及带走的赃物。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0378_01",
+          "text_cn": "别忙着拾取。守住两翼，先把人和道路彻底护住。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "雷纳多挡在据点前，像要把这条商路一并吞下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "全队向前。让它离开街道，给商旅留一条干净的归路！",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "据点已清，仓钥和账簿都收齐了，失主正在按名领货。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "撤掉假关卡，修好破损的路。恢复生意要靠大家走回来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "铁青色的街道终于响起了叫卖声，空车开始载着货物返程。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e04_c10_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0383_01",
+          "text_cn": "可城外的斥候带回了新的消息：荒野里，也出现了幻魔的光。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e04_c10_opening_01": {
+            "JP": "前面就是山贼最后倚仗的据点，后面的商队已等到天色发暗。@"
+          },
+          "s31_e04_c10_opening_02": {
+            "JP": "让车队暂歇。今日不留下一个新的关口，明日才会有人肯再出门。@"
+          },
+          "s31_e04_c10_journey_01": {
+            "JP": "余下的刀足轻、弓足轻‧改、巴兹向据点退去，沿路散着来不及带走的赃物。@"
+          },
+          "s31_e04_c10_journey_02": {
+            "JP": "别忙着拾取。守住两翼，先把人和道路彻底护住。@"
+          },
+          "s31_e04_c10_pre_battle_01": {
+            "JP": "雷纳多挡在据点前，像要把这条商路一并吞下。@"
+          },
+          "s31_e04_c10_pre_battle_02": {
+            "JP": "全队向前。让它离开街道，给商旅留一条干净的归路！@"
+          },
+          "s31_e04_c10_post_battle_01": {
+            "JP": "据点已清，仓钥和账簿都收齐了，失主正在按名领货。@"
+          },
+          "s31_e04_c10_post_battle_02": {
+            "JP": "撤掉假关卡，修好破损的路。恢复生意要靠大家走回来。@"
+          },
+          "s31_e04_c10_closing_01": {
+            "JP": "铁青色的街道终于响起了叫卖声，空车开始载着货物返程。@"
+          },
+          "s31_e04_c10_closing_02": {
+            "JP": "可城外的斥候带回了新的消息：荒野里，也出现了幻魔的光。@"
+          }
+        }
+      }
+    },
+    "story/1/5/1": {
+      "quest_key": "story/1/5/1",
+      "episode": 5,
+      "chapter": 1,
+      "title_cn": "界外的异光",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "领地边缘的荒野与村落，远方异光与炊烟相映",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_1_1",
+        "5_1_2",
+        "5_1_3",
+        "5_1_4",
+        "5_1_5",
+        "5_1_6",
+        "5_1_7",
+        "5_1_8",
+        "5_1_9",
+        "5_1_10",
+        "5_1_11",
+        "5_1_12",
+        "5_1_13",
+        "5_1_14",
+        "5_1_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_41",
+      "boss_name_cn": "巴托伯尔尼",
+      "boss_hp": 15329,
+      "encounter_monster_ids": [
+        "q_mons_0001_25",
+        "q_mons_0001_26",
+        "q_mons_0001_29"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c01_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0020_01",
+          "text_cn": "界碑外的光一夜未灭，放牧的人把牲口赶回了村，谁也不敢出门。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0020_01",
+          "text_cn": "先把界内的村路看住。我们出去查，别让百姓跟来冒险。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "荒草里有休巴杰伊德、榭尔卡、德拉巴祖出没，原本熟悉的路也没了行人的足迹。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "把回程的旗立高。进入荒野之后，每隔一段都要有人接应。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "巴托伯尔尼占住了前方的空地，那片异光就在它身后。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "稳步推进，别追进草深的地方。先夺下能站稳脚的地面。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "空地清出一片，界内的人已经能看见我们的旗。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "设下前哨，伤者从原路回去。外面的路，今日开始一点点查清。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "界碑旁有了守夜的火，村人不必再盯着远方熬到天亮。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c01_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0399_01",
+          "text_cn": "巡检队越过第一处前哨，继续寻找那片光的来处。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c01_opening_01": {
+            "JP": "界碑外的光一夜未灭，放牧的人把牲口赶回了村，谁也不敢出门。@"
+          },
+          "s31_e05_c01_opening_02": {
+            "JP": "先把界内的村路看住。我们出去查，别让百姓跟来冒险。@"
+          },
+          "s31_e05_c01_journey_01": {
+            "JP": "荒草里有休巴杰伊德、榭尔卡、德拉巴祖出没，原本熟悉的路也没了行人的足迹。@"
+          },
+          "s31_e05_c01_journey_02": {
+            "JP": "把回程的旗立高。进入荒野之后，每隔一段都要有人接应。@"
+          },
+          "s31_e05_c01_pre_battle_01": {
+            "JP": "巴托伯尔尼占住了前方的空地，那片异光就在它身后。@"
+          },
+          "s31_e05_c01_pre_battle_02": {
+            "JP": "稳步推进，别追进草深的地方。先夺下能站稳脚的地面。@"
+          },
+          "s31_e05_c01_post_battle_01": {
+            "JP": "空地清出一片，界内的人已经能看见我们的旗。@"
+          },
+          "s31_e05_c01_post_battle_02": {
+            "JP": "设下前哨，伤者从原路回去。外面的路，今日开始一点点查清。@"
+          },
+          "s31_e05_c01_closing_01": {
+            "JP": "界碑旁有了守夜的火，村人不必再盯着远方熬到天亮。@"
+          },
+          "s31_e05_c01_closing_02": {
+            "JP": "巡检队越过第一处前哨，继续寻找那片光的来处。@"
+          }
+        }
+      }
+    },
+    "story/1/5/2": {
+      "quest_key": "story/1/5/2",
+      "episode": 5,
+      "chapter": 2,
+      "title_cn": "失守的旧垒",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒野旧垒与残壁，守备痕迹被幻魔覆盖",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_2_1",
+        "5_2_2",
+        "5_2_3",
+        "5_2_4",
+        "5_2_5",
+        "5_2_6",
+        "5_2_7",
+        "5_2_8",
+        "5_2_9",
+        "5_2_10",
+        "5_2_11",
+        "5_2_12",
+        "5_2_13",
+        "5_2_14",
+        "5_2_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_42",
+      "boss_name_cn": "巴拉巴兹",
+      "boss_hp": 31270,
+      "encounter_monster_ids": [
+        "q_mons_0001_25",
+        "q_mons_0001_26",
+        "q_mons_0001_29"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c02_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0307_01",
+          "text_cn": "旧垒的旗杆倒在墙下，里面没有守军，只剩被拖散的箭袋。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0307_01",
+          "text_cn": "先搜伤者，再查四周。没有见到人，就不能把这座垒写作无人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0308_01",
+          "text_cn": "休巴杰伊德、榭尔卡、德拉巴祖占了残墙，来往的足迹都指向垒后的低地。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0308_01",
+          "text_cn": "前队守墙角，后队查避风处。发现人只吹短哨，别惊动远处的敌群。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "巴拉巴兹从垒后逼近，把通往低地的口子遮了个严实。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "守住缺口，别让它再踏进残垒。后队从墙内绕过去接人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "躲在低地的斥候已经接回，带来的消息与界碑前一致。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "给他们水，地图留在这里。等气息缓过来再慢慢说，不急这一刻。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "旧垒重新有了哨兵，界外的警讯终于能及时送回领内。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c02_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "地图上最深的一处标记，还在更远的荒野。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c02_opening_01": {
+            "JP": "旧垒的旗杆倒在墙下，里面没有守军，只剩被拖散的箭袋。@"
+          },
+          "s31_e05_c02_opening_02": {
+            "JP": "先搜伤者，再查四周。没有见到人，就不能把这座垒写作无人。@"
+          },
+          "s31_e05_c02_journey_01": {
+            "JP": "休巴杰伊德、榭尔卡、德拉巴祖占了残墙，来往的足迹都指向垒后的低地。@"
+          },
+          "s31_e05_c02_journey_02": {
+            "JP": "前队守墙角，后队查避风处。发现人只吹短哨，别惊动远处的敌群。@"
+          },
+          "s31_e05_c02_pre_battle_01": {
+            "JP": "巴拉巴兹从垒后逼近，把通往低地的口子遮了个严实。@"
+          },
+          "s31_e05_c02_pre_battle_02": {
+            "JP": "守住缺口，别让它再踏进残垒。后队从墙内绕过去接人。@"
+          },
+          "s31_e05_c02_post_battle_01": {
+            "JP": "躲在低地的斥候已经接回，带来的消息与界碑前一致。@"
+          },
+          "s31_e05_c02_post_battle_02": {
+            "JP": "给他们水，地图留在这里。等气息缓过来再慢慢说，不急这一刻。@"
+          },
+          "s31_e05_c02_closing_01": {
+            "JP": "旧垒重新有了哨兵，界外的警讯终于能及时送回领内。@"
+          },
+          "s31_e05_c02_closing_02": {
+            "JP": "地图上最深的一处标记，还在更远的荒野。@"
+          }
+        }
+      }
+    },
+    "story/1/5/3": {
+      "quest_key": "story/1/5/3",
+      "episode": 5,
+      "chapter": 3,
+      "title_cn": "荒地上的甲阵",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "旷野与山间废路，披甲幻魔列在必经之处",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_3_1",
+        "5_3_2",
+        "5_3_3",
+        "5_3_4",
+        "5_3_5",
+        "5_3_6",
+        "5_3_7",
+        "5_3_8",
+        "5_3_9",
+        "5_3_10",
+        "5_3_11",
+        "5_3_12",
+        "5_3_13",
+        "5_3_14",
+        "5_3_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_43",
+      "boss_name_cn": "闇甲冑",
+      "boss_hp": 45405,
+      "encounter_monster_ids": [
+        "q_mons_0001_25",
+        "q_mons_0001_26",
+        "q_mons_0001_29"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c03_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "废路上排着一道甲阵，风从甲片间穿过，却听不见人的呼吸。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "别从两侧莽撞绕行。先看它们守着什么，那里才是我们要走的路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0212_01",
+          "text_cn": "休巴杰伊德、榭尔卡、德拉巴祖沿阵后游动，像在等前面的甲阵压过来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0212_01",
+          "text_cn": "旗号不要乱。前列牵住重甲，后列看住靠近的散兵。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "压阵的是闇甲冑，它把最窄的通路踩在脚下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "让它向我们转身，别让两翼被隔开。破阵要靠同进同退。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "甲阵散了，通路后露出一列仓促撤走的车辙。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "沿车辙查，有人曾从这里运走伤者。若还没走远，就能接上。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "巡检队在废路上立起指路旗，后来的援队不必再摸索。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c03_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0203_01",
+          "text_cn": "荒野并非没有活人；越向前，越不能放过任何求救的痕迹。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c03_opening_01": {
+            "JP": "废路上排着一道甲阵，风从甲片间穿过，却听不见人的呼吸。@"
+          },
+          "s31_e05_c03_opening_02": {
+            "JP": "别从两侧莽撞绕行。先看它们守着什么，那里才是我们要走的路。@"
+          },
+          "s31_e05_c03_journey_01": {
+            "JP": "休巴杰伊德、榭尔卡、德拉巴祖沿阵后游动，像在等前面的甲阵压过来。@"
+          },
+          "s31_e05_c03_journey_02": {
+            "JP": "旗号不要乱。前列牵住重甲，后列看住靠近的散兵。@"
+          },
+          "s31_e05_c03_pre_battle_01": {
+            "JP": "压阵的是闇甲冑，它把最窄的通路踩在脚下。@"
+          },
+          "s31_e05_c03_pre_battle_02": {
+            "JP": "让它向我们转身，别让两翼被隔开。破阵要靠同进同退。@"
+          },
+          "s31_e05_c03_post_battle_01": {
+            "JP": "甲阵散了，通路后露出一列仓促撤走的车辙。@"
+          },
+          "s31_e05_c03_post_battle_02": {
+            "JP": "沿车辙查，有人曾从这里运走伤者。若还没走远，就能接上。@"
+          },
+          "s31_e05_c03_closing_01": {
+            "JP": "巡检队在废路上立起指路旗，后来的援队不必再摸索。@"
+          },
+          "s31_e05_c03_closing_02": {
+            "JP": "荒野并非没有活人；越向前，越不能放过任何求救的痕迹。@"
+          }
+        }
+      }
+    },
+    "story/1/5/4": {
+      "quest_key": "story/1/5/4",
+      "episode": 5,
+      "chapter": 4,
+      "title_cn": "被改向的路标",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒野岔道与旧营地，路标被扭向危险地带",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_4_1",
+        "5_4_2",
+        "5_4_3",
+        "5_4_4",
+        "5_4_5",
+        "5_4_6",
+        "5_4_7",
+        "5_4_8",
+        "5_4_9",
+        "5_4_10",
+        "5_4_11",
+        "5_4_12",
+        "5_4_13",
+        "5_4_14",
+        "5_4_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_44",
+      "boss_name_cn": "拜果萨雷斯",
+      "boss_hp": 37000,
+      "encounter_monster_ids": [
+        "q_mons_0001_25",
+        "q_mons_0001_27",
+        "q_mons_0001_29"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c04_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0245_01",
+          "text_cn": "两块路标都指向同一片乱石，旧营地的炊烟却在反方向。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0245_01",
+          "text_cn": "有人改过路标。把旧记号找出来，别让后来的援兵跟着走错。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0250_01",
+          "text_cn": "休巴杰伊德、吉拉魔赛德、德拉巴祖在岔口巡游，把行人往乱石间逼。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0250_01",
+          "text_cn": "留一队看住营地。其余跟我把岔路清开，让传讯的人能过去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "拜果萨雷斯占着路标后的高处，正好能截断我们与营地的联系。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "先夺回高处，再让传令兵出发。消息不能跟着我们困在荒野里。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "路标已经扶正，营地也举起了回应的火把。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "把沿路的险处画在图上。后来的人，不该再靠猜测活着过去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "通往营地的路重新清晰，迟到的药材终于能够送达。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c04_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0223_01",
+          "text_cn": "巡检队从送药人的口中，得知异光正向更远处聚拢。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c04_opening_01": {
+            "JP": "两块路标都指向同一片乱石，旧营地的炊烟却在反方向。@"
+          },
+          "s31_e05_c04_opening_02": {
+            "JP": "有人改过路标。把旧记号找出来，别让后来的援兵跟着走错。@"
+          },
+          "s31_e05_c04_journey_01": {
+            "JP": "休巴杰伊德、吉拉魔赛德、德拉巴祖在岔口巡游，把行人往乱石间逼。@"
+          },
+          "s31_e05_c04_journey_02": {
+            "JP": "留一队看住营地。其余跟我把岔路清开，让传讯的人能过去。@"
+          },
+          "s31_e05_c04_pre_battle_01": {
+            "JP": "拜果萨雷斯占着路标后的高处，正好能截断我们与营地的联系。@"
+          },
+          "s31_e05_c04_pre_battle_02": {
+            "JP": "先夺回高处，再让传令兵出发。消息不能跟着我们困在荒野里。@"
+          },
+          "s31_e05_c04_post_battle_01": {
+            "JP": "路标已经扶正，营地也举起了回应的火把。@"
+          },
+          "s31_e05_c04_post_battle_02": {
+            "JP": "把沿路的险处画在图上。后来的人，不该再靠猜测活着过去。@"
+          },
+          "s31_e05_c04_closing_01": {
+            "JP": "通往营地的路重新清晰，迟到的药材终于能够送达。@"
+          },
+          "s31_e05_c04_closing_02": {
+            "JP": "巡检队从送药人的口中，得知异光正向更远处聚拢。@"
+          }
+        }
+      }
+    },
+    "story/1/5/5": {
+      "quest_key": "story/1/5/5",
+      "episode": 5,
+      "chapter": 5,
+      "title_cn": "光下的空村",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒村与残存聚落，窗内无人而异光映在墙上",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_5_1",
+        "5_5_2",
+        "5_5_3",
+        "5_5_4",
+        "5_5_5",
+        "5_5_6",
+        "5_5_7",
+        "5_5_8",
+        "5_5_9",
+        "5_5_10",
+        "5_5_11",
+        "5_5_12",
+        "5_5_13",
+        "5_5_14",
+        "5_5_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_45",
+      "boss_name_cn": "盖兰昆恩",
+      "boss_hp": 73632,
+      "encounter_monster_ids": [
+        "q_mons_0001_26",
+        "q_mons_0001_27",
+        "q_mons_0001_29"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c05_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0038_01",
+          "text_cn": "村口的锅还挂着，屋里却一盏灯也没有，那片光把墙照得发白。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0038_01",
+          "text_cn": "先查屋后和地窖。人若躲着，不要突然破门，先报我们的旗号。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "榭尔卡、吉拉魔赛德、德拉巴祖穿行在空屋之间，门前留下了拖动重物的痕迹。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "把搜到的人带往村外空地，逐户记清，别在院里聚作一堆。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "盖兰昆恩守在村子的另一头，堵住了最后几户的退路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "我们把它牵到外面。留下通道，让后队把人接出来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "最后一户有人答话，是老人护着几个不敢出声的孩子。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "报上他们的名字，再送到前哨。今夜不让任何人独自留村。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "空村外重新有了人声，墙上的异光仍在，却不再照着孤立的人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c05_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0251_01",
+          "text_cn": "巡检队送走最后一队百姓，转身面对光最亮的方向。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c05_opening_01": {
+            "JP": "村口的锅还挂着，屋里却一盏灯也没有，那片光把墙照得发白。@"
+          },
+          "s31_e05_c05_opening_02": {
+            "JP": "先查屋后和地窖。人若躲着，不要突然破门，先报我们的旗号。@"
+          },
+          "s31_e05_c05_journey_01": {
+            "JP": "榭尔卡、吉拉魔赛德、德拉巴祖穿行在空屋之间，门前留下了拖动重物的痕迹。@"
+          },
+          "s31_e05_c05_journey_02": {
+            "JP": "把搜到的人带往村外空地，逐户记清，别在院里聚作一堆。@"
+          },
+          "s31_e05_c05_pre_battle_01": {
+            "JP": "盖兰昆恩守在村子的另一头，堵住了最后几户的退路。@"
+          },
+          "s31_e05_c05_pre_battle_02": {
+            "JP": "我们把它牵到外面。留下通道，让后队把人接出来。@"
+          },
+          "s31_e05_c05_post_battle_01": {
+            "JP": "最后一户有人答话，是老人护着几个不敢出声的孩子。@"
+          },
+          "s31_e05_c05_post_battle_02": {
+            "JP": "报上他们的名字，再送到前哨。今夜不让任何人独自留村。@"
+          },
+          "s31_e05_c05_closing_01": {
+            "JP": "空村外重新有了人声，墙上的异光仍在，却不再照着孤立的人。@"
+          },
+          "s31_e05_c05_closing_02": {
+            "JP": "巡检队送走最后一队百姓，转身面对光最亮的方向。@"
+          }
+        }
+      }
+    },
+    "story/1/5/6": {
+      "quest_key": "story/1/5/6",
+      "episode": 5,
+      "chapter": 6,
+      "title_cn": "归路上的哨火",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒野长路与旧营垒，远处火光一明一灭",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_6_1",
+        "5_6_2",
+        "5_6_3",
+        "5_6_4",
+        "5_6_5",
+        "5_6_6",
+        "5_6_7",
+        "5_6_8",
+        "5_6_9",
+        "5_6_10",
+        "5_6_11",
+        "5_6_12",
+        "5_6_13",
+        "5_6_14",
+        "5_6_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_46",
+      "boss_name_cn": "休巴杰伊德",
+      "boss_hp": 14556,
+      "encounter_monster_ids": [
+        "q_mons_0001_26",
+        "q_mons_0001_27",
+        "q_mons_0001_30"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c06_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg4_0245_01",
+          "text_cn": "回望时，第一处哨火突然灭了，随后又亮起短短两次。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg4_0245_01",
+          "text_cn": "是约定的警讯。别只顾眼前，留队回援，把归路守住。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "榭尔卡、吉拉魔赛德、闇甲冑正在侧路集结，它们想把前哨与巡检队切开。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0309_01",
+          "text_cn": "传旗号，让各哨相互照应。前面可以慢一步，身后的路不能断。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "休巴杰伊德横在两处哨火之间，压住了送信人的去路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "就在这里接战。打通这一段，援队便能把我们的阵线连起来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "两处火光都稳住了，送信人也回到了哨下。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "换下受伤的守卫，补足灯油。谁也别把熬夜当作不会疲倦。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "归路的哨火连成一线，荒野里的队伍终于不再孤立。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c06_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0326_01",
+          "text_cn": "巡检队向更深处推进时，身后始终有一盏火能看见。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c06_opening_01": {
+            "JP": "回望时，第一处哨火突然灭了，随后又亮起短短两次。@"
+          },
+          "s31_e05_c06_opening_02": {
+            "JP": "是约定的警讯。别只顾眼前，留队回援，把归路守住。@"
+          },
+          "s31_e05_c06_journey_01": {
+            "JP": "榭尔卡、吉拉魔赛德、闇甲冑正在侧路集结，它们想把前哨与巡检队切开。@"
+          },
+          "s31_e05_c06_journey_02": {
+            "JP": "传旗号，让各哨相互照应。前面可以慢一步，身后的路不能断。@"
+          },
+          "s31_e05_c06_pre_battle_01": {
+            "JP": "休巴杰伊德横在两处哨火之间，压住了送信人的去路。@"
+          },
+          "s31_e05_c06_pre_battle_02": {
+            "JP": "就在这里接战。打通这一段，援队便能把我们的阵线连起来。@"
+          },
+          "s31_e05_c06_post_battle_01": {
+            "JP": "两处火光都稳住了，送信人也回到了哨下。@"
+          },
+          "s31_e05_c06_post_battle_02": {
+            "JP": "换下受伤的守卫，补足灯油。谁也别把熬夜当作不会疲倦。@"
+          },
+          "s31_e05_c06_closing_01": {
+            "JP": "归路的哨火连成一线，荒野里的队伍终于不再孤立。@"
+          },
+          "s31_e05_c06_closing_02": {
+            "JP": "巡检队向更深处推进时，身后始终有一盏火能看见。@"
+          }
+        }
+      }
+    },
+    "story/1/5/7": {
+      "quest_key": "story/1/5/7",
+      "episode": 5,
+      "chapter": 7,
+      "title_cn": "荒野试刀",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "荒野行路与古旧地界，武者拦路试探来者",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_7_1",
+        "5_7_2",
+        "5_7_3",
+        "5_7_4",
+        "5_7_5",
+        "5_7_6",
+        "5_7_7",
+        "5_7_8",
+        "5_7_9",
+        "5_7_10",
+        "5_7_11",
+        "5_7_12",
+        "5_7_13",
+        "5_7_14",
+        "5_7_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_47",
+      "boss_name_cn": "名古屋山三郎",
+      "boss_hp": 36258,
+      "encounter_monster_ids": [
+        "q_mons_0001_26",
+        "q_mons_0001_28",
+        "q_mons_0001_30"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c07_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0289_01",
+          "text_cn": "前面那人没有藏身，也没有追赶百姓，只横枪站在路中。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0289_01",
+          "text_cn": "我们为查幻魔而来。若要问来意，请先让伤者从这条路过去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0340_01",
+          "text_cn": "周围的榭尔卡、闇蜘蛛、闇甲冑并未散去，这里不是久谈的地方。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0340_01",
+          "text_cn": "先护住后队。无论对面是什么来历，都不能把巡检变成意气之争。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "名号报出来了，是名古屋山三郎。他仍要以兵刃试我们能否继续前行。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "那么便在这里分个高下。避开后队，别让这一战伤及旁人。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "兵刃相交的声音停了，路中的人终于收住了势。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "我们不追问你的立场，只请让路。荒野深处，还有人在等救援。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "巡检队重新踏上荒路，身后的人没有再阻拦。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c07_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0311_01",
+          "text_cn": "这场交锋究竟还有何意，留待来日；今日的目标仍是幻魔。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c07_opening_01": {
+            "JP": "前面那人没有藏身，也没有追赶百姓，只横枪站在路中。@"
+          },
+          "s31_e05_c07_opening_02": {
+            "JP": "我们为查幻魔而来。若要问来意，请先让伤者从这条路过去。@"
+          },
+          "s31_e05_c07_journey_01": {
+            "JP": "周围的榭尔卡、闇蜘蛛、闇甲冑并未散去，这里不是久谈的地方。@"
+          },
+          "s31_e05_c07_journey_02": {
+            "JP": "先护住后队。无论对面是什么来历，都不能把巡检变成意气之争。@"
+          },
+          "s31_e05_c07_pre_battle_01": {
+            "JP": "名号报出来了，是名古屋山三郎。他仍要以兵刃试我们能否继续前行。@"
+          },
+          "s31_e05_c07_pre_battle_02": {
+            "JP": "那么便在这里分个高下。避开后队，别让这一战伤及旁人。@"
+          },
+          "s31_e05_c07_post_battle_01": {
+            "JP": "兵刃相交的声音停了，路中的人终于收住了势。@"
+          },
+          "s31_e05_c07_post_battle_02": {
+            "JP": "我们不追问你的立场，只请让路。荒野深处，还有人在等救援。@"
+          },
+          "s31_e05_c07_closing_01": {
+            "JP": "巡检队重新踏上荒路，身后的人没有再阻拦。@"
+          },
+          "s31_e05_c07_closing_02": {
+            "JP": "这场交锋究竟还有何意，留待来日；今日的目标仍是幻魔。@"
+          }
+        }
+      }
+    },
+    "story/1/5/8": {
+      "quest_key": "story/1/5/8",
+      "episode": 5,
+      "chapter": 8,
+      "title_cn": "牵线的影子",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "昏暗荒地与废墟，动作僵硬的影子在光下摇晃",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_8_1",
+        "5_8_2",
+        "5_8_3",
+        "5_8_4",
+        "5_8_5",
+        "5_8_6",
+        "5_8_7",
+        "5_8_8",
+        "5_8_9",
+        "5_8_10",
+        "5_8_11",
+        "5_8_12",
+        "5_8_13",
+        "5_8_14",
+        "5_8_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_48",
+      "boss_name_cn": "闇傀儡",
+      "boss_hp": 42261,
+      "encounter_monster_ids": [
+        "q_mons_0001_27",
+        "q_mons_0001_28",
+        "q_mons_0001_30"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c08_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0057_01",
+          "text_cn": "废墟边的影子动作整齐得古怪，连转身都像被同一根线牵着。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0057_01",
+          "text_cn": "别把它们当作迷路的人。先呼喊，得到回应的再接近。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0207_01",
+          "text_cn": "吉拉魔赛德、闇蜘蛛、闇甲冑混在碎石之间，传来的脚步声也忽远忽近。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0207_01",
+          "text_cn": "以旗号认同伴，不随声音散开。搜救的人两两同行。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "闇傀儡站在那些影子中间，抬手时，四周也一同动了。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "牵住它的正面，侧翼看住退路。让这些影子再也追不上百姓。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "僵硬的影子倒在碎石里，再没有冒充人声的呼喊。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "把搜救的范围再过一遍，确认没有活人被压在里面。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "废墟外的一队逃难者认出了巡检旗，从隐蔽处走出来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c08_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "他们指向尽头的高地：那里的光，自入夜起就没有暗过。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c08_opening_01": {
+            "JP": "废墟边的影子动作整齐得古怪，连转身都像被同一根线牵着。@"
+          },
+          "s31_e05_c08_opening_02": {
+            "JP": "别把它们当作迷路的人。先呼喊，得到回应的再接近。@"
+          },
+          "s31_e05_c08_journey_01": {
+            "JP": "吉拉魔赛德、闇蜘蛛、闇甲冑混在碎石之间，传来的脚步声也忽远忽近。@"
+          },
+          "s31_e05_c08_journey_02": {
+            "JP": "以旗号认同伴，不随声音散开。搜救的人两两同行。@"
+          },
+          "s31_e05_c08_pre_battle_01": {
+            "JP": "闇傀儡站在那些影子中间，抬手时，四周也一同动了。@"
+          },
+          "s31_e05_c08_pre_battle_02": {
+            "JP": "牵住它的正面，侧翼看住退路。让这些影子再也追不上百姓。@"
+          },
+          "s31_e05_c08_post_battle_01": {
+            "JP": "僵硬的影子倒在碎石里，再没有冒充人声的呼喊。@"
+          },
+          "s31_e05_c08_post_battle_02": {
+            "JP": "把搜救的范围再过一遍，确认没有活人被压在里面。@"
+          },
+          "s31_e05_c08_closing_01": {
+            "JP": "废墟外的一队逃难者认出了巡检旗，从隐蔽处走出来。@"
+          },
+          "s31_e05_c08_closing_02": {
+            "JP": "他们指向尽头的高地：那里的光，自入夜起就没有暗过。@"
+          }
+        }
+      }
+    },
+    "story/1/5/9": {
+      "quest_key": "story/1/5/9",
+      "episode": 5,
+      "chapter": 9,
+      "title_cn": "涡光边缘",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "高地前的荒野与石壁，异光盘旋而回路清晰",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_9_1",
+        "5_9_2",
+        "5_9_3",
+        "5_9_4",
+        "5_9_5",
+        "5_9_6",
+        "5_9_7",
+        "5_9_8",
+        "5_9_9",
+        "5_9_10",
+        "5_9_11",
+        "5_9_12",
+        "5_9_13",
+        "5_9_14",
+        "5_9_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_49",
+      "boss_name_cn": "佐尔涡姆",
+      "boss_hp": 48750,
+      "encounter_monster_ids": [
+        "q_mons_0001_27",
+        "q_mons_0001_28",
+        "q_mons_0001_30"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c09_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0208_01",
+          "text_cn": "高地前的光绕成了一圈，脚下的石头却朝相反方向投影。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0208_01",
+          "text_cn": "不要凭影子认路。回程旗还在原处，先把方位记牢。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "吉拉魔赛德、闇蜘蛛、闇甲冑沿石壁逼近，像要把我们赶进那片涡光。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0211_01",
+          "text_cn": "靠稳石壁，轮换向前。谁若看不清，立刻说出来，由同伴接住。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "佐尔涡姆就在涡光边缘，身后的道路随着它的移动时隐时现。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "盯住它，不看旋转的光。守住现在的立足处，再向前压！",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "涡光暂时散开，通往高地的路终于露出了全貌。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "留下明确的路标，叫后队不要追得太急。最后一段由我们先探。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "援队接上了石壁前的阵地，伤者也沿清楚的旗路撤回。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c09_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg2_0225_01",
+          "text_cn": "巡检队抬头望见高地上的身影，荒野讨伐到了最后关头。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c09_opening_01": {
+            "JP": "高地前的光绕成了一圈，脚下的石头却朝相反方向投影。@"
+          },
+          "s31_e05_c09_opening_02": {
+            "JP": "不要凭影子认路。回程旗还在原处，先把方位记牢。@"
+          },
+          "s31_e05_c09_journey_01": {
+            "JP": "吉拉魔赛德、闇蜘蛛、闇甲冑沿石壁逼近，像要把我们赶进那片涡光。@"
+          },
+          "s31_e05_c09_journey_02": {
+            "JP": "靠稳石壁，轮换向前。谁若看不清，立刻说出来，由同伴接住。@"
+          },
+          "s31_e05_c09_pre_battle_01": {
+            "JP": "佐尔涡姆就在涡光边缘，身后的道路随着它的移动时隐时现。@"
+          },
+          "s31_e05_c09_pre_battle_02": {
+            "JP": "盯住它，不看旋转的光。守住现在的立足处，再向前压！@"
+          },
+          "s31_e05_c09_post_battle_01": {
+            "JP": "涡光暂时散开，通往高地的路终于露出了全貌。@"
+          },
+          "s31_e05_c09_post_battle_02": {
+            "JP": "留下明确的路标，叫后队不要追得太急。最后一段由我们先探。@"
+          },
+          "s31_e05_c09_closing_01": {
+            "JP": "援队接上了石壁前的阵地，伤者也沿清楚的旗路撤回。@"
+          },
+          "s31_e05_c09_closing_02": {
+            "JP": "巡检队抬头望见高地上的身影，荒野讨伐到了最后关头。@"
+          }
+        }
+      }
+    },
+    "story/1/5/10": {
+      "quest_key": "story/1/5/10",
+      "episode": 5,
+      "chapter": 10,
+      "title_cn": "巡检的归旗",
+      "title_source_status": "author_completed",
+      "original_area_title": null,
+      "original_area_title_status": "待验证：真实表只提供整话标题，无各章标题字段",
+      "atmosphere_cn": "高地与荒野尽头，最后的异光照见来路上的哨火",
+      "source_status": "author_completed",
+      "source_section_ids": [
+        "5_10_1",
+        "5_10_2",
+        "5_10_3",
+        "5_10_4",
+        "5_10_5",
+        "5_10_6",
+        "5_10_7",
+        "5_10_8",
+        "5_10_9",
+        "5_10_10",
+        "5_10_11",
+        "5_10_12",
+        "5_10_13",
+        "5_10_14",
+        "5_10_15"
+      ],
+      "section_count": 15,
+      "cost": 1,
+      "boss_id": "q_boss_0001_50",
+      "boss_name_cn": "赫丘芭",
+      "boss_hp": 81750,
+      "encounter_monster_ids": [
+        "q_mons_0001_27",
+        "q_mons_0001_28",
+        "q_mons_0001_30"
+      ],
+      "pages": [
+        {
+          "id": "s31_e05_c10_opening_01",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "一路的哨火都已亮起，唯有高地上的光仍压着荒野，不肯退去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_opening_02",
+          "phase": "opening",
+          "section": 1,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "身后是矿山、街道和村落。我们走到这里，便要把归途完整带回去。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_journey_01",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0052_01",
+          "text_cn": "残余的吉拉魔赛德、闇蜘蛛、闇甲冑聚在高地下，不再给巡检队留出前路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_journey_02",
+          "phase": "journey",
+          "section": 8,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0052_01",
+          "text_cn": "各队按旗号接应，伤者先走。能站在这里的人，随我守住最后一阵。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_pre_battle_01",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "赫丘芭现身了。那片笼罩荒野的异光，也随着它一同逼近。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_pre_battle_02",
+          "phase": "pre_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "阵形不散，全队合击！让领内的百姓，今夜能安稳地合上门。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_post_battle_01",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "みの吉",
+          "portrait_role": "mino",
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "高地的光正在消退，远处一盏盏哨火又清楚起来。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_post_battle_02",
+          "phase": "post_battle",
+          "section": 15,
+          "speaker": "玩家",
+          "portrait_role": "native_avatar",
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "清点同伴，传讯撤围。巡检到此告一段落，守望却不能停。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_closing_01",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "五十章巡检的归旗回到了城门。矿灯、商铃与荒野哨火，终于连成同一条归路。",
+          "source_status": "author_completed"
+        },
+        {
+          "id": "s31_e05_c10_closing_02",
+          "phase": "closing",
+          "section": 15,
+          "speaker": "旁白",
+          "portrait_role": null,
+          "background_ref": "qbg3_0051_01",
+          "text_cn": "整理沿途的名册与证物，等候新的来信。下一程，将从京都开始。",
+          "source_status": "author_completed"
+        }
+      ],
+      "stringtable": {
+        "message": {
+          "s31_e05_c10_opening_01": {
+            "JP": "一路的哨火都已亮起，唯有高地上的光仍压着荒野，不肯退去。@"
+          },
+          "s31_e05_c10_opening_02": {
+            "JP": "身后是矿山、街道和村落。我们走到这里，便要把归途完整带回去。@"
+          },
+          "s31_e05_c10_journey_01": {
+            "JP": "残余的吉拉魔赛德、闇蜘蛛、闇甲冑聚在高地下，不再给巡检队留出前路。@"
+          },
+          "s31_e05_c10_journey_02": {
+            "JP": "各队按旗号接应，伤者先走。能站在这里的人，随我守住最后一阵。@"
+          },
+          "s31_e05_c10_pre_battle_01": {
+            "JP": "赫丘芭现身了。那片笼罩荒野的异光，也随着它一同逼近。@"
+          },
+          "s31_e05_c10_pre_battle_02": {
+            "JP": "阵形不散，全队合击！让领内的百姓，今夜能安稳地合上门。@"
+          },
+          "s31_e05_c10_post_battle_01": {
+            "JP": "高地的光正在消退，远处一盏盏哨火又清楚起来。@"
+          },
+          "s31_e05_c10_post_battle_02": {
+            "JP": "清点同伴，传讯撤围。巡检到此告一段落，守望却不能停。@"
+          },
+          "s31_e05_c10_closing_01": {
+            "JP": "五十章巡检的归旗回到了城门。矿灯、商铃与荒野哨火，终于连成同一条归路。@"
+          },
+          "s31_e05_c10_closing_02": {
+            "JP": "整理沿途的名册与证物，等候新的来信。下一程，将从京都开始。@"
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "chapters": 30,
+    "sections": 450,
+    "pages": 300,
+    "phases_per_chapter": 5,
+    "empty_pages": 0,
+    "original_script_transcripts": 0
+  }
+}
