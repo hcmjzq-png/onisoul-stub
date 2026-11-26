@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "pools": ["lottery_oni", "lottery_turf_war", "lottery_green", "lottery_yellow", "lottery_black"],
+  "categories": ["gacha_chara", "raid_boss", "battle_bgm"],
+  "gacha_suffixes": ["_3_01", "_1_03", "_1_02"],
+  "gacha_portrait_alias": "cch",
+  "raid_suffixes": ["_3_01"],
+  "bgm": {"mm_14": "mm_02", "mm_15": "mm_03"},
+  "original_ost": {
+    "mm_14": {"filename": "14. 紫電一閃.ape", "music_key": "music_versus"},
+    "mm_15": {"filename": "15. 悪鬼羅刹.ape", "music_key": "music_king01"}
+  },
+  "fallback_label": "COMPAT",
+  "fallback_sizes": {"_3_01": [512, 768], "_1_03": [400, 560], "_1_02": [160, 224], "_1_01": [128, 128]},
+  "provenance": ["repacked_original", "visual_fallback", "audio_fallback"],
+  "notes": "Offline opt-in builder. No runtime mount, database access or deployment. Paths are explicit CLI arguments; exact source fingerprints stay in the external review manifest."
+}
