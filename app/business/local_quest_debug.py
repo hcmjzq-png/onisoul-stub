@@ -73,6 +73,11 @@ def revoke_front(player_id: str) -> None:
 
 
 def project_front(api: str, params: dict, body: dict, player: dict) -> dict:
+    # Front flags belong to the retired free patrol preview. Never overlay the
+    # twenty trusted areas, including accounts with no new ledger yet.
+    if api == NORMAL_FLAGS or (api == NORMAL_CHAPTER and params.get("questId") == 1
+                              and params.get("chapterId") in (1, 2)):
+        return body
     front = player.get(DEBUG_FRONT)
     if not front:
         return body

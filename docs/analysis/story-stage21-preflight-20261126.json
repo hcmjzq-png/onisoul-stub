@@ -1,0 +1,306 @@
+{
+  "tables": {
+    "areas": [
+      {
+        "chapter": 1,
+        "area": 1,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 2,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 3,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 4,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 5,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 6,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 7,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 8,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 9,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 1,
+        "area": 10,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 1,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 2,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 3,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 4,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 5,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 6,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 7,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 8,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 9,
+        "steps": 15,
+        "sections": 15
+      },
+      {
+        "chapter": 2,
+        "area": 10,
+        "steps": 15,
+        "sections": 15
+      }
+    ],
+    "totalSteps": 300,
+    "sections": 300,
+    "eventSourceCounts": {
+      "2": 434,
+      "3": 434,
+      "6": 619,
+      "4": 217,
+      "1": 63,
+      "7": 20
+    },
+    "monsters": 32,
+    "referencedRewards": 97,
+    "loadedTables": 19,
+    "manifestBypassed": false
+  },
+  "client": {
+    "WebApiClient": {
+      "sha256": "1c7b8e41fdcacd9399e03ae1cea6deb0139f00c934cd022fc54e79f5c5308ed9",
+      "checkedTokens": 12
+    },
+    "QuestDataCache": {
+      "sha256": "585adf108a72507c0e5b3659662d16a203e64c728ecfc767db4509ad1ff8e37c",
+      "checkedTokens": 4
+    },
+    "QuestScriptCommand": {
+      "sha256": "2882f656f97c4f80369455d31f66515dd8367f519e97d15a906a2a85817dd15e",
+      "checkedTokens": 19
+    },
+    "QuestStorySelector": {
+      "sha256": "c7987db67c373dcaeb03ac4e6e55ccf6fcace1df9257a4ed9148ef567808126f",
+      "checkedTokens": 2
+    },
+    "QuestStoryAreaSelector": {
+      "sha256": "b2b18b0a40176218f74a791863c126dd3e9e6bdb017c79b27b63eae1a667ae4d",
+      "checkedTokens": 3
+    },
+    "Script.Interpreter": {
+      "sha256": "229d593b11c71a9e707d98ae0442f2bd8ab916f41b709880ce3b206516a45e7a",
+      "checkedTokens": 3
+    }
+  },
+  "protocol": {
+    "backupSha256": "3a7a1754c5ca15933a401d7651e5f925b10752eeccbecc8c6e5f5b44be5b094e",
+    "snapshotTables": 5,
+    "legacyEvidence": [
+      {
+        "legacyAreas": {
+          "1_1": {
+            "step": 15,
+            "complete": true
+          },
+          "1_2": {
+            "step": 15,
+            "complete": false
+          },
+          "1_3": {
+            "step": 15,
+            "complete": true
+          },
+          "1_4": {
+            "step": 15,
+            "complete": false
+          }
+        },
+        "debugFrontPresent": false,
+        "realFirstClear": true,
+        "projectedAreas": {
+          "1_1": {
+            "step": 15.0,
+            "complete": 1.0
+          },
+          "1_2": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_3": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_4": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_5": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_6": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_7": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_8": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_9": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "1_10": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_1": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_2": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_3": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_4": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_5": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_6": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_7": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_8": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_9": {
+            "step": 0.0,
+            "complete": 0.0
+          },
+          "2_10": {
+            "step": 0.0,
+            "complete": 0.0
+          }
+        }
+      }
+    ],
+    "realDatabase": true,
+    "newInstance": false,
+    "parallelPending": 8,
+    "rpcCalls": 1059,
+    "completedAreas": 20,
+    "paidSteps": 300,
+    "battles": 66,
+    "sourceEventCounts": {
+      "3": 97,
+      "1": 63,
+      "4": 22,
+      "2": 52,
+      "7": 20,
+      "6": 46
+    },
+    "recoveryStates": [
+      "completed",
+      "defeated",
+      "in_progress",
+      "pending_battle",
+      "won_unclaimed"
+    ],
+    "receiptCount": 388,
+    "firstClearGold": 5000,
+    "crossModeRejections": {
+      "RAIDBOSS_BATTLE": "no stub response: missing or invalid adventure snapshot",
+      "VS_BATTLE": "stable operationId required; update the local client compatibility bundle",
+      "GIGANTIC_RAIDBOSS_BATTLE": "需要新版客户端操作标识，请刷新客户端。"
+    },
+    "qaRowsRemoved": true
+  }
+}

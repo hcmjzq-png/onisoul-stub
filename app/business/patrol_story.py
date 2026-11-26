@@ -1,4 +1,6 @@
-"""Local PC patrol chapters: persistent steps, owned encounters and completion.
+"""RETIRED preview adapter: removed from main registration; pending later cleanup.
+
+Local PC patrol chapters: persistent steps, owned encounters and completion.
 
 Wire fields are from QuestScriptCommand/QuestDataCache (bundle). The bounded
 15-step schedule, no MP debit/rewards, and zero enemy attack are local flow

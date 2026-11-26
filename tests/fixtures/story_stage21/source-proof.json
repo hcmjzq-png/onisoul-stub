@@ -1,0 +1,42 @@
+{
+  "quest_1_0001": {
+    "sha256": "c8c4a293e6565a09c0a3c91fa08c8cef56202fe1e13d4272b5e6d29a104db693",
+    "rows": 300
+  },
+  "quest_1_0001_reward": {
+    "sha256": "cea190a072973043bfad4337578625f869a99dba5321f9ed36355257e6077089",
+    "rows": 97
+  },
+  "quest_1_index": {
+    "sha256": "8941d1b097a1a776ee2148d8c34a4136878e863fd24afcce30ce1cc521d9443e",
+    "rows": 2
+  },
+  "monster_story_1": {
+    "sha256": "e29a3e2bb2d320c3a61014b25c8f400e813a823e161e73c485a0711e2e3bbdd4",
+    "rows": 32
+  },
+  "item01": {
+    "sha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+    "rows": 114
+  },
+  "item08": {
+    "sha256": "7946ce46ad7d811d10fe50f26d6cb1b34f5a3f3b30c64922ca6014169048c017",
+    "rows": 10
+  },
+  "item11": {
+    "sha256": "a09e50e911f785ee03a68c8a7224421ea8cacd2ab3e1c1801a7f40ed5abb6523",
+    "rows": 7
+  },
+  "character": {
+    "sha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+    "rows": 114
+  },
+  "monsterMessage": {
+    "sha256": "58e8332cee29d41104b934738fb5138da045df16a0851ee46f0567ae3ee54a94",
+    "rows": 22
+  },
+  "item01Message": {
+    "sha256": "02584352f87445138613f5dbe1226035b3338b6bc8289fec368016cd10d1e237",
+    "rows": 114
+  }
+}

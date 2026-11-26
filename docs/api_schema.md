@@ -492,12 +492,29 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | 字段 | 来源 | 说明 |
 | --- | --- | --- |
 | openQuest的questType/questIds/addWork；progress的story.last/current（quest/chapter/area/step） | bundle | QuestDataCache消费形状；只读、不新建参与记录；仅正常unlockQuest资格可进入 |
-| chapter的complete/clearCount/areaN.complete/step/maxStep/itemN.open；chapterN完成与奖励开放旗标 | bundle | 单章只置area1，第一话／整篇未完成；其他区域保留巡检投影 |
+| chapter的complete/clearCount/areaN.complete/step/maxStep/itemN.open；chapterN完成与奖励开放旗标 | bundle | 第1阶段历史行为仅置area1；第2.1步当前覆盖20章，旧巡检投影已隔离，见下表 |
 | executeInfo.step/missionPoint/now，eventInfo.eventType/eventScript/encountInfo.monsterId/encountId，rewardInfo/bonusInfo | bundle | 末格Boss对齐原表type7；15格节奏与巡检脚本为待验证兼容策略；terminal pending新恢复收据同步自然回点，保持同遭遇、同step，不扣点／再发现；同操作回放原收据 |
 | executeInfo.runId；可选请求runId，operationId/expectedStep | 待验证，本服扩展 | 稳定点击身份与过期run保护，不宣称原服协议；重放不重复扣点／演出 |
-| getQuestEncount的story.questId/chapter/area/step；getQuestBossPunish.script | bundle | MVP仅pending投影本区待战；其他状态回落原handler，won/claimed仅抑制quest_1_0001章1区1旧待战，保留其他19区。won返回BossPunish脚本走post领奖；pending/claimed的BossPunish为none。脚本仍为巡检兼容稿 |
+| getQuestEncount的story.questId/chapter/area/step；getQuestBossPunish.script | bundle | 第1阶段历史行为见原批记录；当前20章五态投影及兼容脚本接点以下表为准，旧巡检待战不再回落 |
 | battle.log/information.attacker/defender/battle、process的beginBattle/beginTurn/beginRound/playerAttack/monsterAction/endBattle、result.payment/bonus/record/skill | bundle | 沿RaidBattles消费形状，STORY_MONSTER；独立物语求解，双方HP与真实winner持久化 |
 | 怪物name/maxHp/voice/images | bundle | 原Boss血量2700不改；images同时保留在战报怪物对象 |
 | 敌atk/def/int/attribute/category、回合上限、败局归零 | 待验证，本服规则 | 版本化配置逐项标来源，不拿推荐编队preAtk等当敌人值 |
-| reward.area/chapter/quest、toInbox.area | bundle | QuestScriptCommand.processQuestResult:993-1049；area仅A奥村安1/B平手政秀1/C金钱5000；满仓整包转投时toInbox.area为itemId→double数量，无转投为{}；重复领奖reward三层和toInbox均空 |
+| reward.area/chapter/quest、toInbox.area | bundle | 第1阶段area仅A奥村安1/B平手政秀1/C金钱5000；满仓整包转投时toInbox.area为itemId→double数量；重复领奖为空 |
 | storyQuestMvpV1及run/付费/战报/组件/issuedId/完成事件 | 待验证，本服内部存档 | 不作为原版网络响应；D/none未发，原版全奖未发，不开放物语成就 |
+
+## 物语第2.1步：领内巡检前两话20章（2026-11-26）
+
+完整证据、原表与本服规则分歧、部署边界见[本批记录](analysis/story-stage21-20261126.md)。响应沿用原有字段形状，不新增伪造奖励项。
+
+| 字段／行为 | 来源 | 说明 |
+| --- | --- | --- |
+| openQuest.questIds/addWork；progress.story.last/current.quest/chapter/area/step | bundle | WebApiClient、QuestDataCache.setQuestParameter；quest/0教学账本保持独立，quest/1当前位置仅用真实run |
+| chapter.areaN.step/maxStep/complete/itemN.open；completeFlags.chapter1..5；rewardOpenFlags.chapter1..5 | bundle | QuestStoryAreaSelector按double消费step/maxStep/complete，QuestStorySelector按double消费完成旗标；奖励开放为bool。20章不再读patrolStoryV1或debug前沿。maxStep来自原索引，整话完成由10章真实结算构成 |
+| chapter.complete/clearCount | 待验证（既有兼容字段） | 本批反编译选择器直接消费的是areaN.complete；保留既有double字段，按真实十章全通投影0或1，不宣称已核实原服重通次数语义 |
+| executeInfo.step/missionPoint/now；eventInfo.eventType/eventScript/encountInfo.monsterId/encountId；rewardInfo/bonusInfo/toInbox.reward | bundle | QuestScriptCommand.processStepEvent/updateStep/onEventEnemy/onEventCharactor；2为获得物／资源、3为获得武将、6为杂兵、7为Boss。原表事件及奖励引用原样留档，ratio按本服相对整数权重解释，非百分比或原服公式 |
+| getQuestEncount.story.questId/chapter/area/step；getQuestBossPunish.script | bundle（字段），待验证（本服入口） | pending返回真实待战；Boss走原isBossRecover，途中怪走_pending脚本入口；途中胜利／探索为_explore；Boss已胜待领为主脚本；已领为_completed。恢复execute保持同encountId与step、只同步自然回点 |
+| battle.log/information/process/result；怪物maxHp/name/voice/images | bundle | 独立STORY_MONSTER；原表怪物表现／HP保留。缺失atk/def/int/attribute/category及maxTurns为带来源的待验证版本配置，战败归零为本服规则 |
+| reward.area/chapter/quest及toInbox.area | bundle | 首章A/B/C及组件收据保留；第2～20章可信胜利结算返回三层空奖励map，不制造图标字段；首通／国家／重通／整话组件明确未发，待2.2 |
+| runId/operationId/expectedStep，storyQuestMvpV1.completions/areaRunIds/encounterRecords/episodeRewards | 待验证（本服内部契约） | 逐章真实完成与逐遭遇不可变战报；与旧patrolStoryV1完全隔离；debug重置保留永久收据。不宣称原服务端存储结构 |
+
+第2.1步评审补充：账本级版本在写入时升级到schema2，run保留自身旧版本；新战报仅存encounterRecords，run通过encounterId取回，旧v1的run.battle继续兼容。getQuestEncount增加待验证的本服可选请求范围questId=0／1，分别查询教学／巡检待战；原版无范围查询优先未完教学，已有run不会遮蔽它，当前客户端可通过_pending脚本接点恢复同时存在的巡检待战。获得物4/4与原itemComplete奖励留第2.2步，不以收集图标作为下一章真实通关资格。

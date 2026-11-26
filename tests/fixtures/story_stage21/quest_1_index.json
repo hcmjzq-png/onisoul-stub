@@ -1,0 +1,6 @@
+{
+  "quest_1_index": {
+    "1_1": {"id":"1_1","questNo":1,"questTitle":"QUEST_1_MSG_1_NAME","questDetail":"QUEST_1_MSG_1_DESC","questReward":"reward03_01_0001","enable":true,"clientEnable":true,"chapterNo":1,"nextId":"1_2","chapterTitle":"QUEST_1_MSG_1_1_NAME","chapterDetail":"QUEST_1_MSG_1_1_DESC","chapterReward":"reward03_02_0001_01","raidBossEncountId":"raidBossEncount_1_0001","areaCount":10,"areaStep1":15,"areaStep2":15,"areaStep3":15,"areaStep4":15,"areaStep5":15,"areaStep6":15,"areaStep7":15,"areaStep8":15,"areaStep9":15,"areaStep10":15},
+    "1_2": {"id":"1_2","questNo":1,"questTitle":"QUEST_1_MSG_1_NAME","questDetail":"QUEST_1_MSG_1_DESC","questReward":"","enable":true,"clientEnable":true,"chapterNo":2,"nextId":"1_3","chapterTitle":"QUEST_1_MSG_1_2_NAME","chapterDetail":"QUEST_1_MSG_1_2_DESC","chapterReward":"reward03_02_0001_02","raidBossEncountId":"raidBossEncount_1_0001","areaCount":10,"areaStep1":15,"areaStep2":15,"areaStep3":15,"areaStep4":15,"areaStep5":15,"areaStep6":15,"areaStep7":15,"areaStep8":15,"areaStep9":15,"areaStep10":15}
+  }
+}

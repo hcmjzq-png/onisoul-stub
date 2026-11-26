@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "policyVersion": "story-quest-stage21-v1",
+  "scope": {"type": "story", "quest": 1, "chapters": [1, 2], "areas": [1, 10]},
+  "sampling": "positive source ratio as relative integer weight; deterministic per run and paid step",
+  "rewardSampling": "one candidate per explicit group, ratioMin weight and countMin..countMax; country/special groups deferred",
+  "compatibility": {
+    "1": "original dialogue reference retained; authored patrol narrative handles presentation",
+    "4": "safe exploration; original friend selection unresolved",
+    "9": "safe passage; 待第 3 阶段补齐原版宝箱规则",
+    "10": "safe passage; 待第 3 阶段补齐原版障碍规则"
+  },
+  "enemy": {
+    "atk": {"value": 240, "source": "待验证：本服物语配置，非原怪物字段"},
+    "def": {"value": 180, "source": "待验证：本服物语配置，非原怪物字段"},
+    "int": {"value": 120, "source": "待验证：本服物语配置，非原怪物字段"},
+    "attribute": {"value": "evil", "source": "待验证"},
+    "category": {"value": "class1", "source": "待验证"}
+  },
+  "maxTurns": 100,
+  "policySource": "待验证：本服版本化权重、败局归零、兼容演出及分期发奖；不声称原服抽样或战斗公式"
+}

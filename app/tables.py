@@ -124,6 +124,10 @@ class TableCatalog:
         root, _digest = self._load_with_digest(name)
         return root
 
+    def load_versioned(self, name: str) -> tuple[dict[str, Any], str]:
+        """Load rows with the content revision used for hot-reload caches."""
+        return self._load_with_digest(name)
+
     def _load_with_digest(self, name: str) -> tuple[dict[str, Any], str]:
         entry = self.resolve(name)
         path = self.table_dir / entry.file
