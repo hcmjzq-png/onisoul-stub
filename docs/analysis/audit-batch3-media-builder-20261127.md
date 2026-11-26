@@ -2,7 +2,7 @@
 
 日期：2026-11-27；代码基线：`origin/main 30a37f440cee4e7d9818cf24be30b754ae905c33`。
 
-已在仓库外生成 **324 个 UnityWeb PC 包，98,929,425 字节**，覆盖全部缺失或残缺目标。
+已在仓库外生成 **324 个 UnityWeb PC 包，100,582,210 字节**，覆盖全部缺失或残缺目标。
 本批只新增配置、构建器、测试和本报告四个文件；没有修改任何既有仓内文件，未安装资源、未改数据库、未接触云端、未操作 GUI、未合并 PR。
 这是一份离线媒体交付，不代表原 PC 已播放验收。
 
@@ -24,7 +24,9 @@
 “存量有效”要求容器键实际指向同名、PC 平台的纹理，且解码后有可见像素、不是纯色图。
 该计数表达结构和可见性通过，不把未经来源鉴定的历史派生图额外宣传成新抢救原画。
 `repacked_original` 的原画声明针对三张必需纹理：输入解码 RGBA 与输出 RGBA 的 SHA256 完全相同。
-角色模板额外保留的 `_1_01` 头像派生自立绘，清单的 `auxiliary_texture_policy` 明确说明其为派生预览。
+角色模板额外保留的 `_1_01` 头像按配置 `[128, 128]` 从立绘居中裁剪、LANCZOS 高质量缩放，
+清单的 `auxiliary_texture_policy` 明确说明其为派生预览，`auxiliary_verification` 单独记录其对象名、尺寸、可见像素和像素 SHA256。
+三张必需纹理保持原尺寸和原像素，头像的派生处理不改变原画声明范围。
 
 ## 五池前后对照
 
@@ -157,6 +159,8 @@ python tools/build_gacha_raid_media_assets.py --verify-manifest <new-review>/gac
 
 安全边界：拒绝仓库内输出、源目录及其祖先/子目录重叠、运行目录重叠、非空审阅目录覆盖；
 选择过的原盘文件在使用前重新核对 SHA256。清单拒绝越界路径、错误请求哈希、重复或漏列包、字节/摘要不符、错误容器指针及全透明/纯色纹理。
+生成武将包的 `_1_01` 同时校验声明尺寸及独立对象读回；损坏清单缺键、类型错误或非法 JSON 时，CLI 输出简短错误并非零退出，不打印 traceback。
+`audio_scope` 已由构建器正式写入所有新清单，说明逐对象来源、OST 映射依据、原 PC 编码/循环点未从 OST 恢复及客户端待验状态，不依赖构建后手工补字段。
 
 本 PR 不修改 `patrol_assets.py` 或任何静态路由。后续与 PR #139 合并后，覆盖层仅在本地显式启用时引用本清单，
 按清单 category 选择根路径，先查覆盖目录，再回落原目录；默认关闭。
@@ -167,12 +171,14 @@ python tools/build_gacha_raid_media_assets.py --verify-manifest <new-review>/gac
 
 | 检查 | 本轮结果 |
 | --- | --- |
-| `python -S -m unittest tests.test_audit_batch3_media_builder -v` | 14 项，0 failures / 0 errors，未注入实盘变量时 1 项按预期 skip；无 site-packages |
-| `python -m unittest discover -s tests` | 1623 项，0 failures / 0 errors，72 skipped，181.596 秒；日志在审阅目录 `unittest-full.log` |
-| 注入 `ONISOUL_MEDIA_REVIEW_DIR`、`ONISOUL_REAL_TABLE_DIR` 后新增测试模块 | 14 项全部通过，无 skipped，15.617 秒；`unittest-media-real.log` |
-| `--verify-manifest` | 324/324 包通过字节、SHA256、容器、可见性及原画像素/原曲 PCM 一致性检查 |
+| `python -S -m unittest tests.test_audit_batch3_media_builder -v` | 16 项，0 failures / 0 errors，2 项按预期 skip（实盘变量与 Pillow 均未提供）；无 site-packages |
+| 无实盘环境变量的新增测试模块 | 16 项通过，实盘项按预期 skip 1 项，0 failures / 0 errors；`unittest-media-no-env.log` |
+| `python -m unittest discover -s tests` | 1625 项，0 failures / 0 errors，72 skipped，185.492 秒；日志在审阅目录 `unittest-full.log` |
+| 注入 `ONISOUL_MEDIA_REVIEW_DIR`、`ONISOUL_REAL_TABLE_DIR` 后新增测试模块 | 16 项全部通过，无 skipped，21.018 秒；`unittest-media-real.log` |
+| `--verify-manifest` | 324/324 包通过字节、SHA256、容器、可见性、原画像素/原曲 PCM 一致性及 186 个派生头像尺寸检查 |
+| 重建前后对比 | 186 个生成头像均为可见的 128×128；694 张必需纹理与 2 个 AudioClip 的逐对象摘要不变，`audio_scope` 正式生成；`avatar-review-validation.json` |
 | `python tools/contract_check.py` | 402 端点、392 边、111 批次，0 issues |
-| `python tools/check_public_config.py` 及 `--staged` | 全仓 1323 文件 / 暂存 4 文件，均 0 findings；`git diff --cached --check` 通过 |
+| `python tools/check_public_config.py` 及 `--staged` | 全仓 1323 文件 / 本轮暂存 3 文件，均 0 findings；`git diff --cached --check` 通过，PR 相对 main 仍仅原白名单 4 个纯文本文件 |
 
 实盘环境变量仅在验证进程注入，没有在测试文件中写死任何本机 D:/ 或 E:/ 默认路径。
 全量日志里的“云端正式服 已校验，版本 fixture”来自既有单测夹具，未执行真实云端操作；MySQL 集成测试保持未启用。

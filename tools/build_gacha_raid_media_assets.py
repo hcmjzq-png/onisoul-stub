@@ -25,6 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 CONFIG = Path(__file__).resolve().parents[1] / "config/gacha-raid-media-assets.json"
 MANIFEST = "gacha-raid-media-manifest.json"
+AUDIO_SCOPE = ("Audio sources and provenance are recorded per object; OST PCM uses track order and music.json mapping; "
+               "original PC encoded payload and loop boundaries are not recovered from OST; native player pending")
 CATEGORIES = {"gacha_chara", "raid_boss", "battle_bgm"}
 MEDIA_SUFFIXES = {".unity3d", ".assets", ".sharedassets", ".d", ".apk", ".zip", ".rar", ".pkg",
                   ".tga", ".png", ".bmp", ".ogg", ".wav", ".mp3", ".fsb", ".dat", ".ape", ".7z"}
@@ -356,8 +358,15 @@ def fallback_image(name: str, logical: str, suffix: str, cfg: dict, font_path: P
     return image
 
 
-def build_texture_bundle(template: Path, target: dict, images: dict) -> bytes:
-    """Preserve PC v9 metadata and write lossless RGBA32 textures and container keys."""
+def avatar_image(image, cfg: dict):
+    """Derive the auxiliary avatar with a centered crop and high-quality scaling."""
+    from PIL import Image, ImageOps
+    return ImageOps.fit(image, tuple(cfg["fallback_sizes"]["_1_01"]),
+                        method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+
+
+def build_texture_bundle(template: Path, target: dict, images: dict, cfg: dict) -> bytes:
+    """Preserve required RGBA pixels and PC metadata; size the derived avatar."""
     import UnityPy
     from PIL import Image
     from tools.port_legacy_media import unpack_pc, pack_pc, repack_serialized
@@ -378,6 +387,8 @@ def build_texture_bundle(template: Path, target: dict, images: dict) -> bytes:
         image = images.get(name)
         if image is None:
             image = images[target["required"][0]]
+        if suffix == "_1_01":
+            image = avatar_image(image, cfg)
         pixels = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes()
         tree.update(m_Name=name, m_Width=image.width, m_Height=image.height,
                     m_TextureFormat=4, m_MipMap=False, m_CompleteImageSize=len(pixels))
@@ -519,6 +530,12 @@ def verify_manifest(path: Path, *, containers: bool = True) -> dict:
             checked = inspect_bundle(data, row["required"])
             if checked != row["verification"]:
                 raise ValueError("container verification differs: " + rel)
+            if row["category"] == "gacha_chara":
+                auxiliary = inspect_bundle(data, [row["logical"] + "_1_01"])
+                avatar, = auxiliary["objects"]
+                if (auxiliary != row["auxiliary_verification"]
+                        or [avatar["width"], avatar["height"]] != row["avatar_size"]):
+                    raise ValueError("avatar dimensions/verification differ: " + rel)
             for obj in checked["objects"]:
                 original = row["object_sources"][obj["name"]]
                 if original["provenance"] != "visual_fallback":
@@ -575,7 +592,8 @@ def build(args) -> dict:
         ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest = dict(schema_version=1, reversible=True, mounted=False, original_only=args.original_only,
         categories=sorted(categories), config=fingerprint(args.config), table_inputs=[],
-        source_inventory=inventory, pools=pools, targets=[], files=[], native_player_verified=False)
+        source_inventory=inventory, pools=pools, targets=[], files=[], native_player_verified=False,
+        audio_scope=AUDIO_SCOPE)
     for file in sorted(args.tables.glob("*.json")):
         if file.stem in {*cfg["pools"], "character", "item01", "item01Message", "raidBoss", "monsterMessage", "onoff_table", "music"}:
             manifest["table_inputs"].append(fingerprint(file))
@@ -650,7 +668,7 @@ def build(args) -> dict:
                 template = template_chara if target["category"] == "gacha_chara" else template_raid
                 if template is None:
                     raise ValueError("PC texture template unavailable")
-                data = build_texture_bundle(template, target, images)
+                data = build_texture_bundle(template, target, images, cfg)
         target["candidate_errors"] = errors
         if data is None:
             target["status"] = "unresolved"
@@ -665,7 +683,9 @@ def build(args) -> dict:
                 reversible=True, bytes=len(data), sha256=sha(data), object_sources=object_sources,
                 verification=inspect_bundle(data, target["required"]))
             if target["category"] == "gacha_chara":
-                row["auxiliary_texture_policy"] = "Template _1_01 avatar derives from the required portrait; original claims cover only required objects"
+                row["avatar_size"] = cfg["fallback_sizes"]["_1_01"]
+                row["auxiliary_verification"] = inspect_bundle(data, [target["logical"] + "_1_01"])
+                row["auxiliary_texture_policy"] = "Template _1_01 avatar is center-cropped and LANCZOS-resized from the required portrait to configured dimensions; original claims cover only required objects"
             if target["category"] == "battle_bgm":
                 row["source_bundle"] = object_sources[target["logical"]]["source"]
             output = args.output / rel
@@ -704,7 +724,7 @@ def main(argv: list[str] | None = None) -> int:
             if not args.tables or not args.bundles or not args.output:
                 ap.error("build requires --tables, --bundles and --output")
             result = build(args)
-    except (ValueError, OSError, ImportError) as exc:
+    except (ValueError, OSError, ImportError, KeyError, TypeError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False))

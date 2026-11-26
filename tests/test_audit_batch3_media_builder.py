@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import importlib.util
+import io
 import json
 import os
 import struct
@@ -133,6 +134,45 @@ class MediaBuilderSyntheticTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unlisted"):
             media.verify_manifest(path, containers=False)
 
+    def test_corrupt_manifest_cli_reports_error_without_traceback(self):
+        path = self.root / media.MANIFEST
+        for content in ['{"schema_version": 1, "reversible": true}',
+                        '{"schema_version": 1, "reversible": true, "files": null}', '{broken JSON']:
+            path.write_text(content, encoding="utf-8")
+            with self.subTest(content=content), patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(media.main(["--verify-manifest", str(path)]), 1)
+                self.assertTrue(stderr.getvalue().strip())
+                self.assertNotIn("Traceback", stderr.getvalue())
+
+    def test_avatar_uses_config_size_center_crop_and_lanczos_without_changing_source(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("avatar raster checks require optional Pillow")
+        cfg = media.load_config()
+        image = Image.new("RGBA", (512, 768), "green")
+        image.paste("red", (0, 0, 512, 128))
+        image.paste("blue", (0, 640, 512, 768))
+        original = image.tobytes()
+        avatar = media.avatar_image(image, cfg)
+        self.assertEqual(avatar.size, (128, 128))
+        self.assertEqual(avatar.getpixel((64, 64)), (0, 128, 0, 255))
+        for corner in [(0, 0), (127, 127)]:
+            red, green, blue, alpha = avatar.getpixel(corner)
+            # LANCZOS may sample just outside the crop at its boundary; it
+            # must still crop away the red/blue bands rather than stretch them.
+            self.assertGreater(green, 100)
+            self.assertLess(max(red, blue), 32)
+            self.assertEqual(alpha, 255)
+        self.assertEqual(image.tobytes(), original)
+        square = Image.new("RGBA", (1024, 1024), "navy")
+        square.paste("gold", (300, 300, 700, 700))
+        expected = square.resize((128, 128), Image.Resampling.LANCZOS)
+        self.assertEqual(media.avatar_image(square, cfg).tobytes(), expected.tobytes())
+        custom = deepcopy(cfg)
+        custom["fallback_sizes"]["_1_01"] = [64, 96]
+        self.assertEqual(media.avatar_image(image, custom).size, (64, 96))
+
     def test_manifest_rejects_path_escape_wrong_hash_and_false_provenance(self):
         path, manifest, _output = self.byte_manifest()
         for update in [{"relative": "../escape"}, {"relative": "C:/escape"},
@@ -218,6 +258,7 @@ class MediaBuilderSyntheticTest(unittest.TestCase):
         self.assertEqual(result["verification"]["files"], 0)
         self.assertEqual(result["summary"]["gacha_chara"], {"unresolved": 1})
         self.assertFalse((args.output / "bundles").exists())
+        self.assertEqual(media.read_json(args.output / media.MANIFEST)["audio_scope"], media.AUDIO_SCOPE)
 
     def test_no_environment_has_no_implicit_real_disk_dependency(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -249,6 +290,15 @@ class MediaBuilderRealReviewTest(unittest.TestCase):
         self.assertEqual(sum(len(r["ids"]) for r in expected if r["category"] == "raid_boss"), 147)
         self.assertEqual(sum(r["category"] == "raid_boss" for r in expected), 137)
         self.assertFalse(any(r["status"] == "unresolved" for r in manifest["targets"]))
+        self.assertEqual(manifest["audio_scope"], media.AUDIO_SCOPE)
+        cfg = media.load_config()
+        for row in manifest["files"]:
+            if row["category"] == "gacha_chara":
+                self.assertEqual(row["avatar_size"], cfg["fallback_sizes"]["_1_01"])
+                avatar, = row["auxiliary_verification"]["objects"]
+                self.assertEqual(avatar["name"], row["logical"] + "_1_01")
+                self.assertEqual((avatar["width"], avatar["height"]), (128, 128))
+                self.assertGreater(avatar["visible_pixels"], 0)
         for row in manifest["table_inputs"]:
             self.assertEqual(media.fingerprint(Path(row["path"])), row)
         for row in manifest["targets"]:
