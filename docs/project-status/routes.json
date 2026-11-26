@@ -1,5 +1,5 @@
 {
-  "source_commit": "323b42c8da470f3221e07c29691099625992cc79",
+  "source_commit": "5eec9c18f8d8edb2690b147e44621e6846a311e8",
   "source_worktree_dirty": true,
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,

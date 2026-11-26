@@ -78,7 +78,7 @@ NOTES = {
     "politic/support_item/useSkillPotion": "原技能宝珠、下一等级经验列及演进链；支持原PC全数/大批使用，跨阶结算细节待验证",
     "deck/powerUpCharacter": "普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证",
     "battle/executeBattle": "普通恶鬼、VS、大合战与story/1/1/1真实owned遭遇；其他模式委派，第一章原PC待回归",
-    "quest/openQuest": "正常unlockQuest资格、story/1/1/1只读入口；其他类型保持原处理器",
+    "quest/openQuest": "正常unlockQuest资格、story/1/1/1只读入口；已登录event/event2/event3/random/random2菜单探测返回关闭态空映射，不读写存档；其余委派",
     "quest/getQuestProgress": "第一章真实run及旧巡检/教学进度只读投影；不创建参与记录",
     "quest/getChapterData": "第一话area1真实步数/首通；其他区域旧巡检投影，不置整话完成",
     "quest/getQuestCompleteFlags": "第一章不标整话/整篇完成；旧巡检其余旗标保留，无发奖资格",

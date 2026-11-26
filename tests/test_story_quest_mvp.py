@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from app import state
 from app.business.gameplay import GameplayService
-from app.business.local_quest_debug import advance_patrol_step
+from app.business.local_quest_debug import DEBUG_FRONT, advance_patrol_step
 from app.business.local_state_debug import LocalStateDebug
 from app.business.patrol_story import PatrolStory
 from app.business.registry import Registry
@@ -560,13 +560,72 @@ class StoryMvpTests(unittest.TestCase):
             self.assertIs(calls[-1][0], item)
         self.assertEqual(len(calls), 8)
 
-    def test_main_registry_wires_menu_without_local_mount_or_overlay(self):
-        with patch("app.main.GameplayService", return_value=self.service):
-            registry = build_registry()
+    def test_main_registry_preserves_all_ten_story_paths(self):
+        with patch("app.main.GameplayService", return_value=self.service), patch(
+                "app.main.StoryQuest", return_value=self.story):
+            self.registry = build_registry()
         before = self.saved()
-        self.assertTrue(registry.dispatch("quest/openQuest", {"questType": "story"}, self.session)[1]["succeeded"])
-        self.assertEqual(registry.dispatch("quest/getChapterData", PARAMS, self.session)[1]["area1"]["maxStep"], 15)
+        opened = self.okay(self.query("openQuest", {"questType": "story"}))
+        self.assertEqual(opened["questIds"], {QUEST: {}})
+        self.assertIs(opened["addWork"], False)
+        self.assertEqual(self.query("getQuestProgress", {})["story"]["current"], self.story.position(0))
+        flags = self.query("getQuestCompleteFlags")
+        self.assertNotIn("succeeded", flags)
+        self.assertIs(type(flags[QUEST]["chapter1"]), float)
+        self.assertIs(self.query("getQuestRewardOpenFlags")["chapter1"], False)
+        chapter = self.okay(self.query("getChapterData"))
+        for field, expected in (("complete", 0.0), ("step", 0.0), ("maxStep", 15.0)):
+            self.assertIs(type(chapter["area1"][field]), float)
+            self.assertEqual(chapter["area1"][field], expected)
         self.assertEqual(self.saved(), before)
+        self.advance()
+        self.assertEqual(self.query("getQuestEncount")["story"]["step"], 15.0)
+        self.assertEqual(self.query("getQuestBossPunish")["script"], self.story.config["script"])
+        self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
+        self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 35)
+
+    def test_main_registry_preserves_nineteen_other_patrol_areas_and_debug_front(self):
+        self.update(lambda p: p.update({DEBUG_FRONT: dict(chapter=2, area=3), PatrolStory.KEY: dict(
+            version=1, areas={f"{c}_{a}": dict(step=0, complete=False, receipts={}, battle=None)
+                             for c in (1, 2) for a in range(1, 11) if (c, a) != (1, 1)})}))
+        # Patrol's existing loader normalizes caps/unlocks; start from that saved
+        # shape so this assertion measures the menu/debug projection itself.
+        self.states.save(self.service._prepare_state(self.saved(), self.pid), self.pid)
+        with patch("app.main.GameplayService", return_value=self.service), patch(
+                "app.main.StoryQuest", return_value=self.story), patch(
+                "app.business.local_quest_debug.enabled", return_value=True), patch(
+                "app.state.load", side_effect=self.states.load), patch(
+                "app.state.atomic", self.atomic), patch(
+                "app.business.raid_encounters.RaidEncounters.advance", return_value=None):
+            self.registry = build_registry()
+            before = self.saved()
+            self.assertEqual(self.query("openQuest")["questIds"], {QUEST: {}})
+            normal = self.query("getQuestCompleteFlags")
+            debug = self.query("debug/debugGetQuestCompleteFlags")
+            self.assertEqual(normal[QUEST]["chapter1"], 0.0)
+            self.assertEqual(debug[QUEST]["chapter1"], 1.0)
+            self.assertEqual(self.query("debug/debugOpenQuest")["questIds"], {QUEST: {}})
+            chapter = self.okay(self.query("getChapterData", dict(PARAMS, chapterId=2)))
+            self.assertEqual([chapter[f"area{a}"]["complete"] for a in (1, 2, 3)], [1.0, 1.0, 0.0])
+            self.assertEqual(self.saved(), before)
+            for chapter_id in (1, 2):
+                for area_id in range(1, 11):
+                    if (chapter_id, area_id) == (1, 1):
+                        continue
+                    with self.subTest(chapter=chapter_id, area=area_id):
+                        params = dict(PARAMS, chapterId=chapter_id, areaId=area_id,
+                                      expectedStep=0, operationId=f"{chapter_id * 10 + area_id:032x}")
+                        step = self.okay(self.query("executeQuestEx", params))
+                        self.assertEqual(step["executeInfo"]["step"], 1.0)
+                        self.assertEqual(step["rewardInfo"], {})
+                        self.assertEqual(self.saved()[PatrolStory.KEY]["areas"][f"{chapter_id}_{area_id}"]["step"], 1)
+            saved = self.saved()
+            self.assertEqual(len(saved[PatrolStory.KEY]["areas"]), 19)
+            self.assertNotIn(KEY, saved)
+            self.assertEqual(saved["actionPoints"], before["actionPoints"])
+            self.assertEqual(saved["resources"], before["resources"])
+            self.assertEqual(saved["characters"], before["characters"])
 
     def test_market_tutorial_and_achievements_are_not_written_by_story(self):
         self.update(lambda p: p.update(adventureV1={"version": 1, "storyLifecycle": {"producer": "fixture", "events": {}}},

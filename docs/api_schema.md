@@ -86,7 +86,7 @@
 
 | 接口与字段 | 来源与隔离服行为 |
 | --- | --- |
-| `quest/openQuest` 的 `questType/questIds/addWork` | **bundle**，原 PC 选择器读取物语类型和开放记录。本地无活动排期时，活动类型的 `questIds` 为空。 |
+| `quest/openQuest` 的 `questType/questIds/addWork` | **bundle**，原 PC 选择器读取物语类型和开放记录。主线对已登录的 event/event2/event3/random/random2 菜单探测沿用关闭态兼容策略：`questIds={}`、`addWork=false`，不读写玩家状态；原服排期／随机开放规则待验证。 |
 | `quest/getQuestProgress`、`quest/getQuestCompleteFlags`、`quest/getQuestRewardOpenFlags` | **bundle**，沿用原 PC `QuestDataCache` 的进度和 `chapter1` 至 `chapter5` 的格式。预览用关卡表的 `enable/clientEnable` 决定可见范围，收藏和完成状态按实际存档或未播放状态返回。 |
 | `quest/getChapterData` 的 `complete/clearCount/areaN`，区域的 `step/maxStep/itemN.open` | **bundle**，原 PC 区域选择器使用 `quest_1_index` 的步数和首个小节的奖励槽。补测其余章时回传未开始进度。 |
 | `quest/executeQuestEx` 的 `expectedStep/operationId` | **验收工具字段**，由隔离客户端追加，复用一次点击的身份以防重试重复扣点。 |

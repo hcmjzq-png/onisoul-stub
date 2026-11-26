@@ -12,6 +12,30 @@ OPEN_QUEST = "quest/openQuest"
 PROGRESS = "quest/getQuestProgress"
 FLAGS = "quest/getQuestCompleteFlags"
 EVENT_TYPES = frozenset({"event", "event2", "event3"})
+CLOSED_MODE_TYPES = EVENT_TYPES | {"random", "random2"}
+
+
+def register_closed_mode_open_quest(registry: Registry, service: Any) -> None:
+    """Wrap only closed-mode menu probes, without loading or saving a player.
+
+    This read-only compatibility response is safe in every environment. Story,
+    unknown modes and requests beyond the menu's questType/token parameters
+    retain the previous handler, including all gameplay write restrictions.
+    """
+    previous = registry._handlers.get(OPEN_QUEST, placeholders.make_handler(OPEN_QUEST))
+
+    def open_closed_mode(params: dict, session: dict | None) -> dict:
+        kind = params.get("questType")
+        if (not isinstance(kind, str) or kind not in CLOSED_MODE_TYPES
+                or params.keys() - {"questType", "token"}):
+            return previous(params, session)
+        if not service._player_id(session):
+            return service._failure(OPEN_QUEST, "authentication required")
+        # Same empty-map semantics as LocalQuestMenu.open_quest: disable the
+        # mode without interrupting the menu or creating any participation.
+        return response_shapes.success(OPEN_QUEST, {"questType": kind, "questIds": {}, "addWork": False})
+
+    registry.register(OPEN_QUEST, open_closed_mode)
 
 
 class LocalQuestMenu(AdventureEvents):

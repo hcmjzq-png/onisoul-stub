@@ -298,7 +298,7 @@ S08	quest/getQuestEncountWorks	contract_default	app.business.placeholders	placeh
 S08	quest/getQuestProgress	dedicated_handler	app.business.story_quest	route	第一章真实run及旧巡检/教学进度只读投影；不创建参与记录
 S08	quest/getQuestRewardOpenFlags	dedicated_handler	app.business.story_quest	route	第一章未完成整话，话奖励仍关闭；不创建奖励记录
 S08	quest/getRandomQuestRanking	contract_default	app.business.placeholders	placeholder_quest_getRandomQuestRanking	仅契约默认回包；未实现玩法
-S08	quest/openQuest	dedicated_handler	app.business.story_quest	route	正常unlockQuest资格、story/1/1/1只读入口；其他类型保持原处理器
+S08	quest/openQuest	dedicated_handler	app.business.local_quest_menu	open_closed_mode	正常unlockQuest资格、story/1/1/1只读入口；已登录event/event2/event3/random/random2菜单探测返回关闭态空映射，不读写存档；其余委派
 S08	quest/openTreasureBox	explicit_failure	app.business.placeholders	placeholder_quest_openTreasureBox	缺少 owned treasure encounter and verified reward selection
 S08	quest/useSoulToStep	explicit_failure	app.business.placeholders	placeholder_quest_useSoulToStep	缺少 verified soul cost and stable logical step identity
 S11	ranking/getBriefOfBattle	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfBattle	仅契约默认回包；未实现玩法
