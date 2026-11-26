@@ -22,7 +22,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def package(stage22: Path, combo: Path, commit: str, output: Path):
+def package(stage22: Path, combo: Path, commit: str, output: Path, presentation: Path | None = None):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("full source commit required")
     readback = json.loads((combo/"native-readback.json").read_bytes())
@@ -67,6 +67,18 @@ def package(stage22: Path, combo: Path, commit: str, output: Path):
                 raise ValueError("visual changed since readback")
             sources["assets/pc/"+row["runtime_path"]] = path
     sources["assets/pc/patrol-first-two/manifest.json"] = combo/"visuals/manifest.json"
+    presentation_coverage = None
+    if presentation is not None:
+        from tools.verify_story_combo import verify_presentation
+        candidate = verify_presentation(presentation)
+        for row in candidate["files"]:
+            sources["assets/pc/patrol-first-two/presentation/"+row["file"]] = presentation/row["staged_file"]
+        sources["assets/pc/patrol-first-two/presentation/presentation-manifest.json"] = presentation/"presentation-manifest.json"
+        sources["server/app/transport/patrol_assets.py"] = ROOT/"app/transport/patrol_assets.py"
+        sources["server/config/story-presentation-assets.json"] = ROOT/"config/story-presentation-assets.json"
+        presentation_coverage = dict(files=len(candidate["files"]), scripts=20,
+                                     collectionPortraits=len(candidate["characters"]), bgm=10,
+                                     footsteps=12, appearanceClips=candidate["sounds"]["appearance_clips"])
     records = [dict(runtimePath=name, bytes=path.stat().st_size, sha256=digest(path))
                for name, path in sorted(sources.items())]
     # Check actual merged source bytes, including new compiler/tests, so squash merges work too.
@@ -84,6 +96,8 @@ def package(stage22: Path, combo: Path, commit: str, output: Path):
         rootAssetRevisionBumpRequired=True, containsPrivateSnapshots=False,
         activation="After merge: validate source bytes on origin/main; back up allowlisted files; sync together; raise existing local rootRevision; restart the existing local instance.",
         rollback="Use the private backup restore list, including rootRevision; original preserved images remain untouched.")
+    if presentation_coverage:
+        manifest["coverage"]["presentation"] = presentation_coverage
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, path in sorted(sources.items()):
             archive.writestr(name, path.read_bytes())
@@ -103,8 +117,9 @@ def main():
     for flag in ("stage22", "combo", "out"):
         parser.add_argument("--"+flag, required=True, type=Path)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--presentation", type=Path, help="include the complete read-back B presentation overlay, client and withdrawable music pack")
     args = parser.parse_args()
-    print(json.dumps(package(args.stage22, args.combo, args.commit, args.out)))
+    print(json.dumps(package(args.stage22, args.combo, args.commit, args.out, args.presentation)))
 
 
 if __name__ == "__main__":
