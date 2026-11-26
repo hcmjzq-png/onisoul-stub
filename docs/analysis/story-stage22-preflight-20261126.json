@@ -5180,6 +5180,11 @@
       "command": "python tools/check_public_config.py --staged",
       "checked": 14,
       "findings": 0
+    },
+    "deliveryMetadataPublicConfigStaged": {
+      "command": "python tools/check_public_config.py --staged",
+      "checked": 2,
+      "findings": 0
     }
   },
   "rewardImplementationCommit": "760236aac261c69979c07cbf096853fcf61f80c2",
@@ -5236,7 +5241,19 @@
     "exactPaths": "deployment-manifest.json inside tools/package_story_stage22.py output ZIP",
     "activationMetadataFiles": 1,
     "activationMetadataPath": "assets/pc/<existing-release>/active.json (raise rootRevision)",
-    "includesPrivateSnapshots": false
+    "includesPrivateSnapshots": false,
+    "archive": {
+      "file": "story-stage22-delivery.zip",
+      "sourceRuntimeCommit": "9505d15c55a55f16b2c5dce968e18c496e0f4b67",
+      "bytes": 7840925,
+      "sha256": "33182271f3a0e17a96eac3cde871fb2e8a1bfc7ed146266be397ae38050b0424",
+      "runtimeFiles": 584,
+      "zipEntries": 585,
+      "crcErrors": 0,
+      "currentRuntimeFileMatches": 584,
+      "runtimeModified": false,
+      "commitNote": "The following report-only commit records this hash; all 584 runtime files remain identical to sourceRuntimeCommit"
+    }
   },
   "reviewFixes": {
     "reviewedCommit": "1c7db4035ca1ec0c4873ce1b4f4c91757e71ffdf",
