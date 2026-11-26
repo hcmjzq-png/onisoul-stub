@@ -11,7 +11,7 @@
 | 第一章15个section、cost向前继承、末节stepCount=-1 | bundle | 每步1 MP；非完整随机事件表执行器 |
 | Boss name/maxHp/voice/images | bundle | 原HP 2700；名称、语音、图像保留 |
 | 攻240／防180／智120、evil/class1、最多100轮 | 待验证，本服配置 | `config/story-quest-mvp.json`逐项标来源；不拿preAtk/preDef/preInt当敌人数值 |
-| 15格、末格type6巡检脚本、失败归零 | 待验证，兼容策略 | 原表末格type7保持不变；继续现有生成脚本 |
+| 15格、巡检脚本、失败归零 | 待验证，兼容策略 | 末格已对齐原表Boss type7；继续现有生成脚本，见末格闭环修复记录 |
 | 对白／缺图 | 现有兼容资产 | 仍为「剧情生成中」／透明占位；未称恢复原稿 |
 
 夹具只读选取原导出表，`tests/fixtures/story_mvp/source-proof.json`记录源文件摘要及选行键；未改运行表、原奖励行或任何资源文件。
