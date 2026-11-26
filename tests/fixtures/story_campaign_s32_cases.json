@@ -1,0 +1,11 @@
+{
+  "source_status": "bundle",
+  "notes": "Independent expected terminal facts, cross-checked against original section rows; no original reward payload inferred.",
+  "cases": [
+    {"key": "story/1/1/1", "terminalMode": "terminal_boss", "bossSteps": [15], "bossMonsterId": "q_boss_0001_01"},
+    {"key": "story/3/4/10", "terminalMode": "mid_boss_then_finish", "bossSteps": [10], "bossMonsterId": "q_boss_0003_40"},
+    {"key": "story/3/5/3", "terminalMode": "no_boss_all_steps", "bossSteps": [], "bossMonsterId": null},
+    {"key": "story/7/5/9", "terminalMode": "mid_boss_then_finish", "bossSteps": [10], "bossMonsterId": "q_boss_0007_49"},
+    {"key": "story/8/1/7", "terminalMode": "mid_boss_then_finish", "bossSteps": [14], "bossMonsterId": "q_boss_0008_07"}
+  ]
+}
