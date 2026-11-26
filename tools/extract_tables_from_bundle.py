@@ -108,16 +108,17 @@ def main(argv: list[str] | None = None) -> int:
     assets = extract_assets(container, declared)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    skipped = 0
+    skipped = {name for name in declared if args.only_missing and (out / name).is_file()}
+    written = 0
     for name, asset in assets.items():
         target = out / name
-        if args.only_missing and target.exists():
-            skipped += 1
+        if name in skipped:
             continue
         temporary = target.with_suffix(".json.tmp")
         temporary.write_bytes(asset.raw)
         temporary.replace(target)
-    missing = sorted(set(declared) - assets.keys())
+        written += 1
+    missing = sorted(set(declared) - assets.keys() - skipped)
     if args.report:
         Path(args.report).write_text(json.dumps({
             "bundle_sha256": hashlib.sha256(Path(args.bundle).read_bytes()).hexdigest(),
@@ -125,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
             "tables": [assets[name].evidence() for name in sorted(assets)],
             "missing": missing,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"validated={len(assets)} written={len(assets) - skipped} skipped={skipped} missing={len(missing)}")
+    print(f"validated={len(assets)} written={written} skipped={len(skipped)} missing={len(missing)}")
     for name in missing:
         print(f"stub has no assets: {name}")
     return 1 if missing else 0

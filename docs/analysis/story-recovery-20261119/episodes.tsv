@@ -1,0 +1,41 @@
+﻿id	questNo	chapterNo	arc_title	episode_title	arc_description	episode_description	episode_description_status	area_count	title_matched_video_areas	video_count	frame_verified_areas	dialogue_status	staging_status
+1_1	1	1	领内巡检篇	第一话「不合季节的樱花树」	在领地内巡逻，解决让人们烦恼的怪奇事件	村内出现「不合季节的樱花树绽放了」的异变	original_summary	10	1,2,3,4,5,6,7,8,9,10	12	1,2,3,4,5,6,7,8,9,10	partial_scene_summaries	sampled narrative staging; exact timings unknown
+1_2	1	2	领内巡检篇	第二话「行踪不明的渔民」	在领地内巡逻，解决让人们烦恼的怪奇事件	打倒诱拐领内人民进行人体实验的吉尔旦士坦	original_summary	10	1,2,3,4,5,6,7,8,9,10	10	1,2,3,4,5,6,7,8,9,10	partial_scene_summaries	sampled narrative staging; exact timings unknown
+1_3	1	3	领内巡检篇	第三话「被遗忘的矿山」	在领地内巡逻，解决让人们烦恼的怪奇事件	因为矿山出现幻魔，而出现生锈状况	original_summary	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+1_4	1	4	领内巡检篇	第四话「铁青色的街道」	在领地内巡逻，解决让人们烦恼的怪奇事件	因为山贼出没会对商业产生负面影响，所以要击退他们	original_summary	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+1_5	1	5	领内巡检篇	第五话「幻魔光辉之地 」	在领地内巡逻，解决让人们烦恼的怪奇事件	幻魔开始入侵领地外的荒野	original_summary	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+2_1	2	1	京都美妃篇	第一话「来自京都的书信」	前往京都，追查京都骚动事件之谜的真相	京都美妃篇第1话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+2_2	2	2	京都美妃篇	第二话「被盯上的美女」	前往京都，追查京都骚动事件之谜的真相	京都美妃篇第2话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+2_3	2	3	京都美妃篇	第三话「美丽之瞳」	前往京都，追查京都骚动事件之谜的真相	京都美妃篇第3话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+2_4	2	4	京都美妃篇	第四话「邪恶之刀」	前往京都，追查京都骚动事件之谜的真相	京都美妃篇第4话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+2_5	2	5	京都美妃篇	第五话「美丽的牺牲」	前往京都，追查京都骚动事件之谜的真相	京都美妃篇第5话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+3_1	3	1	近畿神剑篇 壹	第一话「阴阳」	赌上「草薙剑」，与开始现身的巨恶对峙	近畿神剑篇　壹第1话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+3_2	3	2	近畿神剑篇 壹	第二话「六角慕情」	赌上「草薙剑」，与开始现身的巨恶对峙	近畿神剑篇　壹第2话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+3_3	3	3	近畿神剑篇 壹	第三话「魔境尾张」	赌上「草薙剑」，与开始现身的巨恶对峙	近畿神剑篇　壹第3话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+3_4	3	4	近畿神剑篇 壹	第四话「神域伊势物语」	赌上「草薙剑」，与开始现身的巨恶对峙	近畿神剑篇　壹第4话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+3_5	3	5	近畿神剑篇 壹	第五话「大和武艺帐」	赌上「草薙剑」，与开始现身的巨恶对峙	近畿神剑篇　壹第5话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+4_1	4	1	近畿神剑篇 贰	第一话「茶与佛」	透过各式各样的相遇，战事在近畿一带扩展开来	近畿神剑篇　贰第1话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+4_2	4	2	近畿神剑篇 贰	第二话「播磨二兵卫记」	透过各式各样的相遇，战事在近畿一带扩展开来	近畿神剑篇　贰第2话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+4_3	4	3	近畿神剑篇 贰	第三话「丹后之商人魂」	透过各式各样的相遇，战事在近畿一带扩展开来	近畿神剑篇　贰第3话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+4_4	4	4	近畿神剑篇 贰	第四话「杂贺孙市大烟火」	透过各式各样的相遇，战事在近畿一带扩展开来	近畿神剑篇　贰第4话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+4_5	4	5	近畿神剑篇 贰	第五话「枭雄，混混，恶童」	透过各式各样的相遇，战事在近畿一带扩展开来	近畿神剑篇　贰第5话说明	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+5_1	5	1	近畿神剑篇 参	第一话「伊贺美忍传」	到了一决胜负之时。「草薙剑」究竟会落入谁的手中……	第一话说明文	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+5_2	5	2	近畿神剑篇 参	第二话「畿内群像‧前」	到了一决胜负之时。「草薙剑」究竟会落入谁的手中……	第二话说明文	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+5_3	5	3	近畿神剑篇 参	第三话「畿内群像‧后」	到了一决胜负之时。「草薙剑」究竟会落入谁的手中……	第三话说明文	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+5_4	5	4	近畿神剑篇 参	第四话「剑峰晴明神社」	到了一决胜负之时。「草薙剑」究竟会落入谁的手中……	第四话说明文	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+5_5	5	5	近畿神剑篇 参	第五话「决战，竹生岛」	到了一决胜负之时。「草薙剑」究竟会落入谁的手中……	第五话说明文	placeholder	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+6_1	6	1	龙虎冲突篇 壹	第一话「六位藏人推参」	近畿激战后数个月。京都的使者来此拜访		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+6_2	6	2	龙虎冲突篇 壹	第二话「川中岛之战」	近畿激战后数个月。京都的使者来此拜访		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+6_3	6	3	龙虎冲突篇 壹	第三话「七种祭器‧金之小刀」	近畿激战后数个月。京都的使者来此拜访		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+6_4	6	4	龙虎冲突篇 壹	第四话「幻魔咒言记」	近畿激战后数个月。京都的使者来此拜访		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+6_5	6	5	龙虎冲突篇 壹	第五话「巴」	近畿激战后数个月。京都的使者来此拜访		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+7_1	7	1	龙虎冲突篇 贰	第一话「斋藤家异闻录」	能够找到拯救消失于异界之川中岛的方法吗……		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+7_2	7	2	龙虎冲突篇 贰	第二话「八百比丘尼与六文钱」	能够找到拯救消失于异界之川中岛的方法吗……		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+7_3	7	3	龙虎冲突篇 贰	第三话「加贺之热斗」	能够找到拯救消失于异界之川中岛的方法吗……		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+7_4	7	4	龙虎冲突篇 贰	第四话「灵地巡回～骏河富士宫～」	能够找到拯救消失于异界之川中岛的方法吗……		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+7_5	7	5	龙虎冲突篇 贰	第五话「血浓于水」	能够找到拯救消失于异界之川中岛的方法吗……		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+8_1	8	1	龙虎冲突篇 参	第一话「信州诹访兵败如山倒」	集结的英雄们。其力量将引发奇迹		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+8_2	8	2	龙虎冲突篇 参	第二话「越中行‧兄弟阋墙」	集结的英雄们。其力量将引发奇迹		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+8_3	8	3	龙虎冲突篇 参	第三话「无血开城反美人计」	集结的英雄们。其力量将引发奇迹		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+8_4	8	4	龙虎冲突篇 参	第四话「决战三方原」	集结的英雄们。其力量将引发奇迹		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified
+8_5	8	5	龙虎冲突篇 参	第五话「龙虎迅猛」	集结的英雄们。其力量将引发奇迹		missing	10		0		unrecovered	PC traversal config only; narrative script and video staging unverified

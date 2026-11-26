@@ -1,0 +1,13 @@
+source_id	questNo	chapterNo	areaNo	timestamp	observed_staging	limits	url
+yakumo-1-1-2	1	1	2	00:00	森林背景；玩家在左；无说话者名的叙述文字与下一页标记	录像从已有画面开始；没有看到本段进入过程	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:05	玩家留在左侧并压暗；姓名栏为???；没有看见对应说话者立绘	画外音；不能确定语音音效或出现起点	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:10	みの吉在右上方倒悬；姓名栏改为みの吉；玩家左暗	5秒间隔静帧；没有测量入场动画秒数	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:15	みの吉继续说话；玩家左暗；森林背景	与10秒正文不同；未统计这5秒内全部换页	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:20	背景出现洞口；玩家左、みの吉右；正文区改为两个横向选项	仅见二选一界面；选择结果及另一选项的流程待核	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:25	洞口背景；选择框消失，恢复みの吉姓名栏和正文；玩家左暗	不能据此判定上一选择实际选中了哪项	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:30	女性忍者在右侧提亮；玩家左侧压暗；姓名栏为???	与后续かえで同一立绘；入场方向、持续时间待核	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:35	进入对战表现；右方かえで；左方队伍、卡牌与战斗数值	战斗画面；不能据5秒间隔推出战斗开始、结算时间或是否剪辑	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:40	回到洞口对话；忍者右亮、玩家左暗；姓名栏显示かえで	已见姓名揭示；未核实战斗结束到本页的完整衔接	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:45	かえで继续在右侧说话；保留玩家左暗和洞口背景	与40秒正文不同；不据两帧推断期间没有其他页面	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:50	右侧换回倒悬みの吉并显示其姓名；玩家左暗	かえで退场与みの吉入场的具体方式未测	https://www.youtube.com/watch?v=1nq0PnTeXwo
+yakumo-1-1-2	1	1	2	00:55	みの吉继续在右侧说话；洞口背景、正文框与下一页标记	播放器总长57.121秒；55秒后到片尾未逐帧核对，不能认定完整收尾	https://www.youtube.com/watch?v=1nq0PnTeXwo
