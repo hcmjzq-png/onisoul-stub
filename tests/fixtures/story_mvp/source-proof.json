@@ -1,0 +1,247 @@
+{
+  "quest_1_0001": {
+    "source": "bundle: original exported quest_1_0001.json",
+    "sourceSha256": "c8c4a293e6565a09c0a3c91fa08c8cef56202fe1e13d4272b5e6d29a104db693",
+    "selectedRows": [
+      "1_1_1",
+      "1_1_2",
+      "1_1_3",
+      "1_1_4",
+      "1_1_5",
+      "1_1_6",
+      "1_1_7",
+      "1_1_8",
+      "1_1_9",
+      "1_1_10",
+      "1_1_11",
+      "1_1_12",
+      "1_1_13",
+      "1_1_14",
+      "1_1_15",
+      "1_2_1",
+      "1_3_1",
+      "1_4_1",
+      "1_5_1",
+      "1_6_1",
+      "1_7_1",
+      "1_8_1",
+      "1_9_1",
+      "1_10_1",
+      "2_1_1",
+      "2_2_1",
+      "2_3_1",
+      "2_4_1",
+      "2_5_1",
+      "2_6_1",
+      "2_7_1",
+      "2_8_1",
+      "2_9_1",
+      "2_10_1"
+    ]
+  },
+  "quest_1_0001_reward": {
+    "source": "bundle: original exported quest_1_0001_reward.json",
+    "sourceSha256": "cea190a072973043bfad4337578625f869a99dba5321f9ed36355257e6077089",
+    "selectedRows": [
+      "quest_1_0001_09_001"
+    ]
+  },
+  "quest_1_index": {
+    "source": "bundle: original exported quest_1_index.json",
+    "sourceSha256": "8941d1b097a1a776ee2148d8c34a4136878e863fd24afcce30ce1cc521d9443e",
+    "selectedRows": [
+      "1_1",
+      "1_2",
+      "1_3",
+      "1_4",
+      "1_5"
+    ]
+  },
+  "monster_story_1": {
+    "source": "bundle: original exported monster_story_1.json",
+    "sourceSha256": "e29a3e2bb2d320c3a61014b25c8f400e813a823e161e73c485a0711e2e3bbdd4",
+    "selectedRows": [
+      "q_boss_0001_01"
+    ]
+  },
+  "item01": {
+    "source": "bundle: original exported item01.json",
+    "sourceSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+    "selectedRows": [
+      "item01_0033001",
+      "item01_0054001",
+      "item01_0000101",
+      "item01_0900101",
+      "item01_0900201",
+      "item01_0900401"
+    ]
+  },
+  "character": {
+    "source": "bundle: original exported character.json",
+    "sourceSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+    "selectedRows": [
+      "chara1_00001_01",
+      "chara1_00330_01",
+      "chara1_00540_01",
+      "chara1_09001_01",
+      "chara1_09002_01",
+      "chara1_09004_01"
+    ]
+  },
+  "item01Message": {
+    "source": "bundle: original exported item01Message.json",
+    "sourceSha256": "02584352f87445138613f5dbe1226035b3338b6bc8289fec368016cd10d1e237",
+    "selectedRows": [
+      "ITEM_MSG_01_0000101_NAME",
+      "ITEM_MSG_01_0033001_NAME",
+      "ITEM_MSG_01_0054001_NAME",
+      "ITEM_MSG_01_0900101_NAME",
+      "ITEM_MSG_01_0900201_NAME",
+      "ITEM_MSG_01_0900401_NAME"
+    ]
+  },
+  "monsterMessage": {
+    "source": "bundle: original exported monsterMessage.json",
+    "sourceSha256": "58e8332cee29d41104b934738fb5138da045df16a0851ee46f0567ae3ee54a94",
+    "selectedRows": [
+      "MONSTER_MSG_NAME_1_00011_01"
+    ]
+  },
+  "raidBossEncount": {
+    "source": "bundle: original exported raidBossEncount.json",
+    "sourceSha256": "3edf945b02c39e536f09e9839eebc1cafc977dbd9dc0094e573e74550892296d",
+    "selectedRows": [
+      "raidBossEncount_1_0001"
+    ]
+  },
+  "commonEffect": {
+    "source": "bundle: original exported commonEffect.json",
+    "sourceSha256": "d450f7787de6a3261e9d8364ef529e873fd099c8cbb061a11fbeb0b21180757b",
+    "selectedRows": [
+      "effect_00001_01"
+    ]
+  },
+  "country_setting": {
+    "source": "bundle: original exported country_setting.json",
+    "sourceSha256": "a1efe4e7c13ea533439808599786bffc55454f62674e6e70155b8a707f6c8a83",
+    "selectedRows": [
+      "country01"
+    ]
+  },
+  "raidBoss": {
+    "source": "bundle: original exported raidBoss.json",
+    "sourceSha256": "2b2d3dc47c66ef80484935807559397882cc05c3b33b86842e4fcae554489fb1",
+    "selectedRows": [
+      "raidBoss1_00019_01",
+      "raidBoss1_00034_01",
+      "raidBoss1_00082_01",
+      "raidBoss1_00105_01"
+    ]
+  },
+  "raidBossLevel": {
+    "source": "bundle: original exported raidBossLevel.json",
+    "sourceSha256": "52b2269f80e1ceff2595e71c5fc965251ee66ac76da96a23cddfc0ff1104c488",
+    "selectedRows": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "64",
+      "65",
+      "66",
+      "67",
+      "68",
+      "69",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99",
+      "100"
+    ]
+  }
+}

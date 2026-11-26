@@ -1,0 +1,3254 @@
+{
+  "quest_1_0001": {
+    "1_1_1": {
+      "id": "1_1_1",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 1,
+      "nextId": "1_1_2",
+      "preAtk": 1440,
+      "preDef": 1080,
+      "preInt": 1080,
+      "firstClearReward": "quest_1_0001_09_001",
+      "clearReward": "quest_1_0001_09_101",
+      "startScriptId": "stq1_100110_01",
+      "endScriptId": "stq1_100110_99",
+      "cost": 1,
+      "item1": "item08_0102701",
+      "item2": "item01_0049801",
+      "item3": "item01_0114001",
+      "item4": "item01_0072201",
+      "itemComplete": "quest_1_0001_04_001",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0017_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_2": {
+      "id": "1_1_2",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 2,
+      "nextId": "1_1_3",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_08",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_02",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_3": {
+      "id": "1_1_3",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 3,
+      "nextId": "1_1_4",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_08",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_4": {
+      "id": "1_1_4",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 4,
+      "nextId": "1_1_5",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_08",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_03",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_5": {
+      "id": "1_1_5",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 5,
+      "nextId": "1_1_6",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_08",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_6": {
+      "id": "1_1_6",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 6,
+      "nextId": "1_1_7",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_04",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_7": {
+      "id": "1_1_7",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 7,
+      "nextId": "1_1_8",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_8": {
+      "id": "1_1_8",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 8,
+      "nextId": "1_1_9",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_05",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_9": {
+      "id": "1_1_9",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 9,
+      "nextId": "1_1_10",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_10": {
+      "id": "1_1_10",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 10,
+      "nextId": "1_1_11",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_06",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_11": {
+      "id": "1_1_11",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 11,
+      "nextId": "1_1_12",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_12": {
+      "id": "1_1_12",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 12,
+      "nextId": "1_1_13",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        1,
+        "stq1_100110_07",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_13": {
+      "id": "1_1_13",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 13,
+      "nextId": "1_1_14",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_14": {
+      "id": "1_1_14",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 14,
+      "nextId": "1_1_15",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": 1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_101",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_1_15": {
+      "id": "1_1_15",
+      "chapterNo": 1,
+      "areaNo": 1,
+      "sectionNo": 15,
+      "nextId": "1_2_1",
+      "preAtk": "",
+      "preDef": "",
+      "preInt": "",
+      "firstClearReward": "",
+      "clearReward": "",
+      "startScriptId": "",
+      "endScriptId": "",
+      "cost": "",
+      "item1": "",
+      "item2": "",
+      "item3": "",
+      "item4": "",
+      "itemComplete": "",
+      "battleRule": "",
+      "stepCount": -1,
+      "inBGM": "",
+      "bgm": "music_village",
+      "groundMaterial": 1,
+      "bgImage": "qbg5_1312_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        100,
+        7,
+        "stq1_100110_98",
+        "q_boss_0001_01",
+        "quest_1_0001_07_1001",
+        "none",
+        "quest_1_0001_06_9002"
+      ],
+      "event2": [
+        0
+      ],
+      "event3": [
+        0
+      ],
+      "event4": [
+        0
+      ],
+      "event5": [
+        0
+      ],
+      "event6": [
+        0
+      ],
+      "event7": [
+        0
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_2_1": {
+      "id": "1_2_1",
+      "chapterNo": 1,
+      "areaNo": 2,
+      "sectionNo": 1,
+      "nextId": "1_2_2",
+      "preAtk": 1826,
+      "preDef": 1369,
+      "preInt": 1369,
+      "firstClearReward": "quest_1_0001_09_002",
+      "clearReward": "quest_1_0001_09_102",
+      "startScriptId": "stq1_100111_01",
+      "endScriptId": "stq1_100111_99",
+      "cost": 1,
+      "item1": "item08_0102702",
+      "item2": "item01_0094001",
+      "item3": "item01_0008001",
+      "item4": "item01_0089601",
+      "itemComplete": "quest_1_0001_04_002",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0027_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1020",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_102",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_3_1": {
+      "id": "1_3_1",
+      "chapterNo": 1,
+      "areaNo": 3,
+      "sectionNo": 1,
+      "nextId": "1_3_2",
+      "preAtk": 1548,
+      "preDef": 1161,
+      "preInt": 1161,
+      "firstClearReward": "quest_1_0001_09_003",
+      "clearReward": "quest_1_0001_09_103",
+      "startScriptId": "stq1_100112_01",
+      "endScriptId": "stq1_100112_99",
+      "cost": 1,
+      "item1": "item08_0102703",
+      "item2": "item01_0045501",
+      "item3": "item01_0072301",
+      "item4": "item01_0064101",
+      "itemComplete": "quest_1_0001_04_003",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0037_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1030",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_103",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_003",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event8": [
+        0
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_4_1": {
+      "id": "1_4_1",
+      "chapterNo": 1,
+      "areaNo": 4,
+      "sectionNo": 1,
+      "nextId": "1_4_2",
+      "preAtk": 1602,
+      "preDef": 1201,
+      "preInt": 1201,
+      "firstClearReward": "quest_1_0001_09_004",
+      "clearReward": "quest_1_0001_09_104",
+      "startScriptId": "",
+      "endScriptId": "stq1_100113_99",
+      "cost": 1,
+      "item1": "item08_0102704",
+      "item2": "item01_0052801",
+      "item3": "item01_0076701",
+      "item4": "item01_0024401",
+      "itemComplete": "quest_1_0001_04_004",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "music_grass",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0027_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1040",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_104",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_004",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_01",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_05",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_5_1": {
+      "id": "1_5_1",
+      "chapterNo": 1,
+      "areaNo": 5,
+      "sectionNo": 1,
+      "nextId": "1_5_2",
+      "preAtk": 1839,
+      "preDef": 1380,
+      "preInt": 1380,
+      "firstClearReward": "quest_1_0001_09_005",
+      "clearReward": "quest_1_0001_09_105",
+      "startScriptId": "stq1_100114_01",
+      "endScriptId": "stq1_100114_99",
+      "cost": 1,
+      "item1": "item08_0102705",
+      "item2": "item01_0114701",
+      "item3": "item01_0026901",
+      "item4": "item01_0009901",
+      "itemComplete": "quest_1_0001_04_001",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_historic",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0026_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1050",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_105",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_005",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_05",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_6_1": {
+      "id": "1_6_1",
+      "chapterNo": 1,
+      "areaNo": 6,
+      "sectionNo": 1,
+      "nextId": "1_6_2",
+      "preAtk": 2279,
+      "preDef": 1709,
+      "preInt": 1709,
+      "firstClearReward": "quest_1_0001_09_006",
+      "clearReward": "quest_1_0001_09_106",
+      "startScriptId": "stq1_100115_01",
+      "endScriptId": "stq1_100115_99",
+      "cost": 1,
+      "item1": "item08_0102701",
+      "item2": "item01_0051801",
+      "item3": "item01_0024301",
+      "item4": "item01_0069301",
+      "itemComplete": "quest_1_0001_04_002",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0027_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1060",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_106",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_06",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_7_1": {
+      "id": "1_7_1",
+      "chapterNo": 1,
+      "areaNo": 7,
+      "sectionNo": 1,
+      "nextId": "1_7_2",
+      "preAtk": 2351,
+      "preDef": 1763,
+      "preInt": 1763,
+      "firstClearReward": "quest_1_0001_09_007",
+      "clearReward": "quest_1_0001_09_107",
+      "startScriptId": "stq1_100116_01",
+      "endScriptId": "stq1_100116_99",
+      "cost": 1,
+      "item1": "item08_0102702",
+      "item2": "item01_0109301",
+      "item3": "item01_0010001",
+      "item4": "item01_0065001",
+      "itemComplete": "quest_1_0001_04_003",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_bizarre_a",
+      "groundMaterial": 4,
+      "bgImage": "qbg4_0361_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1070",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_107",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_02",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_04",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_06",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_8_1": {
+      "id": "1_8_1",
+      "chapterNo": 1,
+      "areaNo": 8,
+      "sectionNo": 1,
+      "nextId": "1_8_2",
+      "preAtk": 2625,
+      "preDef": 1968,
+      "preInt": 1968,
+      "firstClearReward": "quest_1_0001_09_008",
+      "clearReward": "quest_1_0001_09_108",
+      "startScriptId": "",
+      "endScriptId": "stq1_100117_99",
+      "cost": 1,
+      "item1": "item08_0102703",
+      "item2": "item01_0044401",
+      "item3": "item01_0096001",
+      "item4": "item01_0120601",
+      "itemComplete": "quest_1_0001_04_004",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "music_bizarre_a",
+      "bgm": "music_bizarre_a",
+      "groundMaterial": 4,
+      "bgImage": "qbg4_0362_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1080",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_108",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_003",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_04",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_06",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_9_1": {
+      "id": "1_9_1",
+      "chapterNo": 1,
+      "areaNo": 9,
+      "sectionNo": 1,
+      "nextId": "1_9_2",
+      "preAtk": 2702,
+      "preDef": 2027,
+      "preInt": 2027,
+      "firstClearReward": "quest_1_0001_09_009",
+      "clearReward": "quest_1_0001_09_109",
+      "startScriptId": "",
+      "endScriptId": "stq1_100118_99",
+      "cost": 1,
+      "item1": "item08_0102704",
+      "item2": "item01_0028301",
+      "item3": "item01_0054001",
+      "item4": "item01_0020001",
+      "itemComplete": "quest_1_0001_04_001",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "music_bizarre",
+      "bgm": "music_bizarre",
+      "groundMaterial": 4,
+      "bgImage": "qbg4_0360_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1090",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_109",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_004",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_04",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_06",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "1_10_1": {
+      "id": "1_10_1",
+      "chapterNo": 1,
+      "areaNo": 10,
+      "sectionNo": 1,
+      "nextId": "1_10_2",
+      "preAtk": 3208,
+      "preDef": 2406,
+      "preInt": 2406,
+      "firstClearReward": "quest_1_0001_09_010",
+      "clearReward": "quest_1_0001_09_110",
+      "startScriptId": "stq1_100119_01",
+      "endScriptId": "stq1_100119_99",
+      "cost": 1,
+      "item1": "item08_0102705",
+      "item2": "item01_0048601",
+      "item3": "item01_0011001",
+      "item4": "item01_0014101",
+      "itemComplete": "quest_1_0001_04_002",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_bizarre",
+      "groundMaterial": 4,
+      "bgImage": "qbg4_0344_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_1100",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_110",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_005",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_03",
+        "quest_1_0001_06_1001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_04",
+        "quest_1_0001_06_1002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_06",
+        "quest_1_0001_06_1003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_1_1": {
+      "id": "2_1_1",
+      "chapterNo": 2,
+      "areaNo": 1,
+      "sectionNo": 1,
+      "nextId": "2_1_2",
+      "preAtk": 2631,
+      "preDef": 1973,
+      "preInt": 1973,
+      "firstClearReward": "quest_1_0001_09_011",
+      "clearReward": "quest_1_0001_09_111",
+      "startScriptId": "stq1_100120_01",
+      "endScriptId": "stq1_100120_99",
+      "cost": 1,
+      "item1": "item08_0102701",
+      "item2": "item01_0002301",
+      "item3": "item01_0064201",
+      "item4": "item01_0089701",
+      "itemComplete": "quest_1_0001_04_003",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0026_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2010",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_201",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_07",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_11",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_2_1": {
+      "id": "2_2_1",
+      "chapterNo": 2,
+      "areaNo": 2,
+      "sectionNo": 1,
+      "nextId": "2_2_2",
+      "preAtk": 2920,
+      "preDef": 2190,
+      "preInt": 2190,
+      "firstClearReward": "quest_1_0001_09_012",
+      "clearReward": "quest_1_0001_09_112",
+      "startScriptId": "stq1_100121_01",
+      "endScriptId": "stq1_100121_99",
+      "cost": 1,
+      "item1": "item08_0102702",
+      "item2": "item01_0006501",
+      "item3": "item01_0047601",
+      "item4": "item01_0102601",
+      "itemComplete": "quest_1_0001_04_004",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_bizarre_a",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0027_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2020",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_202",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_07",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_11",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_3_1": {
+      "id": "2_3_1",
+      "chapterNo": 2,
+      "areaNo": 3,
+      "sectionNo": 1,
+      "nextId": "2_3_2",
+      "preAtk": 3220,
+      "preDef": 2415,
+      "preInt": 2415,
+      "firstClearReward": "quest_1_0001_09_013",
+      "clearReward": "quest_1_0001_09_113",
+      "startScriptId": "stq1_100122_01",
+      "endScriptId": "stq1_100122_99",
+      "cost": 1,
+      "item1": "item08_0102703",
+      "item2": "item01_0045501",
+      "item3": "item01_0013501",
+      "item4": "item01_0000701",
+      "itemComplete": "quest_1_0001_04_001",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_bizarre_a",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0030_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2030",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_203",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_003",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_07",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_11",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_4_1": {
+      "id": "2_4_1",
+      "chapterNo": 2,
+      "areaNo": 4,
+      "sectionNo": 1,
+      "nextId": "2_4_2",
+      "preAtk": 3296,
+      "preDef": 2472,
+      "preInt": 2472,
+      "firstClearReward": "quest_1_0001_09_014",
+      "clearReward": "quest_1_0001_09_114",
+      "startScriptId": "stq1_100123_01",
+      "endScriptId": "stq1_100123_99",
+      "cost": 1,
+      "item1": "item08_0102704",
+      "item2": "item01_0036001",
+      "item3": "item01_0002001",
+      "item4": "item01_0114001",
+      "itemComplete": "quest_1_0001_04_002",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0019_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2040",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_204",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_004",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_07",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_11",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_5_1": {
+      "id": "2_5_1",
+      "chapterNo": 2,
+      "areaNo": 5,
+      "sectionNo": 1,
+      "nextId": "2_5_2",
+      "preAtk": 3612,
+      "preDef": 2709,
+      "preInt": 2709,
+      "firstClearReward": "quest_1_0001_09_015",
+      "clearReward": "quest_1_0001_09_115",
+      "startScriptId": "stq1_100124_01",
+      "endScriptId": "stq1_100124_99",
+      "cost": 1,
+      "item1": "item08_0102705",
+      "item2": "item01_0005901",
+      "item3": "item01_0072201",
+      "item4": "item01_0008001",
+      "itemComplete": "quest_1_0001_04_003",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_grass",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0019_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2050",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_205",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_005",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_11",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_6_1": {
+      "id": "2_6_1",
+      "chapterNo": 2,
+      "areaNo": 6,
+      "sectionNo": 1,
+      "nextId": "2_6_2",
+      "preAtk": 3693,
+      "preDef": 2770,
+      "preInt": 2770,
+      "firstClearReward": "quest_1_0001_09_016",
+      "clearReward": "quest_1_0001_09_116",
+      "startScriptId": "stq1_100125_01",
+      "endScriptId": "stq1_100125_99",
+      "cost": 1,
+      "item1": "item08_0102701",
+      "item2": "item01_0026501",
+      "item3": "item01_0089601",
+      "item4": "item01_0072301",
+      "itemComplete": "quest_1_0001_04_004",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_bizarre",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0030_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2060",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_206",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_12",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_7_1": {
+      "id": "2_7_1",
+      "chapterNo": 2,
+      "areaNo": 7,
+      "sectionNo": 1,
+      "nextId": "2_7_2",
+      "preAtk": 4025,
+      "preDef": 3019,
+      "preInt": 3019,
+      "firstClearReward": "quest_1_0001_09_017",
+      "clearReward": "quest_1_0001_09_117",
+      "startScriptId": "stq1_100126_01",
+      "endScriptId": "stq1_100126_99",
+      "cost": 1,
+      "item1": "item08_0102702",
+      "item2": "item01_0076901",
+      "item3": "item01_0064101",
+      "item4": "item01_0076701",
+      "itemComplete": "quest_1_0001_04_001",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_historic",
+      "groundMaterial": 1,
+      "bgImage": "qbg3_0032_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2070",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_207",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_08",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_10",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_12",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_8_1": {
+      "id": "2_8_1",
+      "chapterNo": 2,
+      "areaNo": 8,
+      "sectionNo": 1,
+      "nextId": "2_8_2",
+      "preAtk": 4111,
+      "preDef": 3084,
+      "preInt": 3084,
+      "firstClearReward": "quest_1_0001_09_018",
+      "clearReward": "quest_1_0001_09_118",
+      "startScriptId": "stq1_100127_01",
+      "endScriptId": "stq1_100127_99",
+      "cost": 1,
+      "item1": "item08_0102703",
+      "item2": "item01_0076501",
+      "item3": "item01_0024401",
+      "item4": "item01_0026901",
+      "itemComplete": "quest_1_0001_04_002",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_operation_a",
+      "groundMaterial": 1,
+      "bgImage": "qbg4_0284_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2080",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_208",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_003",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_10",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_12",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_9_1": {
+      "id": "2_9_1",
+      "chapterNo": 2,
+      "areaNo": 9,
+      "sectionNo": 1,
+      "nextId": "2_9_2",
+      "preAtk": 4460,
+      "preDef": 3345,
+      "preInt": 3345,
+      "firstClearReward": "quest_1_0001_09_019",
+      "clearReward": "quest_1_0001_09_119",
+      "startScriptId": "stq1_100128_01",
+      "endScriptId": "stq1_100128_99",
+      "cost": 1,
+      "item1": "item08_0102704",
+      "item2": "item01_0006101",
+      "item3": "item01_0009901",
+      "item4": "item01_0024301",
+      "itemComplete": "quest_1_0001_04_003",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "none",
+      "bgm": "music_operation_a",
+      "groundMaterial": 1,
+      "bgImage": "qbg4_0266_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2090",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_209",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_004",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_10",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_12",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    },
+    "2_10_1": {
+      "id": "2_10_1",
+      "chapterNo": 2,
+      "areaNo": 10,
+      "sectionNo": 1,
+      "nextId": "2_10_2",
+      "preAtk": 4819,
+      "preDef": 3614,
+      "preInt": 3614,
+      "firstClearReward": "quest_1_0001_09_020",
+      "clearReward": "quest_1_0001_09_120",
+      "startScriptId": "",
+      "endScriptId": "stq1_100129_99",
+      "cost": 1,
+      "item1": "item08_0102705",
+      "item2": "item01_0114901",
+      "item3": "item01_0069301",
+      "item4": "item01_0010001",
+      "itemComplete": "quest_1_0001_04_004",
+      "battleRule": "none",
+      "stepCount": 1,
+      "inBGM": "music_historic",
+      "bgm": "music_historic",
+      "groundMaterial": 4,
+      "bgImage": "qbg3_0135_01",
+      "fieldAttribute": "none",
+      "transitionType": "script00001",
+      "event1": [
+        20,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_2100",
+        "none",
+        "none",
+        "none"
+      ],
+      "event2": [
+        120,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_210",
+        "none",
+        "none",
+        "none"
+      ],
+      "event3": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0001_03_005",
+        "none",
+        "none",
+        "none"
+      ],
+      "event4": [
+        120,
+        2,
+        "stq0_200001_01",
+        "quest_1_0001_02_0002",
+        "none",
+        "none",
+        "none"
+      ],
+      "event5": [
+        40,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_09",
+        "quest_1_0001_06_2001",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event6": [
+        30,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_10",
+        "quest_1_0001_06_2002",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event7": [
+        10,
+        6,
+        "stq0_600001_01",
+        "q_mons_0001_12",
+        "quest_1_0001_06_2003",
+        "none",
+        "quest_1_0001_06_9001"
+      ],
+      "event8": [
+        60,
+        4,
+        "stq0_400000_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "event9": [
+        0
+      ],
+      "event10": [
+        0
+      ]
+    }
+  }
+}

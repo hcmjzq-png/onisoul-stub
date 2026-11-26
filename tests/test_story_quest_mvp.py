@@ -1,0 +1,606 @@
+"""Stage 1 RPC integration on original rows and transactional in-memory storage.
+
+No service, client, database or local runtime is opened by these tests.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from copy import deepcopy
+import json
+from pathlib import Path
+import threading
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from app import state
+from app.business.gameplay import GameplayService
+from app.business.local_quest_debug import advance_patrol_step
+from app.business.local_state_debug import LocalStateDebug
+from app.business.patrol_story import PatrolStory
+from app.business.registry import Registry
+from app.business.story_combat import StoryCombat
+from app.business.story_quest import KEY, QUEST, StoryQuest
+from app.business.story_rewards import FIXED, StoryRewards, digest
+from app.main import build_registry
+from app.tables import TableCatalog, TableError
+from tools.gameplay_smoke import MemorySessions, MemoryState
+
+FIXTURES = Path(__file__).parent / "fixtures"
+PARAMS = dict(questType="story", questId=1, chapterId=1, areaId=1)
+REWARDS = {item: amount for item, amount in FIXED.values()}
+
+
+class StoryCatalog:
+    def __init__(self):
+        self.base = TableCatalog(FIXTURES / "gameplay/tables", FIXTURES / "gameplay/tables/table_list.tsv")
+        self.rows = {p.stem: json.loads(p.read_text(encoding="utf-8"))[p.stem]
+                     for p in (FIXTURES / "story_mvp").glob("*.json") if p.stem != "source-proof"}
+        self.rows["politicMission"] = json.loads((FIXTURES / "progression/politicMission.json").read_text(
+            encoding="utf-8"))["politicMission"]
+
+    def load(self, name):
+        name = name.removesuffix(".json")
+        try:
+            base = self.base.load(name)
+        except TableError:
+            base = {}
+        return deepcopy({**base, **self.rows.get(name, {})})
+
+
+class StoryMvpTests(unittest.TestCase):
+    def setUp(self):
+        self.states, self.sessions, self.lock = MemoryState(), MemorySessions(), threading.RLock()
+        self.catalog, self.now, self.fail_commit = StoryCatalog(), 1_800_000_000, False
+        self.service = GameplayService(catalog=self.catalog, load_state=self.states.load,
+                                       save_state=self.states.save, session_store=self.sessions)
+        self.session, _ = self.service._issue_login("story-mvp")
+        self.assertTrue(self.service.create_player(dict(username="story", countryId="country01",
+            navigatorId="navi8000101", colorIndex="color1"), self.session)["succeeded"])
+        self.pid = self.session["playerId"]
+        player = self.saved()
+        player["missions"]["12"] = "A"  # original acceptUnlocks: unlockQuest
+        player["actionPoints"]["missionPoint"].update(point=50, maxPoint=50, confirmTime=0)
+        self.states.save(player, self.pid)
+        self.story = StoryQuest(self.service, atomic=self.atomic, clock=lambda: self.now)
+        self.registry = self.service.register(Registry())
+        PatrolStory(self.service).register(self.registry)
+        self.story.register(self.registry)
+        self.registry.register_contract_defaults()
+
+    @contextmanager
+    def atomic(self, *, player_ids):
+        with self.lock:
+            before = {pid: self.states.load(pid) for pid in player_ids}
+            unit = SimpleNamespace(players=deepcopy(before))
+            yield unit
+            if self.fail_commit:
+                raise state.StateConflictError("injected CAS failure")
+            for pid, player in unit.players.items():
+                if before[pid] != player:
+                    player["_revision"] = before[pid].get("_revision", 0) + 1
+                    self.states.save(player, pid)
+
+    def saved(self):
+        return self.states.load(self.session["playerId"])
+
+    def update(self, change):
+        player = self.saved()
+        change(player)
+        self.states.save(player, self.pid)
+
+    def query(self, name, params=None, session=True):
+        api = name if "/" in name else "quest/" + name
+        status, body = self.registry.dispatch(api, PARAMS if params is None else params,
+                                              self.session if session is True else session)
+        self.assertEqual(status, 200, body)
+        return body
+
+    def okay(self, body):
+        self.assertNotIn("errorReason", body, body)
+        self.assertIsNot(body.get("succeeded"), False, body)
+        return body
+
+    def step(self, expected, operation=None, **extra):
+        return self.query("executeQuestEx", dict(PARAMS, expectedStep=expected,
+                                                operationId=operation or f"{expected+1:032x}", **extra))
+
+    def advance(self, count=15, offset=0):
+        for expected in range(count):
+            self.okay(self.step(expected, f"{offset+expected+1:032x}"))
+        return StoryQuest.current(self.saved())
+
+    def battle(self, encounter=None, **extra):
+        run = StoryQuest.current(self.saved())
+        return self.query("battle/executeBattle", {"battleInformation": dict(
+            battleType="QUEST_BATTLE", questType="story", encountId=encounter or run["encounterId"],
+            deckIndex={"attacker": 0, "defender": 0}, **extra)})
+
+    def win(self):
+        self.advance()
+        feed = self.okay(self.battle())
+        self.assertEqual(feed["log"]["winner"], "attacker")
+        return feed
+
+    def test_normal_menu_reads_are_side_effect_free_and_narrow(self):
+        before = self.saved()
+        self.okay(self.query("openQuest", {"questType": "story"}))
+        self.assertEqual(self.query("getQuestProgress", {})["story"]["current"],
+                         dict(quest=1, chapter=1, area=1, step=0))
+        chapter = self.okay(self.query("getChapterData"))
+        self.assertEqual((chapter["area1"]["step"], chapter["area1"]["maxStep"]), (0, 15))
+        self.assertEqual(len([k for k in chapter if k.startswith("area")]), 10)
+        self.assertFalse(any(self.query("getQuestCompleteFlags")[QUEST].values()))
+        self.assertFalse(any(self.query("getQuestRewardOpenFlags")[f"chapter{i}"] for i in range(1, 6)))
+        self.assertEqual(self.query("getQuestEncount", {}), {"succeeded": True, "now": self.query("getQuestEncount", {})["now"]})
+        self.assertEqual(self.query("getQuestBossPunish")["script"], "none")
+        self.assertEqual(self.saved(), before)
+        self.assertNotIn(KEY, self.saved())
+
+    def test_unlock_prerequisites_use_missions_instead_of_cached_bits(self):
+        self.update(lambda p: (p["missions"].pop("12"), p.update(unlockBits=0xFFFFFFFF)))
+        before = self.saved()
+        for name in ("openQuest", "getChapterData", "getQuestProgress", "getQuestCompleteFlags", "getQuestRewardOpenFlags"):
+            with self.subTest(name=name):
+                self.assertIn("unlock", self.query(name)["errorReason"])
+        self.assertIn("unlock", self.step(0)["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_all_ten_paths_require_login(self):
+        for name in ("openQuest", "getChapterData", "getQuestProgress", "getQuestCompleteFlags",
+                     "getQuestRewardOpenFlags", "executeQuestEx", "getQuestEncount", "getQuestBossPunish",
+                     "checkCompleteQuestEx", "battle/executeBattle"):
+            with self.subTest(name=name):
+                body = self.query(name, {"battleInformation": dict(battleType="QUEST_BATTLE", questType="story")}
+                                  if name.startswith("battle/") else PARAMS, session=None)
+                self.assertIn("authentication", body["errorReason"])
+
+    def test_fifteen_steps_debit_and_preserve_source_costs_and_run_receipts(self):
+        initial = self.saved()
+        run = self.advance()
+        saved = self.saved()
+        self.assertEqual(saved["actionPoints"]["missionPoint"]["point"], 35)
+        self.assertEqual([r["cost"] for r in run["paidSteps"]], [1] * 15)
+        self.assertEqual([r["step"] for r in run["paidSteps"]], list(range(1, 16)))
+        self.assertTrue(all(r["sourceDigest"] and r["eventEnded"] for r in run["paidSteps"]))
+        self.assertEqual(run["status"], "pending")
+        self.assertEqual(run["monster"]["maxHp"], 2700)
+        self.assertEqual(saved["resources"], initial["resources"])
+        self.assertEqual(saved["characters"], initial["characters"])
+        self.assertNotIn("adventureV1", saved)
+        self.assertEqual(self.query("getQuestProgress", {})["story"]["current"]["step"], 15)
+        self.assertEqual(self.query("getQuestEncount", {})["story"]["step"], 15)
+        self.assertEqual(self.query("getQuestBossPunish")["script"], "stq1_patrol0101_01")
+
+    def test_natural_recovery_is_synchronized_before_debit(self):
+        self.update(lambda p: p["actionPoints"]["missionPoint"].update(point=0, confirmTime=self.now - 245))
+        self.okay(self.step(0))
+        box = self.saved()["actionPoints"]["missionPoint"]
+        self.assertEqual((box["point"], box["confirmTime"]), (1, self.now - 5))
+
+    def test_insufficient_points_roll_back_run_creation_and_discovery(self):
+        self.update(lambda p: p["actionPoints"]["missionPoint"].update(point=0, confirmTime=self.now))
+        before = self.saved()
+        with patch.object(self.story.raids, "advance") as advance:
+            self.assertIn("insufficient", self.step(0)["errorReason"])
+            advance.assert_not_called()
+        self.assertEqual(self.saved(), before)
+
+    def test_operation_replay_and_stale_step_do_not_debit_or_rediscover(self):
+        event = dict(eventType=8.0, eventScript="fixture-discovery")
+        with patch.object(self.story.raids, "advance", return_value=event) as advance:
+            first = self.okay(self.step(0))
+            before = self.saved()
+            self.now += 60
+            replay = self.okay(self.step(0))
+            receipt = before[KEY]["operations"][f"{1:032x}"]["response"]
+            for key, value in receipt.items():
+                self.assertEqual(first[key], value)
+                self.assertEqual(replay[key], value)
+            replay["eventInfo"]["eventType"] = -1
+            self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
+            self.assertIn("stale", self.step(0, "f" * 32)["errorReason"])
+            self.assertEqual(self.saved(), before)
+            self.assertEqual(advance.call_count, 1)
+
+    def test_actual_raid_discovery_commits_once_with_original_pool(self):
+        self.story.raids.rng = SimpleNamespace(randrange=lambda n: 0)
+        self.advance(10)
+        saved = self.saved()
+        raid = saved["localRaidV1"]
+        self.assertTrue(raid["activeBoss"])
+        event = StoryQuest.current(saved)["paidSteps"][-1]["raidEvent"]
+        self.assertEqual(event["eventType"], 8)
+        replay = self.okay(self.step(9))
+        self.assertEqual(replay["eventInfo"], event)
+        self.assertEqual(self.saved(), saved)
+
+    def test_last_step_also_advances_raid_search_without_hiding_story_boss(self):
+        self.advance(14)
+        with patch.object(self.story.raids, "advance", return_value={"eventType": 8.0}) as discover:
+            payload = self.okay(self.step(14))
+        self.assertEqual(discover.call_count, 1)
+        self.assertEqual(payload["eventInfo"]["eventType"], 6)
+        self.assertEqual(StoryQuest.current(self.saved())["paidSteps"][-1]["raidEvent"], {"eventType": 8.0})
+
+    def test_atomic_failure_rolls_back_points_step_encounter_and_receipt(self):
+        self.advance(14)
+        before = self.saved()
+        self.fail_commit = True
+        self.assertIn("CAS", self.step(14)["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_real_win_has_both_actions_health_and_complete_replay_receipt(self):
+        feed = self.win()
+        events = [entry["event"] for entry in feed["process"].values()]
+        self.assertIn("playerAttack", events)
+        self.assertIn("monsterAction", events)
+        self.assertEqual(feed["information"]["defender"]["hp"], 0)
+        self.assertLess(feed["information"]["attacker"]["hp"], feed["information"]["attacker"]["maxHp"])
+        run = StoryQuest.current(self.saved())
+        self.assertTrue(run["battle"]["seed"])
+        self.assertTrue(run["battle"]["formation"]["characters"])
+        before = self.saved()
+        self.assertEqual(self.battle(), feed)
+        self.assertEqual(self.saved(), before)
+
+    def test_extremely_weak_team_loses_resets_and_new_run_survives_old_replay(self):
+        self.update(lambda p: [c.update(atk=1, **{"def": 1, "int": 1}, skills={}) for c in p["characters"].values()])
+        old = self.advance()
+        feed = self.okay(self.battle())
+        self.assertEqual(feed["log"]["winner"], "defender")
+        self.assertEqual(feed["information"]["attacker"]["hp"], 0)
+        lost = StoryQuest.current(self.saved())
+        self.assertEqual((lost["step"], lost["status"]), (0, "lost"))
+        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertIsNone(self.saved()[KEY]["firstClear"])
+        new = self.advance(offset=100)
+        self.assertNotEqual(old["runId"], new["runId"])
+        self.assertNotEqual(old["encounterId"], new["encounterId"])
+        before = self.saved()
+        self.assertEqual(self.battle(old["encounterId"]), feed)
+        self.assertEqual(self.saved(), before)
+        self.assertIn("stale", self.query("checkCompleteQuestEx", dict(PARAMS, runId=old["runId"]))["errorReason"])
+        self.assertIn("stale", self.step(15, "d" * 32, runId=old["runId"])["errorReason"])
+
+    def test_completion_requires_paid_steps_battle_and_actual_victory(self):
+        self.assertIn("trusted", self.query("checkCompleteQuestEx")["errorReason"])
+        self.advance()
+        before = self.saved()
+        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.saved(), before)
+        self.okay(self.battle())
+        self.update(lambda p: StoryQuest.current(p)["paidSteps"].pop())
+        self.assertIn("persisted victory", self.query("checkCompleteQuestEx")["errorReason"])
+
+    def test_first_clear_grants_exact_two_characters_and_gold_with_component_ledger(self):
+        self.win()
+        before = self.saved()
+        result = self.okay(self.query("checkCompleteQuestEx"))
+        saved = self.saved()
+        self.assertEqual(result["reward"], dict(area=REWARDS, chapter={}, quest={}))
+        self.assertEqual(result["toInbox"], {})
+        self.assertEqual(saved["resources"]["gold"]["amount"] - before["resources"]["gold"]["amount"], 5000)
+        ids = set(saved["characters"]) - set(before["characters"])
+        self.assertEqual({saved["characters"][k]["baseId"] for k in ids}, {"chara1_00330_01", "chara1_00540_01"})
+        receipt = saved[KEY]["firstClear"]
+        self.assertEqual(set(receipt["characterIds"]), ids)
+        self.assertEqual({k for k, v in receipt["components"].items() if v["issued"]}, {"A", "B", "C"})
+        self.assertFalse(receipt["originalFullRewardIssued"])
+        self.assertEqual(len(saved[KEY]["events"]), 1)
+        self.assertEqual(saved[KEY]["events"][0]["type"], "areaFirstClear")
+        self.assertEqual(self.query("getChapterData")["area1"]["complete"], 1)
+        self.assertEqual(self.query("getChapterData")["complete"], 0)
+        self.assertEqual(self.query("getQuestCompleteFlags")[QUEST]["chapter1"], 0)
+
+    def test_full_character_capacity_defers_whole_reward_to_durable_parcel(self):
+        self.win()
+        before = self.saved()
+        with patch.object(self.service, "_possession_limits", return_value={"character": {"result": len(before["characters"])}}):
+            result = self.okay(self.query("checkCompleteQuestEx"))
+        saved = self.saved()
+        self.assertEqual(result["toInbox"], REWARDS)
+        self.assertEqual(saved["characters"], before["characters"])
+        self.assertEqual(saved["resources"], before["resources"])
+        receipt = saved[KEY]["firstClear"]
+        self.assertIn(receipt["issuedId"], saved["socialInboxIssuances"]["grants"])
+        self.assertEqual(receipt["toInbox"], REWARDS)
+        self.assertEqual(self.query("checkCompleteQuestEx")["reward"]["area"], {})
+
+    def test_first_clear_reads_section_reward_reference_and_digests_both_rows(self):
+        self.win()
+        section = self.catalog.rows[QUEST]["1_1_1"]
+        rows = self.catalog.rows["quest_1_0001_reward"]
+        original_digest = StoryRewards(self.service).components()[3]
+        reward_id = "fixture_first_clear"
+        rows[reward_id] = rows.pop(section["firstClearReward"])
+        section["firstClearReward"] = reward_id
+        self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
+        receipt = self.saved()[KEY]["firstClear"]
+        self.assertEqual(receipt["sourceId"], reward_id)
+        self.assertEqual(receipt["sourceDigest"], digest(dict(section=section, reward=rows[reward_id])))
+        self.assertNotEqual(receipt["sourceDigest"], original_digest)
+
+    def test_missing_first_clear_reference_rolls_back_entire_award(self):
+        self.win()
+        self.catalog.rows[QUEST]["1_1_1"]["firstClearReward"] = "missing"
+        before = self.saved()
+        self.assertIn("source not found", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_relogin_preserves_assets_receipt_and_authoritative_completion(self):
+        self.win()
+        self.okay(self.query("checkCompleteQuestEx"))
+        before = self.saved()
+        service = GameplayService(catalog=self.catalog, load_state=self.states.load,
+                                  save_state=self.states.save, session_store=self.sessions)
+        self.session, _ = service._issue_login("story-mvp")
+        registry = Registry()
+        StoryQuest(service, atomic=self.atomic).register(registry)
+        self.assertEqual(registry.dispatch("quest/getChapterData", PARAMS, self.session)[1]["area1"]["complete"], 1)
+        self.assertEqual(self.saved()[KEY], before[KEY])
+        self.assertEqual(self.saved()["characters"], before["characters"])
+        self.assertEqual(self.saved()["resources"], before["resources"])
+
+    def test_parallel_completion_grants_once_and_retries_return_no_increment(self):
+        self.win()
+        before = self.saved()
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(lambda _: self.query("checkCompleteQuestEx"), range(16)))
+        self.assertEqual(sum(bool(r["reward"]["area"]) for r in results), 1)
+        self.assertEqual(len(self.saved()["characters"]) - len(before["characters"]), 2)
+        self.assertEqual(self.saved()["resources"]["gold"]["amount"] - before["resources"]["gold"]["amount"], 5000)
+        self.assertEqual(len(self.saved()[KEY]["events"]), 1)
+
+    def test_reward_failure_and_commit_conflict_leave_entire_award_unissued(self):
+        self.win()
+        before = self.saved()
+        self.fail_commit = True
+        self.assertIn("CAS", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.saved(), before)
+        self.fail_commit = False
+        with patch("app.business.story_rewards.grant_or_parcel", side_effect=ValueError("delivery failed")):
+            self.assertIn("delivery failed", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_reentering_cleared_area_does_not_debit_or_repeat_rewards(self):
+        self.win()
+        self.assertEqual(self.query("getQuestBossPunish")["script"], self.story.config["script"])
+        self.okay(self.query("checkCompleteQuestEx"))
+        before = self.saved()
+        self.okay(self.step(0, "e" * 32))
+        self.assertEqual(self.query("getQuestBossPunish")["script"], "none")
+        result = self.query("checkCompleteQuestEx")
+        self.assertEqual(result["reward"], dict(area={}, chapter={}, quest={}))
+        self.assertEqual(result["toInbox"], {})
+        self.assertEqual(self.saved(), before)
+
+    def test_debug_skip_complete_and_reset_cannot_authorize_or_erase_reward_ledger(self):
+        self.update(lambda p: p.update(patrolStoryV1={"version": 1, "areas": {"1_1": {
+            "step": 0, "complete": False, "receipts": {}, "battle": None}}}))
+        self.update(lambda p: advance_patrol_step(p, dict(PARAMS, step=14)))
+        self.update(lambda p: LocalStateDebug.complete_quest(p, {}))
+        self.assertIn("trusted", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.query("getChapterData")["area1"]["step"], 0)
+        self.win()
+        self.okay(self.query("checkCompleteQuestEx"))
+        ledger = self.saved()[KEY]
+        self.update(lambda p: LocalStateDebug.reset_quest(p, {}))
+        self.assertEqual(self.saved()[KEY], ledger)
+        self.assertEqual(self.query("checkCompleteQuestEx")["reward"]["area"], {})
+
+    def test_other_player_encounter_and_stale_run_cannot_mutate_owned_run(self):
+        run = self.advance()
+        before = self.saved()
+        self.assertIn("stale", self.battle(runId="not-the-run")["errorReason"])
+        other = {"playerId": "p_outsider"}
+        status, response = self.registry.dispatch("battle/executeBattle", {"battleInformation": dict(
+            battleType="QUEST_BATTLE", questType="story", encountId=run["encounterId"],
+            deckIndex={"attacker": 0, "defender": 0})}, other)
+        self.assertEqual(status, 200)
+        self.assertIn("errorReason", response)
+        self.assertEqual(self.saved(), before)
+
+    def test_remaining_patrol_area_keeps_free_steps_and_empty_rewards(self):
+        other = dict(PARAMS, areaId=2)
+        before = self.saved()
+        result = self.okay(self.query("executeQuestEx", dict(other, expectedStep=0, operationId="a" * 32)))
+        self.assertEqual(result["executeInfo"]["step"], 1)
+        saved = self.saved()
+        self.assertEqual(saved["actionPoints"]["missionPoint"]["point"], before["actionPoints"]["missionPoint"]["point"])
+        self.assertEqual(saved["patrolStoryV1"]["areas"]["1_2"]["step"], 1)
+        self.assertNotIn(KEY, saved)
+
+    def test_switching_between_real_area_and_legacy_area_keeps_last_position(self):
+        self.okay(self.step(0))
+        other = dict(PARAMS, areaId=2, expectedStep=0, operationId="b" * 32)
+        self.okay(self.query("executeQuestEx", other))
+        self.assertEqual(self.query("getQuestProgress", {})["story"]["current"]["area"], 2)
+        self.okay(self.step(1))
+        self.assertEqual(self.query("getQuestProgress", {})["story"]["current"]["area"], 1)
+
+    def test_two_parallel_step_requests_commit_one_charge_and_discovery(self):
+        with patch.object(self.story.raids, "advance", return_value=None) as discover:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda op: self.step(0, op), ("a" * 32, "b" * 32)))
+        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(discover.call_count, 1)
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
+
+    def test_parallel_same_operation_replays_one_receipt_and_discovery(self):
+        event = dict(eventType=8.0, eventScript="fixture-discovery")
+        with patch.object(self.story.raids, "advance", return_value=event) as discover:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(lambda _: self.okay(self.step(0)), range(16)))
+        saved = self.saved()
+        receipt = saved[KEY]["operations"][f"{1:032x}"]["response"]
+        for result in results:
+            self.assertEqual({key: result[key] for key in receipt}, receipt)
+        self.assertEqual(discover.call_count, 1)
+        self.assertEqual(saved["actionPoints"]["missionPoint"]["point"], 49)
+        self.assertEqual(StoryQuest.current(saved)["step"], 1)
+        self.assertEqual(len(StoryQuest.current(saved)["paidSteps"]), 1)
+        self.assertEqual(len(saved[KEY]["operations"]), 1)
+
+    def test_configured_steps_control_boss_battle_and_completion(self):
+        self.story.config["steps"] = 10
+        rows = self.catalog.rows[QUEST]
+        for section in range(11, 16):
+            del rows[f"1_1_{section}"]
+        rows["1_1_10"]["stepCount"] = -1
+        self.assertEqual(self.query("getChapterData")["area1"]["maxStep"], 10)
+        run = self.advance(9)
+        self.assertEqual(run["status"], "exploring")
+        self.assertNotIn("encounterId", run)
+        with patch.object(self.story.raids, "advance", return_value={"eventType": 8.0}):
+            self.assertEqual(self.okay(self.step(9))["eventInfo"]["eventType"], 6)
+        self.assertEqual(self.query("getQuestEncount", {})["story"]["step"], 10)
+        self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
+        self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 40)
+
+    def test_configured_step_mismatch_rolls_back_without_charge_or_discovery(self):
+        self.story.config["steps"] = 14
+        before = self.saved()
+        with patch.object(self.story.raids, "advance") as discover:
+            self.assertIn("do not match original sections", self.step(0)["errorReason"])
+            discover.assert_not_called()
+        self.assertEqual(self.saved(), before)
+
+    def test_single_tactic_in_two_slots_rolls_back_entire_battle(self):
+        code = "card_fixture_story"
+        self.catalog.rows["tactics"] = {code: dict(id=code, timing="battle", ratio=100,
+            conditionType="normal", sign="none", multiple=True, battleType=[4],
+            effect1Target="self", effect1Action="paramUpRatio", effect1ValueA="attack", effect1ValueB=10)}
+        def equip(player):
+            deck = player["decks"]["quest"]["0"]
+            second = str(max(map(int, player["characters"])) + 1)
+            player["characters"][second] = deepcopy(next(iter(player["characters"].values())))
+            deck["ids"]["1"] = second
+            slots = [slot for slot, card in deck["ids"].items() if card != "empty"][:2]
+            self.assertEqual(len(slots), 2)
+            deck["tactics"] = dict.fromkeys(slots, code)
+            player.setdefault("tactics", {})[code] = dict(amount=1)
+        self.update(equip)
+        self.advance()
+        before = self.saved()
+        run = StoryQuest.current(before)
+        feed = StoryCombat(self.service).resolve(before, run["monster"], run["config"], run["battleSeed"], self.now)
+        self.assertEqual(list(feed["information"]["battle"]["usedTactics"]["attacker"].values()), [code, code])
+        self.assertIn("not enough copies", self.battle()["errorReason"])
+        self.assertEqual(self.saved(), before)
+        self.update(lambda p: p["tactics"][code].update(amount=2))
+        self.okay(self.battle())
+        self.assertEqual(self.saved()["tactics"][code]["amount"], 0)
+
+    def test_all_reads_after_victory_remain_side_effect_free(self):
+        self.win()
+        before = self.saved()
+        for name in ("openQuest", "getChapterData", "getQuestProgress", "getQuestCompleteFlags",
+                     "getQuestRewardOpenFlags", "getQuestBossPunish", "getQuestEncount"):
+            self.okay(self.query(name))
+        self.assertEqual(self.saved(), before)
+
+    def test_battle_commit_failure_does_not_mark_won_or_reset_run(self):
+        self.advance()
+        before = self.saved()
+        self.fail_commit = True
+        self.assertIn("CAS", self.battle()["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_unowned_formation_is_a_business_failure_without_progress_mutation(self):
+        self.advance()
+        self.update(lambda p: p["decks"]["quest"]["0"]["ids"].update({"0": 99999}))
+        before = self.saved()
+        self.assertIn("ownership", self.battle()["errorReason"])
+        self.assertEqual(self.saved(), before)
+
+    def test_solver_replays_same_seed_and_uses_story_skill_mode(self):
+        self.advance()
+        player = self.saved()
+        run = StoryQuest.current(player)
+        # A mode-4 skill must fire; an otherwise identical raid-only skill must not.
+        row = dict(type="battle", timing="round", ratio=100, conditionType="normal", sign="none",
+                   multiple=False, group="story-fixture", desc="fixture-skill")
+        self.catalog.rows["skill"] = {"skill_story": dict(row, id="skill_story", battleType=[4]),
+                                       "skill_raid": dict(row, id="skill_raid", battleType=[7])}
+        self.catalog.rows["skillMessage"] = {"fixture-skill": {"tw": "自身的攻击上升10%。"}}
+        for card in player["characters"].values():
+            card["skills"] = {str(i): dict(id=code, level=1, learning=1)
+                               for i, code in enumerate(("skill_story", "skill_raid"))}
+        before = deepcopy(player)
+        solver = StoryCombat(self.service)
+        first = solver.resolve(player, run["monster"], run["config"], "fixed-seed", self.now)
+        second = solver.resolve(player, run["monster"], run["config"], "fixed-seed", self.now)
+        self.assertEqual(first, second)
+        self.assertEqual(player, before)
+        skills = [r["value"]["id"] for r in first["process"].values() if r["event"] == "execSkill"]
+        self.assertIn("skill_story", skills)
+        self.assertNotIn("skill_raid", skills)
+
+    def test_wrapper_delegates_all_unowned_and_non_story_battles_unchanged(self):
+        registry = Registry()
+        calls = []
+        def previous(params, session):
+            calls.append((params, session))
+            return {"previous": len(calls)}
+        apis = ("battle/executeBattle", "quest/executeQuestEx", "quest/openQuest", "quest/getChapterData")
+        for api in apis:
+            registry.register(api, previous)
+        self.story.register(registry)
+        params = [{"battleInformation": dict(battleType=kind, questType="story", encountId=2_000_001)}
+                  for kind in ("RAIDBOSS_BATTLE", "VS_BATTLE", "GIGANTIC_RAID_BOSS_BATTLE", "QUEST_BATTLE")]
+        params += [{"battleInformation": dict(battleType="QUEST_BATTLE", questType="random", encountId=99)}]
+        for item in params:
+            registry.dispatch("battle/executeBattle", item, self.session)
+            self.assertIs(calls[-1][0], item)
+        for api, item in (("quest/openQuest", {"questType": "event"}),
+                          ("quest/executeQuestEx", dict(PARAMS, questId=0)),
+                          ("quest/getChapterData", dict(PARAMS, chapterId=2))):
+            registry.dispatch(api, item, self.session)
+            self.assertIs(calls[-1][0], item)
+        self.assertEqual(len(calls), 8)
+
+    def test_main_registry_wires_menu_without_local_mount_or_overlay(self):
+        with patch("app.main.GameplayService", return_value=self.service):
+            registry = build_registry()
+        before = self.saved()
+        self.assertTrue(registry.dispatch("quest/openQuest", {"questType": "story"}, self.session)[1]["succeeded"])
+        self.assertEqual(registry.dispatch("quest/getChapterData", PARAMS, self.session)[1]["area1"]["maxStep"], 15)
+        self.assertEqual(self.saved(), before)
+
+    def test_market_tutorial_and_achievements_are_not_written_by_story(self):
+        self.update(lambda p: p.update(adventureV1={"version": 1, "storyLifecycle": {"producer": "fixture", "events": {}}},
+                                       resourceAuctionV1={"escrow": 123}, localVsV1={"won": 7},
+                                       localGiganticV1={"fixture": True}))
+        before = self.saved()
+        self.win()
+        self.okay(self.query("checkCompleteQuestEx"))
+        after = self.saved()
+        for key in ("adventureV1", "resourceAuctionV1", "localVsV1", "localGiganticV1", "missions"):
+            self.assertEqual(after[key], before[key])
+        response = self.query("trophy/completeTrophy", dict(category="storyQuestClearTimes"))
+        self.assertIn("errorReason", response)
+
+
+class StoryCombatPolicyTests(unittest.TestCase):
+    def test_configuration_marks_missing_stats_and_preserves_original_monster(self):
+        policy = StoryQuest(SimpleNamespace(load_state=lambda pid: {})).config
+        self.assertEqual(policy["scope"], dict(type="story", quest=1, chapter=1, area=1))
+        self.assertEqual({v["source"] for v in policy["enemy"].values()}, {"待验证"})
+        monster = StoryCatalog().load("monster_story_1")["q_boss_0001_01"]
+        self.assertEqual(monster["maxHp"], 2700)
+        self.assertEqual(set(monster), {"name", "maxHp", "voice", "images"})
+        self.assertNotIn("preAtk", policy["enemy"])
+
+    def test_reward_source_change_fails_closed_without_rewriting_source(self):
+        service = SimpleNamespace(catalog=StoryCatalog())
+        original = deepcopy(service.catalog.rows["quest_1_0001_reward"])
+        reward = StoryRewards(service)
+        self.assertEqual(reward.components()[0], REWARDS)
+        for change in (dict(count1min=2), dict(itemId1="unexpected"), dict(group2="A")):
+            with self.subTest(change=change):
+                service.catalog.rows["quest_1_0001_reward"] = deepcopy(original)
+                service.catalog.rows["quest_1_0001_reward"]["quest_1_0001_09_001"].update(change)
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    reward.components()
+        self.assertEqual(original["quest_1_0001_09_001"]["count1min"], 1)

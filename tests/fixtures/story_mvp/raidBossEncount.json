@@ -1,0 +1,22 @@
+{
+  "raidBossEncount": {
+    "raidBossEncount_1_0001": {
+      "id": "raidBossEncount_1_0001",
+      "stepMin": 10,
+      "stepMax": 20,
+      "encountRatioMin": 50,
+      "ids": [
+        "raidBoss1_00019_01",
+        "raidBoss1_00034_01",
+        "raidBoss1_00082_01",
+        "raidBoss1_00105_01"
+      ],
+      "ratio": [
+        25,
+        25,
+        25,
+        25
+      ]
+    }
+  }
+}

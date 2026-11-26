@@ -1,0 +1,29 @@
+{
+  "commonEffect": {
+    "effect_00001_01": {
+      "id": "effect_00001_01",
+      "category": "attack",
+      "type": "none",
+      "rule": "none",
+      "activateRatio": 100,
+      "timing": "battle",
+      "multiple": true,
+      "conditionType": "normal",
+      "condition1A": "self",
+      "condition1B": "playerAttribute",
+      "condition2A": "self",
+      "condition2B": "characterAttribute",
+      "sign": "equal",
+      "effect1Target": "self",
+      "effect1Action": "paramUpRatio",
+      "effect1ValueA": "attack",
+      "effect1ValueB": 25,
+      "effect2Target": "none",
+      "effect2Action": "none",
+      "effect2ValueA": "none",
+      "effect2ValueB": "none",
+      "name": "COMMON_EFFECT_MSG_00001_01_NAME",
+      "desc": "COMMON_EFFECT_MSG_00001_01_DESC"
+    }
+  }
+}
