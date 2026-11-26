@@ -9,7 +9,7 @@
 | `work/static-review-20261115/Assembly-CSharp.dll` | `b27be6995d07248f860e2c0700b50d52e936b17922b5568fa24f5d6659e6334e` |
 | `assets/pc/bundles/scene/1243ea6aa67634ac98d68538c84a3a84.unity3d` | `0d9b8aa529e81c157eab58d87abe6bc5c26c90476da1ba597d4ccc7a1b088511` |
 
-下列文件与行号指本机 `C:/Users/74378/AppData/Local/Temp/onisoul-story-pc-20261119/` 下的该 DLL 反编译结果，未作为游戏源码入仓。反编译器或格式变化后行号可能不同，按类名和方法名定位。`node` 必须是实际布局中的节点名；`handle` 是载入命令返回的对象句柄。
+下列文件与行号指本机 `<TEMP>/onisoul-story-pc-20261119/` 下的该 DLL 反编译结果，未作为游戏源码入仓。反编译器或格式变化后行号可能不同，按类名和方法名定位。`node` 必须是实际布局中的节点名；`handle` 是载入命令返回的对象句柄。
 
 ## 对象与画面
 

@@ -88,7 +88,7 @@
 | 接口推进 | `QuestScriptCommand.cs:754` 读取 `eventScript`；`:831` 调用 `executeQuest`，再执行对应脚本 |
 | 资源散列 | `MD5.cs:51` 使用 UTF-16LE 字节生成 MD5 |
 
-上述反编译文件位于本地 `C:/Users/74378/AppData/Local/Temp/onisoul-story-pc-20261119/`，没有作为游戏源码入仓。
+上述反编译文件位于本地 `<TEMP>/onisoul-story-pc-20261119/`，没有作为游戏源码入仓。
 
 引擎能力已能确认。实际录像还确认了左右立绘、发言者提亮/另一方压暗、みの吉倒悬、半透明文字框、姓名栏、逐字显示、下一页标记与背景切换等表现。演出按逐章底稿中的实际顺序记录；引擎命令与源码定位另见 [技术附录](../../story-authoring/engine-contract.md)。
 
