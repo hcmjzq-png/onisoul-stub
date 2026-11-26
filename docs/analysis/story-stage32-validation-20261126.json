@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 32,
+  "baselineCommit": "58d08ea",
+  "runtimeMounted": false,
+  "nativePlaytested": false,
+  "cloudDeployed": false,
+  "manifest": {
+    "campaigns": 8,
+    "episodes": 40,
+    "chapters": 400,
+    "sections": 6000,
+    "steps": 6000,
+    "rewardReferences": 46514,
+    "uniqueRewardIds": 1800,
+    "resolvedSectionRewardReferences": 46466,
+    "resolvedSectionRewardIds": 1752,
+    "aggregateRewardReferences": 48,
+    "aggregateRewardPayloadsPending": 48,
+    "positiveEventCounts": {
+      "1": 1095,
+      "2": 9012,
+      "3": 9012,
+      "4": 4506,
+      "6": 13222,
+      "7": 399
+    },
+    "monsters": 639
+  },
+  "terminalExceptions": {
+    "story/3/4/10": {
+      "terminalMode": "mid_boss_then_finish",
+      "bossSteps": [
+        10
+      ],
+      "finishStep": 15,
+      "source_status": "bundle"
+    },
+    "story/3/5/3": {
+      "terminalMode": "no_boss_all_steps",
+      "bossSteps": [],
+      "finishStep": 15,
+      "source_status": "bundle"
+    },
+    "story/7/5/9": {
+      "terminalMode": "mid_boss_then_finish",
+      "bossSteps": [
+        10
+      ],
+      "finishStep": 15,
+      "source_status": "bundle"
+    },
+    "story/8/1/7": {
+      "terminalMode": "mid_boss_then_finish",
+      "bossSteps": [
+        14
+      ],
+      "finishStep": 15,
+      "source_status": "bundle"
+    }
+  },
+  "templates": {
+    "chapters": 400,
+    "pages": 2000,
+    "visualTargets": 574,
+    "exactVisuals": 11,
+    "substitutes": 563,
+    "transparentPlaceholders": 0
+  },
+  "saveSimulation": {
+    "model": "15 feeds/chapter; 7200-byte feed body; synthetic size workload, not measured live battle feeds",
+    "chapters": 400,
+    "fullHistoryBytes": 44569442,
+    "compactedBytes": 423986,
+    "repeat800RunFullHistoryBytes": 89075483,
+    "repeat800RunCompactedBytes": 424655,
+    "growth400To800Bytes": 669,
+    "retainedRuns": 2,
+    "retainedReports": 38,
+    "summarizedChapters": 398,
+    "ledgerEntries": {
+      "firstClear": 400,
+      "collection": 400,
+      "episodeRewards": 40,
+      "questRewards": 8,
+      "claims": 400
+    },
+    "permanentDigest": "aa020f35837d9ea7dabf9c0b4b2df2e89b69e43df784930fcee82cc257fbbf72",
+    "repeatPermanentDigest": "aa020f35837d9ea7dabf9c0b4b2df2e89b69e43df784930fcee82cc257fbbf72",
+    "retention": "2 closed runs + 8 unpinned reports; all active/unclaimed pinned; no permanent ledger pruning"
+  },
+  "checks": {
+    "unittestDiscover": {
+      "command": "python -m unittest discover -s tests",
+      "tests": 1451,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 72,
+      "seconds": 94.207,
+      "realTablePreflight": "passed with ONI_CAMPAIGN_S32_TABLES explicitly set; local source paths omitted"
+    },
+    "contract": {
+      "command": "python tools/contract_check.py",
+      "endpoints": 402,
+      "issues": 0
+    },
+    "publicConfig": {
+      "command": "python tools/check_public_config.py",
+      "findings": 0
+    },
+    "stagedPublicConfig": {
+      "command": "python tools/check_public_config.py --staged",
+      "status": "passed",
+      "checked": 10,
+      "findings": 0
+    },
+    "additionsOnly": {
+      "status": "passed",
+      "addedFiles": 10,
+      "modifiedExistingFiles": 0,
+      "deletedExistingFiles": 0
+    }
+  },
+  "limits": [
+    "No runtime routes or client IL changed",
+    "48 aggregate reward payloads absent from source tables; keys retained as bundle evidence",
+    "563 visual substitutions are real audited rasters, not original target images",
+    "Full native client playback and archive adapter migration remain later integration work"
+  ]
+}
