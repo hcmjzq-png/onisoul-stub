@@ -23,14 +23,14 @@
 
 ### C01：付费加速
 
-- `app/business/production_task_actions.py:43`：规范化 buildingId 和 count；显式 operationId 沿用仓库既有 32 位小写十六进制格式。收据保存请求身份和原成功业务响应，换服务实例、过短窗、收获后仍可重放；同一标识换参数拒绝。
+- `app/business/production_task_actions.py:43`：规范化 buildingId 和 count；显式 operationId 沿用仓库既有 32 位小写十六进制格式。收据保存请求身份和原成功业务响应，在保留窗口内换服务实例、过短窗、收获后仍可重放；同一标识换参数拒绝。
 - 收据位于服务端内部 `productionAccelerationReceiptsV1`，与余额、task 和 plan 的 dueTime 通过既有玩家锁及 CAS 一次提交。保存冲突不会留下扣费或收据；八并发相同请求仅扣一次。
 - 无 operationId 的原 PC 按规范化 buildingId/id/count/可选 expectedDueTime 建指纹，并记录现有 plan.generation 和加速后目标时间。120 秒滑动短窗内重发回原成功；后续操作改变目标或任务代次后，旧请求明确拒绝且零扣费，避免覆盖新任务。
 - 不同档位或数量可连续加速；同档位的新 operationId 或新的 expectedDueTime 也可立即加速。旧 PC 在短窗内完全同体的再次点击会被当作重试，需换档位/数量或等待短窗；该限制是信息不足时的本服止血策略，不能宣称恢复了原服操作身份。
-- 旧请求收据最多 256 条，短窗外清理；显式收据最多 4096 条，满额拒绝新增扣费但保留所有既有成功收据，不做会重新开放重复扣费的静默淘汰。显式收据归档/维护界面未在本批实现。
+- 旧请求收据最多 256 条，短窗外清理；显式收据改为最近 512 条 FIFO 滚动窗口，满额淘汰最早插入项后继续正常加速。显式顺序单独持久化在 explicitOrder，重放不移动顺序，JSON 对象键重排不影响淘汰。旧存档没有顺序表时按 lastSeen 恢复顺序，同时间戳保留存档现有顺序；下一次新增成功显式操作会一并裁剪超过窗口的旧收据。新增、扣费及淘汰在同一次 CAS 中提交，失败时全部回滚。
 - 同文件 cancel 只清任务和计划，不扣费、不退费、不发奖，因此没有同类重复扣费路径。它没有客户端任务身份，跨新任务的迟到取消属于后续范围，本批未改其规则。
 
-120 秒是本服兼容窗口，覆盖普通十次重试的 27 秒等待间隔；原请求单次超时上界没有直接证据，超窗后的完全同体请求不能保证永久幂等。显式 operationId 不受此时间限制。expectedDueTime 为本服新增可选请求字段，原 PC 未传入，客户端接线待验证。
+120 秒是本服兼容窗口，覆盖普通十次重试的 27 秒等待间隔；原请求单次超时上界没有直接证据，超窗后的完全同体请求不能保证永久幂等。显式 operationId 在最近 512 条窗口内不受此时间限制，已被 FIFO 淘汰的旧标识不再有收据重放保障，不能当作新点击重复使用。expectedDueTime 为本服新增可选请求字段，原 PC 未传入，客户端接线待验证。
 
 ### T01/T02：八条写接口诚实拒绝
 
@@ -38,9 +38,13 @@
 
 沿用既有错误信封和契约默认字段，返回 succeeded=false、errorReason 与可理解的“尚未开放、未扣费/未消耗”说明；GameRestarter 的 errorReason 检查可阻止成功消费者继续执行。真实业务 handler 仍能覆盖默认 handler。本批没有实现这些玩法或修改客户端错误提示机制，X01 恢复体验仍独立待办。
 
+注册边界：非 local-test 的真实 build_registry 中，上述八条均为诚实拒绝。local-test 下，`app/business/local_state_debug.py:387` 会注册 LocalPaidBooster，覆盖 politic/boosterPack/buy，提供已有本地卡包测试业务；buyWithItem 等其他七条不因此开放。新增测试构建非本地注册表并逐条派发八个接口，另对数据库入口设置失败保护，不把纯默认 Registry 的结果外推到所有环境。
+
 ### C02：智略口径统一
 
-`app/business/production_modifiers.py:56` 和 `app/business/travel_trade.py:71` 均改用 `decks.equipped_cards`：仅有效人槽的自有武具可参与，同一实例不可重复；人物品阶不足时该武具贡献为零；非法旧编队给出 ValueError，由既有业务边界返回错误，不改旧存档。
+`app/business/production_modifiers.py:58` 和 `app/business/travel_trade.py:71` 均改用 `decks.equipped_cards`：仅有效人槽的自有武具可参与，同一实例最多计一次；人物品阶不足时该武具贡献为零。读取时忽略旧存档中的空人槽挂装、重复、缺失实例/定义、非法武具 ID 或位置及损坏的武具槽容器，不修改旧编队，也不因此阻断主城生产/收菜/旅交易。生产的前置 validate_formation 同步只严格验证人物和战术，把武具读取降级交给共享函数。
+
+重复武具按槽位 0→4 取第一个合法且达到门槛的位置，空人槽或不够品阶的位置不会抢占后续合法位置。grade/equipGrade 使用与 VS/物语一致的 integer(value, 1, 10)，不再借 character_id 解析品阶；缺省、布尔、字符串、小数及越界品阶会报告清晰的整数参数错误，这类原始人物/定义损坏仍不伪造为合法数据。
 
 人物与武具的 int 均为已经包含 intAdd 的总值，只读取一次。能力石真实业务回放 1000 → int=1100/intAdd=100 后，两条链均为 1100；五人、满装、部分装、空装和门槛上下边界结果一致。
 
@@ -50,13 +54,15 @@
 
 ### T03：保存前拒绝非法武具编队
 
-`app/business/decks.py:170` 起：规范化武具实例 ID，拦截同一编队内重复武具，包括数值/字符串别名；空人槽或缺失人槽不能挂装。五人满装、空装、部分装均通过，多个不同编队复用同一件库存武具仍允许。
+`app/business/decks.py` 的 validate 保存校验：规范化武具实例 ID，拦截同一编队内重复武具，包括数值/字符串别名；空人槽或缺失人槽不能挂装。五人满装、空装、部分装均通过，多个不同编队复用同一件库存武具仍允许。
 
-旧存档的 initialize/getDecks 读取投影未增加保存校验，也不会静默修剪玩家阵容；回归证明旧非法阵容可读回供修复，只有保存/属性结算校验拒绝非法状态。
+旧存档的 initialize/getDecks 读取投影未增加保存校验，也不会静默修剪玩家阵容；回归证明非法武具阵容可读回供修复、合法部分继续用于结算，重新保存非法武具阵容仍严格拒绝。实际请求回放覆盖手动生产开工、收菜、旅交易 getStatus3 及 deck/setDecks 的拒绝。
 
 ## 验证
 
-新增 `tests/test_audit_batch1_integrity.py` 共 17 项回归，全部使用现有 MemoryState/MemorySessions 与小表 fixture，不连接数据库。
+`tests/test_audit_batch1_integrity.py` 首轮 17 项、评审修补后共 25 项回归，使用现有内存状态、小表 fixture 与注册表构建检查，不连接实际数据库。
+
+首轮提交 c521616 的验证记录：
 
 | 命令 | 结果 |
 | --- | --- |
@@ -68,6 +74,31 @@
 | `git diff --check` | 通过 |
 
 全量测试的可选 MySQL / 本地二进制 / 未安装依赖分支按仓库现有 skip 条件处理；没有为跑测试开启隔离数据库或实例。输出中的“云端正式服 已校验，版本 fixture”来自既有运维工具测试替身，没有连接正式服务器；ResourceWarning 为既有测试文件/HTTP 替身清理提示，没有 failure/error。原 PC 客户端待合并后批次回归；本次只做源码/原表核对及内存请求回放，不把这些结果记成原 PC 已验或线上已部署。
+
+## 跨模型评审跟进：F1 / F2 / F4
+
+本轮以 c521616 为修补起点，仍限制在原八文件白名单内；只改 decks.py、production_modifiers.py、production_task_actions.py、本测试和本报告，未修改其他并行批次文件。
+
+| 项目 | 修补与证据 |
+| --- | --- |
+| F1 | 读取侧安全忽略非法武具，保存侧原 T03 保护不变；回放证明非法阵容不能重新保存，但生产开工、收菜及旅交易读取通过，合法武具不重复计入，原存档阵容不被静默改写 |
+| F2 | 显式收据从 4096 条满额拒绝改为 512 条 FIFO；覆盖最旧项淘汰、连续新加速、窗口内重放和意图冲突、无顺序表旧结构迁移、JSON 键排序、重放不变为 LRU、淘汰与扣费 CAS 回滚 |
+| F4 | 人物与武具门槛用共享整数解析的 1..10 范围，整数浮点有效，缺省/布尔/字符串/小数/越界按整数参数错误拒绝；新增非 local-test 真实 build_registry 的八条拒绝断言，禁止测试访问实际数据库 |
+
+**F3 已知限制保留**：旧 PC 无 operationId、任务代次或目标时间，120 秒滑动窗内完全相同的新点击与重发不可区分；需要换档位/数量或等待短窗，显式新 operationId/expectedDueTime 可区分新操作。不能把这个止血策略宣称为旧 PC 永久幂等；本轮没有修改客户端或扩大原操作身份范围。
+
+本轮验证：
+
+| 命令 | 结果 |
+| --- | --- |
+| `python -B -m unittest tests.test_audit_batch1_integrity` | 25 tests / 0 failures / 0 errors，OK，0.305 秒 |
+| `python -B -m unittest discover -s tests` | 1634 tests / 0 failures / 0 errors，OK (skipped=71)，155.715 秒 |
+| `python -B tools/contract_check.py` | 402 端点 / 392 调用边 / 111 批次 / 1167 响应键，0 issues |
+| `python -B tools/check_public_config.py` | checked=1321 / findings=0 |
+| `python -B tools/check_public_config.py --staged` | checked=5 / findings=0 |
+| `git diff --check` | 通过 |
+
+首次扩大定向测试时，新增保存用例错误假定 deck/setDecks 失败也有 succeeded 字段；真实接口为裸映射错误信封，已改为断言具体 errorReason，25 项定向回归随后通过。这是新增测试断言修正，保存侧没有放松校验。
 
 ## 交付范围与后续
 

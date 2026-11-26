@@ -44,13 +44,15 @@ def empty_deck() -> dict[str, dict]:
 def equipped_cards(player: dict, deck: dict, definitions: dict) -> dict[str, dict]:
     """Owned, unique equipment on occupied posts, subject to equipGrade.
 
-    Read old saves without rewriting them: malformed loadouts raise ValueError;
-    equipment above its wearer's grade stays saved but contributes no stats.
+    Ignore stale equipment slots in old saves without rewriting them. Saving a
+    loadout remains strict in validate(); malformed character data still fails.
     """
+    # PlayerServices imports this module, so share its parser after module load.
+    from app.business.player_services import integer
+
     ids, equips = deck.get("ids", {}), deck.get("equip", {})
     positions = {str(i) for i in range(5)}
-    if (not isinstance(ids, dict) or not isinstance(equips, dict)
-            or not set(ids) <= positions or not set(equips) <= positions):
+    if not isinstance(ids, dict) or not set(ids) <= positions:
         raise ValueError("invalid deck slots")
     members, seen = {}, set()
     for slot, raw in ids.items():
@@ -63,23 +65,27 @@ def equipped_cards(player: dict, deck: dict, definitions: dict) -> dict[str, dic
         seen.add(key)
         members[slot] = card
     result, seen = {}, set()
-    for slot, raw in equips.items():
-        if raw == "empty":
+    if not isinstance(equips, dict):
+        return result
+    for slot in sorted(positions):
+        raw = equips.get(slot, "empty")
+        if slot not in members or raw == "empty":
             continue
-        key = character_id(raw)
+        try:
+            key = character_id(raw)
+        except ValueError:
+            continue
         equip = player.get("equips", {}).get(key)
-        if slot not in members:
-            raise ValueError("empty character slot cannot carry equipment")
         if not isinstance(equip, dict) or key in seen:
-            raise ValueError("invalid/unowned/duplicate deck equipment")
-        seen.add(key)
+            continue
         definition = definitions.get(equip.get("baseId"))
         if not isinstance(definition, dict):
-            raise ValueError("stub has no assets: equipment definition missing")
-        grade = int(character_id(members[slot].get("grade")))
-        required = int(character_id(definition.get("equipGrade")))
+            continue
+        grade = integer(members[slot].get("grade"), 1, 10)
+        required = integer(definition.get("equipGrade"), 1, 10)
         if grade >= required:
             result[slot] = equip
+            seen.add(key)
     return result
 
 

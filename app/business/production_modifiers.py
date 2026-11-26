@@ -25,7 +25,9 @@ def validate_formation(player: dict) -> None:
     for deck in decks.values():
         if not isinstance(deck, dict):
             raise ValueError("no stub response: invalid politic deck")
-        for field, inventory in (("ids", "characters"), ("equip", "equips"), ("tactics", "tactics")):
+        # Historical equipment assignments are filtered by equipped_cards at
+        # read/settlement time. Only deck saving rejects those stale slots.
+        for field, inventory in (("ids", "characters"), ("tactics", "tactics")):
             values = deck.get(field, {})
             if not isinstance(values, dict):
                 raise ValueError("no stub response: invalid politic deck slots")

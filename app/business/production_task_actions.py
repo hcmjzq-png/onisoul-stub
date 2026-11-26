@@ -13,7 +13,7 @@ from app.business.rpc_identity import operation_id
 # Server-internal receipts, committed with the credit debit by the player CAS.
 RECEIPTS = "productionAccelerationReceiptsV1"
 LEGACY_RETRY_SECONDS = 120  # PC sends up to ten identical bodies, 3s apart.
-MAX_EXPLICIT_RECEIPTS = 4096  # Fail closed at capacity; never evict a paid intent.
+MAX_EXPLICIT_RECEIPTS = 512  # Retained intents replay exactly; oldest leave FIFO.
 MAX_LEGACY_RECEIPTS = 256
 
 
@@ -55,13 +55,25 @@ class ProductionTaskActions(CityServices):
         request = [key, code, count, expected_due]
         explicit = operation_id(params["operationId"]) if "operationId" in params else None
         ledger = copy.deepcopy(player.get(RECEIPTS, {"explicit": {}, "legacy": {}}))
-        if (not isinstance(ledger, dict) or set(ledger) != {"explicit", "legacy"}
+        if (not isinstance(ledger, dict) or not {"explicit", "legacy"} <= set(ledger)
+                or set(ledger) - {"explicit", "legacy", "explicitOrder"}
                 or any(not isinstance(ledger[k], dict) for k in ("explicit", "legacy"))):
             raise ValueError("production acceleration receipts need repair")
+        order = ledger.get("explicitOrder")
+        if order is None:
+            # Old saves have no order list. Explicit lastSeen is the original
+            # insertion time (replays never update it); ties keep saved order.
+            order = sorted(ledger["explicit"], key=lambda op:
+                           integer(ledger["explicit"][op]["lastSeen"], 0, 9007199254740991))
+        if (not isinstance(order, list) or any(not isinstance(op, str) for op in order)
+                or len(order) != len(set(order)) or set(order) != set(ledger["explicit"])):
+            raise ValueError("production acceleration receipt order needs repair")
+        ledger["explicitOrder"] = order
         if explicit in ledger["explicit"]:
             receipt = ledger["explicit"][explicit]
             if receipt["request"] != request:
                 raise ValueError("operationId was already used for a different acceleration")
+            player[RECEIPTS] = ledger
             return copy.deepcopy(receipt["response"])
 
         key, _, _ = self.owned(player, key)
@@ -84,8 +96,7 @@ class ProductionTaskActions(CityServices):
         if expected_due is not None and expected_due != task["dueTime"]:
             raise ValueError("生产目标时间已改变，请刷新后再加速；本次未扣费。")
         bucket = ledger["explicit"] if explicit is not None else ledger["legacy"]
-        limit = MAX_EXPLICIT_RECEIPTS if explicit is not None else MAX_LEGACY_RECEIPTS
-        if len(bucket) >= limit:
+        if explicit is None and len(bucket) >= MAX_LEGACY_RECEIPTS:
             raise ValueError("加速收据已达安全上限，本次未扣费。")
         row = self.table("accelerate_produce_task").get(code)
         if not isinstance(row, dict):
@@ -106,5 +117,10 @@ class ProductionTaskActions(CityServices):
             "request": request, "generation": plan["generation"], "dueTime": due,
             "lastSeen": now, "response": copy.deepcopy(response),
         }
+        if explicit is not None:
+            order.append(explicit)
+            for expired in order[:-MAX_EXPLICIT_RECEIPTS]:
+                del bucket[expired]
+            ledger["explicitOrder"] = order[-MAX_EXPLICIT_RECEIPTS:]
         player[RECEIPTS] = ledger
         return response
