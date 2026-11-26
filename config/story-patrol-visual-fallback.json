@@ -1,0 +1,2145 @@
+{
+  "schema": "story-patrol-visual-fallback-s23-v1",
+  "runtime_integrated": false,
+  "policy": "仅数据；不得自动安装或覆盖生效资源。将真图重封到请求名，保持现有角色/布局句柄。",
+  "source_levels": [
+    "original_asset",
+    "repacked_original",
+    "visual_fallback",
+    "transparent_placeholder"
+  ],
+  "catalog": [
+    {
+      "id": "cch1_00001_01_3_01",
+      "path": "bundles/cch/f3eaafecee830797b986b70b2b16ee08.unity3d",
+      "texture_name": "cch1_00001_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "670c51a426d2ec9df97f3e2151fa8604aab6b5e28668d4cff3c7d9a551793899",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 216777,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "ae6bd2fe7124a277ad63f7930daccefc2cbdb48b2949cae39105ca322c6d9b41",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_00866_01_3_01",
+      "path": "bundles/cch/0ff63c49ee6ae845d8645aa799c9795a.unity3d",
+      "texture_name": "cch1_00866_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "8b28bea6a8e83e040fc5ba927aa9fb67b1d04a4f8a60c82b60ad2e34a32ab862",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 171992,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "6fc8f7b023c3dfc5613e0180bd0940c68427ef7f6dcebefa142c3b0cea746059",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80001_01_3_01",
+      "path": "bundles/cch/dc6bef58c56f1079d024ca6b2734fd0c.unity3d",
+      "texture_name": "cch1_80001_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "123e0d462a15f1d66c3ab02c0d88882a295b53343f75102d0ae0a73942b476c6",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 121116,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "0fab50afc7100ae62b24bacae7deb3944cd3f2b12b4c9ea0c9aa975e7fdd93ad",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80001_02_3_01",
+      "path": "bundles/cch/e50f8d7bb6ab05e7f37ee8f2e9e030ec.unity3d",
+      "texture_name": "cch1_80001_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "7033f498875017f2e94364ff052e26a4d3ad3ecefa83e4393c2bddff48824104",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 121509,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "e1d35bdbc503f820be91c48ec3c8d0f2f3d210cb36251d1c1db9495c648bb318",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80001_03_3_01",
+      "path": "bundles/cch/2c550ac2b1f09f3bd5a1b446bab2e9c9.unity3d",
+      "texture_name": "cch1_80001_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "b0a2def843b9cc87e15f679ce7e5d9414e1a41816d00a43848212a2fa41fad85",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 122072,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "c2545869818f0a521e261beed87818f3adcf1039193afbc6cf7daf1eccc7b692",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80001_04_3_01",
+      "path": "bundles/cch/dc395741033950e49f0a0e8540a79de5.unity3d",
+      "texture_name": "cch1_80001_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "258a880872f547746dad77c59b74b91dc04b1045df7e746bb68919e523994178",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 121585,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "53c06dbd0a92c2bcaadab0d9023ff0aa184bbc13386a7ca78ecb0eb875cd82b4",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80001_05_3_01",
+      "path": "bundles/cch/931eb46fcd6b0689dcd05e923906f93d.unity3d",
+      "texture_name": "cch1_80001_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c0a957875041e0f1159cda30e047041cac6c219959d2b6e3377e815785c8b2ad",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 121666,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "7b6e8bde4804ed86a7085dff6e702f7afc6432e3024f5d2121a301839bc57f2d",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80002_01_3_01",
+      "path": "bundles/cch/ed8e270faf845162d07583fcc6d495b3.unity3d",
+      "texture_name": "cch1_80002_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "9ec6c5196c2251f8b3b2ef2064652725fe3091df158bf7d6f290bca854088755",
+        "texture_format": 12,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 104285,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "f05b5baf905befcb6e0dbb41ff5bc45b0c1567af0d088c4145e4ac1f1ffc5f82",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80002_02_3_01",
+      "path": "bundles/cch/66010f6c1f8341a9a1a3e2bd92ecc553.unity3d",
+      "texture_name": "cch1_80002_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "e25f700a7fc262d6a516f234f367c281dd0a2d63dad92fbc07078cf3767c5bfe",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 99329,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "9e2760dd60e634d7a2cedc9cb173ee6b0a4942d7a8c7631779ff75ddf818a24e",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80002_03_3_01",
+      "path": "bundles/cch/2809821e8d76d927fbbb3e28b5d3f441.unity3d",
+      "texture_name": "cch1_80002_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "4a27eee46847322b0c2beab9a7f204579b437a8ac5745e31571b676bf5c2427c",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 99348,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "c05f881c0a2bdbd63bb7ce1e7d0dca2d28e327cf156c5ca862f3b6441f9e1d2d",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80002_04_3_01",
+      "path": "bundles/cch/a4dddae6e50ed1109a10b4f64e43da58.unity3d",
+      "texture_name": "cch1_80002_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "7eef976b1e5a5c6297ec1cd1eab5667076cee39d51503ee96829a45d0d785067",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 99349,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "af320daaa3f717e12ebf7dc2d334c5a53a7694ca0da1ae34a52bee80d6a1ff34",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80002_05_3_01",
+      "path": "bundles/cch/341173d645bae3a8ef630be5329f3037.unity3d",
+      "texture_name": "cch1_80002_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "8f170868743bb62dec55d266f75dc39a84d9bb1de92f9eca9bbc05a058c6da30",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 99452,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "5d7cd3d059598ffecbec4d446a3cda818716fcffaf0957f85d718b85d76be296",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80003_01_3_01",
+      "path": "bundles/cch/bf7ff3b461e95c11736aa0ea1b9ff92d.unity3d",
+      "texture_name": "cch1_80003_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "226002ba7ff7d1223a9f55c3db36947f81bb0eb381b47bf3fb1ab3eb3397098d",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 125145,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "60883f6ee6e00f950a2cd3464d9184aabe476fd8cff06afed9e354252965126f",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80003_02_3_01",
+      "path": "bundles/cch/a8cde5d36291e25a79ed68314e5a412b.unity3d",
+      "texture_name": "cch1_80003_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "beaffd7569d6ac9e636c79ad5127dbfc500b7d5f33689a33695a6e5a70457234",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 125739,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "260889e21f141b116cc3f00edcc4cbd6549fb2b4d2f15848f6c9716b84a4bddb",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80003_03_3_01",
+      "path": "bundles/cch/30e029e93f511e03c5b70171a71b3d8d.unity3d",
+      "texture_name": "cch1_80003_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "bdf6eceb1649c44a125f15235bb9cd78da637be7227a3172aabf0b7e7a49ee9e",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 125352,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "cfcbcf8ab88bb904021840791ef876793f410bedc8cf338eb3455b23b1c0036a",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80003_04_3_01",
+      "path": "bundles/cch/692248b27fe1d7f73bc909718133e2b9.unity3d",
+      "texture_name": "cch1_80003_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "d4e757be6660bbf90507e8494fd470a63088d0b55ddb1a748fe9f74127c3f245",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 126008,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b9a4008db26163b9da792fcc281d104ef502473564ef30d2b4d883f3bc5a8d27",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80003_05_3_01",
+      "path": "bundles/cch/12e297b85b466f7970f39c3260568ff7.unity3d",
+      "texture_name": "cch1_80003_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "51399d33bbb96dbf47018b23b2ac4b903229da6bca01f8eedc75190cdf2f0f5c",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 125853,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b5c3fb5e433a63347eb648f2ea92bc874ce9c61c9aeb25cf18fe6210d77b6f9d",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80004_01_3_01",
+      "path": "bundles/cch/32c27591166d6a822fc37cea572f13ae.unity3d",
+      "texture_name": "cch1_80004_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "66dd4acb23eef0a28ab7f6f4bb48888e0159a59f051ae537f233c296d8caa00b",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 111724,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "85e1879fb61ee698a1fc0b047c2c6aafdf0da9238b824836ae4b62329de7f837",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80004_02_3_01",
+      "path": "bundles/cch/0df8f15d3598a8937f1b4be8f09ddb56.unity3d",
+      "texture_name": "cch1_80004_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "85410ed6b7866ab5a4329c3de59fd6b846ee844adfbc67653ba3f8f9f67259e2",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 112470,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "d1e16d25da9acdc9b05d3ed25dff8b6e27514994bb8e3502848d39b0fb1818cd",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80004_03_3_01",
+      "path": "bundles/cch/0d8c15dc3ba9ef14d788707dc95a190c.unity3d",
+      "texture_name": "cch1_80004_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "2ff328c35fbaa259d3f262e95c9f927209e4cf583921be641e838aa9b3aecb8c",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 112493,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "ce265111eaa5974bb237aa29ea53a1e823302c8bbebd5daabd3d9ada9140e976",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80004_04_3_01",
+      "path": "bundles/cch/12cb4547aae2b907d5410a1871fbcc25.unity3d",
+      "texture_name": "cch1_80004_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "f4e84f4a24185fbd15933f561f406b97ffca1d6c6565a1c4f964507de38a00af",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 112428,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "a4cf191157f59e3de1a9a81338b30a176f939abc1258691ecd412a95f47562c3",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80004_05_3_01",
+      "path": "bundles/cch/5f32ea00523baa1e5f540c115d71df6d.unity3d",
+      "texture_name": "cch1_80004_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "fc7ebbeaafd5b164bea9ff6639dd4775918912fc1869021778d7d87171345a00",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 112380,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "bb32584f3a787787b23561e7b58f2c96ead7a51df208049ea7afbd8db14eca06",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80005_01_3_01",
+      "path": "bundles/cch/be4f6a4f8500f0ec8f2ed75ca4b0735a.unity3d",
+      "texture_name": "cch1_80005_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "fceb053d882642a336ec9f24256cd24d39144eda842168e0f199150fa38c0652",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117897,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "1ecd7f2e839314bb1b9b11c6cd8ede158b7ee52cda5432cda62fdd22e5be2012",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80005_02_3_01",
+      "path": "bundles/cch/02da8cf84fe92fc7d1058826c47b74ea.unity3d",
+      "texture_name": "cch1_80005_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c29d13a69a0799d298df78b23847547ba5329965d650270c2b485ca52fc50d40",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117966,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "6784dd453dc7ab4159e643196f6a87428766ddf750e94319035085209cb11ad9",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80005_03_3_01",
+      "path": "bundles/cch/e3e7a6b4facb23588ff86d0a409c0228.unity3d",
+      "texture_name": "cch1_80005_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "257b08b4d3e8185a519419a0930053d8f1cc6832e2591c32b7331b7414889adc",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 118065,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "e4bdeef44f1d1a8fde20ede3e922778d2c3e160c22adf8973c7a974fd5143bf1",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80005_04_3_01",
+      "path": "bundles/cch/af1061ddb319bbcf6d2bc4106b036df0.unity3d",
+      "texture_name": "cch1_80005_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "31e0d0ad166dd3ec9f6283f76997235a882807c16139061038dab399cf04de9a",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 118154,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b60524f51d9b9e2c6e34f3496c509a7d352e2aed9f848d88611ab09facbd990e",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80005_05_3_01",
+      "path": "bundles/cch/cd2bfcda74819cf2b42fb307a553b363.unity3d",
+      "texture_name": "cch1_80005_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "3561128badefdab8b33d23ac4b577359aae9dfc0796a4241b9614d10bad83701",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 118094,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "cdc43d4ad6c373822882946c5d06efbde2473667c212cde10717905e980a9b0c",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80006_01_3_01",
+      "path": "bundles/cch/c3f01d7176ce520dab9bd1a8328acb1f.unity3d",
+      "texture_name": "cch1_80006_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "4886c0161d2f61989e2acc8f1a3eb99561e881f2f5e53c5d37b2a728d904f8b3",
+        "texture_format": 12,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 89520,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "e33c2fc918f48f0608fcf6ae840c61b8a7dc2c8960f49fd3b467c9fe02988197",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80006_02_3_01",
+      "path": "bundles/cch/eec63a0b07127faf5c9ab170c39de5de.unity3d",
+      "texture_name": "cch1_80006_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "d347458235246b429912f8deadc6b0d1f6853533335762ef42e1414c26ac803e",
+        "texture_format": 12,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 89420,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "f805b6ea85840fb940224b354f09e44bf1dd0091a6ac157f3806a9b79684d535",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80006_03_3_01",
+      "path": "bundles/cch/be3cff33f6dcc5f6a94219500b468a41.unity3d",
+      "texture_name": "cch1_80006_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c4af17914ccc5f85cd5b555912ce1d35899fce426d745b69259379a7d5204bf0",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 88056,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "95393126a4d08e58c476bbad34c341fdb797a870d268ebc1d88b5586c4200402",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80006_04_3_01",
+      "path": "bundles/cch/ebbf37d49c8cdffdf4d35213d730e69a.unity3d",
+      "texture_name": "cch1_80006_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c93185e8fdebf8f09c4886165600e5d0629f0d54b4ab45394977a8a78e86db01",
+        "texture_format": 12,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 89420,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "92e59a21c3e098b92db7038228c5062ace728ee83bd11073acd27cb17e409c9c",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80006_05_3_01",
+      "path": "bundles/cch/0d351b0722515a96d9c22b63cbb73fe8.unity3d",
+      "texture_name": "cch1_80006_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "9b432ade113927dc191e83027f127734df1681f0a808fdc445f0512df802b67f",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 87920,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "e07f96c1f99baac886813b56d1836d2f33b7d6c4e999130fb703bb457a281e16",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80007_01_3_01",
+      "path": "bundles/cch/24b82c8ba1a81bdf159243731c8b658d.unity3d",
+      "texture_name": "cch1_80007_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "cf91dae4e3e8dcce53f5a3a59b28234e9d0b3019a5556b4788002901f20c6cb1",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 156136,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "8f84dd0fe61b5d3e68b0519edc768f3acd2b4176c63542702f77cd22121bde22",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80007_02_3_01",
+      "path": "bundles/cch/2567df693c916066ec4dad0fbfb05eba.unity3d",
+      "texture_name": "cch1_80007_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "23da0c461ef72e53a0eecdae009fab4359d05bb2c809bf7498b54c88678a83fe",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 156316,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b035425f24c45a897e4506f3f0edc7bd00341997f1904058212279731c1d2a9a",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80007_03_3_01",
+      "path": "bundles/cch/f610582f693db58df68e2e954d855657.unity3d",
+      "texture_name": "cch1_80007_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "751a55cd9f8a304cd5d4d9d15a0c2f37d58f8e24f9b6b10cf267ac50e371d0b8",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 156087,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "1bfccf991ccc76bfc8b13c14595f173bd42059df753681dd64eb76eb4aa17e6f",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80007_04_3_01",
+      "path": "bundles/cch/60ae6fb761d3b60f9555e4d0cecbdb57.unity3d",
+      "texture_name": "cch1_80007_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c8e69da9a172166febc19cccfd5c5ba657f663b885529be4b4b3181bf141d094",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 157029,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "07fcd4677f3d3131de418e27ee4b9c7ba015aaecfb59a7f4caf3e8cb9a1d7944",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80007_05_3_01",
+      "path": "bundles/cch/fc4d79783dc8dbca34036abfb7040df3.unity3d",
+      "texture_name": "cch1_80007_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "bb8d0020f99bcae5f8929d7b44dd4e83f42080221b3c4d133c0417eacb84a9d4",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 156763,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "7c0474356db8f9942c1611b8e02052622898fef4b0f3ba065978b275e5905e34",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80008_01_3_01",
+      "path": "bundles/cch/f826648c916dab3818bee4fdc54ffe9d.unity3d",
+      "texture_name": "cch1_80008_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "e5829be71b284d41de2191d60839469089a8a281d6af4039827c78e8783f304b",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117585,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "182a43eb23978e970b259dd8dae7ce15dca422667f1a9159a11b452b6778ce48",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80008_02_3_01",
+      "path": "bundles/cch/ab612c404e34fb66edb1aa1d6e82228d.unity3d",
+      "texture_name": "cch1_80008_02_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "5a183449d18d06e37bdea6182cf9e93eddf8bec5bb7c72f2ac44762dcc089639",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117372,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "54f337016628465866d4f09d196567d75604071e95e4c3aa5c15c52c85e382f3",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80008_03_3_01",
+      "path": "bundles/cch/7aa070ab724d9b25042202bf9b8c86ed.unity3d",
+      "texture_name": "cch1_80008_03_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "ab0d763aeda92d1efe3b45282f6cd8737cffb89924333b943a2dbab42eaa926a",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117754,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "9f73bb96dec290956f04c72fefe84812052e7f0f2ded4e05f4c9f52dbcaa2e8c",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80008_04_3_01",
+      "path": "bundles/cch/b96de5431e69c466039a42ab1030978c.unity3d",
+      "texture_name": "cch1_80008_04_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "84e01c7e4acb4ddef594e15547650190cc40fa6d5aaa3f37c2dc07b4f6407d18",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117484,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "883140fd04951b9664a15d2fc18da86745dc4ed7ee7cdf3adddf08c4a241527d",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_80008_05_3_01",
+      "path": "bundles/cch/fae61b5816656538724bcea25289a059.unity3d",
+      "texture_name": "cch1_80008_05_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "94be216e26c62ad1a29bdeb1a5d8220cd1981c29962f36541124ae25a08d617b",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 117350,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "ec48400ae2049f2de2f654c9fd9027b320fe77e7539027a87469a6b11d34aaf7",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_90001_01_3_01",
+      "path": "patrol-first-two/cch/a158f26631752436618297c5b9f775e4.unity3d",
+      "texture_name": "cch1_90001_01_3_01",
+      "source": "repacked_original",
+      "evidence": {
+        "bundle_sha256": "b775a983be1f523f69cae59d3a52f5a0a91aa9c2c4386fb55d24e6b47c708816",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 108688,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "03df1c5f36c938e1e80926ebba382f3a2fa30b24d558e193391e6289ab82d263",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch1_90077_01_3_01",
+      "path": "patrol-first-two/cch/fe4071fa9257f47c90b375c4df99345b.unity3d",
+      "texture_name": "cch1_90077_01_3_01",
+      "source": "repacked_original",
+      "evidence": {
+        "bundle_sha256": "e7ad0f8d9af4789bd722ae1e311c02bf217d4f0fb61f66db8c4709bdbc34aa5b",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 121535,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "2350df05d7c82b9e531f723e2f7856ac3b1041f7e24e515f1d927eca55481a62",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch2_00007_01_3_01",
+      "path": "bundles/cch/f4ce93ca57fd9ca98622d49ca59a92b4.unity3d",
+      "texture_name": "cch2_00007_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "ce32f91b489e17fff6d92601a14eb85449bc3b3083ea65dc2fb550cce37da2dd",
+        "texture_format": 12,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 135903,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "cca3b11fecd31627cc8e0cedcbccd9c416ef540a257848331461b7b566dcab2f",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch2_00011_01_3_01",
+      "path": "patrol-first-two/cch/dd1e42e981088df4b0d568ab67d37b9d.unity3d",
+      "texture_name": "cch2_00011_01_3_01",
+      "source": "repacked_original",
+      "evidence": {
+        "bundle_sha256": "3b23fb6861c485be55d4947703e986edf1727306492a52c67260108e982f64b8",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 167915,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b0a79e71241943e466a319b903466d0826554aee919234ddafb851ef0b7fc222",
+        "real_image": true
+      }
+    },
+    {
+      "id": "cch2_00148_01_3_01",
+      "path": "bundles/cch/ba4bbc82734e754e93d0d8bea3efabd3.unity3d",
+      "texture_name": "cch2_00148_01_3_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "a5f375b9491abbad263d8903afcdfc5d1d23600713c33756b90c29a2b9fb831d",
+        "texture_format": 4,
+        "width": 1024,
+        "height": 1024,
+        "visible_pixels": 271858,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b133300c2ba31e58cee7a2b9bf927740ccc046ea767de7ab17863ec25b7ac8de",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0016_01",
+      "path": "patrol-first-two/qbg/82729c4669d3e32e82089dc456d2905f.unity3d",
+      "texture_name": "qbg3_0016_01",
+      "source": "repacked_original",
+      "evidence": {
+        "bundle_sha256": "542c749a6b1eec9cf60b110a634deafee30d7290c0554871ff97bfb9f548ddf2",
+        "texture_format": 4,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "c2a0352973100f6749927c9998d51675175fc8bea5e7daf029be893f67874fd3",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0017_01",
+      "path": "bundles/qbg/f4d6f02863f52ca249bfbfec8ce4bd63.unity3d",
+      "texture_name": "qbg3_0017_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "ea42328be7f57dec961265e2270d850610c01c5901b8d0657bf016c24c599539",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "3b41a928a2f9a5f58433a6ebfdd43c87e0dfcc4a319243cc2617b8da7c03a06a",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0018_01",
+      "path": "bundles/qbg/9a24dc314a1999a6a50319f5b149957c.unity3d",
+      "texture_name": "qbg3_0018_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "90da1ee16a75d3dfdd8b6430efc46b7dc8e3a1ed84f369798dcb09d2159e760e",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "b5daf8b401550e60baa6a77b65839b7f7b31d347262d35f308093cd2fe5757c8",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0019_01",
+      "path": "bundles/qbg/f9edb8a8fb3bc909934c94a581ff09ec.unity3d",
+      "texture_name": "qbg3_0019_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "9dac84c8d88fcc80d9ebad514fcd1bdb6edeb5dfd916211fe0aa3fcba0bc865c",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 239,
+        "pixel_sha256": "650161f231fc581c88449defad4c8e4bee8cdfe04c743c514074e2dd5307e9ef",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0026_01",
+      "path": "bundles/qbg/2104887401c3d2ea6ce3dcb3c45f426d.unity3d",
+      "texture_name": "qbg3_0026_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "c2a6375c2952162d68893fe70469edce8b233c1dbf574d99e187494a5d7d3fae",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 247,
+        "pixel_sha256": "1403f4ba981fde563822360e081250d3ef993009e222d8a5864d1dc06b653d1c",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg3_0027_01",
+      "path": "bundles/qbg/13bf58c034b4f225a3b675b61d41df88.unity3d",
+      "texture_name": "qbg3_0027_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "4d45df09760917fbdec68d62ceac9be6b275811897e2a869daf8217d14746912",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 247,
+        "pixel_sha256": "ab9db35936c6bb628eff6059e7c4b872823db6c2fb355c71cd800b4e5e49f25e",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg4_0339_01",
+      "path": "bundles/qbg/a386d3da1bf88d25603fb52a9e209da3.unity3d",
+      "texture_name": "qbg4_0339_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "0b5ef9c8dc362fe033d0c74781b51539e91e8caef096dc11c7b4c73975662347",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 214,
+        "pixel_sha256": "1db4b60ebb2c96308f6cbab307f4f9bce132045f860edebdb7b8e1785cfe9c0a",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg5_1312_01",
+      "path": "bundles/qbg/1ed994d89d780c11b6836eb5d4cf23b2.unity3d",
+      "texture_name": "qbg5_1312_01",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "e20248a8e1ad65b1448caf3a47c7ab6bfa3218a60adbd28f85764049d5643402",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 255,
+        "pixel_sha256": "554dbe222b8d3e4cd1facd0b09ae120a247938309edeb69e60cc405d27baba06",
+        "real_image": true
+      }
+    },
+    {
+      "id": "qbg5_1312_08",
+      "path": "bundles/qbg/5bda19f73d82b457c8b685606d019154.unity3d",
+      "texture_name": "qbg5_1312_08",
+      "source": "original_asset",
+      "evidence": {
+        "bundle_sha256": "644c260a452daeb4c39b8e21706783d1c1b902502c63c9e1b46bedf063587a55",
+        "texture_format": 12,
+        "width": 512,
+        "height": 512,
+        "visible_pixels": 262144,
+        "alpha_max": 255,
+        "rgb_span": 189,
+        "pixel_sha256": "83c3f172f00d27e1581917564b4e9a90bbd640e6f19c10f8111fd469c8391351",
+        "real_image": true
+      }
+    }
+  ],
+  "mappings": [
+    {
+      "requested_asset": "cch1_90001_01_3_01",
+      "category": "cch",
+      "source": "repacked_original",
+      "source_asset": "cch1_90001_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90002_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_90001_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "神主",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "同属成年男性的村民立绘；无御币或神职服装，身份以姓名栏为准。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90003_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_90001_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "老人／氏子总代",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "持农具村人代替年长男性；年龄与表情不能还原。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90004_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_00001_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "士兵",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "原版武士代替守卫；原图自带武将题字，不代表剧情人物身份。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90012_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_90001_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "僧人",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "村民代替成年男性；缺少僧服，姓名栏与对白标识真实身份。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90013_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_80005_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "女孩",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "年轻女性真图；外貌年龄与原版女孩不一致。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90076_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_00001_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "熊田弹兵卫",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "原版武士代替壮年武人；服装体态不同，原图自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90077_01_3_01",
+      "category": "cch",
+      "source": "repacked_original",
+      "source_asset": "cch1_90077_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch1_90091_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_00866_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "女忍者枫",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "女忍者原图保持角色定位；服装不同且原图自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00002_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00007_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00011_01_3_01",
+      "category": "cch",
+      "source": "repacked_original",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00015_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00027_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00028_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00029_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00007_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00049_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00058_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00074_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00085_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00097_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00148_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00119_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_00866_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00120_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch1_90001_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00122_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00148_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00130_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00011_01_3_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "章节首领／遭遇幻魔",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "按敌我和武人／怪物轮廓替补；物种、体型、兵器与原版不一致。原图可能自带别名题字。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "cch2_00147_01_3_01",
+      "category": "cch",
+      "source": "visual_fallback",
+      "source_asset": "cch2_00148_01_3_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "高等幻魔吉尔旦士坦",
+      "binding_status": "bundle：原请求名；替补角色选择为本服设计",
+      "limitations": "高等幻魔真图代替首领；体貌与性别呈现不一致，原图题字不是本章角色名。",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0016_01",
+      "category": "qbg",
+      "source": "repacked_original",
+      "source_asset": "qbg3_0016_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0017_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg3_0017_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0019_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg3_0019_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0026_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg3_0026_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0027_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg3_0027_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0028_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0027_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "狭窄林路／石阶",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "无石阶细节",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0030_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0018_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "林间小路／山路",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "山路地形不同",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0031_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0026_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "岩壁林间",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "缺少对应岩壁",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0032_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0016_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "山顶不祥城堡",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "以暮色寺院外观代替城堡",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0035_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg5_1312_08",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "山间小屋",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "以村舍代替孤立小屋",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0037_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg5_1312_08",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "神社外景",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "以日间村舍代替神社建筑",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0040_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0026_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "神社背面／围栏石阶",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "以幽林代替石阶和围栏",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0045_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "井边岩壁与梯子",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "以岩洞口代替井壁，无井口梯子",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0065_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0017_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "林间空地",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "林间空地布局不同",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0067_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0026_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "士兵事件林间",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "树形与原版不同",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0118_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "骷髅装饰的大门",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "洞口代替地下门，缺骷髅装饰",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0121_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0016_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "城内中心",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暮色寺院代替城内建筑",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0134_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "研究室深处",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暗岩洞口代替研究室，缺室内装置",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg3_0135_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "地下实验室",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暗岩洞口代替实验室，缺金属装置",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0214_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg5_1312_08",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "神主室内",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "村舍外观代替室内，空间不一致",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0223_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0016_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "废寺正门",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暮色寺院代替废寺",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0266_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "地下骷髅通道",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暗岩洞口代替通道，无骷髅",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0281_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg3_0016_01",
+      "source_asset_grade": "repacked_original",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "夜间城门",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "暮色寺院代替夜城，须施加夜色",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.42,
+        0.48,
+        0.62,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0282_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg5_1312_08",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "火把城边道路",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "村路代替城边道路，缺火把",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.42,
+        0.48,
+        0.62,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0284_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "城内井边",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞代替井边，空间不一致",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.42,
+        0.48,
+        0.62,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0339_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0344_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "洞内石室",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞口代替石室，朝向不同",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0352_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "地下遗迹",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞代替残垣，缺人工遗迹",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0360_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "岩洞深处",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞口代替深洞",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0361_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "石洞",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞口代替内部",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg4_0362_01",
+      "category": "qbg",
+      "source": "visual_fallback",
+      "source_asset": "qbg4_0339_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": true,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "火把石阶通道",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "岩洞代替石阶，缺火把",
+      "apply": "repack_texture_under_requested_name",
+      "tint_rgba": [
+        0.55,
+        0.58,
+        0.65,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg5_1312_01",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg5_1312_01",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    },
+    {
+      "requested_asset": "qbg5_1312_08",
+      "category": "qbg",
+      "source": "original_asset",
+      "source_asset": "qbg5_1312_08",
+      "source_asset_grade": "original_asset",
+      "original_was_transparent": false,
+      "intent": "可撤回真图视觉兼容，不修改角色身份、规则或剧情走向。",
+      "role_or_scene": "原名图像",
+      "binding_status": "待验证：场景到资源名绑定为兼容编排",
+      "limitations": "同名原图命中；不代表逐页演出已经在客户端验收。",
+      "apply": "use_original_bundle",
+      "tint_rgba": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rollback": "删除本条覆盖并恢复 requested_asset 的原资源；找到真原图后以同名原图替换。"
+    }
+  ],
+  "inventory": {
+    "path": "docs/story-authoring/s23-asset-inventory.json",
+    "quest_character_rows": 844
+  },
+  "excluded_assets": [
+    {
+      "name": "cch2_99015_01_3_01",
+      "reason": "本地合成纸偶，非原版立绘"
+    },
+    {
+      "name": "qbg3_9015_01",
+      "reason": "本地合成山路，非原版背景"
+    },
+    {
+      "name": "qbg3_9015_01_advance_01",
+      "reason": "本地合成山路，非原版背景"
+    }
+  ]
+}
