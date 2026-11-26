@@ -1,0 +1,108 @@
+{
+  "item01": {
+    "item01_0156401": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0156401_NAME",
+      "yomiId": "ITEM_MSG_01_0156401_YOMI",
+      "descId": "ITEM_MSG_01_0156401_DESC",
+      "iconName": "item01_0001564",
+      "parameterId": "chara1_01564_01"
+    },
+    "item01_0032401": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0032401_NAME",
+      "yomiId": "ITEM_MSG_01_0032401_YOMI",
+      "descId": "ITEM_MSG_01_0032401_DESC",
+      "iconName": "item01_0000324",
+      "parameterId": "chara1_00324_01"
+    },
+    "item01_0091901": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0091901_NAME",
+      "yomiId": "ITEM_MSG_01_0091901_YOMI",
+      "descId": "ITEM_MSG_01_0091901_DESC",
+      "iconName": "item01_0000919",
+      "parameterId": "chara1_00919_01"
+    },
+    "item01_0094201": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0094201_NAME",
+      "yomiId": "ITEM_MSG_01_0094201_YOMI",
+      "descId": "ITEM_MSG_01_0094201_DESC",
+      "iconName": "item01_0000942",
+      "parameterId": "chara1_00942_01"
+    },
+    "item01_0154801": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0154801_NAME",
+      "yomiId": "ITEM_MSG_01_0154801_YOMI",
+      "descId": "ITEM_MSG_01_0154801_DESC",
+      "iconName": "item01_0001548",
+      "parameterId": "chara1_01548_01"
+    },
+    "item01_0076701": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0076701_NAME",
+      "yomiId": "ITEM_MSG_01_0076701_YOMI",
+      "descId": "ITEM_MSG_01_0076701_DESC",
+      "iconName": "item01_0000767",
+      "parameterId": "chara1_00767_01"
+    },
+    "item01_0080201": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0080201_NAME",
+      "yomiId": "ITEM_MSG_01_0080201_YOMI",
+      "descId": "ITEM_MSG_01_0080201_DESC",
+      "iconName": "item01_0000802",
+      "parameterId": "chara1_00802_01"
+    },
+    "item01_0156901": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0156901_NAME",
+      "yomiId": "ITEM_MSG_01_0156901_YOMI",
+      "descId": "ITEM_MSG_01_0156901_DESC",
+      "iconName": "item01_0001569",
+      "parameterId": "chara1_01569_01"
+    }
+  }
+}

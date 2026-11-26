@@ -112,6 +112,12 @@ class LocalPlayerReset:
         from app.business.story_rewards import LEDGER as STORY_REWARDS
         if STORY_LEDGER in old:new[STORY_LEDGER]=deepcopy(old[STORY_LEDGER])
         if STORY_REWARDS in old:new[STORY_REWARDS]=deepcopy(old[STORY_REWARDS])
+        from app.business.story_completion_facts import KEY as STORY_FACTS
+        from app.business.story_tutorial import StoryTutorial
+        if STORY_FACTS in old:new[STORY_FACTS]=deepcopy(old[STORY_FACTS])
+        # Preserve recognized legacy 0..5 prefixes too: a rebuild must not make
+        # their already-issued road rewards eligible for a second grant.
+        if StoryTutorial.life(old) or StoryTutorial.unfinished(old):new["adventureV1"]=deepcopy(old["adventureV1"])
         new["_revision"]=old.get("_revision",0)
         return new
 

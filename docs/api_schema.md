@@ -535,3 +535,23 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | storyRewardIssuancesV1、collections、harvest、seed/sourceDigest/components/skillGrowth/skillOverflow | 待验证，本服内部存档 | 同一玩家事务冻结选择、入账与防重记录；每次首通／补欠、每run重通、每章收集、每话大奖及每encounter分开命名，重建角色也保留永久账本。无可成长的已习得技能时skillOverflow记录本次技能经验，不伪装库存或待补发债权；首通组件合并后同步保存到first、completions及1-1的firstClear |
 
 奖励权重、none独立百分比、数量闭区间、按国家列等概率抽样及两倍HP过量伤害阈值均是明确版本化的本服策略，不能标为原服实测规则；原表值不改动。
+
+## 物语第2.4-A步：鬼物语教学十格（2026-11-26）
+
+范围与验证边界见[教学后端记录](analysis/story-stage24a-20261126.md)。仅明确
+`questType="story", questId=0` 的请求进入教学适配器；缺省／null／空questId按未完成
+v2或已识别legacy教学存档分流，token型progress/encount/auto查询允许缺省questType。
+新账号默认请求仅在任务12正常接受明细存在、已解锁物语且无普通物语历史时判定教学桥接；读操作不初始化存档。显式questId>=1、其他模式
+及教学已完成后的默认请求继续委派。战斗仅按本玩家持有的教学encountId分派；既有前五格严格校验不改。
+
+| 字段／行为 | 来源 | 说明 |
+| --- | --- | --- |
+| openQuest.addWork/questType/questIds，progress.story.last/current，chapter.area1.step/maxStep/item1..4.open | bundle | 原索引最大十格；四槽依次为阵笠、前田豪姬、毛利隆元、京极高次；读请求不迁移存档 |
+| executeInfo.step/missionPoint/now，eventInfo.eventType/eventScript/encountInfo，rewardInfo/bonusInfo、toInbox.reward/bonus | bundle | 固定事件1,1,3,2,6,3,1,3,1,7，每格1MP；第八格即时bonusInfo、途中奖永久一次是待验证兼容策略；满仓回包标明转投层 |
+| operationId/expectedStep/runId，executeInfo.runId | 待验证，本服扩展 | 两个操作字段一同传入时保持严格CAS／防重；原版均不传时由当前权威run/step形成内部身份，并在1秒兼容窗口内重放同请求。不将每次HTTP到达当新GUID；无nonce无法跨窗口区分延迟重试与下一点击，不声称无限期exactly-once |
+| battle.log/information/process/result.payment/skill/paymentToInbox，原怪物name/maxHp/voice/images | bundle | QUEST_BATTLE与STORY_MONSTER单怪链；第五格1000HP、第十格1200HP；敌攻防智等见带待验证来源的独立配置 |
+| checkCompleteQuestEx.reward.area/chapter/quest、toInbox.area | bundle | 明确从quest_1_0000_reward解析首通；chapter/quest显式空map；满仓整包转投、重复结算空奖 |
+| getQuestCompleteFlags.quest_1_0000.chapter1..5，getQuestRewardOpenFlags.chapter1..5 | bundle（字段），待验证（资格投影） | 仅第一话在真实结算后为1／true，其他四项保持0／false |
+| getQuestEncount.story，getQuestBossPunish.script | bundle（既有字段）；story.encountId为待验证本服兼容扩展 | 待战查询额外回权威double encountId；execute在当前step或无expectedStep时恢复完整战前eventInfo.encountInfo，不扣点、不重随机、不重放途中奖。已胜待领／已通关返回原表endScriptId；探索中script为none，非待战encount仍无story |
+| adventureV1.storyLifecycle.schemaVersion=2，storyCompletionFactsV1，sourceTable，nativeReplay | 待验证，本服内部存档 | 旧前五格先原严格校验再承接，不补发途中奖／旧战斗奖；十笔支付、两笔owned胜利与真实奖励收据形成tutorial_q0完成事实；reset保留v2及已识别legacy 0..5前缀，不计普通成就；配置policyVersion必须与生产者常量一致 |
+| 主城storyQuestClear谓词 | bundle（语义），待验证（可信事实存储） | any映射quest0，level为话号，target仅校验数字；读取中立episode事实，含该谓词的旧缓存组重新测量；任务12仍走原missionRewards发奖 |

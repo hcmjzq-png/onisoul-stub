@@ -1,0 +1,12 @@
+{
+  "policyVersion": "tutorial-q0-v2",
+  "maxTurns": 100,
+  "enemy": {
+    "atk": {"value": 240, "source": "待验证：沿用本服 STORY_MONSTER 配置，非原怪物字段"},
+    "def": {"value": 180, "source": "待验证"},
+    "int": {"value": 120, "source": "待验证"},
+    "attribute": {"value": "evil", "source": "待验证"},
+    "category": {"value": "class1", "source": "待验证"}
+  },
+  "policySource": "待验证：失败重走、途中奖与收齐奖永久一次、收齐即时bonusInfo为本服兼容策略；HP与十格事件读取原表"
+}

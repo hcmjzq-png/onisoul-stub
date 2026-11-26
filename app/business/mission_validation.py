@@ -60,6 +60,21 @@ def validate_progress(player: dict, rows: dict) -> None:
 
 
 def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str) -> int:
+    if kind == "storyQuestClear":
+        from app.business.story_completion_facts import episode_facts
+
+        # PoliticMissionConditionOne: any means quest0; target is parsed by PC
+        # but is not used as an area/step selector. Completion is per episode.
+        # 2.4-B may emit ordinary_story/unit=episode only after every area in
+        # that episode has a validated normal completion. An area-clear counter,
+        # projection flag or raw run total must never be promoted to this fact.
+        # Missing/unsupported episode facts intentionally measure zero.
+        values = ("0" if grade == "any" else grade, level, target)
+        if any(not isinstance(value, str) or not value.isascii() or not value.isdecimal()
+               or len(value) > 10 for value in values):
+            raise ValueError("invalid story mission location")
+        quest, chapter, _ = map(int, values)
+        return int(0 <= quest <= 9999 and 1 <= chapter <= 5 and bool(episode_facts(player, quest, chapter)))
     if (kind, grade, level, target) == ("errantryTimes", "any", "none", "none"):
         # PoliticMissionConditionOne.gafErrantryTimes:348-358; original missions
         # 144/147/148 require 1/3/5 completed journeys. Only receive3 increments.
@@ -130,6 +145,10 @@ def completed(player: dict, rows: dict, buildings: dict, code: str) -> bool:
     clear = set(proofs)
     for group in range(1, 4):
         count = int(row.get(f"conditionCount{group}") or 0)
+        # An old unqualified cached [1] is not proof of a real story clear.
+        # Remeasure only story groups; retain all other mission proof caches.
+        if "storyQuestClear" in (row.get(f"conditionTypes{group}") or []):
+            clear.discard(group)
         if count <= 0 or group in clear:
             continue
         columns = [row.get(f"{field}{group}") for field in
