@@ -32,9 +32,11 @@ from app.business.gigantic_raids import GiganticRaids
 from app.business.patrol_story import register as register_patrol_story
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
+from app.transport.local_library_assets import LibraryOverlay
+from app.transport.static import StaticFiles
 
 
-def build_registry() -> Registry:
+def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry:
     """注册业务接口：先按契约表登记 402 个端点的占位响应，真实实现在此之前登记。
 
     占位响应的意义是让客户端「不撞 404、能继续走下一批请求」；业务语义仍为空。
@@ -62,10 +64,14 @@ def build_registry() -> Registry:
     register_local_raid_debug(registry, gameplay)
     register_local_state_debug(registry, gameplay, social)
     register_local_turf_campaign(registry, gameplay)
-    return registry.register_contract_defaults()
+    registry.register_contract_defaults()
+    if library_overlay is not None:
+        library_overlay.register_revisions(registry)
+    return registry
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, library_overlay: LibraryOverlay | None = None,
+         local_patrol_assets: bool = False) -> int:
     parser = argparse.ArgumentParser(description="OniSoul Stub server")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
@@ -74,14 +80,20 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = config.load_config()
     environment.identity()  # Refuse an incomplete/mislabelled operator profile.
+    if library_overlay is not None or local_patrol_assets:
+        from app.transport.local_library_assets import require_local
+        require_local()
     host = args.host or cfg.host
     port = args.port or cfg.port
 
     if args.init_schema:
         db.init_schema()
 
-    registry = build_registry()
-    httpd = http_server.serve(host, port, registry)
+    static_files = None
+    if library_overlay is not None or local_patrol_assets:
+        static_files = StaticFiles(library_overlay=library_overlay, local_patrol_assets=local_patrol_assets)
+    registry = build_registry(library_overlay=library_overlay)
+    httpd = http_server.serve(host, port, registry, static_files=static_files)
     print(f"[stub] 监听 {host}:{port}")
     try:
         httpd.serve_forever()

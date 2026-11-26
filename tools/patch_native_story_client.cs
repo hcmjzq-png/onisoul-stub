@@ -97,6 +97,11 @@ public static class PatchNativeStoryClient
 
     public static string Run(string original, string helper, string output, int qaPort, bool chapterPreview)
     {
+        return Run(original, helper, output, qaPort, chapterPreview, false);
+    }
+
+    public static string Run(string original, string helper, string output, int qaPort, bool chapterPreview, bool keepOriginalEndpoints)
+    {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
         byte[] blob = File.ReadAllBytes(original);
         string sha;
@@ -146,16 +151,19 @@ public static class PatchNativeStoryClient
                 }
             }
         }
-        if (qaPort < 1024 || qaPort > 65535) throw new InvalidDataException("A loopback test port is required");
-        foreach (var name in new[] {"get_ServerBase", "get_DownloadsBase"})
+        if (!keepOriginalEndpoints)
         {
-            var get = Get("Configs", name);
-            get.Body.Instructions.Clear();
-            get.Body.ExceptionHandlers.Clear();
-            get.Body.Variables.Clear();
-            var writer = get.Body.GetILProcessor();
-            writer.Emit(OpCodes.Ldstr, "127.0.0.1:" + qaPort);
-            writer.Emit(OpCodes.Ret);
+            if (qaPort < 1024 || qaPort > 65535) throw new InvalidDataException("A loopback test port is required");
+            foreach (var name in new[] {"get_ServerBase", "get_DownloadsBase"})
+            {
+                var get = Get("Configs", name);
+                get.Body.Instructions.Clear();
+                get.Body.ExceptionHandlers.Clear();
+                get.Body.Variables.Clear();
+                var writer = get.Body.GetILProcessor();
+                writer.Emit(OpCodes.Ldstr, "127.0.0.1:" + qaPort);
+                writer.Emit(OpCodes.Ret);
+            }
         }
         var api = Get("WebApiClient", "executeQuest");
         var anchor = api.Body.Instructions.Single(i => (i.Operand as string) == "quest/executeQuestEx").Previous;
@@ -194,6 +202,7 @@ public static class PatchNativeStoryClient
         target.AssemblyReferences.Where(r => r.Name == addition.Name.Name).ToList()
             .ForEach(r => target.AssemblyReferences.Remove(r));
         assembly.Write(output);
-        return "PC fixture URL, stable native intent and bounded quest step accessor patched";
+        return keepOriginalEndpoints ? "PC story features patched with original endpoints" :
+            "PC fixture URL, stable native intent and bounded quest step accessor patched";
     }
 }

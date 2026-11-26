@@ -9,6 +9,7 @@
 | 工具 | 用途 | 影响范围 |
 | --- | --- | --- |
 | [game_environments.py](game_environments.py)、[install_game_environments.ps1](install_game_environments.ps1) | 双环境配置、身份核验、启动和切换 | 本地独立库/资源；游戏运行时拒绝切服，本地新启动仅刷新本地 PBM 缓存；安装器备份旧入口 |
+| [local_library_overlay.py](local_library_overlay.py) | 构建截图补录图鉴；`serve-local --runtime <runtime-root> --release <release>` 对齐本地启动器 | 只在显式 local-test 入口挂载发布清单；私有 profiles 的 `local_library_release` 可选，cloud 不接入；不依赖原创事件 handler |
 | [mirror_pc_assets.py](mirror_pc_assets.py) | 只读取得资源快照，按 SHA-256 复用本机素材 | 写本机新资源目录，不复制玩家数据库 |
 | [install_login_memory.ps1](install_login_memory.ps1) | 给指定客户端安装保存助手和启动入口 | 写入客户端的 `OniSoul-LoginMemory` 目录及 `Start-OniSoul.cmd` |
 | [install_cloud_client.ps1](install_cloud_client.ps1) | 给指定客户端安装云端启动入口 | 备份旧入口，安装必要脚本；真实地址从本机私有配置读取 |
@@ -25,6 +26,7 @@
 | 工具 | 用途 | 影响范围 |
 | --- | --- | --- |
 | [contract_check.py](contract_check.py) | 契约、调用图和批次结构校验 | 只读仓库输入 |
+| [audit_player_skill_rules.py](audit_player_skill_rules.py) | 对指定 PC 表报告各技能的解释器覆盖与适用战斗模式 | 读 `--tables`，写必须指定的 `--output` TSV；不改玩家或规则 |
 | [test_local.ps1](test_local.ps1) | 一条命令执行本机完整 SQL 回归 | 读取私有 development.local.json，调用隔离实例工具并保留本次日志 |
 | [check_public_config.py](check_public_config.py) | 提交前检查公网地址/凭据标记/私有文件 | --staged 检查实际暂存内容，不打印匹配值；不扫描 Git 历史 |
 | [build_inbox_client.py](build_inbox_client.py) | 构建本地 PC 收件箱领取桥接包 | 核对输入主包指纹，使用现有 Mono.Cecil 和原客户端引用，输出独立候选包 |
@@ -56,6 +58,8 @@
 | 原生加载/内存探针 | `probe_legacy_media.py/.js`、`probe_country_bundles.py`、`probe_unity_lzma_size.py` | 连接指定客户端进程做诊断；需匹配引擎与隔离验收环境 |
 | 国家选择兼容补丁 | `client_country_fix.cs`、`patch_country_client.cs/.ps1`、`build_country_fix.py` | 构建新程序集/包，须匹配原输入指纹；详见 [#76 记录](../docs/analysis/country-select-20261116/README.md) |
 | 下载公共组件 | `media_http.py` | 供媒体工具调用的 HTTP 功能；不是独立玩法服务 |
+| 本地前两话巡检 | `build_patrol_story.py`、`patch_patrol_client.cs/.ps1`、`config/patrol-story.json` | 显式输入/输出的源码构建链；不覆盖原资源。`serve-local` 检测本地 `patrol-first-two/active.json` 后才启用媒体挂载；占位台词与规则见 [A1 记录](../docs/analysis/local-server-integration-a1-20261126.md) |
+| 原生剧情及恶鬼媒体适配 | `patch_native_story_client.cs/.ps1`、`port_ps3_battle_scene.py` | 客户端补丁可选 `-KeepOriginalEndpoints`；显式 `raid-scene` / `raid-prefabs` 转换组保留旧组行为；只生成候选产物，不发布或切服 |
 
 媒体工具依赖见 [requirements-media.txt](../requirements-media.txt)，当前转换与原生验证边界见
 [媒体记录](../docs/analysis/media-network-20261115/README.md)。
