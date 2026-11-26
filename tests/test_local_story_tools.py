@@ -28,7 +28,7 @@ class PatrolCompilerTest(TestCase):
                                  "quest_processQuestResult", "quest_playItemGainResult"} <= commands)
                 # Native IEnumerator calls are sequential statements, so the
                 # reward dialog closes before transitionQuestSelect can run.
-                tail = list(root.find(name))[-3:]
+                tail = [node for node in list(root.find(name))[-4:] if node.tag == "call"]
                 self.assertEqual([(node.tag, node.get("id"), len(node)) for node in tail], [
                     ("call", "quest_processQuestResult", 0),
                     ("call", "quest_playItemGainResult", 0),
@@ -49,7 +49,7 @@ class PatrolCompilerTest(TestCase):
             (assets/"tables").mkdir()
             (assets/"tables/questCharacter.json").write_text('{"questCharacter": {}}', encoding="utf-8")
             (assets/"tables/quest_1_0001.json").write_text(
-                '{"quest_1_0001": {"1_1_1": {"bgImage": "qbg_fixture"}}}', encoding="utf-8")
+                '{"quest_1_0001": {"1_1_1": {"bgImage": "qbg_fixture", "stepCount": 15}}}', encoding="utf-8")
             target = assets/"patrol-first-two/stq"/key("stq1_patrol0101")
             target.parent.mkdir(parents=True)
             target.write_bytes(b"old-script")
@@ -62,7 +62,7 @@ class PatrolCompilerTest(TestCase):
                 self.assertEqual(refresh_script(assets, source, "stq1_patrol0101_01"), target)
             template, name, xml, messages = rebuild.call_args.args
             self.assertEqual((template, name), (target, "stq1_patrol0101_01"))
-            commands = [node.get("id") for node in ET.fromstring(xml).find(name)][-3:]
+            commands = [node.get("id") for node in ET.fromstring(xml).find(name) if node.tag == "call"][-3:]
             self.assertEqual(commands, ["quest_processQuestResult", "quest_playItemGainResult", "quest_transitionQuestSelect"])
             self.assertTrue(messages)
             after = {path.relative_to(assets): path.read_bytes() for path in assets.rglob("*") if path.is_file()}
@@ -79,7 +79,7 @@ class PatrolCompilerTest(TestCase):
             target.parent.mkdir(parents=True)
             target.write_bytes(b"old-script")
             with patch("tools.build_patrol_story.actor_images", return_value={}), patch(
-                    "pathlib.Path.read_text", return_value='{"quest_1_0001": {"1_1_1": {"bgImage": "bg"}}}'), patch(
+                    "pathlib.Path.read_text", return_value='{"quest_1_0001": {"1_1_1": {"bgImage": "bg", "stepCount": 15}}}'), patch(
                     "tools.build_patrol_story.compile_chapter", return_value=("name", "xml", {}, set(), set())), patch(
                     "tools.build_patrol_story.bundle", side_effect=ValueError("invalid template")):
                 with self.assertRaisesRegex(ValueError, "invalid template"):
@@ -113,7 +113,7 @@ class PatrolCompilerTest(TestCase):
                     raise OSError("replace failed")
 
                 with patch("tools.build_patrol_story.actor_images", return_value={}), patch(
-                        "pathlib.Path.read_text", return_value='{"quest_1_0001": {"1_1_1": {"bgImage": "bg"}}}'), patch(
+                        "pathlib.Path.read_text", return_value='{"quest_1_0001": {"1_1_1": {"bgImage": "bg", "stepCount": 15}}}'), patch(
                         "tools.build_patrol_story.compile_chapter", return_value=("name", "xml", {}, set(), set())), patch(
                         "tools.build_patrol_story.bundle", return_value=b"new-script"), patch(
                         "tools.build_patrol_story.NamedTemporaryFile", side_effect=temporary_file), patch(

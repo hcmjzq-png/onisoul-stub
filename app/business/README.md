@@ -60,7 +60,7 @@
 后续接入优先沿现有会话、状态和事务边界实现，在系统台账中更新支持范围和验收。
 候选组件的内部结构是本服实现设计，只有原客户端证据支持的字段才能称为原版协议。
 
-`story_quest.py` 在主线注册story/1/1/1窄范围菜单／付费run／结算；
+`story_quest.py` 在主线注册领内巡检前两话20章菜单／付费run／结算；
 `story_combat.py` 独立双方HP与回放，`story_rewards.py` 仅A/B/C确定首通组件。
-原巡检其余19章不改，物语成就不开放。范围、来源与未做实机验收见
-[第1阶段记录](../../docs/analysis/story-quest-mvp-stage1-20261126.md)。
+`story_policy.py` 读取原索引／section／途中事件，以版本化本服权重执行；旧巡检handler已退出主注册，旧档和debug前沿不提供显示／发奖资格。物语成就不开放，完整奖励留2.2；范围、真实本地协议与PC待验边界见
+[第2.1步记录](../../docs/analysis/story-stage21-20261126.md)。

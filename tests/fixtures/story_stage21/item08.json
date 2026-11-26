@@ -1,0 +1,14 @@
+{
+  "item08": {
+    "item08_0102701": {"id":"item08_0102701","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0102701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0102701_DESC","iconName":"item08_0102701","parameterId":"none"},
+    "item08_0102702": {"id":"item08_0102702","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0102701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0102701_DESC","iconName":"item08_0102701","parameterId":"none"},
+    "item08_0102703": {"id":"item08_0102703","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0102701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0102701_DESC","iconName":"item08_0102701","parameterId":"none"},
+    "item08_0102704": {"id":"item08_0102704","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0102701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0102701_DESC","iconName":"item08_0102701","parameterId":"none"},
+    "item08_0102705": {"id":"item08_0102705","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0102701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0102701_DESC","iconName":"item08_0102701","parameterId":"none"},
+    "item08_0103701": {"id":"item08_0103701","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0103701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0103701_DESC","iconName":"item08_0103701","parameterId":"none"},
+    "item08_0103702": {"id":"item08_0103702","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0103701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0103701_DESC","iconName":"item08_0103701","parameterId":"none"},
+    "item08_0103703": {"id":"item08_0103703","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0103701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0103701_DESC","iconName":"item08_0103701","parameterId":"none"},
+    "item08_0103704": {"id":"item08_0103704","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0103701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0103701_DESC","iconName":"item08_0103701","parameterId":"none"},
+    "item08_0103705": {"id":"item08_0103705","enable":true,"value":"none","category":"jewel","isCirculate":true,"isGift":false,"isAuction":false,"nameId":"ITEM_MSG_08_0103701_NAME","yomiId":"none","descId":"ITEM_MSG_08_0103701_DESC","iconName":"item08_0103701","parameterId":"none"}
+  }
+}

@@ -102,14 +102,19 @@ def positions(stage, previous):
     return result
 
 
-def compile_chapter(chapter, actor_images, available, initial_bg):
+def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
     episode, area = chapter["episode"], chapter["chapter"]
     name = f"stq1_patrol{episode:02}{area:02}_01"
     root = ET.Element("root"); seq = ET.SubElement(root, name); messages = {}
     seq.extend([call("loadLayout", string("quest_layout")), call("quest_start"),
                 call("setVisibleMessage", boolean(False)), call("quest_setVisibleMessageName", boolean(False)),
                 call("quest_setValidButtons", boolean(False)), call("fadein", value("float", "0.2")),
-                branch("ge", call("quest_localCurrentStep"), integer(15), "resume"),
+                assign("recovery", call("quest_getPunishScriptName")),
+                branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_pending"), "battle"),
+                branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_explore"), "explore"),
+                branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_completed"), "finished"),
+                branch("eq", var("recovery"), string(name), "post"),
+                branch("ge", call("quest_localCurrentStep"), integer(max_step), "resume"),
                 branch("gt", call("quest_localCurrentStep"), integer(0), "explore")])
     parts = chapter["sequence"]
     fight = next(i for i, row in enumerate(parts) if "遭遇" in row[2])
@@ -177,7 +182,11 @@ def compile_chapter(chapter, actor_images, available, initial_bg):
                 call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
                 call("quest_QuestButtonWait"), call("quest_setValidButtons", boolean(False)),
                 call("quest_stepNext", integer(0), integer(0)),
-                branch("ge", call("quest_localCurrentStep"), integer(15), "battle"), jump("explore"),
+                # stepNext updates target/eventId but does not execute the
+                # yielded original script inside Script.Interpreter's call.
+                branch("eq", call("quest_getLastEventId"), integer(6), "battle"),
+                branch("eq", call("quest_getLastEventId"), integer(7), "battle"),
+                call("quest_playItemGainResult"), jump("explore"),
                 ET.Element("label", id="resume"),
                 branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
                 ET.Element("label", id="battle"), call("quest_transitionBattle"),
@@ -185,8 +194,10 @@ def compile_chapter(chapter, actor_images, available, initial_bg):
     emit(parts[post:], "post", pre_state, pre_bg)
     # Both are native IEnumerator calls: the script VM waits for settlement,
     # then for RewardMenu completion before changing the scene.
-    seq.extend([call("quest_processQuestResult"), call("quest_playItemGainResult"),
+    seq.extend([call("quest_processQuestResult"), call("quest_playItemGainResult"), ET.Element("label", id="finished"),
                 call("quest_transitionQuestSelect")])
+    for suffix in ("pending", "explore", "completed"):
+        ET.SubElement(root, name.rsplit("_", 1)[0]+"_"+suffix).append(call("playScript", string(name)))
     for line, instruction in enumerate(seq, 1):
         for n in instruction.iter(): n.set("line", str(line)); n.set("prefix", name)
     return name, ET.tostring(root, encoding="unicode"), messages, used, missing
@@ -200,8 +211,8 @@ def actor_images(assets):
     return actors
 
 
-def refresh_script(assets, source, script):
-    """Rebuild only an already installed patrol script, using its own template."""
+def script_blob(assets, source, script):
+    """Build from an installed template without modifying any runtime file."""
     chapter = next((row for row in source["chapters"]
                     if f"stq1_patrol{row['episode']:02}{row['chapter']:02}_01" == script), None)
     if chapter is None:
@@ -212,10 +223,19 @@ def refresh_script(assets, source, script):
     sections = json.loads((assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
     actors = actor_images(assets)
     bg = sections[f"{chapter['episode']}_{chapter['chapter']}_1"]["bgImage"]
-    name, xml, messages, _, _ = compile_chapter(chapter, actors, set(actors.values()), bg)
+    counts = [row["stepCount"] for key, row in sections.items()
+              if key.startswith(f"{chapter['episode']}_{chapter['chapter']}_")]
+    maximum = sum(1 if count == -1 else count for count in counts) if counts else 15
+    name, xml, messages, _, _ = compile_chapter(chapter, actors, set(actors.values()), bg, maximum)
     # Validate before writing, then close a same-directory temporary file before
     # replacing the installed bundle (also required by Windows).
     blob = bundle(target, name, xml, messages)
+    return target, blob
+
+
+def refresh_script(assets, source, script):
+    """Rebuild only an already installed patrol script, using its own template."""
+    target, blob = script_blob(assets, source, script)
     temporary = None
     try:
         with NamedTemporaryFile(dir=target.parent, prefix=target.name + ".", suffix=".tmp", delete=False) as output:
@@ -233,9 +253,20 @@ def main():
     p.add_argument("--assets", required=True, type=Path)
     p.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1]/"config/patrol-story.json")
     p.add_argument("--refresh-script", help="rebuild only this existing patrol script bundle in place")
+    p.add_argument("--stage-scripts", type=Path, help="build all twenty scripts into a review directory; never install")
     for opt in ("art", "assembly", "out"): p.add_argument("--"+opt, type=Path)
     a = p.parse_args()
     source = json.loads(a.source.read_text(encoding="utf-8"))
+    if a.stage_scripts:
+        if a.refresh_script or any((a.art, a.assembly, a.out)):
+            p.error("--stage-scripts cannot be combined with install/full-build arguments")
+        a.stage_scripts.mkdir(parents=True, exist_ok=False)
+        for chapter in source["chapters"]:
+            script = f"stq1_patrol{chapter['episode']:02}{chapter['chapter']:02}_01"
+            target, blob = script_blob(a.assets, source, script)
+            (a.stage_scripts/target.name).write_bytes(blob)
+        print(json.dumps({"staged_scripts": len(source["chapters"]), "runtime_modified": False}))
+        return
     if a.refresh_script:
         if any((a.art, a.assembly, a.out)):
             p.error("--refresh-script cannot be combined with --art, --assembly or --out")
@@ -264,7 +295,8 @@ def main():
     main_seq.append(assign("patrolArea",call("quest_previewDialogueChapter")))
     for c in source["chapters"]:
         bg = sections[f"{c['episode']}_{c['chapter']}_1"]["bgImage"]
-        name, xml, messages, media, missing = compile_chapter(c,actors,available,bg)
+        counts = [row["stepCount"] for row in sections.values() if row["chapterNo"] == c["episode"] and row["areaNo"] == c["chapter"]]
+        name, xml, messages, media, missing = compile_chapter(c,actors,available,bg,sum(1 if n == -1 else n for n in counts))
         main_seq.append(branch("eq",var("patrolArea"),integer(c["episode"]*100+c["chapter"]),name))
         (output/key(name.rsplit("_",1)[0])).write_bytes(bundle(stq,name,xml,messages))
         (a.out/(name+".xml")).write_text(xml,encoding="utf-8")
@@ -294,7 +326,7 @@ def main():
     changed,first = replace_entry(raw,"Assembly-CSharp.dll",a.assembly.read_bytes())
     (a.out/"app.unity3d").write_bytes(pack_app(app,changed,first))
     manifest={"chapters":report,"media":replacements,"text":TEXT,"runtime_verified":False,
-              "policy":"15 steps, zero MP/reward, missing images transparent; 待验证"}
+              "policy":"stage21 source steps/events, paid exploration and trusted encounters; missing art remains 待验证"}
     (a.out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"chapters":len(report),"media":len(replacements),"placeholders":sum(r['placeholder'] for r in replacements)}))
 

@@ -70,7 +70,7 @@ class LocalQuestDebugTest(unittest.TestCase):
             register(registry, self)
             self.assertEqual(registry.dispatch(NORMAL_FLAGS, params, session), (200, flags))
             self.assertEqual(registry.dispatch(QUEST_FLAGS, params, session),
-                             (200, {"quest_1_0001": {"chapter1": 1.0, "chapter2": 0.0}}))
+                             (200, flags))
             self.assertFalse(registry.dispatch(QUEST_FLAGS, params, None)[1]["succeeded"])
 
     def test_debug_open_reuses_original_quest_response_and_checks_session(self):
@@ -127,14 +127,13 @@ class LocalQuestDebugTest(unittest.TestCase):
         flags = {"quest_1_0000": {"chapter1": 1.0}, "quest_1_0001": {"chapter1": 0.0, "chapter2": 0.0}}
         opened_flags = project_front(NORMAL_FLAGS, {"questType": "story"}, flags, self.player)
         self.assertEqual(opened_flags["quest_1_0000"], flags["quest_1_0000"])
-        self.assertEqual(opened_flags["quest_1_0001"], {"chapter1": 1.0, "chapter2": 0.0})
+        self.assertEqual(opened_flags["quest_1_0001"], {"chapter1": 0.0, "chapter2": 0.0})
 
         chapter = {"complete": 0.0, "clearCount": 0.0, "area1": {"step": 3.0, "complete": 0.0},
                    "area2": {"step": 0.0, "complete": 0.0, "item1": {"open": 0.0}},
                    "area3": {"step": 7.0, "complete": 0.0}}
         view = project_front(NORMAL_CHAPTER, {"questId": 1, "chapterId": 2}, chapter, self.player)
-        self.assertEqual(view, {**chapter, "area1": {"step": 3.0, "complete": 1.0},
-                                "area2": {**chapter["area2"], "complete": 1.0}})
+        self.assertEqual(view, chapter)
         self.assertEqual(chapter["area1"]["complete"], 0.0)
 
         self.assertEqual(project_front(NORMAL_CHAPTER, {"questId": 1, "chapterId": 1}, chapter, self.player), chapter)

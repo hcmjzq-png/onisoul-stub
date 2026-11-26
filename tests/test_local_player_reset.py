@@ -54,6 +54,18 @@ class PlayerResetTest(unittest.TestCase):
         self.assertEqual(p["socialInboxIssuances"],self.actor["socialInboxIssuances"])
         self.assertEqual(p["collectionRewardOperationsV1"]["old"]["status"],"undone")
 
+    def test_story_permanent_issuances_survive_player_rebuild_retry_and_undo(self):
+        from app.business.story_quest import KEY
+        ledger = {"firstClear": {"issuedId": "story-mvp:real-run", "components": {"A": {"issued": True}}},
+                  "runs": {"real-run": {"status": "claimed"}}, "operations": {"original": {"runId": "real-run"}}}
+        self.actor[KEY] = deepcopy(ledger)
+        self.request()
+        self.assertEqual(self.players["local"][KEY], ledger)
+        self.request()
+        self.assertEqual(self.players["local"][KEY], ledger)
+        self.service.restore("local")
+        self.assertEqual(self.players["local"][KEY], ledger)
+
     def test_full_inverse_restores_references_but_keeps_instance_high_water(self):
         before=deepcopy((self.players,self.records));self.request();self.service.restore("local")
         self.assertEqual(self.players["other"],before[0]["other"])

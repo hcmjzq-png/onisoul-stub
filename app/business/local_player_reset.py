@@ -106,6 +106,10 @@ class LocalPlayerReset:
             inbox["resolved"].update({key:True for key in inbox["pending"]});inbox["pending"]={}
             new["socialInbox"]=inbox
         if "socialInboxIssuances" in old:new["socialInboxIssuances"]=deepcopy(old["socialInboxIssuances"])
+        # A local role rebuild must never erase real story first-clear/component
+        # provenance and make the same account eligible for another issuance.
+        from app.business.story_quest import KEY as STORY_LEDGER
+        if STORY_LEDGER in old:new[STORY_LEDGER]=deepcopy(old[STORY_LEDGER])
         new["_revision"]=old.get("_revision",0)
         return new
 

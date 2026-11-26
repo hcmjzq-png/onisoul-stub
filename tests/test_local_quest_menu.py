@@ -112,7 +112,7 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertEqual(preview["area1"]["item1"], {"open": 0})
         self.assertNotIn("item1", preview["area2"])
         self.assertFalse(query("getChapterData", questId=2, chapterId=1)["succeeded"])
-        self.assertIn("no stub response", query("executeQuestEx", questId=1, chapterId=2)["errorReason"])
+        self.assertIn("integer parameter required", query("executeQuestEx", questId=1, chapterId=2)["errorReason"])
         self.assertEqual(self.story.saved(), before)
 
 
