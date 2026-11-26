@@ -28,6 +28,7 @@ from app.business.registry import Registry
 from app.business.raid_battles import RaidBattles
 from app.business.normal_vs import NormalVs
 from app.business.resource_auction import ResourceAuction
+from app.business.gigantic_raids import GiganticRaids
 from app.business.patrol_story import register as register_patrol_story
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
@@ -44,6 +45,7 @@ def build_registry() -> Registry:
     RaidBattles(gameplay).register(registry)
     NormalVs(gameplay).register(registry)
     ResourceAuction(gameplay).register(registry)
+    GiganticRaids(gameplay).register(registry)
     social = SocialServices(gameplay, atomic_players=state.atomic_players)
     social.register(registry)
     FriendProduction(gameplay, social).register(registry)

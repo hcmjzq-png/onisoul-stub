@@ -41,6 +41,7 @@ TZ = timezone(timedelta(hours=8))
 
 
 class RaidBattles(QuestBattleFormation):
+    combat_mode = SkillBattleMode.RAID_BOSS
     def __init__(self, service: Any, *, clock: Callable[[], float] = time, atomic: Callable[..., Any] | None = None) -> None:
         super().__init__(service)
         self.clock, self.atomic = clock, atomic or state.atomic
@@ -495,17 +496,21 @@ class RaidBattles(QuestBattleFormation):
         except (ValueError, state.StateConflictError) as exc:
             return self.service._failure(api, str(exc))
 
+    def prepare_fighters(self, fighters: list[Fighter], row: dict) -> None:
+        """Activity-specific parameters; ordinary raids keep owned values."""
+
     def resolve(self, player: dict, current: dict, row: dict, now: int, rng: Random) -> tuple[dict, int]:
         level = integer(current.get("level", 1), 1, 100)
         max_hp = self.boss_info(row, current, now)["maxHp"]
         row = dict(row, **{"min" + stat: self.scaled(row, stat, level) for stat in ("Hp", "Atk", "Def", "Int")})
         fighters, cards = self.formation(player)
+        self.prepare_fighters(fighters, row)
         monster_name = self.message("monsterMessage", row["name"])
         monster = Fighter("defender", "monster", {"atk": row["minAtk"], "def": row["minDef"],
                                                    "int": row["minInt"]}, row["attribute"], row["category"],
                           sex=row.get("sex", ""))
         monster.skills = [(self.definition("monsterSkill", skill), 1) for skill in row["skills"]]
-        combat = Combat(fighters, [monster], rng, mode=SkillBattleMode.RAID_BOSS, pve=True)
+        combat = Combat(fighters, [monster], rng, mode=self.combat_mode, pve=True)
         initial = combat.total("attacker")
         initial_monster = dict(monster.stats)
         entity = player["entity"]

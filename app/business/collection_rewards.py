@@ -86,8 +86,8 @@ class CollectionServices(ItemDelivery):
             return self.service._failure(api, str(exc))
         return response_shapes.success(api, {"page": float(page), "pageMax": float(page_max), "series": series})
 
-    def reward(self, reward_id: str, country: str, *, table: str = "reward04_mypage") -> dict[str, int]:
-        row = self.table(table).get(reward_id)
+    def reward(self, reward_id: str, country: str, *, table: str = "reward04_mypage", definition: dict | None = None) -> dict[str, int]:
+        row = self.table(table).get(reward_id) if definition is None else definition
         if not isinstance(row, dict):
             raise ValueError("collection reward definition is missing")
         groups = {}

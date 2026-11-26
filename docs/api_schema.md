@@ -467,3 +467,18 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | 挂牌／撤单成功及重试回包`selling` | 待验证（本服扩展） | 当前本人Sale同形快照，供原回调兼容消费者在本地增量后重新建立当前槽位，防止旧挂牌响应复活已撤单商品。最终PC使用COMPAT面板正常重查Browse／Sale／getPlayerParams；缺原场景，原回调仅构建校验，不称原生页面PC通过。 |
 
 市场共享记录、托管、关闭历史和已撤销收据属于内部存储，不作为原服务端协议。资源缺口、本服规则、真实PC／双角色SQL／并发及回退范围见[资源交易闭环](analysis/resource-auction-20261125.md)。
+
+## 2026-11-26 定时大合战普通出击
+
+| 字段／行为 | 来源 | 证据及边界 |
+| --- | --- | --- |
+| `common/getEventStatuses.giganticRaidBoss.status/isEntry/endTime/closeTime/resultCloseTime` | bundle | 原生GiganticRaidBossDataCache和PoliticEventGiganticRaidBossButton；PC已验图标出现、结果期、到期隐藏和下场自动出现。 |
+| 战况`monsterId/phase/chain/chainTimeLeft/hp/damage/needPoint/attackList`及`punishPoint/contributePoint/contributeRank/nextLuckyCount/newestLuckyPlayer/giganticRaidBossPoint` | 待验证（原活动场景实测） | 已读原bundle消费代码giganticRaidBossStatus／Info／Logs：hp是满血，damage是阶段累计受伤；日志行playerName/damage/chain/time/punish。本批兼容面板及正常RPC读回已验，原完整场景尚未恢复，包／映射待验证。 |
+| 出击`battleInformation.battleType/requestPhase/buildingId/difficulty`；战斗`giganticResult.chain/damage/phase/winner` | bundle | WebApiClient.executeBattleGiganticRaidBoss、BattleLogManager.GiganticResult；两次PC原生战斗／战果已验。 |
+| 附加战果`chain/contributePoint/punishPoint/chainBonus/chainId/bonusContributePoint/reward/toInbox` | bundle | BattleLogManager.Result.Addition；普通奖励只放result.payment。专属额外奖池未接，不能把普通奖励重复填进reward。 |
+| 期末`schedule.open/end`、`country/punishPoint/countryRank/gainRatio/damage.top/self/contribute.top/self/luckyCountList`；榜条目`rank/name/value` | 待验证（原HTML页实测） | GiganticRaidBossResultRenderer静态证据；幸运列表为次数字符串→姓名。本批正常接口及兼容摘要通过，未声称原HTML页完整展示已验。 |
+| 排行`brief.rank/score/lastRank`、`entries/myRecord/rankers`及条目`playerId/username/country/score/rank` | 待验证（原HTML页实测） | 沿用专属排行外形；PC兼容贡献榜及当前／历史正常读回已验。只有正贡献／伤害入榜，活动间歇仍能读取最近场次。 |
+| 九档`giganticRaidBossPoint.level/status`、领取`rewards/toInbox/progress/characters/equips` | bundle／待验证 | 原trophy表及reward06；九档实际发奖用例、PC首档6武将／魂／药品入库及读回通过。操作身份、当前进度重放及实例ID投影为本服实现。 |
+| 扩展`eventId/startTime/personalDamage/operationId/inventoryStatus.*` | 待验证（本服扩展） | 排期由用户允许本服自定；请求在HTTP重试前绑定场次／操作。绝对库存复用前批形状；结果读取绑定该角色已提交的战斗收据。 |
+
+场次、按国共享、阶段线性插值、原表奖励池按实际伤害比例发讨伐点／紫魂均为本服规则。新增9档有真实来源后，原158档中96档接有正常生产端，其余62档仍缺依赖；不把档数当PC逐档验收数。完整证据、资源／代码问题分计及回退见[本批记录](analysis/gigantic-gameplay-20261126.md)。

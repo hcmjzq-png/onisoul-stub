@@ -1,0 +1,415 @@
+"""Scheduled giant raids. PC wire evidence and local policies: gigantic-gameplay.md.
+
+The country boss, actor inventory, scores and immutable operation receipts share
+one transaction. Reads never mint rewards. Activity times and interpolation /
+damage-proportional rewards are explicit operator rules, not original formulas.
+"""
+from collections import Counter
+from contextlib import nullcontext
+from copy import deepcopy
+from functools import partial
+from random import Random
+from secrets import randbits
+import hashlib
+import json
+from time import time
+from typing import Any, Callable
+
+from app import state
+from app.business import response_shapes
+from app.business.action_points import sync_action_point_timers
+from app.business.combat_rules import Fighter, SkillBattleMode
+from app.business.collection_rewards import CollectionServices
+from app.business.gigantic_schedule import GiganticSchedule, Window
+from app.business.placeholders import make_handler
+from app.business.player_services import integer
+from app.business.raid_battles import RaidBattles, PURPLE_SOUL
+from app.business.reward_delivery import grant_or_parcel
+from app.business.rpc_identity import operation_id
+from app.business.trophy_rewards import grant_trophy, inventory_status, trophy_result
+from app.business.vs_combat import VsFormation
+
+KEY = ("gigantic_raids_v1", "events")
+LEDGER = "giganticRaidsV1"
+PREFIX = "giganticRaidBoss/"
+ENTRY = PREFIX+"entryGiganticRaidBoss"
+READ = PREFIX+"getGiganticRaidBossInformation"
+BATTLE_RESULT = PREFIX+"getGiganticRaidBossBattleResult"
+EVENT_RESULT = PREFIX+"getGiganticRaidBossEventResult"
+EXECUTE = "battle/executeBattle"
+TYPE = "GIGANTIC_RAIDBOSS_BATTLE"
+POLICY = "gigantic-v1: country boss; linear phase stats; actual-damage proportional points/souls; chain expiry from defines"
+
+
+class GiganticRaids(RaidBattles, VsFormation):
+    combat_mode = SkillBattleMode.GIGANTIC_RAID_BOSS
+
+    def __init__(self, service: Any, *, clock: Callable[[], float]=time,
+                 atomic: Callable[..., Any] | None=None, schedule: GiganticSchedule | None=None) -> None:
+        super().__init__(service, clock=clock, atomic=atomic)
+        self.schedule = schedule or GiganticSchedule()
+
+    def register(self, registry: Any) -> None:
+        for api, action, selector in (
+            ("common/getEventStatuses", self.statuses, lambda p:True),
+            (EXECUTE, self.attack, lambda p:isinstance(p.get("battleInformation"),dict)
+             and p["battleInformation"].get("battleType")==TYPE),
+            ("trophy/getTrophyProgress", self.progress, lambda p:p.get("access")=="giganticRaidBoss"),
+            ("trophy/completeTrophy", self.claim_target, lambda p:p.get("access")=="giganticRaidBoss"),
+        ):
+            previous = registry._handlers.get(api, make_handler(api))
+            registry.register(api, self.delegate_giant(api, action, selector, previous))
+        for api, action in ((ENTRY,self.enter),(READ,self.information),
+                            (BATTLE_RESULT,self.battle_result),(EVENT_RESULT,self.event_result)):
+            registry.register(api, partial(self.call_giant, api, action))
+        for name in ("getBriefOfGiganticRaidBoss", "getBriefOfMaxDamageInGiganticRaidBoss",
+                     "getBriefOfGiganticRaidBossDaily", "getBriefOfCountriesInGiganticRaidBoss",
+                     "getRankersInGiganticRaidBoss", "getRankersOfCountriesInGiganticRaidBoss",
+                     "getRankersOfMaxDamageInGiganticRaidBoss"):
+            api = "ranking/"+name
+            registry.register(api, partial(self.call_giant, api, partial(self.ranking, api=api)))
+
+    def delegate_giant(self, api: str, action: Callable, selector: Callable, previous: Callable) -> Callable:
+        def handler(params: dict, session: dict | None) -> dict:
+            return self.call_giant(api,action,params,session) if selector(params) else previous(params,session)
+        return handler
+
+    @staticmethod
+    def actor_ledger(player: dict) -> dict:
+        return player.setdefault(LEDGER, {"events":{}, "operations":{}})
+
+    def call_giant(self, api: str, action: Callable, params: dict, session: dict | None) -> dict:
+        actor = self.service._player_id(session)
+        if not actor:
+            return self.service._failure(api,"authentication required")
+        try:
+            lock = getattr(self.service,"_lock_for",lambda _:nullcontext())(actor)
+            with lock, self.atomic(player_ids=(actor,), shared_keys=(KEY,)) as unit:
+                player = unit.players[actor]
+                player.update(self.service._prepare_state(player,actor))
+                if not player.get("entity",{}).get("created"):
+                    raise ValueError("player creation required")
+                now = int(self.clock())
+                store = unit.records[KEY] or {"_revision":0,"events":{}}
+                result = action(player,params,store=store,now=now)
+                unit.records[KEY] = store
+                sync_action_point_timers(player, now=now)
+            return response_shapes.success(api,result)
+        except (ValueError,state.StateConflictError) as exc:
+            return self.service._failure(api,str(exc))
+
+    def window(self, params: dict, now: int) -> Window:
+        window = self.schedule.current(now)
+        if not window or (params.get("eventId") is not None and str(params["eventId"])!=window.id):
+            raise ValueError("gigantic activity unavailable or changed; refresh")
+        return window
+
+    def statuses(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        w = self.schedule.current(now)
+        if not w:
+            return {}
+        mine = self.actor_ledger(player)["events"].get(w.id)
+        if w.status(now)!="open" and not mine:
+            return {}
+        return {"giganticRaidBoss":dict(status=w.status(now), isEntry=bool(mine),
+            startTime=float(w.start),endTime=float(w.end),closeTime=float(w.close),resultCloseTime=float(w.result_close),eventId=w.id)}
+
+    def event(self, store: dict, w: Window, *, create: bool=False) -> dict | None:
+        event = store["events"].get(w.id)
+        if event is None and create:
+            row = deepcopy(self.definition("giganticRaidBoss",w.boss))
+            event = store["events"][w.id] = dict(id=w.id,start=w.start,end=w.end,close=w.close,
+                resultClose=w.result_close,definition=row,policy=POLICY,
+                chainTTL=integer(self.definition("defines","gigantic_chain_expire_time")["value"],1),countries={})
+        return event
+
+    def enter(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        w = self.window(params,now)
+        if now>=w.end-10:
+            raise ValueError("gigantic admission closed")
+        country = str(player["entity"]["country"])
+        previous = self.actor_ledger(player)["events"].get(w.id)
+        if previous and previous["country"]!=country:
+            raise ValueError("gigantic enrollment country changed")
+        event = self.event(store,w,create=True)
+        row = event["definition"]
+        event["countries"].setdefault(country,dict(phase=1,hp=integer(row["minHp"],1,2**53-1),
+            chain=0,chainUntil=0,members={},logs=[],lucky=[]))
+        member = event["countries"][country]["members"].setdefault(player["entity"]["playerId"],
+            dict(username=player["entity"]["username"],country=country,attacks=0,damage=0,
+                 maxDamage=0,points=0,contribution=0,phases=[],lastBattle=None))
+        self.actor_ledger(player)["events"].setdefault(w.id,dict(country=country,claims={},points=0))
+        return {"eventId":w.id}
+
+    def context(self, player: dict, params: dict, store: dict, now: int) -> tuple[Window, dict, dict, dict, dict]:
+        w = self.window(params,now)
+        mine = self.actor_ledger(player)["events"].get(w.id)
+        if not mine:
+            raise ValueError("gigantic enrollment required")
+        event = self.event(store,w)
+        if not event or mine["country"]!=str(player["entity"]["country"]):
+            raise ValueError("gigantic enrollment country changed")
+        boss = event["countries"][mine["country"]]
+        return w,event,boss,boss["members"][player["entity"]["playerId"]],mine
+
+    def information(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        w,event,boss,member,mine = self.context(player,params,store,now)
+        if params.get("buildingTypeId") not in (None,"","none"):
+            raise ValueError("no stub response: gigantic cannon rules not implemented")
+        remaining = max(0,boss["chainUntil"]-now)
+        row = event["definition"]
+        costs = row["cost"] if member["attacks"] else row["firstCost"]
+        ranked = self.ranked(event,"contribution")
+        rank = next((r["rank"] for r in ranked if r["playerId"]==player["entity"]["playerId"]),-1)
+        counts = sorted(integer(r["count"],1) for r in self.table("giganticLuckyCount").values())
+        maximum = self.scaled(row,"Hp",boss["phase"])
+        return dict(eventId=w.id,monsterId=row["id"],phase=boss["phase"],chain=boss["chain"] if remaining else 0,
+            chainTimeLeft=float(remaining) if remaining else -1.0,hp=float(maximum),damage=float(maximum-boss["hp"]),
+            personalDamage=float(member["damage"]),
+            endTime=float(w.end),attackList={str(i):r for i,r in enumerate(reversed(boss["logs"][-20:]))},
+            needPoint={str(i):cost for i,cost in enumerate(costs)},punishPoint=mine["points"],
+            contributePoint=member["contribution"],contributeRank=rank,
+            nextLuckyCount=next((n for n in counts if n>(boss["chain"] if remaining else 0)),0),
+            newestLuckyPlayer=boss["lucky"][-1]["username"] if boss["lucky"] else "",
+            giganticRaidBossPoint=self.progress_for(mine)["giganticRaidBossPoint"])
+
+    def formation(self, player: dict, kind: str="quest", index: int=0, side: str="attacker") -> tuple[list[Fighter], dict]:
+        return VsFormation.formation(self,player,kind,index,side)
+
+    def scaled(self, row: dict, field: str, level: int) -> int:
+        # Local policy: interpolate original min/max over the configured phases.
+        low,high = row["min"+field],row["max"+field]
+        return int(low+(high-low)*(level-1)//max(1,row["phase"]-1))
+
+    def boss_info(self, row: dict, current: dict, now: int) -> dict:
+        return {"maxHp":self.scaled(row,"Hp",current["level"])}
+
+    @staticmethod
+    def signature(kind: str, params: dict) -> str:
+        return hashlib.sha256(json.dumps([kind,{k:v for k,v in params.items() if k not in ("operationId","token")}],
+            sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+    def receipt(self, player: dict, kind: str, params: dict) -> tuple[str, str, dict | None]:
+        operation = operation_id(params.get("operationId"))
+        signature = self.signature(kind,params)
+        saved = self.actor_ledger(player)["operations"].get(operation)
+        if saved:
+            if saved.get("undone") or saved["signature"]!=signature:
+                raise ValueError("gigantic operation conflict or undone")
+            return operation,signature,deepcopy(saved["result"])
+        return operation,signature,None
+
+    def remember(self, player: dict, operation: str, signature: str, result: dict, period: str) -> None:
+        self.actor_ledger(player)["operations"][operation] = dict(signature=signature,result=deepcopy(result),eventId=period)
+
+    def attack(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        operation,signature,saved = self.receipt(player,"attack",params)
+        if saved is not None:
+            saved["inventoryStatus"] = inventory_status(player)
+            return saved
+        info = params.get("battleInformation",{})
+        w,event,boss,member,mine = self.context(player,info,store,now)
+        if not info.get("eventId"):
+            raise ValueError("gigantic attack requires eventId")
+        if now>=w.end-10 or not boss["hp"]:
+            raise ValueError("gigantic attacks closed")
+        if info.get("buildingId") not in (None,"","none"):
+            raise ValueError("no stub response: gigantic cannon rules not implemented")
+        if integer(info.get("requestPhase"),1)!=boss["phase"]:
+            return {"warning":"gigantic phase changed; refresh"}
+        difficulty = integer(info.get("difficulty",2),0,2)
+        if difficulty==0 and player["entity"].get("level",1)<20:
+            raise ValueError("gigantic hard difficulty requires level 20")
+        row = deepcopy(event["definition"])
+        cost = integer((row["cost"] if member["attacks"] else row["firstCost"])[difficulty])
+        if player["actionPoints"]["battlePoint"]["point"]<cost:
+            raise ValueError("not enough battle points")
+        # Difficulty affects actual combat stats; never an invented result feed.
+        from fractions import Fraction
+        enemy = Fraction(str(row["enemyAttack"][difficulty]))
+        for stat in ("minAtk","maxAtk"):
+            row[stat] = int(row[stat]*enemy)
+        row["_playerCoef"] = row["playerAttack"][difficulty]
+        current = dict(level=boss["phase"],hp=boss["hp"])
+        feed,remaining = self.resolve(player,current,row,now,Random(randbits(128)))
+        damage = current["hp"]-remaining
+        used = Counter(feed["information"]["battle"]["usedTactics"]["attacker"].values())
+        if any(player.get("tactics",{}).get(code,{}).get("amount",0)<n for code,n in used.items()):
+            raise ValueError("not enough copies of a used tactic")
+        maximum = self.scaled(row,"Hp",boss["phase"])
+        pools = {key:self.scaled(dict(row, minPool=row[key][0], maxPool=row[key][1]),"Pool",boss["phase"])
+                 for key in ("punishPoint","soul")}
+        points = max(1,pools["punishPoint"]*damage//maximum) if damage else 0
+        souls = max(1,pools["soul"]*damage//maximum) if damage else 0
+        chain = boss["chain"]+1 if boss["chainUntil"]>now else 1
+        lucky = next((r for r in self.table("giganticLuckyCount").values() if r["count"]==chain),None)
+        bonus = integer(lucky["contributePoint"]) if lucky else 0
+        rewards = {PURPLE_SOUL:souls} if souls else {}
+        deferred = grant_or_parcel(self.service,player,rewards,issuance_id="gigantic:"+operation,
+            authority="gigantic",reference=w.id,created_time=now) if rewards else {}
+        # Delivery can replace the actor dict; reacquire ledger references.
+        mine = self.actor_ledger(player)["events"][w.id]
+        player["actionPoints"]["battlePoint"]["point"]-=cost
+        for code,count in used.items():
+            player["tactics"][code]["amount"]-=count
+        member.update(attacks=member["attacks"]+1,damage=member["damage"]+damage,
+            maxDamage=max(member["maxDamage"],damage),points=member["points"]+points,
+            contribution=member["contribution"]+points+bonus,lastBattle=operation)
+        mine["points"]+=points
+        if boss["phase"] not in member["phases"]:
+            member["phases"].append(boss["phase"])
+        boss.update(hp=remaining,chain=chain,chainUntil=now+event["chainTTL"])
+        if lucky:
+            boss["lucky"].append(dict(username=member["username"],count=chain))
+        killed = remaining==0
+        phase = boss["phase"]
+        if killed and phase<row["phase"]:
+            boss["phase"]+=1
+            boss["hp"]=self.scaled(row,"Hp",boss["phase"])
+            boss.update(chain=0,chainUntil=0)
+        boss["logs"].append(dict(playerName=member["username"],damage=float(damage),time=float(now),chain=chain,punish=killed))
+        boss["logs"] = boss["logs"][-100:]
+        additional = dict(chain=chain,contributePoint=points+bonus,punishPoint=points,
+            chainBonus={},chainId={},bonusContributePoint={},reward={},toInbox={})
+        feed["giganticResult"] = dict(chain=chain,damage=float(damage),phase=phase,
+            winner="attacker" if killed else "defender")
+        feed["additionalResult"] = additional
+        feed["result"].update(payment=rewards,toInbox=deferred)
+        result = dict(feed,eventId=w.id,operationId=operation,inventoryStatus=inventory_status(player))
+        self.remember(player,operation,signature,result,w.id)
+        return result
+
+    def prepare_fighters(self, fighters: list[Fighter], row: dict) -> None:
+        # Request-local fighters; no coefficient on the service singleton.
+        from fractions import Fraction
+        coef = Fraction(str(row.get("_playerCoef",1)))
+        for fighter in fighters:
+            fighter.stats["atk"] = int(fighter.stats["atk"]*coef)
+
+    def battle_result(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        operation = params.get("operationId")
+        if operation is not None:
+            operation_id(operation)
+        if not operation:
+            _,_,_,member,_ = self.context(player,params,store,now)
+            operation = member["lastBattle"]
+        saved = self.actor_ledger(player)["operations"].get(operation)
+        if not saved or saved.get("undone") or "additionalResult" not in saved["result"]:
+            raise ValueError("committed gigantic battle required")
+        return deepcopy(saved["result"]["additionalResult"])
+
+    def trophy_rules(self) -> list[dict]:
+        return sorted(self.table("giganticRaidBoss_trophy").values(),key=lambda r:integer(r["clearAmount"],1))
+
+    def progress_for(self, mine: dict) -> dict:
+        rules = self.trophy_rules()
+        for level,row in enumerate(rules,1):
+            if row["id"] not in mine["claims"]:
+                return {"giganticRaidBossPoint":dict(level=level,status="complete" if mine["points"]>=row["clearAmount"] else "accept")}
+        return {"giganticRaidBossPoint":dict(level=len(rules),status="lock")}
+
+    def progress(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        return self.progress_for(self.context(player,params,store,now)[4])
+
+    def claim_target(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        operation,signature,saved = self.receipt(player,"target",params)
+        if saved is not None:
+            w = self.schedule.current(now)
+            mine = self.actor_ledger(player)["events"].get(w.id if w else "", {"claims":{},"points":0})
+            return trophy_result(player,saved,self.progress_for(mine))
+        if params.get("category")!="giganticRaidBossPoint":
+            raise ValueError("invalid gigantic trophy category")
+        w,_,_,_,mine = self.context(player,params,store,now)
+        if params.get("eventId")!=w.id:
+            raise ValueError("gigantic claim requires eventId")
+        progress = self.progress_for(mine)["giganticRaidBossPoint"]
+        if progress["status"]!="complete":
+            raise ValueError("gigantic trophy target not met")
+        rule = self.trophy_rules()[progress["level"]-1]
+        definition = deepcopy(self.definition("reward06_trophy",rule["clearReward"]))
+        # Installed first-tier row has min=2/max=1 for this potion. Scoped
+        # compatibility policy uses the displayed minimum, preserving raw data.
+        if (rule["clearReward"]=="reward06_giganticRaidBossPoint_001"
+                and definition.get("itemId2")=="item07_0040003"
+                and (definition.get("count2min"),definition.get("count2max"))==(2,1)):
+            definition["count2max"]=2
+        rewards = CollectionServices(self.service).reward(rule["clearReward"],player["entity"]["country"],
+            table="reward06_trophy",definition=definition)
+        result = grant_trophy(self.service,player,rule,scope="giganticRaidBoss",period=w.id,now=now,rewards=rewards)
+        mine = self.actor_ledger(player)["events"][w.id]
+        mine["claims"][rule["id"]]=deepcopy(result)
+        self.remember(player,operation,signature,result,w.id)
+        return trophy_result(player,result,self.progress_for(mine))
+
+    @staticmethod
+    def ranked(event: dict, field: str, countries: bool=False) -> list[dict]:
+        rows = []
+        for country,boss in event["countries"].items():
+            if countries:
+                rows.append(dict(country=country,score=sum(m[field] for m in boss["members"].values())))
+            else:
+                rows.extend(dict(playerId=pid,username=m["username"],country=country,score=m[field])
+                            for pid,m in boss["members"].items())
+        rows = [r for r in rows if r["score"]>0]
+        rows.sort(key=lambda r:(-r["score"],r.get("playerId",r["country"])))
+        previous,rank = None,0
+        for index,row in enumerate(rows,1):
+            if row["score"]!=previous:
+                rank=index
+            row["rank"],previous=rank,row["score"]
+        return rows
+
+    def ranking(self, player: dict, params: dict, *, store: dict, now: int, api: str) -> dict:
+        w = self.schedule.current(now)
+        opened = [e for e in store["events"].values() if e["start"]<=now]
+        event = (self.event(store,w) if w else max(opened,key=lambda e:e["start"],default=None)) or {"countries":{}}
+        cutoff = w.start if w else event.get("start",now+1)
+        past = [e for e in opened if e["start"]<cutoff]
+        previous = max(past,key=lambda e:e["start"],default={"countries":{}})
+        if params.get("term","current") not in ("current","last"):
+            raise ValueError("term must be current or last")
+        if params.get("term")=="last":
+            event = previous
+        countries = "Countries" in api
+        score = "maxDamage" if "MaxDamage" in api else "contribution"
+        rows = self.ranked(event,score,countries)
+        field = "country" if countries else "playerId"
+        me = str(player["entity"]["country"]) if countries else player["entity"]["playerId"]
+        mine = next((deepcopy(r) for r in rows if r[field]==me),dict(rank=-1))
+        if "Brief" in api:
+            last = next((r["rank"] for r in self.ranked(previous,score,countries) if r[field]==me),-1)
+            return {"brief":dict(mine,lastRank=last)}
+        start = integer(params.get("startIndex",0),0)
+        end = integer(params.get("endIndex",params.get("stopIndex",start+9)),start,start+99)
+        return dict(entries=len(rows),myRecord=mine,rankers={str(i):r for i,r in enumerate(rows[start:end+1])})
+
+    def event_result(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        term = params.get("term","current")
+        if term not in ("current","last"):
+            raise ValueError("term must be current or last")
+        if term=="last":
+            current = self.schedule.current(now)
+            cutoff = current.start if current else now
+            eligible = [e for identity,e in store["events"].items() if e["end"]<=cutoff
+                        and identity in self.actor_ledger(player)["events"]]
+            if not eligible:
+                raise ValueError("no previous gigantic participation")
+            event = max(eligible,key=lambda e:e["start"])
+            w = Window(event["start"],event["end"],event["close"],event["resultClose"],event["definition"]["id"])
+            mine = self.actor_ledger(player)["events"][w.id]
+            boss = event["countries"][mine["country"]]
+        else:
+            w,event,boss,_,mine = self.context(player,params,store,now)
+        if now<w.close:
+            raise ValueError("gigantic result not yet available")
+        def summary(field: str) -> dict:
+            rows=self.ranked(event,field)
+            convert=lambda r:dict(rank=r.get("rank",-1),name=r.get("username",""),value=r.get("score",0))
+            return dict(top=convert(rows[0]) if rows else convert({}),
+                self=convert(next((r for r in rows if r["playerId"]==player["entity"]["playerId"]),{})))
+        country_rows=self.ranked(event,"contribution",True)
+        country_rank=next((r["rank"] for r in country_rows if r["country"]==mine["country"]),-1)
+        return dict(schedule=dict(open=float(w.start),end=float(w.end)),country=mine["country"],
+            punishPoint=mine["points"],countryRank=country_rank,
+            gainRatio=100 if country_rank>0 else 0,damage=summary("maxDamage"),contribute=summary("contribution"),
+            luckyCountList={str(r["count"]):r["username"] for r in boss["lucky"]})
