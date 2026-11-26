@@ -12,6 +12,7 @@ from secrets import randbelow, token_hex
 
 from app import state
 from app.business import response_shapes
+from app.business.character_skill_policy import CharacterSkillPolicy
 from app.business.item_delivery import ItemDelivery
 from app.business.daily_missions import record_progress
 from app.business.player_services import PlayerServices, integer
@@ -23,6 +24,8 @@ POOLS = {"oni": "Onikuji_V", "turf_war": "Onikuji_R", "green": "Onikuji_G",
          "blue": "Onikuji_B", "yellow": "Onikuji_Y", "black": "Onikuji_D", "white": "Onikuji_W"}
 REFERENCES = {"character": "character", "equip": "equip", "draft": "draft",
               "consumable": "potion", "tactics": "tactics"}
+RECEIPT_LIMIT = 2048
+RECEIPT_ORDER = "ordinaryLotteryReceiptOrderV1"
 
 
 class OrdinaryLottery(PlayerServices):
@@ -94,9 +97,9 @@ class OrdinaryLottery(PlayerServices):
                     raise ValueError("鬼签实例发放数量异常。")
                 instance = issued.pop()
                 if category == "character":
-                    # Initial skill pools have not been recovered. Do not pass
-                    # the local debug profile's synthetic skills off as original.
-                    candidate[inventory][instance]["skills"] = {}
+                    card = candidate[inventory][instance]
+                    card["skills"] = CharacterSkillPolicy(self.service.catalog).initial(
+                        self.table("character")[card["baseId"]])
                 target = characters if category == "character" else equips
                 target[str(len(target))] = deepcopy(candidate[inventory][instance])
         candidate["souls"][color] = balance - cost
@@ -122,10 +125,20 @@ class OrdinaryLottery(PlayerServices):
             if receipts[op]["intent"] != intent:
                 raise ValueError("抽签操作标识已用于其他请求。")
             return deepcopy(receipts[op]["response"])
-        if len(receipts) >= 2048:
-            raise ValueError("鬼签收据需要归档，不能丢弃旧收据继续扣魂。")
+        # JSON storage sorts map keys, so dict insertion order cannot be FIFO.
+        # Legacy receipts have no chronology: adopt their stored order once,
+        # then persist an explicit queue across reloads. Evict only on success.
+        order = player.get(RECEIPT_ORDER, list(receipts))
+        if (not isinstance(order, list) or any(not isinstance(key, str) for key in order)
+                or len(order) != len(receipts) or set(order) != set(receipts)):
+            raise ValueError("鬼签收据顺序损坏，不能重新扣魂。")
+        order = [*order, op]
         payload = self.settle(player, intent["lotteryId"], intent["times"])
-        player.setdefault("ordinaryLotteryReceiptsV1", {})[op] = {"intent": intent, "response": deepcopy(payload)}
+        receipts = player.setdefault("ordinaryLotteryReceiptsV1", {})
+        receipts[op] = {"intent": intent, "response": deepcopy(payload)}
+        for expired in order[:-RECEIPT_LIMIT]:
+            del receipts[expired]
+        player[RECEIPT_ORDER] = order[-RECEIPT_LIMIT:]
         return payload
 
     def draw(self, params, session):
