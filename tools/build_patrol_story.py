@@ -5,9 +5,11 @@ import argparse
 import hashlib
 import json
 import lzma
+import os
 from pathlib import Path
 import re
 import sys
+from tempfile import NamedTemporaryFile
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -181,26 +183,74 @@ def compile_chapter(chapter, actor_images, available, initial_bg):
                 ET.Element("label", id="battle"), call("quest_transitionBattle"),
                 ET.Element("label", id="post")])
     emit(parts[post:], "post", pre_state, pre_bg)
-    seq.extend([call("quest_processQuestResult"), call("quest_transitionQuestSelect")])
+    # Both are native IEnumerator calls: the script VM waits for settlement,
+    # then for RewardMenu completion before changing the scene.
+    seq.extend([call("quest_processQuestResult"), call("quest_playItemGainResult"),
+                call("quest_transitionQuestSelect")])
     for line, instruction in enumerate(seq, 1):
         for n in instruction.iter(): n.set("line", str(line)); n.set("prefix", name)
     return name, ET.tostring(root, encoding="unicode"), messages, used, missing
 
 
-def main():
-    import UnityPy
-    from PIL import Image
-    p = argparse.ArgumentParser()
-    for opt in ("assets", "source", "art", "assembly", "out"): p.add_argument("--"+opt, required=True, type=Path)
-    a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=False)
-    source = json.loads(a.source.read_text(encoding="utf-8"))
-    art = {p.stem: p for p in a.art.rglob("*.tga")}
-    characters = json.loads((a.assets/"tables/questCharacter.json").read_text(encoding="utf-8"))["questCharacter"]
-    monsters = json.loads((a.assets/"tables/monster_story_1.json").read_text(encoding="utf-8"))["monster_story_1"]
-    sections = json.loads((a.assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
+def actor_images(assets):
+    characters = json.loads((assets/"tables/questCharacter.json").read_text(encoding="utf-8"))["questCharacter"]
     actors = {role: row["image1"] for role in set(ROLES.values()) if role != "player"
               if (row := characters.get("QCods_"+role))}
     actors.update(gilden="cch2_00147_01_3_01", fisherman="cch1_90001_01_3_01")
+    return actors
+
+
+def refresh_script(assets, source, script):
+    """Rebuild only an already installed patrol script, using its own template."""
+    chapter = next((row for row in source["chapters"]
+                    if f"stq1_patrol{row['episode']:02}{row['chapter']:02}_01" == script), None)
+    if chapter is None:
+        raise ValueError("unknown patrol script")
+    target = assets/"patrol-first-two/stq"/key(script.rsplit("_", 1)[0])
+    if not target.is_file():
+        raise ValueError("installed patrol script required")
+    sections = json.loads((assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
+    actors = actor_images(assets)
+    bg = sections[f"{chapter['episode']}_{chapter['chapter']}_1"]["bgImage"]
+    name, xml, messages, _, _ = compile_chapter(chapter, actors, set(actors.values()), bg)
+    # Validate before writing, then close a same-directory temporary file before
+    # replacing the installed bundle (also required by Windows).
+    blob = bundle(target, name, xml, messages)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=target.parent, prefix=target.name + ".", suffix=".tmp", delete=False) as output:
+            temporary = Path(output.name)
+            output.write(blob)
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return target
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--assets", required=True, type=Path)
+    p.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1]/"config/patrol-story.json")
+    p.add_argument("--refresh-script", help="rebuild only this existing patrol script bundle in place")
+    for opt in ("art", "assembly", "out"): p.add_argument("--"+opt, type=Path)
+    a = p.parse_args()
+    source = json.loads(a.source.read_text(encoding="utf-8"))
+    if a.refresh_script:
+        if any((a.art, a.assembly, a.out)):
+            p.error("--refresh-script cannot be combined with --art, --assembly or --out")
+        refresh_script(a.assets, source, a.refresh_script)
+        print(json.dumps({"refreshed_script": a.refresh_script, "bundles": 1}))
+        return
+    if not all((a.art, a.assembly, a.out)):
+        p.error("full build requires --art, --assembly and --out")
+    import UnityPy
+    from PIL import Image
+    a.out.mkdir(parents=True, exist_ok=False)
+    art = {p.stem: p for p in a.art.rglob("*.tga")}
+    monsters = json.loads((a.assets/"tables/monster_story_1.json").read_text(encoding="utf-8"))["monster_story_1"]
+    sections = json.loads((a.assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
+    actors = actor_images(a.assets)
     available = set(art)
     used = set(); replacements = []; report = []
     stq = a.assets/"bundles/stq"/key("stq0_main")

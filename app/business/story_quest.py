@@ -105,7 +105,7 @@ class StoryQuest(PlayerServices):
                     return previous(params, session)
         elif not self.selected(name, params):
             return previous(params, session)
-        return self.call(api, name, params, session)
+        return self.call(api, name, params, session, previous)
 
     def require_access(self, player: dict) -> None:
         if not player.get("entity", {}).get("created"):
@@ -113,7 +113,7 @@ class StoryQuest(PlayerServices):
         if not self.service._unlock_bits(player) & UNLOCK_BITS["unlockQuest"]:
             raise ValueError("quest unlock prerequisites are not satisfied")
 
-    def call(self, api: str, name: str, params: dict, session: dict | None) -> dict:
+    def call(self, api: str, name: str, params: dict, session: dict | None, previous: Callable) -> dict:
         actor = self.service._player_id(session)
         if not actor:
             return self.service._failure(api, "authentication required")
@@ -121,7 +121,7 @@ class StoryQuest(PlayerServices):
             if name in READS:
                 player = deepcopy(self.load(actor))
                 self.require_access(player)
-                payload = self.read(name, player, params)
+                payload = self.read(name, player, params, partial(previous, params, session))
             else:
                 with self.atomic(player_ids=(actor,)) as unit:
                     player = unit.players[actor]
@@ -145,7 +145,7 @@ class StoryQuest(PlayerServices):
     def position(step: int) -> dict:
         return dict(quest=1, chapter=1, area=1, step=step)
 
-    def read(self, name: str, player: dict, params: dict) -> dict:
+    def read(self, name: str, player: dict, params: dict, previous: Callable[[], dict]) -> dict:
         saved = player.get(KEY, {})
         run = self.current(player)
         step = run["step"] if run else 0
@@ -182,20 +182,22 @@ class StoryQuest(PlayerServices):
         if name == "getQuestRewardOpenFlags":
             return patrol.reward_flags(player, params)
         if name == "getQuestEncount":
-            if not legacy_selected and run and run["status"] in {"pending", "won"}:
+            if run and run["status"] == "pending":
                 return {"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(self.steps))}
-            result = patrol.encounters(player, params)
-            if result.get("story", {}).get("chapter") == 1 and result["story"].get("area") == 1:
-                return {}  # legacy/debug area1 never supplies a trusted encounter
+            result = previous()
+            story = result.get("story", {})
+            if (run and run["status"] in {"won", "claimed"} and story.get("questId") == QUEST
+                    and story.get("chapter") == 1 and story.get("area") == 1):
+                result = {key: value for key, value in result.items() if key != "story"}
             return result
-        # Boss-punish is a read projection only; the client still settles via
-        # checkCompleteQuestEx. No rewards or synthetic victory from this call.
-        return {"script": self.config["script"] if run and run["status"] in {"pending", "won"} else "none"}
+        # Pending resumes through getQuestEncount. Only a persisted win needs
+        # the post-Boss script, which settles via checkCompleteQuestEx.
+        return {"script": self.config["script"] if run and run["status"] == "won" else "none"}
 
     def response(self, player: dict, run: dict) -> dict:
         event = dict(eventType=0.0, eventScript="none")
         if run["status"] == "pending":
-            event = dict(eventType=6.0, eventScript=self.config["script"],
+            event = dict(eventType=7.0, eventScript=self.config["script"],
                          encountInfo=dict(monsterId=self.config["monsterId"], encountId=float(run["encounterId"])))
         return dict(executeInfo=dict(step=float(run["step"]), missionPoint=float(
                     player["actionPoints"]["missionPoint"]["point"]), now=float(int(self.clock())), runId=run["runId"]),
@@ -211,17 +213,30 @@ class StoryQuest(PlayerServices):
         if not isinstance(operation, str) or not re.fullmatch(r"[0-9a-f]{32}", operation):
             raise ValueError("stable operationId required")
         saved = self.ledger(player)
-        if operation in saved["operations"]:
-            # Replays never repeat a raid discovery event or other increment.
-            return deepcopy(saved["operations"][operation]["response"])
-        expected = integer(params.get("expectedStep"), 0, self.steps)
         run = self.current(player)
         if run:
             self.check_run(params, run)
+        if operation in saved["operations"]:
+            if not run or saved["operations"][operation]["runId"] != run["runId"]:
+                raise ValueError("stale story operation")
+            # Replays never repeat a raid discovery event or other increment.
+            return deepcopy(saved["operations"][operation]["response"])
+        expected = integer(params.get("expectedStep"), 0, self.steps)
         if saved["firstClear"]:
             return self.response(player, run)
         if expected != (run["step"] if run else 0):
             raise ValueError("stale story step")
+        if run and run["status"] == "pending" and run["step"] == self.steps:
+            if saved["encounters"].get(str(run.get("encounterId"))) != run["runId"]:
+                raise ValueError("no owned pending story encounter")
+            # A fresh client transitionBattle first calls stepNext again. This
+            # receipt syncs natural recovery and restores the same encounter;
+            # it never charges, advances raids or allocates IDs.
+            recover_action_points(player, int(self.clock()))
+            payload = self.response(player, run)
+            saved["operations"][operation] = dict(runId=run["runId"], step=run["step"],
+                                                  response=deepcopy(payload))
+            return payload
         if run and run["status"] not in {"exploring", "lost"}:
             raise ValueError("story encounter must be resolved")
         now = int(self.clock())
@@ -330,4 +345,6 @@ class StoryQuest(PlayerServices):
         saved["events"].append(dict(type="areaFirstClear", **{k: v for k, v in SCOPE.items() if k != "type"},
                                     runId=run_id, issuedId=receipt["issuedId"], createdAt=receipt["createdAt"]))
         return dict(reward=dict(area={key: float(value) for key, value in receipt["reward"].items()},
-                                chapter={}, quest={}), toInbox=deepcopy(receipt["toInbox"]))
+                                chapter={}, quest={}), toInbox={"area": {
+                                    key: float(value) for key, value in receipt["toInbox"].items()
+                                }} if receipt["toInbox"] else {})
