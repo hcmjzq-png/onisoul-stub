@@ -41,6 +41,48 @@ def empty_deck() -> dict[str, dict]:
     return {"ids": {}, "tactics": {}, "equip": {}}
 
 
+def equipped_cards(player: dict, deck: dict, definitions: dict) -> dict[str, dict]:
+    """Owned, unique equipment on occupied posts, subject to equipGrade.
+
+    Read old saves without rewriting them: malformed loadouts raise ValueError;
+    equipment above its wearer's grade stays saved but contributes no stats.
+    """
+    ids, equips = deck.get("ids", {}), deck.get("equip", {})
+    positions = {str(i) for i in range(5)}
+    if (not isinstance(ids, dict) or not isinstance(equips, dict)
+            or not set(ids) <= positions or not set(equips) <= positions):
+        raise ValueError("invalid deck slots")
+    members, seen = {}, set()
+    for slot, raw in ids.items():
+        if raw == "empty":
+            continue
+        key = character_id(raw)
+        card = player.get("characters", {}).get(key)
+        if not isinstance(card, dict) or key in seen:
+            raise ValueError("invalid/unowned/duplicate deck member")
+        seen.add(key)
+        members[slot] = card
+    result, seen = {}, set()
+    for slot, raw in equips.items():
+        if raw == "empty":
+            continue
+        key = character_id(raw)
+        equip = player.get("equips", {}).get(key)
+        if slot not in members:
+            raise ValueError("empty character slot cannot carry equipment")
+        if not isinstance(equip, dict) or key in seen:
+            raise ValueError("invalid/unowned/duplicate deck equipment")
+        seen.add(key)
+        definition = definitions.get(equip.get("baseId"))
+        if not isinstance(definition, dict):
+            raise ValueError("stub has no assets: equipment definition missing")
+        grade = int(character_id(members[slot].get("grade")))
+        required = int(character_id(definition.get("equipGrade")))
+        if grade >= required:
+            result[slot] = equip
+    return result
+
+
 def counts(player: dict, level: dict) -> dict[str, int]:
     bits = int(player.get("unlockBits") or 0)
     return {"attack": max(1, int(level.get("attackDeckCount") or 1)), "defense": 1,
@@ -125,12 +167,15 @@ def validate(value: Any, player: dict, level: dict) -> dict:
                     if raw == "empty":
                         clean[field][slot] = "empty"
                         continue
-                    key = character_id(raw) if field == "ids" else str(raw)
+                    key = character_id(raw) if field in ("ids", "equip") else str(raw)
                     if key not in (player.get(inventory) or {}):
                         raise ValueError(f"{field} contains an unowned card")
-                    if field == "ids" and key in seen:
-                        raise ValueError("duplicate character within a deck")
+                    if field in ("ids", "equip") and key in seen:
+                        raise ValueError(f"duplicate {field} within a deck")
                     seen.add(key)
                     clean[field][slot] = float(key) if field == "ids" else key
+            if any(raw != "empty" and clean["ids"].get(slot, "empty") == "empty"
+                   for slot, raw in clean["equip"].items()):
+                raise ValueError("empty character slot cannot carry equipment")
             result[kind][index] = clean
     return result
