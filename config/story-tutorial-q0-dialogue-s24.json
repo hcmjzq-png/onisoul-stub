@@ -1,0 +1,1236 @@
+{
+  "schema_version": 1,
+  "id": "story-tutorial-q0-s24",
+  "quest_id": 0,
+  "chapter_id": 1,
+  "area_id": 1,
+  "title": "鬼物语新手教学",
+  "source": {
+    "status": "author_completed",
+    "reference": "依据原表事件与归档的原版实况演出骨架整理；本轮未复看原视频。",
+    "original_xml_available": false,
+    "wording": "未拿到原版 XML 原文；全部对白、逐页角色站位与节奏为可替换补写，不宣称原文复原。",
+    "fields": {
+      "table_fields": "bundle",
+      "page_text_and_staging": "author_completed",
+      "original_page_timing": "待验证",
+      "popup_mapping": "待验证"
+    }
+  },
+  "native_format": {
+    "message_root": "message",
+    "locale": "JP",
+    "page_terminator": "@",
+    "text_language": "zh-CN",
+    "text_controls": "正文禁止内嵌@或富文本控制；编译器逐页追加一个@。"
+  },
+  "roles": {
+    "mino": {
+      "name": "豆吉",
+      "image": "cch1_90077_01_3_01",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_mino.image1"
+    },
+    "akane": {
+      "name": "柳生十兵卫·茜",
+      "image": "cch1_90097_01_3_01",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_yj_akane.image1"
+    },
+    "nobunaga": {
+      "name": "织田信长",
+      "image": "cch1_90203_01_3_01",
+      "source": "bundle",
+      "evidence": "questCharacter.QCods_nobunaga.image1"
+    },
+    "sword": {
+      "name": "刀足轻",
+      "image": "cch2_00007_01_3_01",
+      "source": "bundle",
+      "evidence": "monster_story_1.q_mons_0000_01.images + _01_3_01"
+    },
+    "bow": {
+      "name": "弓足轻",
+      "image": "cch2_00004_01_3_01",
+      "source": "bundle",
+      "evidence": "monster_story_1.q_mons_0000_02.images + _01_3_01"
+    }
+  },
+  "sections": [
+    {
+      "id": "1_1_1",
+      "nextId": "1_1_2",
+      "stepCount": 1,
+      "cost": 1,
+      "bgImage": "qbg3_0018_01",
+      "event1": [
+        100,
+        1,
+        "stq0_100010_01",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 1,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_1",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_2",
+      "nextId": "1_1_3",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0018_01",
+      "event1": [
+        100,
+        1,
+        "stq0_100010_02",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 2,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_2",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_3",
+      "nextId": "1_1_4",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0019_01",
+      "event1": [
+        100,
+        3,
+        "stq0_100010_03",
+        "quest_1_0000_03_002",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 3,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_3",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_4",
+      "nextId": "1_1_5",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0019_01",
+      "event1": [
+        100,
+        2,
+        "stq0_100010_04",
+        "quest_1_0000_03_003",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 4,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_4",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_5",
+      "nextId": "1_1_6",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0019_01",
+      "event1": [
+        100,
+        6,
+        "stq0_100010_05",
+        "q_mons_0000_01",
+        "quest_1_0000_06_0001",
+        "none",
+        "none"
+      ],
+      "step": 5,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_5",
+      "effective_cost": 1,
+      "monster": {
+        "name": "MONSTER_MSG_NAME_1_00007_01",
+        "maxHp": 1000,
+        "images": "cch2_00007"
+      }
+    },
+    {
+      "id": "1_1_6",
+      "nextId": "1_1_7",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0017_01",
+      "event1": [
+        100,
+        3,
+        "stq0_300001_01",
+        "quest_1_0000_03_004",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 6,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_6",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_7",
+      "nextId": "1_1_8",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0017_01",
+      "event1": [
+        100,
+        1,
+        "stq0_100010_06",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 7,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_7",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_8",
+      "nextId": "1_1_9",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0017_01",
+      "event1": [
+        100,
+        3,
+        "stq0_100010_07",
+        "quest_1_0000_03_001",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 8,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_8",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_9",
+      "nextId": "1_1_10",
+      "stepCount": 1,
+      "cost": "",
+      "bgImage": "qbg3_0017_01",
+      "event1": [
+        100,
+        1,
+        "stq0_100010_08",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "step": 9,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_9",
+      "effective_cost": 1
+    },
+    {
+      "id": "1_1_10",
+      "nextId": "none",
+      "stepCount": -1,
+      "cost": "",
+      "bgImage": "qbg3_0017_01",
+      "event1": [
+        100,
+        7,
+        "stq0_100010_98",
+        "q_mons_0000_02",
+        "quest_1_0000_06_0002",
+        "none",
+        "none"
+      ],
+      "step": 10,
+      "source": "bundle",
+      "source_ref": "quest_1_0000.json:1_1_10",
+      "effective_cost": 1,
+      "monster": {
+        "name": "MONSTER_MSG_NAME_1_00004_01",
+        "maxHp": 1200,
+        "images": "cch2_00004"
+      }
+    }
+  ],
+  "reward_rows": [
+    {
+      "id": "quest_1_0000_03_001",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0094201",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0000_03_002",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0032401",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0000_03_003",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item08_0102701",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0000_03_004",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0076701",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0000_06_0001",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item11_0000501",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            20,
+            20
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000601",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            10,
+            10
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            10,
+            10
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            15,
+            15
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0000_06_0002",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item11_0000501",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            20,
+            20
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000601",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            10,
+            10
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            10,
+            10
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            15,
+            15
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0001101",
+          "weight": [
+            100,
+            100
+          ],
+          "count": [
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0001_04_001",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0154801",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "A",
+          "item_id": "item01_0156401",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "A",
+          "item_id": "item01_0156901",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item07_0040016",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            3,
+            3
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            5000,
+            5000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0001_09_001",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0091901",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item01_0080201",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "C",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            5000,
+            5000
+          ]
+        },
+        {
+          "group": "D",
+          "item_id": "country_00101_random",
+          "weight": [
+            99,
+            99
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "E",
+          "item_id": "item07_0010005",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            3,
+            3
+          ]
+        },
+        {
+          "group": "F",
+          "item_id": "item07_0010003",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest_1_0001_09_101",
+      "table": "quest_1_0000_reward",
+      "source": "bundle",
+      "components": [
+        {
+          "group": "A",
+          "item_id": "item01_0091901",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "A",
+          "item_id": "item01_0080201",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1,
+            1
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            500,
+            500
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1000,
+            1000
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            1500,
+            1500
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            2000,
+            2000
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            2500,
+            2500
+          ]
+        },
+        {
+          "group": "B",
+          "item_id": "item11_0000101",
+          "weight": [
+            10,
+            10
+          ],
+          "count": [
+            3000,
+            3000
+          ]
+        }
+      ]
+    }
+  ],
+  "collection_items": [
+    "item08_0102701",
+    "item01_0032401",
+    "item01_0094201",
+    "item01_0076701"
+  ],
+  "gain_presentations": [
+    {
+      "step": 3,
+      "item_id": "item01_0032401",
+      "kind": "native_item_gain",
+      "count": 1,
+      "source": "bundle",
+      "trigger": "owned_gain_receipt",
+      "staging_source": "author_completed",
+      "cue": "前田豪姬原卡图出现，姓名后播放加入对白。"
+    },
+    {
+      "step": 4,
+      "item_id": "item08_0102701",
+      "kind": "native_item_gain",
+      "count": 1,
+      "source": "bundle",
+      "trigger": "owned_gain_receipt",
+      "staging_source": "author_completed",
+      "cue": "阵笠原图出现，记录收集栏。"
+    },
+    {
+      "step": 6,
+      "item_id": "item01_0076701",
+      "kind": "native_item_gain",
+      "count": 1,
+      "source": "bundle",
+      "trigger": "owned_gain_receipt",
+      "staging_source": "author_completed",
+      "cue": "京极高次原卡图出现，播放加入对白。"
+    },
+    {
+      "step": 8,
+      "item_id": "item01_0094201",
+      "kind": "native_item_gain",
+      "count": 1,
+      "source": "bundle",
+      "trigger": "owned_gain_receipt",
+      "staging_source": "author_completed",
+      "cue": "毛利隆元原卡图出现；收齐奖另走item_complete阶段。"
+    }
+  ],
+  "entries": [
+    {
+      "script": "stq0_100010_00",
+      "phase": "opening",
+      "source": "author_completed",
+      "trigger": "start_quest",
+      "background": "qbg3_0018_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "淡入原背景，豆吉在向导位出现；玩家立绘由客户端当前角色提供。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "大人，前面就是鬼物语的入口。路上的见闻、同伴与战斗，都要靠我们亲自走过。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "先从眼前这条路开始。豆吉，带路吧。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "交给我！留意探索中的提示，找到同伴和宝物，再一起回城报平安。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_01",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0018_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "豆吉引出鬼物语；一页一点击，不使用未经核实的教学弹窗图片。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "这里是物语的第一站。点击探索，我们就会向前走一格，遇上这段路上的事情。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "战乱留下的痕迹还在……这条路恐怕不会太平。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "所以更要一步一步来。先看清前方，再决定如何应对。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_02",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0018_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "沿用第一张背景；豆吉讲解收集栏，避免虚构原版图文页。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "大人，留意画面上的收集栏。这一程有四样收获，遇见了就会留下记号。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "同伴和宝物，都值得记在这段旅程里。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "没错！先继续探索，别急着折返。前面似乎有人在等我们。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_03",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0019_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "切换第二张原背景；获物演出由本格服务端收据驱动，展示前田豪姬原卡图。",
+      "pages": [
+        {
+          "speaker": "前田豪姬",
+          "text": "前方有幻魔出没。若你们也是为守护这片土地而来，就让我同行。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "有人愿意并肩作战，再好不过。前田豪姬，欢迎加入。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "前田豪姬成为同伴了！确认获得结果后，我们继续前进。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_04",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0019_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "原生道具获得演出展示阵笠×1；不将家宝误称为可装备武具。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "大人，这里找到了一顶阵笠！我把这次收获记进收集栏。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "把它收好。这条路上的线索，或许能帮我们看清这里发生过什么。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "阵笠已经找到，剩下的收获还在前方。我们继续！"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_05",
+      "phase": "before_battle",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0019_01",
+      "actors": [
+        "mino",
+        "sword"
+      ],
+      "cue": "刀足轻出现；敌图同名原画，战斗由后续接线处理。",
+      "pages": [
+        {
+          "speaker": "刀足轻",
+          "text": "站住！休想从这里过去！"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "是刀足轻！大人，先确认出阵的队伍，再迎战。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "同伴们，随我守住前路！"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_05",
+      "phase": "after_win",
+      "source": "author_completed",
+      "trigger": "battle_5_won_and_reward_settled",
+      "background": "qbg3_0019_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "移除敌立绘；只在第5格权威胜利与战果领取完成后播放。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "挡路的刀足轻被击退了！先确认这场战斗的收获。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "前方还没有走完。整顿队伍，我们继续。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "下一步仍在本章，不要把这场胜利当成整段物语结束哦。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_05",
+      "phase": "after_loss",
+      "source": "author_completed",
+      "trigger": "battle_5_lost",
+      "background": "qbg3_0019_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "败局提示；不写固定扣费、复活或奖励规则。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "大家先退开！眼下保全队伍更要紧。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "回去重新整理编队，再按当前战果提示安排下一步。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_300001_01",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "切换第三张原背景；展示京极高次原卡图与加入演出。",
+      "pages": [
+        {
+          "speaker": "京极高次",
+          "text": "方才的动静我都看见了。你们若要继续深入，我愿助一臂之力。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "京极高次，有你同行，前路又多了一份把握。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "新的同伴到齐！确认京极高次的获得结果，再往林中走吧。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_06",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino",
+        "akane"
+      ],
+      "cue": "茜使用同名原画入场；豆吉应答；具体格位与对白均为兼容补写。",
+      "pages": [
+        {
+          "speaker": "柳生十兵卫·茜",
+          "text": "你们一路走来，倒没有被幻魔吓退。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "大人可是很可靠的！不过……茜大人，前面真的还有敌人吗？"
+        },
+        {
+          "speaker": "柳生十兵卫·茜",
+          "text": "别只盯着脚边。风向变了，林子深处的气息也不对。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "多谢提醒。我们会带着同伴一起走到最后。"
+        },
+        {
+          "speaker": "柳生十兵卫·茜",
+          "text": "那就让我看看，你们能否守住这份决心。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_07",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "毛利隆元原卡图加入；四槽是否收齐由本次探索获物凭证决定。",
+      "pages": [
+        {
+          "speaker": "毛利隆元",
+          "text": "前面有人挡住去路。我正要去查看，与你们同行也好互相照应。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "毛利隆元，欢迎同行。我们不会让你独自涉险。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "毛利隆元也加入了！这一程的四样收获，都在收集栏里记下了。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_07",
+      "phase": "item_complete",
+      "source": "author_completed",
+      "trigger": "four_collection_receipts_and_bonus_settled",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "仅四槽本run收齐且bonusInfo已结算时调用；展示实际抽中的祭品，不预先承诺猪的国家种类。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "四格收集栏齐了！请确认收齐奖励中的祭品、神石（小）和金钱。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "每一份收获都来自这段路上的经历。把它们带回去，好好帮助同伴成长。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_08",
+      "phase": "event",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino",
+        "nobunaga"
+      ],
+      "cue": "豆吉退至暗部，信长压场；使用原背景与同名信长原画，无未经验证的音频或特效ID。",
+      "pages": [
+        {
+          "speaker": "旁白",
+          "text": "林间忽然静了下来。远处的身影尚未逼近，沉重的气息已压住去路。"
+        },
+        {
+          "speaker": "织田信长",
+          "text": "这点微末之力，也敢走到这里。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "那股气息……幻魔王，织田信长！"
+        },
+        {
+          "speaker": "玩家",
+          "text": "无论前面是谁，我们都不会丢下同伴。"
+        },
+        {
+          "speaker": "织田信长",
+          "text": "那便带着你们的决心，走过眼前这一关吧。"
+        },
+        {
+          "speaker": "旁白",
+          "text": "身影隐入林影。留下的压迫感，仍笼在众人心头。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_98",
+      "phase": "before_battle",
+      "source": "author_completed",
+      "trigger": "event_receipt",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino",
+        "bow"
+      ],
+      "cue": "信长退场后弓足轻出现；末格HP=1200，不能把信长立绘当成Boss数值。",
+      "pages": [
+        {
+          "speaker": "弓足轻",
+          "text": "到此为止！再向前一步，就让你们尝尝箭雨！"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "最后的路被弓足轻守住了。大人，这是本章最后一战！"
+        },
+        {
+          "speaker": "玩家",
+          "text": "我们已走到这里。保持阵形，一起打通归路！"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_98",
+      "phase": "after_win",
+      "source": "author_completed",
+      "trigger": "battle_10_won_and_reward_settled",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "移除弓足轻；播放战后对白，再由接线层核实末格结算与首通奖励。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "弓足轻也被击退了！这次终于走完这一章了！"
+        },
+        {
+          "speaker": "玩家",
+          "text": "一路同行的诸位，辛苦了。先确认战果，再一起回城。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "战斗收获与通关奖励要分别确认，我会陪大人看完。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_98",
+      "phase": "after_loss",
+      "source": "author_completed",
+      "trigger": "battle_10_lost",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino"
+      ],
+      "cue": "末战败局独立提示；不播放通关结语、不展示首通奖。",
+      "pages": [
+        {
+          "speaker": "豆吉",
+          "text": "先撤退！只差最后一关，也不能让大家冒无谓的险。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "记住这次交锋，回去调整队伍。真正获胜之后，我们再来报喜。"
+        }
+      ]
+    },
+    {
+      "script": "stq0_100010_99",
+      "phase": "ending",
+      "source": "author_completed",
+      "trigger": "tutorial_completed_and_first_clear_settled",
+      "background": "qbg3_0017_01",
+      "actors": [
+        "mino",
+        "akane"
+      ],
+      "cue": "权威完成及通关奖励确认后播放结语；不在剧情脚本发放任务12奖励。",
+      "pages": [
+        {
+          "speaker": "柳生十兵卫·茜",
+          "text": "看来你们已懂得，前进不只是挥刀，还要照应一路同行的人。"
+        },
+        {
+          "speaker": "玩家",
+          "text": "这只是开始。城里还有等着我们的人，也有更多需要守护的地方。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "鬼物语新手教学完成！请确认通关奖励，再回主城向任务发布者报告。"
+        },
+        {
+          "speaker": "柳生十兵卫·茜",
+          "text": "记住今天的路。下一段物语，再凭你们自己的力量去走。"
+        },
+        {
+          "speaker": "豆吉",
+          "text": "大人，回城吧！下一次出发，我也会跟上！"
+        }
+      ]
+    }
+  ],
+  "integration": {
+    "status": "data_only_not_wired",
+    "main_dispatch": "deferred_until_stage22_and_shared_dispatch_merge",
+    "primary_entries": "原表12个入口均保留；额外phase为本服设计，不是原服脚本ID。",
+    "phases": "entry_points.json列出每个独立入口；战后、收齐、结语必须由权威收据触发。",
+    "tutorial_popups": "未取得原版图文页；以原生消息框逐页教学，图片页映射待验证。",
+    "runtime_verified": false
+  }
+}
