@@ -6,11 +6,13 @@ backfills confer no authority. Tutorial facts never count as ordinary story runs
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 
 KEY = "storyCompletionFactsV1"
 PROOF_VERSION = "story-completion-v1"
 TUTORIAL_POLICY = "tutorial-q0-v2"
 EVENT_TYPES = (1, 1, 3, 2, 6, 3, 1, 3, 1, 7)
+STORY_LEDGER = "storyQuestMvpV1"
 
 
 def record_tutorial(player: dict, life: dict, run: dict, receipt: dict, now: int) -> dict:
@@ -79,3 +81,95 @@ def episode_facts(player: dict, quest: int, chapter: int) -> list[dict]:
             and fact.get("quest") == quest and fact.get("chapter") == chapter
             and ((quest == 0 and chapter == 1 and fact.get("source") == "tutorial_q0")
                  or (quest >= 1 and fact.get("source") == "ordinary_story"))]
+
+
+def _mapping(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _location(value: dict) -> tuple[int, int, int] | None:
+    keys = ("quest", "chapter", "area")
+    if any(type(value.get(key)) is not int or value[key] < 1 for key in keys):
+        return None
+    return tuple(value[key] for key in keys)
+
+
+def area_clear_facts(player: dict) -> list[dict]:
+    """Project committed area/run identities without modifying historical saves.
+
+    The original PC distinguishes area and episode completion, but does not
+    contain the server's trophy formula. Counting settled area runs (including
+    replays) is an explicit compatibility policy, pending original-server proof.
+    Tutorial/episode facts never become area counts or vice versa.
+
+    Stage 1/2.1 receipts and Stage 2.2 events are already emitted by validated
+    settlement. Accept those permanent witnesses, not UI complete flags, raw
+    run statuses, reward amounts or client-supplied aggregate counters. Multiple
+    witnesses of the same run count once, even after first-reward backfills.
+    """
+    identities: dict[str, tuple[int, int, int]] = {}
+    conflicts: set[str] = set()
+    saved = _mapping(player.get(STORY_LEDGER))
+    trusted_mvp = type(saved.get("schemaVersion")) is int and saved["schemaVersion"] in (1, 2)
+    runs = _mapping(saved.get("runs")) if trusted_mvp else {}
+
+    def add(location: tuple[int, int, int] | None, run_id: object) -> None:
+        if location is None or not isinstance(run_id, str) or not run_id:
+            return
+        # A permanent event can survive raw-run compaction. When the run still
+        # exists, contradictory location/status must not confer eligibility.
+        if run_id in runs:
+            run = _mapping(runs[run_id])
+            if (_location(run) != location or run.get("runId") != run_id
+                    or run.get("status") not in ("completed", "claimed")):
+                conflicts.add(run_id)
+                return
+        previous = identities.setdefault(run_id, location)
+        if previous != location:
+            conflicts.add(run_id)
+
+    facts = _mapping(player.get(KEY))
+    if type(facts.get("schemaVersion")) is int and facts["schemaVersion"] == 1:
+        for identity, raw in _mapping(facts.get("events")).items():
+            fact = _mapping(raw)
+            if (isinstance(identity, str) and fact.get("eventId") == identity and fact.get("proofVersion") == PROOF_VERSION
+                    and fact.get("source") == "ordinary_story" and fact.get("unit") == "area"
+                    and isinstance(fact.get("receiptId"), str) and fact["receiptId"]):
+                add(_location(fact), fact.get("runId"))
+
+    if trusted_mvp:
+        events = saved.get("events")
+        for raw in events if isinstance(events, list) else []:
+            event = _mapping(raw)
+            if event.get("type") in ("areaFirstClear", "areaRepeatClear"):
+                location = _location(event)
+                # The existing patrol producer is quest1 only. Future producers
+                # should emit explicit ordinary_story/unit=area facts instead.
+                if location and location[0] == 1:
+                    add(location, event.get("runId"))
+
+        receipts = list(_mapping(saved.get("completions")).items())
+        receipts.append(("1_1", saved.get("firstClear")))
+        for key, raw in receipts:
+            if not isinstance(key, str) or len(key) > 23 or not re.fullmatch(r"[1-9]\d*_[1-9]\d*", key):
+                continue
+            chapter, area = map(int, key.split("_"))
+            receipt = _mapping(raw)
+            run_id, issued_id = receipt.get("runId"), receipt.get("issuedId")
+            if not isinstance(run_id, str) or not run_id:
+                continue
+            # Historical deferred Stage 2.1 settlements deliberately have no
+            # issued=True or reward. They still prove a completed paid run.
+            historical = issued_id in ("story-mvp:" + run_id, "story-complete:" + run_id)
+            current = (issued_id == f"first:1:{chapter}:{area}" and receipt.get("issued") is True
+                       and isinstance(receipt.get("sourceDigest"), str) and receipt["sourceDigest"])
+            if historical or current:
+                add((1, chapter, area), run_id)
+
+    return [dict(quest=location[0], chapter=location[1], area=location[2], runId=run_id)
+            for run_id, location in sorted(identities.items()) if run_id not in conflicts]
+
+
+def story_quest_clear_times(player: dict) -> int:
+    """Authoritative local trophy score; no backfill, migration or second counter."""
+    return len(area_clear_facts(player))
