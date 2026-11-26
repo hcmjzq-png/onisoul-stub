@@ -24,7 +24,7 @@ from app.business.raid_encounters import RaidEncounters
 from app.business.reward_delivery import grant_or_parcel
 from app.business.story_combat import StoryCombat
 from app.business.story_policy import StoryPolicy
-from app.business.story_rewards import StoryRewards, digest
+from app.business.story_rewards import StoryRewards, digest, LEDGER
 
 # Stage 1 permanent issuance records stay in place, including deferred components.
 KEY = "storyQuestMvpV1"
@@ -33,7 +33,7 @@ SCOPE = dict(type="story", quest=1, chapter=1, area=1)
 READS = frozenset({"openQuest", "getQuestProgress", "getChapterData", "getQuestCompleteFlags",
                    "getQuestRewardOpenFlags", "getQuestEncount", "getQuestBossPunish"})
 ALIASES = dict(exploring="in_progress", pending="pending_battle", lost="defeated", won="won_unclaimed", claimed="completed")
-POLICY_VERSION = "story-quest-stage21-v1"
+POLICY_VERSION = "story-quest-stage22-v1"
 
 
 class StoryQuest(PlayerServices):
@@ -62,14 +62,24 @@ class StoryQuest(PlayerServices):
     def raids(self) -> RaidEncounters:
         return RaidEncounters(RaidBattles(self.service))
 
+    @property
+    def full_rewards(self) -> bool:
+        if self.config.get("schemaVersion") == 1:
+            return False  # Explicit historical Stage 1 policy, never implicit fallback.
+        if self.config.get("rewardPolicy") != "patrol-rewards-v1":
+            raise ValueError("unsupported story reward policy version")
+        return True
+
     def register(self, registry: Any) -> None:
-        for name in (*sorted(READS), "executeQuestEx", "checkCompleteQuestEx", "battle"):
+        for name in (*sorted(READS), "getAutoStep", "executeQuestEx", "checkCompleteQuestEx", "battle"):
             api = "battle/executeBattle" if name == "battle" else "quest/" + name
             previous = registry._handlers.get(api, make_handler(api))
             registry.register(api, partial(self.route, api, name, previous))
 
     @staticmethod
     def selected(name: str, params: dict) -> bool:
+        if name == "getAutoStep":
+            return params.get("questType", "story") == "story" and params.get("questId", 1) == 1
         if name == "getQuestEncount":
             return params.get("questType", "story") == "story" and params.get("questId", 1) in (0, 1)
         if name in {"getQuestProgress", "getQuestEncount"}:
@@ -109,7 +119,7 @@ class StoryQuest(PlayerServices):
                 integer(params["questId"], 0 if name == "getQuestEncount" else 1, 1)
             if name in {"executeQuestEx", "checkCompleteQuestEx"}:
                 self.location(params)
-            if name in READS:
+            if name in READS or name == "getAutoStep":
                 player = deepcopy(self.load(actor))
                 tutorial_read = (name in {"getQuestProgress", "getQuestEncount"}
                     and params.get("questId") != 1 and self.pending_tutorial(player))
@@ -134,7 +144,7 @@ class StoryQuest(PlayerServices):
 
     @staticmethod
     def ledger(player: dict) -> dict:
-        saved = player.setdefault(KEY, dict(schemaVersion=2, policyVersion="story-quest-stage21-v1",
+        saved = player.setdefault(KEY, dict(schemaVersion=2, policyVersion=POLICY_VERSION,
             runs={}, encounters={}, operations={}, firstClear=None, events=[]))
         saved.setdefault("completions", {})
         saved.setdefault("encounterRecords", {})
@@ -205,6 +215,11 @@ class StoryQuest(PlayerServices):
 
     def read(self, name: str, player: dict, params: dict, previous: Callable[[], dict]) -> dict:
         run = self.current(player)
+        if name == "getAutoStep":
+            # No direct original PC consumer exists. This is a read-only local
+            # capability projection; native buttons call executeQuestEx per step.
+            return dict(autoEnabled=bool(self.config.get("autoEnabled")), modes=["simple", "full"],
+                        step=float((run or {}).get("step", 0)), mutationApi="quest/executeQuestEx")
         if name == "openQuest":
             return dict(addWork=False, questType="story", questIds={QUEST: {}})
         if name == "getQuestProgress":
@@ -212,6 +227,8 @@ class StoryQuest(PlayerServices):
             if (not run or self.pending_tutorial(player)) and result.get("story", {}).get("current", {}).get("quest") == 0:
                 return result
             position = self.position(run)
+            if self.full_rewards and self.status(run) == "completed":
+                position["step"] = 0
             result["story"] = dict(last=position, current=dict(position))
             return result
         if name == "getChapterData":
@@ -221,12 +238,13 @@ class StoryQuest(PlayerServices):
                 layout = self.policy.layout(chapter, area)
                 saved_run = self.area_run(player, chapter, area)
                 complete = self.cleared(player, chapter, area)
-                row = dict(step=float(layout["steps"] if complete else (saved_run or {}).get("step", 0)),
+                replay = self.full_rewards and self.status(saved_run) == "completed"
+                row = dict(step=float(0 if replay else (layout["steps"] if complete else (saved_run or {}).get("step", 0))),
                            maxStep=float(layout["steps"]), complete=float(complete))
                 for slot in range(1, 5):
                     item = layout["sections"][0].get(f"item{slot}")
                     if item not in (None, "", "none"):
-                        row[f"item{slot}"] = dict(open=float(item in (saved_run or {}).get("foundItems", [])))
+                        row[f"item{slot}"] = dict(open=float(item in self.found_items(player, chapter, area)))
                 result[f"area{area}"] = row
             complete = all(self.cleared(player, chapter, area) for area in range(1, 11))
             result.update(complete=float(complete), clearCount=float(complete))
@@ -238,7 +256,9 @@ class StoryQuest(PlayerServices):
                 for a in range(1, 11))) for c in range(1, 6)}
             return result
         if name == "getQuestRewardOpenFlags":
-            return {f"chapter{c}": False for c in range(1, 6)}
+            # Native selector: false + cleared -> finish; true -> complite.
+            # Local policy projects the permanent chapter-award receipt here.
+            return {f"chapter{c}": bool(player.get(LEDGER, {}).get(f"chapter:1:{c}", {}).get("issued")) for c in range(1, 6)}
         if name == "getQuestEncount":
             result = {"entry": {}}
             event = self.pending_tutorial(player)
@@ -254,6 +274,8 @@ class StoryQuest(PlayerServices):
         # Original startQuest auto-recovers only a Boss. Authored script entries
         # distinguish road pending from a persisted mob victory after reconnect.
         suffix = {"in_progress": "explore", "pending_battle": "pending", "won_unclaimed": "01", "completed": "completed"}.get(status)
+        if self.full_rewards and status == "completed":
+            suffix = "explore"
         if status == "pending_battle" and not self.pending_tutorial(player) and (run.get("event") or {}).get("source", [0, 7])[1] == 7:
             suffix = None
         return dict(script=self.script(run, suffix) if suffix else "none")
@@ -273,8 +295,20 @@ class StoryQuest(PlayerServices):
         if params.get("runId") is not None and params["runId"] != run["runId"]:
             raise ValueError("stale story run")
 
+    @staticmethod
+    def found_items(player: dict, chapter: int, area: int) -> set[str]:
+        saved = player.get(KEY, {})
+        result = set(saved.get("collections", {}).get(f"{chapter}_{area}", []))
+        for run in saved.get("runs", {}).values():
+            if (run.get("chapter"), run.get("area")) == (chapter, area):
+                result.update(run.get("foundItems", []))
+        return result
+
     def executeQuestEx(self, player: dict, params: dict) -> dict:
         chapter, area = self.location(params)
+        mode = params.get("autoMode")
+        if mode is not None and (mode not in {"simple", "full"} or not self.config.get("autoEnabled")):
+            raise ValueError("story automatic exploration disabled or invalid mode")
         if not self.unlocked(player, chapter, area):
             raise ValueError("story predecessor requires trusted completion")
         operation = params.get("operationId")
@@ -290,7 +324,7 @@ class StoryQuest(PlayerServices):
             if not run or saved["operations"][operation]["runId"] != run["runId"] or self.status(run) == "defeated":
                 raise ValueError("stale story operation")
             return deepcopy(saved["operations"][operation]["response"])
-        if self.cleared(player, chapter, area):
+        if self.cleared(player, chapter, area) and not self.full_rewards:
             return self.response(player, run)
         active = self.current(player)
         if active and active is not run and self.status(active) in {"pending_battle", "won_unclaimed"}:
@@ -298,8 +332,9 @@ class StoryQuest(PlayerServices):
         layout = self.policy.layout(chapter, area)
         if (chapter, area) == (1, 1):
             self.steps
+        replay = self.full_rewards and self.status(run) == "completed"
         expected = integer(params.get("expectedStep"), 0, layout["steps"])
-        if expected != (run["step"] if run else 0):
+        if expected != (0 if replay else (run["step"] if run else 0)):
             raise ValueError("stale story step")
         if self.status(run) == "pending_battle":
             if saved["encounters"].get(str(run.get("encounterId"))) != run["runId"]:
@@ -308,7 +343,7 @@ class StoryQuest(PlayerServices):
             payload = self.response(player, run)
             saved["operations"][operation] = dict(runId=run["runId"], step=run["step"], response=deepcopy(payload))
             return payload
-        if run and self.status(run) not in {"in_progress", "defeated"}:
+        if run and self.status(run) not in {"in_progress", "defeated"} and not replay:
             raise ValueError("story encounter must be resolved")
         now = int(self.clock())
         recover_action_points(player, now)
@@ -319,7 +354,7 @@ class StoryQuest(PlayerServices):
         points = player["actionPoints"]["missionPoint"]
         if points["point"] < cost:
             raise ValueError("insufficient mission points")
-        if not run or self.status(run) == "defeated":
+        if not run or self.status(run) == "defeated" or replay:
             run_id = token_hex(16)
             run = dict(schemaVersion=self.config["schemaVersion"], policyVersion=self.config["policyVersion"], type="story", quest=1,
                 chapter=chapter, area=area, runId=run_id, step=0, paidSteps=[], status="in_progress", winner=None,
@@ -362,18 +397,39 @@ class StoryQuest(PlayerServices):
                 configDigest=digest(combat_config), seed=token_hex(16))
         payload = self.response(player, run)
         if kind in {2, 3}:
-            reward = self.policy.rewards(event, run["rewardSeed"], run["step"])
             run_id = run["runId"]
-            to_inbox = grant_or_parcel(self.service, player, reward, issuance_id=f"story-event:{run_id}:{run['step']}",
-                authority="story-quest-stage21", reference=run_id, created_time=now)
+            if self.full_rewards:
+                issuance = StoryRewards(self.service).issue(player, event["source"][3],
+                    f"story-event:{run_id}:{run['step']}", f"{run['rewardSeed']}:{run['step']}", now)
+                reward, to_inbox = issuance["reward"], issuance["toInbox"]
+            else:
+                reward = self.policy.rewards(event, run["rewardSeed"], run["step"])
+                to_inbox = grant_or_parcel(self.service, player, reward, issuance_id=f"story-event:{run_id}:{run['step']}",
+                    authority="story-quest-stage21", reference=run_id, created_time=now)
             saved = player[KEY]  # grant_or_parcel can replace the entire dict
             run = saved["runs"][run_id]
             receipt = run["paidSteps"][-1]
             run["foundItems"] = sorted(set(run.get("foundItems", [])) | set(reward))
+            for key, amount in reward.items():
+                run.setdefault("harvest", {})[key] = run.get("harvest", {}).get(key, 0) + amount
             receipt.update(event=deepcopy(event), reward=deepcopy(reward), toInbox=deepcopy(to_inbox))
             payload.update(eventInfo=dict(eventType=float(kind), eventScript=event["source"][2]),
                 rewardInfo={key: float(value) for key, value in reward.items()},
                 toInbox={"reward": {key: float(value) for key, value in to_inbox.items()}} if to_inbox else {})
+            if self.full_rewards:
+                collection = sorted(self.found_items(player, chapter, area))
+                saved.setdefault("collections", {})[f"{chapter}_{area}"] = collection
+                target = layout["sections"][0]
+                if all(target[f"item{i}"] in collection for i in range(1, 5)):
+                    bonus = StoryRewards(self.service).issue(player, target["itemComplete"],
+                        f"collection:1:{chapter}:{area}", run["rewardSeed"], now)
+                    if not bonus.get("replay"):
+                        payload["bonusInfo"] = {k: float(v) for k, v in bonus["reward"].items()}
+                        if bonus["toInbox"]:
+                            payload.setdefault("toInbox", {})["bonus"] = {k: float(v) for k, v in bonus["toInbox"].items()}
+                    saved = player[KEY]
+                    run = saved["runs"][run_id]
+                    receipt = run["paidSteps"][-1]
         elif kind in {1, 4, 9, 10}:
             receipt["compatibility"] = run["config"]["compatibility"][str(kind)]
         if raid_event and kind not in {2, 3, 6, 7}:
@@ -402,7 +458,9 @@ class StoryQuest(PlayerServices):
         if saved.get("currentRunId") != run_id or self.status(run) != "pending_battle" or str(run["encounterId"]) != encounter:
             raise ValueError("no owned pending story encounter")
         if not record:
-            record = dict(runId=run_id, step=run["step"], event=dict(source=[100, 7]),
+            terminal = self.policy.layout(run["chapter"], run["area"])["sections"][-1]
+            event = self.policy.choose(terminal, run["eventSeed"] if "eventSeed" in run else "legacy", run["step"], terminal=True)
+            record = dict(runId=run_id, step=run["step"], event=event,
                 monster=run["monster"], config=run["config"], seed=run["battleSeed"])
             saved["encounterRecords"][encounter] = record
         feed = StoryCombat(self.service).resolve(player, record["monster"], record["config"], record["seed"], int(self.clock()))
@@ -414,13 +472,38 @@ class StoryQuest(PlayerServices):
             raise ValueError("not enough copies of a used tactic")
         for code, amount in used.items():
             player["tactics"][code]["amount"] -= amount
+        reward_receipts = []
+        source = (record.get("event") or {}).get("source")
+        source = source if isinstance(source, (list, tuple)) else []
+        if self.full_rewards:
+            winner = feed["log"]["winner"] == "attacker"
+            # Older encounters may predate frozen reward columns. Finish the
+            # owned battle without inventing drops from absent source data.
+            reward_ids = [("payment", source[4] if winner else source[5])] if len(source) >= 7 else []
+            # Damage is measured by the actual combat feed, never the request.
+            if len(source) >= 7 and winner and feed["information"]["attacker"]["totalDamage"] >= record["config"].get("overkillMultiplier", 2) * record["monster"]["maxHp"]:
+                reward_ids.append(("bonus", source[6]))
+            for layer, reward_id in reward_ids:
+                if reward_id in (None, "", "none"):
+                    continue
+                reward = StoryRewards(self.service).issue(player, reward_id, f"battle:{encounter}:{layer}", record["seed"], int(self.clock()))
+                reward_receipts.append(reward)
+                feed["result"][layer] = {k: float(v) for k, v in reward["reward"].items()}
+                if reward["toInbox"]:
+                    feed["result"][layer+"ToInbox"] = {k: float(v) for k, v in reward["toInbox"].items()}
+            saved = player[KEY]
+            run = saved["runs"][run_id]
+            record = saved["encounterRecords"][encounter]
+            feed["result"]["skill"] = StoryRewards(self.service).skill_wire(player, formation)
         record["battle"] = dict(seed=record["seed"], formation=formation, configVersion=run["policyVersion"],
-            receiptId="battle:" + encounter, feed=deepcopy(feed), rewardStatus="deferred-stage22")
+            receiptId="battle:" + encounter, feed=deepcopy(feed),
+            rewardStatus=("issued" if len(source) >= 7 else "legacy-source-unavailable") if self.full_rewards else "deferred-stage22",
+            rewardReceipts=reward_receipts)
         run.pop("battle", None)  # encounterRecords is the sole new battle authority
         run["winner"] = feed["log"]["winner"]
         run["eventEnded"] = True
         run["paidSteps"][-1]["eventEnded"] = True
-        boss = record["event"]["source"][1] == 7
+        boss = source[1] == 7 if len(source) >= 2 else run["step"] == run.get("maxStep", self.policy.layout(run["chapter"], run["area"])["steps"])
         self.set_status(run, ("won_unclaimed" if boss else "in_progress") if run["winner"] == "attacker" else "defeated")
         if self.status(run) == "defeated":
             run["step"] = 0
@@ -434,8 +517,9 @@ class StoryQuest(PlayerServices):
             raise ValueError("no trusted story run")
         self.check_run(params, run)
         empty = dict(reward=dict(area={}, chapter={}, quest={}), toInbox={})
-        if self.cleared(player, chapter, area):
-            return empty
+        already = self.cleared(player, chapter, area)
+        if already and self.status(run) == "completed":
+            return self.settle_rewards(player, run, repeat=False) if self.full_rewards else empty
         total = run.get("maxStep", self.policy.layout(chapter, area)["steps"])
         steps = run["paidSteps"]
         battle = self.battle_receipt(player, run)
@@ -448,6 +532,8 @@ class StoryQuest(PlayerServices):
                     or saved["operations"].get(s["operationId"], {}).get("runId") != run["runId"] for s in steps)):
             raise ValueError("story requires all configured paid steps and a persisted victory")
         run_id, now = run["runId"], int(self.clock())
+        if self.full_rewards:
+            return self.settle_rewards(player, run, repeat=already)
         if (chapter, area) == (1, 1):
             receipt = StoryRewards(self.service).grant(player, run, now)
             player[KEY]["firstClear"] = receipt
@@ -467,4 +553,49 @@ class StoryQuest(PlayerServices):
             runId=run_id, issuedId=receipt["issuedId"], createdAt=now))
         if area == 10:
             saved.setdefault("episodeRewards", {})[str(chapter)] = dict(issued=False, reason="deferred-stage22")
+        return result
+
+    def settle_rewards(self, player: dict, run: dict, *, repeat: bool) -> dict:
+        """Backfill trusted old completions by component; repeat is per new run."""
+        chapter, area, run_id, now = run["chapter"], run["area"], run["runId"], int(self.clock())
+        old = player[KEY].get("firstClear") if (chapter, area) == (1, 1) else player[KEY]["completions"].get(f"{chapter}_{area}")
+        skip = {k for k, v in (old or {}).get("components", {}).items() if v.get("issued")}
+        target = self.policy.layout(chapter, area)["sections"][0]
+        rewards = StoryRewards(self.service)
+        first = rewards.issue(player, target["firstClearReward"], f"first:1:{chapter}:{area}", run["rewardSeed"], now, skip=skip)
+        replayed = first.pop("replay", False)
+        # Keep one canonical receipt, including historical component provenance.
+        # Also heal receipts written by earlier stage22 builds without regranting.
+        first["runId"] = first.get("runId") or (old or {}).get("runId") or run_id
+        first["components"].update({k: deepcopy(v) for k, v in (old or {}).get("components", {}).items() if v.get("issued")})
+        first["originalFullRewardIssued"] = True
+        player[LEDGER][f"first:1:{chapter}:{area}"] = deepcopy(first)
+        player[KEY]["completions"][f"{chapter}_{area}"] = deepcopy(first)
+        if (chapter, area) == (1, 1):
+            player[KEY]["firstClear"] = deepcopy(first)
+        result = dict(reward=dict(area={}, chapter={}, quest={}), toInbox={})
+        def add(receipt, layer):
+            if receipt.get("replay"):
+                return
+            for field, source in ((result["reward"][layer], receipt["reward"]),
+                                  (result["toInbox"].setdefault(layer, {}), receipt["toInbox"])):
+                for key, amount in source.items():
+                    field[key] = field.get(key, 0.0) + float(amount)
+            if not result["toInbox"][layer]:
+                result["toInbox"].pop(layer)
+        add(dict(first, replay=True) if replayed else first, "area")
+        if repeat:
+            add(rewards.issue(player, target["clearReward"], "clear:" + run_id, run["rewardSeed"], now), "area")
+        if all(self.cleared(player, chapter, a) for a in range(1, 11)):
+            source_id = self.table("quest_1_index")[f"1_{chapter}"]["chapterReward"]
+            receipt = rewards.issue(player, source_id, f"chapter:1:{chapter}", run["rewardSeed"], now)
+            add(receipt, "chapter")
+            player[KEY].setdefault("episodeRewards", {})[str(chapter)] = deepcopy(receipt)
+        saved, run = player[KEY], player[KEY]["runs"][run_id]
+        was_completed = self.status(run) == "completed"
+        self.set_status(run, "completed")
+        if not was_completed:
+            run["rewards"] = deepcopy(result)
+            saved["events"].append(dict(type="areaRepeatClear" if repeat else "areaFirstClear", quest=1,
+                chapter=chapter, area=area, runId=run_id, createdAt=now))
         return result

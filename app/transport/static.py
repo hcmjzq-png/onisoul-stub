@@ -78,6 +78,8 @@ class StaticFiles:
         *,
         library_overlay: LibraryOverlay | None = None,
         local_patrol_assets: bool = False,
+        reward_icon_fallback_dir: str | os.PathLike[str] | None = None,
+        reward_icon_policy_path: str | os.PathLike[str] | None = None,
     ) -> None:
         if library_overlay is not None or local_patrol_assets:
             from app.transport.local_library_assets import require_local
@@ -87,6 +89,8 @@ class StaticFiles:
         self.cache_dir = Path(cache_dir or paths.PC_CACHE_DIR).resolve()
         self.library_overlay = library_overlay
         self.local_patrol_assets = local_patrol_assets
+        self.reward_icon_fallback_dir = Path(reward_icon_fallback_dir).resolve() if reward_icon_fallback_dir is not None else None
+        self.reward_icon_policy_path = Path(reward_icon_policy_path).resolve() if reward_icon_policy_path is not None else None
 
     @staticmethod
     def _under(root: Path, relative: Path) -> Path | None:
@@ -193,6 +197,9 @@ class StaticFiles:
 
         if parts[:3] == ["client", "pc", "jp"]:
             resource = self._bundle(parts)
+            if resource is None:
+                from app.transport.reward_icon_fallback import resolve as reward_icon
+                resource = reward_icon(self, parts)
             if resource is not None or (len(parts) > 3 and parts[3] in {"assets", "assets2"}):
                 return resource
 

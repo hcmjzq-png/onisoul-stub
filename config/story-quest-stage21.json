@@ -1,9 +1,13 @@
 {
   "schemaVersion": 2,
-  "policyVersion": "story-quest-stage21-v1",
+  "policyVersion": "story-quest-stage22-v1",
+  "rewardPolicy": "patrol-rewards-v1",
+  "autoEnabled": true,
+  "overkillMultiplier": 2,
+  "overkillSource": "待验证：本服规则，以战报实际累计伤害达到怪物最大HP两倍触发事件overkill列；非原服阈值证据",
   "scope": {"type": "story", "quest": 1, "chapters": [1, 2], "areas": [1, 10]},
   "sampling": "positive source ratio as relative integer weight; deterministic per run and paid step",
-  "rewardSampling": "one candidate per explicit group, ratioMin weight and countMin..countMax; country/special groups deferred",
+  "rewardSampling": "patrol-rewards-v1: named groups select one candidate with uniform ratioMin..ratioMax integer weight; none slots independently roll uniform ratioMin..ratioMax percent; count uniform inclusive; _self selects saved country; _random uniformly samples nonempty actual country columns once per selected slot, retaining duplicate-item column multiplicity",
   "compatibility": {
     "1": "original dialogue reference retained; authored patrol narrative handles presentation",
     "4": "safe exploration; original friend selection unresolved",

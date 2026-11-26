@@ -1,0 +1,72 @@
+{
+  "character": {
+    "rows": 599,
+    "fixtureSha256": "33887f43b205b00c6812506b427634b5643644e5300ba5a0c19bc84456976e62",
+    "sourceSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8"
+  },
+  "defines": {
+    "rows": 1,
+    "fixtureSha256": "d5af59e0ccd8b96b520bf0830dd333cb2836fb253a889eddd61d5093fc18c058",
+    "sourceSha256": "0be7285cebd38958b5f154d330c10d7420421a6ddedcf5d06c50ad4967445560"
+  },
+  "draft": {
+    "rows": 47,
+    "fixtureSha256": "8b9b8b8b36b8a4cc71b7af93ace05d3e869c4eafa1a9aee3165f8a66ff3f02b2",
+    "sourceSha256": "d92f775087b21acdbbaac789471687808dc08b159907783bc4ea8f771bf0a1c7"
+  },
+  "item01": {
+    "rows": 599,
+    "fixtureSha256": "74ed1ebacbb207ba795d999fae19a0c368410d8355ce8f363f39d2f0d087cb21",
+    "sourceSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f"
+  },
+  "item04": {
+    "rows": 47,
+    "fixtureSha256": "4756eb3ffba8d0ea4c86434145bd0dd84edc4112c9fd917b467e6180d91974b7",
+    "sourceSha256": "25c45e584410b906060b0ba44850c4f2a9bb74e085bbbd35dfdf09d67b87e086"
+  },
+  "item07": {
+    "rows": 14,
+    "fixtureSha256": "03a7af3b8c7f2e12544cc3dd54ac69c423dc76f877acbab2e4252b0805bd3668",
+    "sourceSha256": "5650159c1fd4e5ff3d3b44bc6a4dfd25ea7d9b339c526b10f714cbe99256bf92"
+  },
+  "item08": {
+    "rows": 10,
+    "fixtureSha256": "475b04d7d943d44d04e2b9d8dbbe6ee7c4fa6b5649eb3ad2a1ba5efa864e13f0",
+    "sourceSha256": "7946ce46ad7d811d10fe50f26d6cb1b34f5a3f3b30c64922ca6014169048c017"
+  },
+  "item11": {
+    "rows": 7,
+    "fixtureSha256": "86e3b66b976a457631221dbe411becbf0811e29cabbcde6dfc3f78e2e416e7f3",
+    "sourceSha256": "a09e50e911f785ee03a68c8a7224421ea8cacd2ab3e1c1801a7f40ed5abb6523"
+  },
+  "potion": {
+    "rows": 14,
+    "fixtureSha256": "9e1c45c7edbcc7198ce7403c493acaac344a6167ec471dea28cffa58b363e14d",
+    "sourceSha256": "8120c12f4f93dad913f82392a1d06af5d999cdd029b319c129397211d338dbfd"
+  },
+  "quest_1_0001_reward": {
+    "rows": 101,
+    "fixtureSha256": "2fffb1e78041ca9097e2dff122ff755cfb76d020802d3dd0b6ccdbdc257de057",
+    "sourceSha256": "cea190a072973043bfad4337578625f869a99dba5321f9ed36355257e6077089"
+  },
+  "reward03_questIndex": {
+    "rows": 2,
+    "fixtureSha256": "6fc8f28afad36ae77dfade13114395c967e7e10b366f1400441b3c21a067069e",
+    "sourceSha256": "9f653564826828a694ca3d56f3ea0fab93e1ddccf1d44bca8a870c4c3577f08b"
+  },
+  "reward99_country": {
+    "rows": 16,
+    "fixtureSha256": "cd1c2be38cdb3f28bf3ead635db6dd18f3ee64ac3691de9436cb181197e1a83a",
+    "sourceSha256": "042a8ab8e900eb2f58e5ab94da1a804e46bfe14c93564ab33631273e609c9118"
+  },
+  "skill": {
+    "rows": 1,
+    "fixtureSha256": "8f0da83b8a41ae0dd18c80f8791e9c58bca36afb0404a49e27c2139e3d44b926",
+    "sourceSha256": "f1fa45ed69abb41a758b30445c038c39a2d17f92e78a410fa678df82ac9d5cd3"
+  },
+  "skillLevel": {
+    "rows": 100,
+    "fixtureSha256": "3d0125b16ade4dc1c72bffda534f572b3115702f829c36c71017af79eee3d57d",
+    "sourceSha256": "4fe879255d56dca5dcfd9eaf1a241ed9026859dcffa3cf92c5f1ccca839804b1"
+  }
+}

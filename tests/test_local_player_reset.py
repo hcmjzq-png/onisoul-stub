@@ -56,15 +56,21 @@ class PlayerResetTest(unittest.TestCase):
 
     def test_story_permanent_issuances_survive_player_rebuild_retry_and_undo(self):
         from app.business.story_quest import KEY
+        from app.business.story_rewards import LEDGER
         ledger = {"firstClear": {"issuedId": "story-mvp:real-run", "components": {"A": {"issued": True}}},
                   "runs": {"real-run": {"status": "claimed"}}, "operations": {"original": {"runId": "real-run"}}}
         self.actor[KEY] = deepcopy(ledger)
+        rewards = {"chapter:1:1": {"issued": True}, "collection:1:1:1": {"issued": True}}
+        self.actor[LEDGER] = deepcopy(rewards)
         self.request()
         self.assertEqual(self.players["local"][KEY], ledger)
+        self.assertEqual(self.players["local"][LEDGER], rewards)
         self.request()
         self.assertEqual(self.players["local"][KEY], ledger)
+        self.assertEqual(self.players["local"][LEDGER], rewards)
         self.service.restore("local")
         self.assertEqual(self.players["local"][KEY], ledger)
+        self.assertEqual(self.players["local"][LEDGER], rewards)
 
     def test_full_inverse_restores_references_but_keeps_instance_high_water(self):
         before=deepcopy((self.players,self.records));self.request();self.service.restore("local")

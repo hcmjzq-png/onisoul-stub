@@ -58,8 +58,10 @@ class TableCatalog:
         table_dir: str | os.PathLike[str] | None = None,
         manifest_path: str | os.PathLike[str] | None = None,
         extra_manifest_paths: tuple[str | os.PathLike[str], ...] | None = None,
+        overlay_dir: str | os.PathLike[str] | None = None,
     ) -> None:
         self.table_dir = Path(table_dir or paths.TABLE_DIR).resolve()
+        self.overlay_dir = Path(overlay_dir).resolve() if overlay_dir is not None else None
         self.manifest_path = Path(manifest_path or MANIFEST_PATH).resolve()
         if extra_manifest_paths is None:
             extra_manifest_paths = (
@@ -117,7 +119,9 @@ class TableCatalog:
         return entry
 
     def path_for(self, name: str) -> Path:
-        return self.table_dir / self.resolve(name).file
+        file = self.resolve(name).file
+        staged = self.overlay_dir / file if self.overlay_dir is not None else None
+        return staged if staged is not None and staged.is_file() else self.table_dir / file
 
     def load(self, name: str) -> dict[str, Any]:
         """Load one table and return the value stored under its declared root key."""
@@ -130,7 +134,7 @@ class TableCatalog:
 
     def _load_with_digest(self, name: str) -> tuple[dict[str, Any], str]:
         entry = self.resolve(name)
-        path = self.table_dir / entry.file
+        path = self.path_for(name)
         try:
             stat = path.stat()
         except FileNotFoundError as exc:
@@ -171,7 +175,7 @@ class TableCatalog:
         return sorted(
             entry.file
             for entry in self._entries.values()
-            if not (self.table_dir / entry.file).is_file()
+            if not self.path_for(entry.file).is_file()
         )
 
     def check(self) -> list[str]:

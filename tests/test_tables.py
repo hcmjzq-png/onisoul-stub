@@ -71,6 +71,20 @@ class TableCatalogTest(unittest.TestCase):
         with self.assertRaises(InvalidTableError):
             catalog.load("building")
 
+    def test_missing_load_and_check_consistently_use_review_overlay(self):
+        overlay = self.tables.parent/"review-overlay"
+        overlay.mkdir()
+        self._write(overlay/"building.json", "building", {"castle": {"level": 1}})
+        self._write(self.tables/"character.json", "character", {})
+        catalog = TableCatalog(self.tables, self.manifest, overlay_dir=overlay)
+        self.assertEqual(catalog.path_for("building.json"), overlay/"building.json")
+        self.assertEqual(catalog.load("building"), {"castle": {"level": 1}})
+        self.assertEqual(catalog.missing(), ["cannon_shot.json"])
+        self.assertEqual(catalog.check(), ["missing table: cannon_shot.json"])
+        self._write(overlay/"cannon_shot.json", "cannon_shot", {})
+        self.assertEqual(catalog.missing(), [])
+        self.assertEqual(catalog.check(), [])
+
     def test_minijson_trailing_commas_are_accepted(self):
         (self.tables / "cannon_shot.json").write_bytes(
             (FIXTURES / "cannon_shot_trailing_commas.json").read_bytes()
