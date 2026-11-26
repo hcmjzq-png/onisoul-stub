@@ -65,16 +65,20 @@ class RaidEncounters:
 
     def hidden_notice(self, story: dict, owner: str, boss: str, current: dict) -> bool:
         """Match the saved spawn, not a previously ended target of the same boss."""
-        spawned_at = current["limitDate"] - self.raids.definition("raidBoss", boss)["limitTime"]
+        spawned_at = current["limitDate"] - integer(self.raids.definition("raidBoss", boss)["limitTime"], 1)
         for run in story.get("runs", {}).values():
             for step in run.get("paidSteps", []):
                 info = (step.get("raidEvent") or {}).get("encountInfo", {})
                 entry = info.get("entry", {})
                 response = story.get("operations", {}).get(step.get("operationId"), {}).get("response")
+                try:
+                    created_at = integer(step.get("createdAt"), 0)
+                except ValueError:
+                    continue
                 if (info.get("monsterId") == boss and entry.get("owner") == owner
                         and info.get("monsterLevel") == current["level"]
                         and entry.get("index") is not None and entry["index"] <= current["index"]
-                        and step.get("createdAt") == spawned_at and response is not None
+                        and abs(created_at - spawned_at) <= 1 and response is not None
                         and response.get("eventInfo", {}).get("eventType") != 8):
                     return True
         return False

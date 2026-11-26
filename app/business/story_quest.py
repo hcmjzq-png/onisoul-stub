@@ -437,9 +437,11 @@ class StoryQuest(PlayerServices):
         elif kind in {1, 4, 9, 10}:
             receipt["compatibility"] = run["config"]["compatibility"][str(kind)]
         # Reacquire the raid after rewards (which can replace player entirely).
-        # Road/Boss battles must finish before a later paid step can publish it.
-        notice = self.raids.notice(player, saved, publish=kind not in {6, 7})
-        if notice and kind not in {6, 7}:
+        # Character events preload their portrait/voice; keep them and battles
+        # intact, then publish the notice on a later eligible paid step.
+        publish_notice = kind not in {3, 6, 7}
+        notice = self.raids.notice(player, saved, publish=publish_notice)
+        if notice and publish_notice:
             payload["eventInfo"] = notice
         sync_action_point_timers(player, now)
         receipt["raidEvent"] = deepcopy(raid_event)

@@ -141,7 +141,7 @@ class StoryReplayProjectionTests(PlaytestAHarness):
 
 
 class StoryRaidNoticeTests(PlaytestAHarness):
-    def test_safe_item_and_character_steps_publish_once_preserving_all_rewards(self):
+    def test_safe_item_publishes_and_character_defers_preserving_all_rewards(self):
         initial = self.saved()
         for kind in (1, 2, 3):
             with self.subTest(kind=kind):
@@ -168,7 +168,11 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                 with patch.object(StoryRewards, "issue", new=issue), patch.object(self.service, "_possession_limits",
                         return_value={"character": dict(result=count)}):
                     response = self.paid(kind)
-                self.assert_notice(response)
+                if kind == 3:
+                    self.assertEqual(response["eventInfo"]["eventType"], 3)
+                    self.assertEqual(response["eventInfo"]["eventScript"], self.story.current(self.saved())["event"]["source"][2])
+                else:
+                    self.assert_notice(response)
                 saved = self.saved()
                 run = self.story.current(saved)
                 if kind in (2, 3):
@@ -182,11 +186,40 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                     self.assertTrue(replaced and all(replaced))
                     if kind == 3:
                         self.assertEqual(response["toInbox"]["reward"], response["rewardInfo"])
-                self.assertEqual(self.target()["storyNotice"]["status"], "published")
+                self.assertEqual(self.target()["storyNotice"]["status"], "pending" if kind == 3 else "published")
                 replay = self.okay(self.step(0, f"{self.operation:032x}"))
                 self.assertEqual(replay, response)
                 self.assertEqual(self.saved(), saved)
+                if kind == 3:
+                    self.assert_notice(self.paid())
                 self.assertNotEqual(self.paid()["eventInfo"]["eventType"], 8)
+
+    def test_character_presentation_and_pending_notice_survive_repeated_characters_and_relogin(self):
+        self.arm_spawn()
+        first = self.paid(3)
+        self.assertEqual(first["eventInfo"]["eventType"], 3)
+        self.assertTrue(first["rewardInfo"])
+        self.relogin()
+        before = deepcopy(self.target())
+        second = self.paid(3)
+        self.assertEqual(second["eventInfo"]["eventType"], 3)
+        self.assertTrue(second["rewardInfo"])
+        self.assertEqual(self.target(), before)
+        saved = self.saved()
+        self.assertEqual(self.step(1, f"{self.operation:032x}"), second)
+        self.assertEqual(self.saved(), saved)
+        raid = self.story.raids.raids
+        self.update(lambda p: self.target(p).update(index=raid.advance_index(raid.ledger(p))))
+        target = deepcopy(self.target())
+        response = self.paid(2)
+        self.assert_notice(response, target["index"])
+        self.assertTrue(response["rewardInfo"])
+        self.assertEqual(self.target()["hp"], target["hp"])
+        self.assertEqual(self.target()["storyNotice"]["status"], "published")
+        saved = self.saved()
+        self.assertEqual(self.step(2, f"{self.operation:032x}"), response)
+        self.assertEqual(self.saved(), saved)
+        self.assertNotEqual(self.paid()["eventInfo"]["eventType"], 8)
 
     def test_road_priority_pending_retry_battle_and_latest_index_on_next_paid_step(self):
         self.arm_spawn()
@@ -276,7 +309,7 @@ class StoryRaidNoticeTests(PlaytestAHarness):
         for name in ("getQuestProgress", "getChapterData", "getQuestEncount"):
             self.okay(self.query(name))
         self.assertEqual(self.saved(), before)
-        self.assert_notice(self.paid(3))
+        self.assert_notice(self.paid(2))
         self.assertEqual(self.story.current(self.saved())["paidSteps"][0], self.story.current(before)["paidSteps"][0])
         self.assertEqual(self.saved()[KEY]["operations"][f"{1001:032x}"], before[KEY]["operations"][f"{1001:032x}"])
         self.assertNotEqual(self.paid()["eventInfo"]["eventType"], 8)
@@ -304,6 +337,41 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                     active = self.story.raids.raids.active(self.saved())
                     self.assertTrue(active is None or "storyNotice" not in active[1])
 
+    def test_legacy_notice_validates_limit_time_and_invalid_values_return_business_failure(self):
+        self.legacy_hidden()
+        initial = self.saved()
+        raid = self.story.raids.raids
+        original = raid.definition
+        for limit in ("7200", "invalid", None, 0, -1, True, {}, float("nan")):
+            with self.subTest(limit=limit):
+                self.states.save(deepcopy(initial), self.pid)
+                def definition(table, key):
+                    row = original(table, key)
+                    return dict(row, limitTime=limit) if table == "raidBoss" else row
+                with patch.object(raid, "definition", side_effect=definition), self.choose(4):
+                    response = self.step(1, "a" * 32)
+                self.assertIn("integer parameter", response["errorReason"])
+                self.assertEqual(self.saved(), initial)
+        self.assert_notice(self.paid())
+
+    def test_legacy_notice_allows_one_second_clock_skew_and_defers_on_character_steps(self):
+        self.legacy_hidden()
+        initial = self.saved()
+        for offset in (-2, -1, 0, 1, 2):
+            with self.subTest(offset=offset):
+                self.states.save(deepcopy(initial), self.pid)
+                self.update(lambda p: self.story.current(p)["paidSteps"][0].update(createdAt=self.now + offset))
+                response = self.paid(3)
+                self.assertEqual(response["eventInfo"]["eventType"], 3)
+                notice = self.target().get("storyNotice")
+                if abs(offset) <= 1:
+                    self.assertEqual(notice["status"], "pending")
+                    self.assert_notice(self.paid(2))
+                    self.assertNotEqual(self.paid()["eventInfo"]["eventType"], 8)
+                else:
+                    self.assertIsNone(notice)
+                    self.assertNotEqual(self.paid(2)["eventInfo"]["eventType"], 8)
+
     def test_legacy_owner_boss_spawn_identity_and_already_published_are_checked(self):
         self.legacy_hidden()
         initial = self.saved()
@@ -318,7 +386,7 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                     elif fault == "boss":
                         info["monsterId"] = "other-boss"
                     elif fault == "new-spawn":
-                        self.target(player)["limitDate"] += 1
+                        self.target(player)["limitDate"] += 2
                     elif fault == "published":
                         player[KEY]["operations"][run["paidSteps"][0]["operationId"]]["response"]["eventInfo"]["eventType"] = 8
                     else:
@@ -341,8 +409,9 @@ class StoryOriginalCatalogPreflight(PlaytestAHarness):
         self.update(lambda p: p.pop("localRaidV1", None))
         self.arm_spawn()
         response = self.paid(3)
-        self.assert_notice(response)
+        self.assertEqual(response["eventInfo"]["eventType"], 3)
         self.assertTrue(response["rewardInfo"])
         saved = self.saved()
         self.assertEqual(self.step(1, f"{self.operation:032x}"), response)
         self.assertEqual(self.saved(), saved)
+        self.assert_notice(self.paid(2))
