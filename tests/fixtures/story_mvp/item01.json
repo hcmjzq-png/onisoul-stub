@@ -1,0 +1,82 @@
+{
+  "item01": {
+    "item01_0033001": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0033001_NAME",
+      "yomiId": "ITEM_MSG_01_0033001_YOMI",
+      "descId": "ITEM_MSG_01_0033001_DESC",
+      "iconName": "item01_0000330",
+      "parameterId": "chara1_00330_01"
+    },
+    "item01_0054001": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0054001_NAME",
+      "yomiId": "ITEM_MSG_01_0054001_YOMI",
+      "descId": "ITEM_MSG_01_0054001_DESC",
+      "iconName": "item01_0000540",
+      "parameterId": "chara1_00540_01"
+    },
+    "item01_0000101": {
+      "enable": true,
+      "value": 0,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0000101_NAME",
+      "yomiId": "ITEM_MSG_01_0000101_YOMI",
+      "descId": "ITEM_MSG_01_0000101_DESC",
+      "iconName": "item01_0000001",
+      "parameterId": "chara1_00001_01"
+    },
+    "item01_0900101": {
+      "enable": true,
+      "value": 1,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0900101_NAME",
+      "yomiId": "ITEM_MSG_01_0900101_YOMI",
+      "descId": "ITEM_MSG_01_0900101_DESC",
+      "iconName": "item01_0009001",
+      "parameterId": "chara1_09001_01"
+    },
+    "item01_0900201": {
+      "enable": true,
+      "value": 1,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0900201_NAME",
+      "yomiId": "ITEM_MSG_01_0900201_YOMI",
+      "descId": "ITEM_MSG_01_0900201_DESC",
+      "iconName": "item01_0009002",
+      "parameterId": "chara1_09002_01"
+    },
+    "item01_0900401": {
+      "enable": true,
+      "value": 1,
+      "category": "character",
+      "isCirculate": true,
+      "isGift": false,
+      "isAuction": false,
+      "nameId": "ITEM_MSG_01_0900401_NAME",
+      "yomiId": "ITEM_MSG_01_0900401_YOMI",
+      "descId": "ITEM_MSG_01_0900401_DESC",
+      "iconName": "item01_0009004",
+      "parameterId": "chara1_09004_01"
+    }
+  }
+}

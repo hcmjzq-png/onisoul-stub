@@ -24,6 +24,17 @@ class IntegrationPatchTest(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
                 continue
+            if api in {"quest/openQuest", "quest/executeQuestEx", "quest/checkCompleteQuestEx"}:
+                self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
+                params = dict(questType="story", questId=1, chapterId=1, areaId=1)
+                with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
+                    status, body = registry.dispatch(api, params, None)
+                connect.assert_not_called()
+                self.assertEqual(status, 200)
+                self.assertEqual(body["errorReason"], "authentication required")
+                # The old failure remains for all unimplemented quest modes.
+                self.assertIn("no stub response", registry.dispatch(api, dict(params, questId=2), None)[1]["errorReason"])
+                continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)
             self.assertFalse(body["succeeded"])

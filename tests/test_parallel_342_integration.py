@@ -23,11 +23,13 @@ MOUNTED = {
     "friend/getFriendProfile", "friend/getFriends", "friend/sendFriendOffer", "friend/updateFriendData",
     "inbox/getParcels", "inbox/resolveParcels",
     "auction/auctionResourceBrowse", "auction/auctionResourceSearch",
+    # Stage 1 now mounts these only for the authenticated story/1/1/1 MVP.
+    "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
+    "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
+    "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
 }
 HELD = {
     "politic/map/getBackgrounds", "politic/map/setBackground", "deck/transferStoreCharacters",
-    "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
-    "quest/getQuestRewardOpenFlags",
     "strategy/isAlive", "ranking/getRankersInKokudaka", "ranking/getBriefOfKokudaka",
     "common/getRevisions", "plugin/setPluginData",
     # Round 2 components still need producers, migration or runtime tables.
@@ -126,7 +128,9 @@ class ParallelIntegrationTest(unittest.TestCase):
     def test_authentication_identity_and_soul_root_types(self):
         before = self.saved()
         for api in MOUNTED:
-            result = self.registry.dispatch(api, {}, None)[1]
+            params = (dict(questType="story", questId=1, chapterId=1, areaId=1)
+                      if api.startswith("quest/") else {})
+            result = self.registry.dispatch(api, params, None)[1]
             if api in {"friend/cancelFriendOffer", "friend/dissolutionFriend",
                        "friend/feedbackFriendOffer", "friend/sendFriendOffer"}:
                 self.assertIs(result["result"], False, api)

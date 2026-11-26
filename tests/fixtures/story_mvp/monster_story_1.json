@@ -1,0 +1,10 @@
+{
+  "monster_story_1": {
+    "q_boss_0001_01": {
+      "name": "MONSTER_MSG_NAME_1_00011_01",
+      "maxHp": 2700,
+      "voice": "vse035_3_010301",
+      "images": "cch2_00011"
+    }
+  }
+}

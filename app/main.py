@@ -30,6 +30,7 @@ from app.business.normal_vs import NormalVs
 from app.business.resource_auction import ResourceAuction
 from app.business.gigantic_raids import GiganticRaids
 from app.business.patrol_story import register as register_patrol_story
+from app.business.story_quest import StoryQuest
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 from app.transport.local_library_assets import LibraryOverlay
@@ -55,6 +56,7 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     register_turf_war(registry)
     register_periodic(registry, notification_provider=social.notifications)
     register_patrol_story(registry, gameplay)
+    StoryQuest(gameplay).register(registry)
     register_local_quest_debug(registry, gameplay)
     register_local_lottery(registry, gameplay)
     register_local_inventory_debug(registry, gameplay)

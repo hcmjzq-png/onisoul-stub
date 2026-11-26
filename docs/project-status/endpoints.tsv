@@ -26,7 +26,7 @@ S01	auth/login	dedicated_handler	app.business.gameplay	guarded	专用处理器�
 S01	auth/refreshToken	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/registerName	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S08	battle/captchaVsBattle	explicit_failure	app.business.placeholders	placeholder_battle_captchaVsBattle	缺少 challenge validation and battle admission
-S08	battle/executeBattle	dedicated_handler	app.business.gigantic_raids	handler	普通恶鬼、普通VS及普通定时大合战结算已接；其他模式仍委托原处理器，见玩法边界
+S08	battle/executeBattle	dedicated_handler	app.business.story_quest	route	普通恶鬼、VS、大合战与story/1/1/1真实owned遭遇；其他模式委派，第一章原PC待回归
 S08	battle/getRaidBossDetail	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRaidBossEntries	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRaidBossLogs	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
@@ -284,21 +284,21 @@ S07	politic/waterborneTrade/getStatus	contract_default	app.business.placeholders
 S07	politic/waterborneTrade/receive	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_receive	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/send	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_send	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/sendWithFriends	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_sendWithFriends	仅契约默认回包；未实现玩法
-S08	quest/checkCompleteQuestEx	explicit_failure	app.business.placeholders	placeholder_quest_checkCompleteQuestEx	缺少 resolved encounters and completion reward ledger
+S08	quest/checkCompleteQuestEx	dedicated_handler	app.business.story_quest	route	第一章真实胜利+15付费步发A/B/C：两武将及5000金钱；满仓转投/永久防重，D/none未发
 S08	quest/checkEmergencyQuest	contract_default	app.business.placeholders	placeholder_quest_checkEmergencyQuest	仅契约默认回包；未实现玩法
 S08	quest/clearObstacle	explicit_failure	app.business.placeholders	placeholder_quest_clearObstacle	缺少 authorized obstacle producer and settlement
-S08	quest/executeQuestEx	explicit_failure	app.business.placeholders	placeholder_quest_executeQuestEx	缺少 stable logical step identity
+S08	quest/executeQuestEx	dedicated_handler	app.business.story_quest	route	仅story/1/1/1真实扣MP、15步/恶鬼发现/稳定操作收据同事务；其余巡检不改
 S08	quest/executeQuestEx2	explicit_failure	app.business.placeholders	placeholder_quest_executeQuestEx2	缺少 verified caller and stable logical step identity
 S08	quest/getAutoStep	contract_default	app.business.placeholders	placeholder_quest_getAutoStep	仅契约默认回包；未实现玩法
-S08	quest/getChapterData	contract_default	app.business.placeholders	placeholder_quest_getChapterData	仅契约默认回包；未实现玩法
-S08	quest/getQuestBossPunish	contract_default	app.business.placeholders	placeholder_quest_getQuestBossPunish	仅契约默认回包；未实现玩法
-S08	quest/getQuestCompleteFlags	contract_default	app.business.placeholders	placeholder_quest_getQuestCompleteFlags	仅契约默认回包；未实现玩法
-S08	quest/getQuestEncount	contract_default	app.business.placeholders	placeholder_quest_getQuestEncount	仅契约默认回包；未实现玩法
+S08	quest/getChapterData	dedicated_handler	app.business.story_quest	route	第一话area1真实步数/首通；其他区域旧巡检投影，不置整话完成
+S08	quest/getQuestBossPunish	dedicated_handler	app.business.story_quest	route	第一章已存run对应巡检兼容脚本；只读不发奖，原文未恢复
+S08	quest/getQuestCompleteFlags	dedicated_handler	app.business.story_quest	route	第一章不标整话/整篇完成；旧巡检其余旗标保留，无发奖资格
+S08	quest/getQuestEncount	dedicated_handler	app.business.story_quest	route	第一章owned待战/待领奖只读恢复；其余巡检委派，无查询生成
 S08	quest/getQuestEncountWorks	contract_default	app.business.placeholders	placeholder_quest_getQuestEncountWorks	仅契约默认回包；未实现玩法
-S08	quest/getQuestProgress	contract_default	app.business.placeholders	placeholder_quest_getQuestProgress	仅契约默认回包；未实现玩法
-S08	quest/getQuestRewardOpenFlags	contract_default	app.business.placeholders	placeholder_quest_getQuestRewardOpenFlags	仅契约默认回包；未实现玩法
+S08	quest/getQuestProgress	dedicated_handler	app.business.story_quest	route	第一章真实run及旧巡检/教学进度只读投影；不创建参与记录
+S08	quest/getQuestRewardOpenFlags	dedicated_handler	app.business.story_quest	route	第一章未完成整话，话奖励仍关闭；不创建奖励记录
 S08	quest/getRandomQuestRanking	contract_default	app.business.placeholders	placeholder_quest_getRandomQuestRanking	仅契约默认回包；未实现玩法
-S08	quest/openQuest	explicit_failure	app.business.placeholders	placeholder_quest_openQuest	缺少 explicit story bootstrap or verified event schedule
+S08	quest/openQuest	dedicated_handler	app.business.story_quest	route	正常unlockQuest资格、story/1/1/1只读入口；其他类型保持原处理器
 S08	quest/openTreasureBox	explicit_failure	app.business.placeholders	placeholder_quest_openTreasureBox	缺少 owned treasure encounter and verified reward selection
 S08	quest/useSoulToStep	explicit_failure	app.business.placeholders	placeholder_quest_useSoulToStep	缺少 verified soul cost and stable logical step identity
 S11	ranking/getBriefOfBattle	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfBattle	仅契约默认回包；未实现玩法

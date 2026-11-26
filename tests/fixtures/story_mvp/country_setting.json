@@ -1,0 +1,33 @@
+{
+  "country_setting": {
+    "country01": {
+      "id": "country01",
+      "attribute": "oni",
+      "region": "region01",
+      "regionName": "COUNTRY_MSG_REGION_01",
+      "oldCountryName": "OLDCOUNTRY_MSG_01_NAME",
+      "newCountryName": "NEWCOUNTRY_MSG_01_NAME",
+      "doubleCountryName": "DOUBLECOUNTRY_MSG_01_NAME",
+      "shortCountryName": "SHORTCOUNTRY_MSG_01_NAME",
+      "defaultMapName": "城",
+      "neighboringCountries": [
+        "country02",
+        "country05"
+      ],
+      "countryPlate": "country01",
+      "backdrop": "pbm01",
+      "chatRoomName": [
+        "CHATROOM_MSG_0101_NAME",
+        "CHATROOM_MSG_0102_NAME",
+        "CHATROOM_MSG_0103_NAME",
+        "CHATROOM_MSG_0104_NAME",
+        "CHATROOM_MSG_0105_NAME",
+        "CHATROOM_MSG_0106_NAME",
+        "CHATROOM_MSG_0107_NAME",
+        "CHATROOM_MSG_0108_NAME",
+        "CHATROOM_MSG_0109_NAME",
+        "CHATROOM_MSG_0110_NAME"
+      ]
+    }
+  }
+}

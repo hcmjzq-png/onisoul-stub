@@ -64,20 +64,23 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertIn("no stub response", step["errorReason"])
         self.assertEqual(self.story.saved(), after)
 
-    def test_other_types_and_default_registry_keep_failure(self):
+    def test_other_types_keep_failure_and_normal_story_requires_unlock(self):
         local = self.registry()
         status, body = local.dispatch("quest/openQuest", {"questType": "event"}, None)
         self.assertEqual(status, 200)
         self.assertFalse(body["succeeded"])
         self.assertEqual(body["errorReason"], "authentication required")
         cases = [(local, kind) for kind in ("random", "random2", "event4", [])]
-        cases += [(self.registry(None), kind) for kind in ("story", "event")]
+        cases += [(self.registry(None), "event")]
         for registry, kind in cases:
             with self.subTest(kind=kind):
                 status, body = registry.dispatch("quest/openQuest", {"questType": kind}, self.session)
                 self.assertEqual(status, 200)
                 self.assertFalse(body["succeeded"])
                 self.assertIn("no stub response", body["errorReason"])
+        body = self.registry(None).dispatch("quest/openQuest", {"questType": "story"}, self.session)[1]
+        self.assertFalse(body["succeeded"])
+        self.assertIn("unlock prerequisites", body["errorReason"])
 
     def test_preview_projects_unplayed_areas_and_keeps_saved_tutorial(self):
         self.story.open()

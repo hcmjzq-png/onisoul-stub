@@ -1,0 +1,296 @@
+{
+  "raidBoss": {
+    "raidBoss1_00019_01": {
+      "id": "raidBoss1_00019_01",
+      "name": "MONSTER_MSG_NAME_1_00307_01",
+      "costBp": 20,
+      "costBpFriend": 10,
+      "category": "class4",
+      "paymentType": "fast",
+      "paramUpType": "fast",
+      "levelUpType": "slow",
+      "sex": "female",
+      "attribute": "human",
+      "minHp": 100000,
+      "maxHp": 8000000,
+      "minAtk": 500,
+      "maxAtk": 48000,
+      "minDef": 900,
+      "maxDef": 16000,
+      "minInt": 850,
+      "maxInt": 13000,
+      "limitTime": 7200,
+      "attributeCoefAtk": [],
+      "attributeCoefDef": [],
+      "skills": [
+        "mskill1_00021_01"
+      ],
+      "script": "stq0_800000_01",
+      "voice": "vse000_0_000000",
+      "images": "cch2_00307",
+      "iconImages": "item02_0000307",
+      "punishSoul": [
+        150,
+        200
+      ],
+      "punishSoulOwnerRatio": 1,
+      "punishSoulFriendRatio": 1,
+      "punishPoint": [
+        700,
+        40000
+      ],
+      "punishPointOwnerRatio": 1,
+      "punishPointFriendRatio": 0.3,
+      "loseSoul": [
+        150,
+        200
+      ],
+      "loseSoulOwnerRatio": 1,
+      "loseSoulFriendRatio": 1,
+      "losePoint": [
+        140,
+        8000
+      ],
+      "losePointOwnerRatio": 1,
+      "losePointFriendRatio": 0.5,
+      "punishSoulFix": [
+        150,
+        200
+      ],
+      "punishSoulFixOwnerRatio": 1,
+      "punishSoulFixFriendRatio": 1,
+      "punishPointFix": [
+        300,
+        7500
+      ],
+      "punishPointFixOwnerRatio": 1,
+      "punishPointFixFriendRatio": 0.25,
+      "jewelRatioBase": [
+        40,
+        80
+      ],
+      "jewelReward": "reward02_02_jewel_1016",
+      "jewelCoefOwner": 1,
+      "jewelCoefFriend": 0.25
+    },
+    "raidBoss1_00034_01": {
+      "id": "raidBoss1_00034_01",
+      "name": "MONSTER_MSG_NAME_1_00297_01",
+      "costBp": 20,
+      "costBpFriend": 10,
+      "category": "class4",
+      "paymentType": "fast",
+      "paramUpType": "fast",
+      "levelUpType": "slow",
+      "sex": "female",
+      "attribute": "oni",
+      "minHp": 52000,
+      "maxHp": 8000000,
+      "minAtk": 1000,
+      "maxAtk": 32000,
+      "minDef": 1100,
+      "maxDef": 35000,
+      "minInt": 1000,
+      "maxInt": 28000,
+      "limitTime": 7200,
+      "attributeCoefAtk": [],
+      "attributeCoefDef": [],
+      "skills": [
+        "mskill1_00036_01"
+      ],
+      "script": "stq0_800000_01",
+      "voice": "vse008_3_030206",
+      "images": "cch2_00297",
+      "iconImages": "item02_0000297",
+      "punishSoul": [
+        150,
+        200
+      ],
+      "punishSoulOwnerRatio": 1,
+      "punishSoulFriendRatio": 1,
+      "punishPoint": [
+        700,
+        40000
+      ],
+      "punishPointOwnerRatio": 1,
+      "punishPointFriendRatio": 0.3,
+      "loseSoul": [
+        150,
+        200
+      ],
+      "loseSoulOwnerRatio": 1,
+      "loseSoulFriendRatio": 1,
+      "losePoint": [
+        140,
+        8000
+      ],
+      "losePointOwnerRatio": 1,
+      "losePointFriendRatio": 0.5,
+      "punishSoulFix": [
+        150,
+        200
+      ],
+      "punishSoulFixOwnerRatio": 1,
+      "punishSoulFixFriendRatio": 1,
+      "punishPointFix": [
+        300,
+        7500
+      ],
+      "punishPointFixOwnerRatio": 1,
+      "punishPointFixFriendRatio": 0.25,
+      "jewelRatioBase": [
+        40,
+        80
+      ],
+      "jewelReward": "reward02_02_jewel_1036",
+      "jewelCoefOwner": 1,
+      "jewelCoefFriend": 0.25
+    },
+    "raidBoss1_00082_01": {
+      "id": "raidBoss1_00082_01",
+      "name": "MONSTER_MSG_NAME_1_00298_01",
+      "costBp": 20,
+      "costBpFriend": 10,
+      "category": "class4",
+      "paymentType": "fast",
+      "paramUpType": "fast",
+      "levelUpType": "slow",
+      "sex": "male",
+      "attribute": "evil",
+      "minHp": 50000,
+      "maxHp": 8000000,
+      "minAtk": 1200,
+      "maxAtk": 38000,
+      "minDef": 800,
+      "maxDef": 24000,
+      "minInt": 950,
+      "maxInt": 15000,
+      "limitTime": 7200,
+      "attributeCoefAtk": [],
+      "attributeCoefDef": [],
+      "skills": [
+        "mskill1_00112_01"
+      ],
+      "script": "stq0_800000_01",
+      "voice": "vse023_3_030102",
+      "images": "cch2_00298",
+      "iconImages": "item02_0000298",
+      "punishSoul": [
+        150,
+        200
+      ],
+      "punishSoulOwnerRatio": 1,
+      "punishSoulFriendRatio": 1,
+      "punishPoint": [
+        700,
+        40000
+      ],
+      "punishPointOwnerRatio": 1,
+      "punishPointFriendRatio": 0.3,
+      "loseSoul": [
+        150,
+        200
+      ],
+      "loseSoulOwnerRatio": 1,
+      "loseSoulFriendRatio": 1,
+      "losePoint": [
+        140,
+        8000
+      ],
+      "losePointOwnerRatio": 1,
+      "losePointFriendRatio": 0.5,
+      "punishSoulFix": [
+        150,
+        200
+      ],
+      "punishSoulFixOwnerRatio": 1,
+      "punishSoulFixFriendRatio": 1,
+      "punishPointFix": [
+        300,
+        7500
+      ],
+      "punishPointFixOwnerRatio": 1,
+      "punishPointFixFriendRatio": 0.25,
+      "jewelRatioBase": [
+        40,
+        80
+      ],
+      "jewelReward": "reward02_02_jewel_5112",
+      "jewelCoefOwner": 1,
+      "jewelCoefFriend": 0.25
+    },
+    "raidBoss1_00105_01": {
+      "id": "raidBoss1_00105_01",
+      "name": "MONSTER_MSG_NAME_1_00299_01",
+      "costBp": 20,
+      "costBpFriend": 10,
+      "category": "class4",
+      "paymentType": "fast",
+      "paramUpType": "fast",
+      "levelUpType": "slow",
+      "sex": "male",
+      "attribute": "human",
+      "minHp": 50000,
+      "maxHp": 8000000,
+      "minAtk": 800,
+      "maxAtk": 24000,
+      "minDef": 700,
+      "maxDef": 20000,
+      "minInt": 1100,
+      "maxInt": 30000,
+      "limitTime": 7200,
+      "attributeCoefAtk": [],
+      "attributeCoefDef": [],
+      "skills": [
+        "mskill1_00181_01"
+      ],
+      "script": "stq0_800000_01",
+      "voice": "vse013_3_030101",
+      "images": "cch2_00299",
+      "iconImages": "item02_0000299",
+      "punishSoul": [
+        150,
+        200
+      ],
+      "punishSoulOwnerRatio": 1,
+      "punishSoulFriendRatio": 1,
+      "punishPoint": [
+        700,
+        40000
+      ],
+      "punishPointOwnerRatio": 1,
+      "punishPointFriendRatio": 0.3,
+      "loseSoul": [
+        150,
+        200
+      ],
+      "loseSoulOwnerRatio": 1,
+      "loseSoulFriendRatio": 1,
+      "losePoint": [
+        140,
+        8000
+      ],
+      "losePointOwnerRatio": 1,
+      "losePointFriendRatio": 0.5,
+      "punishSoulFix": [
+        150,
+        200
+      ],
+      "punishSoulFixOwnerRatio": 1,
+      "punishSoulFixFriendRatio": 1,
+      "punishPointFix": [
+        300,
+        7500
+      ],
+      "punishPointFixOwnerRatio": 1,
+      "punishPointFixFriendRatio": 0.25,
+      "jewelRatioBase": [
+        40,
+        80
+      ],
+      "jewelReward": "reward02_02_jewel_5089",
+      "jewelCoefOwner": 1,
+      "jewelCoefFriend": 0.25
+    }
+  }
+}

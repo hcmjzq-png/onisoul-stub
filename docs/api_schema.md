@@ -484,3 +484,20 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | 扩展`eventId/startTime/personalDamage/operationId/inventoryStatus.*` | 待验证（本服扩展） | 排期由用户允许本服自定；请求在HTTP重试前绑定场次／操作。绝对库存复用前批形状；结果读取绑定该角色已提交的战斗收据。 |
 
 场次、按国共享、阶段线性插值、原表奖励池按实际伤害比例发讨伐点／紫魂均为本服规则。新增9档有真实来源后，原158档中96档接有正常生产端，其余62档仍缺依赖；不把档数当PC逐档验收数。完整证据、资源／代码问题分计及回退见[本批记录](analysis/gigantic-gameplay-20261126.md)。
+
+## 物语第一章MVP（2026-11-26）
+
+仅story/1/1/1，客户端待合并归位后批次回归，完整范围及本服规则见[本批记录](analysis/story-quest-mvp-stage1-20261126.md)。
+
+| 字段 | 来源 | 说明 |
+| --- | --- | --- |
+| openQuest的questType/questIds/addWork；progress的story.last/current（quest/chapter/area/step） | bundle | QuestDataCache消费形状；只读、不新建参与记录；仅正常unlockQuest资格可进入 |
+| chapter的complete/clearCount/areaN.complete/step/maxStep/itemN.open；chapterN完成与奖励开放旗标 | bundle | 单章只置area1，第一话／整篇未完成；其他区域保留巡检投影 |
+| executeInfo.step/missionPoint/now，eventInfo.eventType/eventScript/encountInfo.monsterId/encountId，rewardInfo/bonusInfo | bundle | 15格节奏/type6脚本为待验证兼容策略；原表Boss type7不改；中途恶鬼沿原机制发现 |
+| executeInfo.runId；可选请求runId，operationId/expectedStep | 待验证，本服扩展 | 稳定点击身份与过期run保护，不宣称原服协议；重放不重复扣点／演出 |
+| getQuestEncount的story.questId/chapter/area/step；getQuestBossPunish.script | bundle | 只读恢复待战／待领奖；script使用现有巡检兼容脚本，无原稿恢复声明 |
+| battle.log/information.attacker/defender/battle、process的beginBattle/beginTurn/beginRound/playerAttack/monsterAction/endBattle、result.payment/bonus/record/skill | bundle | 沿RaidBattles消费形状，STORY_MONSTER；独立物语求解，双方HP与真实winner持久化 |
+| 怪物name/maxHp/voice/images | bundle | 原Boss血量2700不改；images同时保留在战报怪物对象 |
+| 敌atk/def/int/attribute/category、回合上限、败局归零 | 待验证，本服规则 | 版本化配置逐项标来源，不拿推荐编队preAtk等当敌人值 |
+| reward.area/chapter/quest、toInbox | bundle | area仅A奥村安1/B平手政秀1/C金钱5000；其他两层未完成故空；满仓整包转投，重复领奖三层和toInbox均空 |
+| storyQuestMvpV1及run/付费/战报/组件/issuedId/完成事件 | 待验证，本服内部存档 | 不作为原版网络响应；D/none未发，原版全奖未发，不开放物语成就 |

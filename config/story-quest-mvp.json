@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": "story-quest-mvp-stage1-v1",
+  "scope": {"type": "story", "quest": 1, "chapter": 1, "area": 1},
+  "steps": 15,
+  "script": "stq1_patrol0101_01",
+  "monsterId": "q_boss_0001_01",
+  "enemy": {
+    "atk": {"value": 240, "source": "待验证"},
+    "def": {"value": 180, "source": "待验证"},
+    "int": {"value": 120, "source": "待验证"},
+    "attribute": {"value": "evil", "source": "待验证"},
+    "category": {"value": "class1", "source": "待验证"}
+  },
+  "maxTurns": 100,
+  "policySource": "待验证：本服15格、末格Boss、失败归零、仅A/B/C首通组件；非原版随机事件执行器"
+}
