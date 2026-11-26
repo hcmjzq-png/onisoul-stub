@@ -180,8 +180,9 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
     pre_state, pre_bg = emit(parts[:fight], "pre")
     seq.extend([ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
                 call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
+                ET.Element("label", id="wait_step"), call("quest_QuestButtonWait"),
                 branch("eq", call("quest_localCanStep"), integer(0), "no_points"),
-                call("quest_QuestButtonWait"), call("quest_setValidButtons", boolean(False)),
+                call("quest_setValidButtons", boolean(False)),
                 call("quest_stepNext", integer(0), integer(0)),
                 # stepNext updates target/eventId but does not execute the
                 # yielded original script inside Script.Interpreter's call.
@@ -189,7 +190,11 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 branch("eq", call("quest_getLastEventId"), integer(7), "battle"),
                 branch("eq", call("quest_getLastEventId"), integer(8), "raid_found"),
                 call("quest_playItemGainDemo"), jump("explore"),
-                ET.Element("label", id="no_points"), call("quest_checkQuestActionPoint"), jump("explore"),
+                # The shortage coroutine waits only for its dialog, not a new
+                # explore click. Stop skip first (including full-auto refill),
+                # then return to the real input wait with navigation enabled.
+                ET.Element("label", id="no_points"), assign("autoStopped", call("quest_localStopAuto")),
+                call("quest_checkQuestActionPoint"), jump("wait_step"),
                 ET.Element("label", id="raid_found"), assign("autoStopped", call("quest_localStopAuto")),
                 call("quest_transitionRaidBossList"),
                 ET.Element("label", id="resume"),

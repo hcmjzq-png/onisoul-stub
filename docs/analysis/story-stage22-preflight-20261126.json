@@ -27,6 +27,7 @@
       "chapterReward": 40
     },
     "runtimeRewardSources": 103,
+    "requiredAreaRewards": 60,
     "possibleItems": 677,
     "groups": {
       "A": 103,
@@ -83,7 +84,11 @@
       },
       "QuestStorySelector.cs": {
         "sha256": "c7987db67c373dcaeb03ac4e6e55ccf6fcace1df9257a4ed9148ef567808126f",
-        "checkedTokens": 2
+        "checkedTokens": 4
+      },
+      "QuestSelect.cs": {
+        "sha256": "a48ad9eb7047a446a436c86bedfe4e957d5e46cbfb04df6997baf2c1d349d231",
+        "checkedTokens": 4
       },
       "RewardTableAccessor.cs": {
         "sha256": "bc04bca53baf665e9618c82f31da8c0dffeff429cee1cd18c49e2660149f6111",
@@ -93,7 +98,12 @@
     "getAutoStepCallers": [],
     "originalAutoEntitlementCheck": false,
     "fullAutoOriginalPotionRefill": true,
-    "localPolicy": "stop before shortage; never auto-use potion or currency"
+    "localPolicy": "stop before shortage; never auto-use potion or currency",
+    "questRewardOpenFlags": {
+      "falseWithClear": "finish",
+      "true": "complite",
+      "localProjection": "permanent issued chapter receipt"
+    }
   },
   "icons": {
     "checked": 677,
@@ -4944,83 +4954,83 @@
     "scripts": [
       {
         "file": "179981e1fbc20fb9ac5a27c3ee52ef98.unity3d",
-        "sha256": "878178e288cb604131a538e54084b6e1c7e35446568a771e416fa1145ba010df"
+        "sha256": "9382440e111ca063d26d3a49ecc5adb260f512f06b8eb31c3ccc259dfd4a0389"
       },
       {
         "file": "22997a617e23506a9d2ba4a91f2c5207.unity3d",
-        "sha256": "0d15bab893dc5ab282dd445b6ce29f11628313f85ca90346c220ebecae414564"
+        "sha256": "b40e76b8a27d7f79223100ec36e8eaa0a19f74431a8a3141052f615c84ab60a5"
       },
       {
         "file": "231dbc76e643b0ed5f4d1150de63ef01.unity3d",
-        "sha256": "5e79aaa89ae31eed78df97a37a23b2348528955081b8c232ddbaf7dbcb16049b"
+        "sha256": "050e494c5eff15f000867649655cc24ec5dda9c8bda742d63c4935f16e20da5e"
       },
       {
         "file": "2be858f4bb8b9cbf59ed68015b79de0b.unity3d",
-        "sha256": "30f4e220c97fff682a72d155b594d047fc8fa404fb5d316ea3c844fc672b7cb0"
+        "sha256": "8283ad9d44f36307b261998e0fb437ff09d5130b77ae749d83ba65bc32302b2d"
       },
       {
         "file": "3f2ca85f62b47afd3b79a979edb5f522.unity3d",
-        "sha256": "f0504d7aa1197074684c45b3fd1184abd125c201ae2a7e47c08dfaa88c7b8c20"
+        "sha256": "afc42e1a9a51ef81f2be4905b6e013fa3f6f109b931bf1f416c16a20670dec74"
       },
       {
         "file": "4767f67c47e483b430363339ac04d5b4.unity3d",
-        "sha256": "38c29fb25a080b639dcb4b06bb1915d1f092b170a39120221684a29474326999"
+        "sha256": "c8795f9b5548e558ada54a55ad9b516ba4893a26639a764e5930e8c0ee4b27c9"
       },
       {
         "file": "4b006d92435eb4bd4f65a5bef9fa129f.unity3d",
-        "sha256": "a5ebe65457965b77fbf4bf5824c30cb098f3e6115811a7598d987b551f8d0020"
+        "sha256": "890df820c96fa0dee5745fef4ebfd438832525655aef912b231fd72d06d7cf2a"
       },
       {
         "file": "4e5acaf4cc9bde04f719d0ec7fe73803.unity3d",
-        "sha256": "fe2eae8dd711275aa6df8d17e90649b69a7bab879329ce758f8d2f4233cad96e"
+        "sha256": "9650ea699f218d8a4f38ab1ea1263c110daf74d92926bdd0ca76333d56e7a11d"
       },
       {
         "file": "5471ef13741d6e2f99266c487786d7d5.unity3d",
-        "sha256": "5c801c95787aa5f7c0f6416d4316d5f071aa8f6a30f0b257b2ee670ab2e76348"
+        "sha256": "100bf013c642c8cf2cd3355a4acada6e0ceb8a1a6e0a45c9af39ed7cdfccf654"
       },
       {
         "file": "68ef2a7de483aa465113f206827a7a33.unity3d",
-        "sha256": "9629e790fe9888dfc0522d7f79fbe1f44a04743d7387901da6eac28eff738baa"
+        "sha256": "fae266e17f7a580f4b88c8dc1e3a1235ffa87c5d875888c1cb2c1c7da731a5df"
       },
       {
         "file": "6c7e2f4d6ff577c031e95373f587648d.unity3d",
-        "sha256": "43d74eae9da22a3883aab36cfe16195ee93f53e3aa3621b222aa498a791d0df0"
+        "sha256": "3c0f2124dc4da471f3df67626ccad087ed5b97bb8ca4d7f67ff361e18b5dee77"
       },
       {
         "file": "74b4c76810bbfde77d96232dc13ae658.unity3d",
-        "sha256": "3d9761dce3fd5be883f37648f3a13e2aa59d9353da39ad79490b8fe5ad62ce3b"
+        "sha256": "d475fc9ac1057c2a80303e033c8341ed960d66f4741ad05359f8ae8cd2b13284"
       },
       {
         "file": "86483870bb147368b563b931f4cdfd35.unity3d",
-        "sha256": "cf8541f9e95005a846886866e1a447402fdf6884e2ac86c6172e838ceed8baa8"
+        "sha256": "abf7c03a4f79a50c835b9f2cce3d75c41439925ebb0f19b0dc81f870fef09391"
       },
       {
         "file": "bb65f00cd19857dce2e6f9dc51a0a2b2.unity3d",
-        "sha256": "0aac4776d73c9475060366ccff7f84518813762da3f09795aa146c16422e7221"
+        "sha256": "42d2607ed8faec0c09ce4e5bfae5483688c9071316b52246b97c59c7f0a98d55"
       },
       {
         "file": "bc10e564c35b37f3de9e287b8f2aeff2.unity3d",
-        "sha256": "e5ddf22aa4358894d6b388177b97fdf8410fd6d016add8f36f1e27bdb6404fd4"
+        "sha256": "8ba0feaf64984a819b90d054eaa39203caab0d352f4868bd197fd525d72300f0"
       },
       {
         "file": "bc557cca0f285757eed315be4bf6a92d.unity3d",
-        "sha256": "c03959ce814c4a16cc5aa01c8c74f471dacd64a78bea1f7c9aa1f06959d1f4e9"
+        "sha256": "ac8fa16c293bc6af298d3c41bf4b29d1a5c62e0a7462bc3eeec10a2b1575e1d8"
       },
       {
         "file": "ddb880a830e402dd56d4e690abafcf7c.unity3d",
-        "sha256": "c922d721837f30f9bd5ce05576971a2a48447aa348e75e8e650b73b8fe7e8d08"
+        "sha256": "c3c55bcb7407ae32a7551a427b687679db8d0afb2c4a7872a06e5cd8190049ed"
       },
       {
         "file": "e3e77d69111c5d35d70851883d9f9fe6.unity3d",
-        "sha256": "10a23823f882b61164b160c8b82e5b812840cf593661bc699ef2f5a21ad2c631"
+        "sha256": "a505c4103300c1f6ba9378114637a6500a8243aef8535ba5d49341c4d1e9aae7"
       },
       {
         "file": "e4d0649b418766c72f48bb3a1cfa59b9.unity3d",
-        "sha256": "74ce522414f34ac288f0ce634d8fd83cb23723bf9bfa2637d6152ef6344f5d91"
+        "sha256": "984e1cd21db11f266bf503a9bdd4aff385622e7457188d74635009b4dc32ffae"
       },
       {
         "file": "f7419cc7b4dbad73609e0b8e0ae53763.unity3d",
-        "sha256": "afb4c2c6f93e9c8b52caa87209a7e05c38ef7fa876e00e04fd404a1b17dffc86"
+        "sha256": "7c9d945e6a09fd36e8fd07dca7a3a0e9914989e6b9f81bdfbd67bf4e46213e11"
       }
     ],
     "selectionMethodsUnchanged": 6,
@@ -5029,7 +5039,19 @@
     "inputAppSha256": "cb55e0177aa880bca87ae7f00a3eb2ffc7f74dca493c1982c576319e0fafb84b",
     "assemblySha256": "5f5b6e999e0341f21272f6444a7cb8ac816d1542a519fe1ca8190502623665fb",
     "decodedMethods": 25315,
-    "ilFailures": 0
+    "ilFailures": 0,
+    "zeroMpControlFlow": {
+      "scriptBundles": 20,
+      "modes": [
+        "manual",
+        "simple",
+        "full"
+      ],
+      "stopsAutoBeforeDialog": true,
+      "shortageReturnsTo": "wait_step",
+      "waitsForFreshInput": true,
+      "runtimeModified": false
+    }
   },
   "protocol": {
     "snapshotTables": 5,
@@ -5097,12 +5119,12 @@
   "gates": {
     "unittest": {
       "command": "python -m unittest discover -s tests",
-      "total": 1454,
-      "passed": 1382,
+      "total": 1463,
+      "passed": 1391,
       "skipped": 72,
       "failures": 0,
       "errors": 0,
-      "seconds": 127.807,
+      "seconds": 147.462,
       "skipReasons": {
         "requires Cog compatibility client": 1,
         "requires the built local PC bundle": 1,
@@ -5215,5 +5237,41 @@
     "activationMetadataFiles": 1,
     "activationMetadataPath": "assets/pc/<existing-release>/active.json (raise rootRevision)",
     "includesPrivateSnapshots": false
+  },
+  "reviewFixes": {
+    "reviewedCommit": "1c7db4035ca1ec0c4873ce1b4f4c91757e71ffdf",
+    "P1": {
+      "resolved": true,
+      "controlFlow": "explore -> wait_step -> CanStep; no_points -> StopAuto -> shortage dialog -> wait_step",
+      "staticScriptCases": 60,
+      "modes": [
+        "manual",
+        "simple",
+        "full"
+      ],
+      "unblockedCycles": 0,
+      "runtimeClientUiTested": false
+    },
+    "P2_7": {
+      "resolved": true,
+      "trueMarker": "complite",
+      "falseWithClearedMarker": "finish",
+      "serverProjection": "permanent issued chapter receipt",
+      "directionChanged": false,
+      "originalServerEligibilityProven": false,
+      "source": "QuestStorySelector.cs:190,255; QuestSelect.cs:181"
+    },
+    "P2_3": "unknown skill IDs, missing growth rows and stale skill slots omitted safely",
+    "P2_2": "skillOverflow freezes skill EXP when no learned skills can grow; never inventory or a future grant entitlement",
+    "P2_5": "canonical first receipt matches completions and 1-1 firstClear, including old A/B/C provenance; metadata-only healing on replay",
+    "P2_6": "short legacy encounter source settles with legacy-source-unavailable audit status and no invented drops",
+    "P2_8": "missing uses overlay-aware path_for",
+    "P2_9": "configured manifest filename honored with escape checks and filename-aware cache",
+    "P2_11": {
+      "requiredAreaRewards": 60,
+      "missingAndBrokenReferenceCases": 240
+    },
+    "P2_12": "default policyVersion uses current constant",
+    "liveMysqlEvidence": "previous verified disposable-QA evidence retained; no new DB writes in this review fix batch"
   }
 }

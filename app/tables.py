@@ -175,7 +175,7 @@ class TableCatalog:
         return sorted(
             entry.file
             for entry in self._entries.values()
-            if not (self.table_dir / entry.file).is_file()
+            if not self.path_for(entry.file).is_file()
         )
 
     def check(self) -> list[str]:

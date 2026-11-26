@@ -144,7 +144,7 @@ class StoryQuest(PlayerServices):
 
     @staticmethod
     def ledger(player: dict) -> dict:
-        saved = player.setdefault(KEY, dict(schemaVersion=2, policyVersion="story-quest-stage21-v1",
+        saved = player.setdefault(KEY, dict(schemaVersion=2, policyVersion=POLICY_VERSION,
             runs={}, encounters={}, operations={}, firstClear=None, events=[]))
         saved.setdefault("completions", {})
         saved.setdefault("encounterRecords", {})
@@ -256,6 +256,8 @@ class StoryQuest(PlayerServices):
                 for a in range(1, 11))) for c in range(1, 6)}
             return result
         if name == "getQuestRewardOpenFlags":
+            # Native selector: false + cleared -> finish; true -> complite.
+            # Local policy projects the permanent chapter-award receipt here.
             return {f"chapter{c}": bool(player.get(LEDGER, {}).get(f"chapter:1:{c}", {}).get("issued")) for c in range(1, 6)}
         if name == "getQuestEncount":
             result = {"entry": {}}
@@ -471,12 +473,15 @@ class StoryQuest(PlayerServices):
         for code, amount in used.items():
             player["tactics"][code]["amount"] -= amount
         reward_receipts = []
+        source = (record.get("event") or {}).get("source")
+        source = source if isinstance(source, (list, tuple)) else []
         if self.full_rewards:
-            source = record["event"]["source"]
             winner = feed["log"]["winner"] == "attacker"
-            reward_ids = [("payment", source[4] if winner else source[5])]
+            # Older encounters may predate frozen reward columns. Finish the
+            # owned battle without inventing drops from absent source data.
+            reward_ids = [("payment", source[4] if winner else source[5])] if len(source) >= 7 else []
             # Damage is measured by the actual combat feed, never the request.
-            if winner and feed["information"]["attacker"]["totalDamage"] >= record["config"].get("overkillMultiplier", 2) * record["monster"]["maxHp"]:
+            if len(source) >= 7 and winner and feed["information"]["attacker"]["totalDamage"] >= record["config"].get("overkillMultiplier", 2) * record["monster"]["maxHp"]:
                 reward_ids.append(("bonus", source[6]))
             for layer, reward_id in reward_ids:
                 if reward_id in (None, "", "none"):
@@ -491,13 +496,14 @@ class StoryQuest(PlayerServices):
             record = saved["encounterRecords"][encounter]
             feed["result"]["skill"] = StoryRewards(self.service).skill_wire(player, formation)
         record["battle"] = dict(seed=record["seed"], formation=formation, configVersion=run["policyVersion"],
-            receiptId="battle:" + encounter, feed=deepcopy(feed), rewardStatus="issued" if self.full_rewards else "deferred-stage22",
+            receiptId="battle:" + encounter, feed=deepcopy(feed),
+            rewardStatus=("issued" if len(source) >= 7 else "legacy-source-unavailable") if self.full_rewards else "deferred-stage22",
             rewardReceipts=reward_receipts)
         run.pop("battle", None)  # encounterRecords is the sole new battle authority
         run["winner"] = feed["log"]["winner"]
         run["eventEnded"] = True
         run["paidSteps"][-1]["eventEnded"] = True
-        boss = record["event"]["source"][1] == 7
+        boss = source[1] == 7 if len(source) >= 2 else run["step"] == run.get("maxStep", self.policy.layout(run["chapter"], run["area"])["steps"])
         self.set_status(run, ("won_unclaimed" if boss else "in_progress") if run["winner"] == "attacker" else "defeated")
         if self.status(run) == "defeated":
             run["step"] = 0
@@ -557,14 +563,16 @@ class StoryQuest(PlayerServices):
         target = self.policy.layout(chapter, area)["sections"][0]
         rewards = StoryRewards(self.service)
         first = rewards.issue(player, target["firstClearReward"], f"first:1:{chapter}:{area}", run["rewardSeed"], now, skip=skip)
-        first = dict(first, runId=run_id)
-        if not first.get("replay"):
-            # Preserve the historical A/B/C receipts and their original issuance IDs.
-            first["components"].update({k: deepcopy(v) for k, v in (old or {}).get("components", {}).items() if v.get("issued")})
-            first["originalFullRewardIssued"] = True
-            player[KEY]["completions"][f"{chapter}_{area}"] = deepcopy(first)
-            if (chapter, area) == (1, 1):
-                player[KEY]["firstClear"] = deepcopy(first)
+        replayed = first.pop("replay", False)
+        # Keep one canonical receipt, including historical component provenance.
+        # Also heal receipts written by earlier stage22 builds without regranting.
+        first["runId"] = first.get("runId") or (old or {}).get("runId") or run_id
+        first["components"].update({k: deepcopy(v) for k, v in (old or {}).get("components", {}).items() if v.get("issued")})
+        first["originalFullRewardIssued"] = True
+        player[LEDGER][f"first:1:{chapter}:{area}"] = deepcopy(first)
+        player[KEY]["completions"][f"{chapter}_{area}"] = deepcopy(first)
+        if (chapter, area) == (1, 1):
+            player[KEY]["firstClear"] = deepcopy(first)
         result = dict(reward=dict(area={}, chapter={}, quest={}), toInbox={})
         def add(receipt, layer):
             if receipt.get("replay"):
@@ -575,7 +583,7 @@ class StoryQuest(PlayerServices):
                     field[key] = field.get(key, 0.0) + float(amount)
             if not result["toInbox"][layer]:
                 result["toInbox"].pop(layer)
-        add(first, "area")
+        add(dict(first, replay=True) if replayed else first, "area")
         if repeat:
             add(rewards.issue(player, target["clearReward"], "clear:" + run_id, run["rewardSeed"], now), "area")
         if all(self.cleared(player, chapter, a) for a in range(1, 11)):

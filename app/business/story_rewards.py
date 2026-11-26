@@ -105,6 +105,8 @@ class StoryRewards(PlayerServices):
         receipt = self.select(source_id, seed, player["entity"]["country"], skip=skip)
         skill = receipt["reward"].get(SKILL_EXP, 0)
         receipt["skillGrowth"] = self.grow_skills(player, skill) if skill else {}
+        # Unusable skill EXP remains auditable; it is never an inventory item.
+        receipt["skillOverflow"] = skill if skill and not receipt["skillGrowth"] else 0
         inventory = {k: v for k, v in receipt["reward"].items() if k != SKILL_EXP}
         before = set(player["characters"])
         balance = player["resources"]["gold"]["amount"]
@@ -128,6 +130,8 @@ class StoryRewards(PlayerServices):
                 if (not isinstance(selected, dict) or selected.get("id") in (None, "", "none", "empty")
                         or selected.get("learning", 99) > card.get("grade", 1)):
                     continue
+                if not isinstance(self.table("skill").get(selected["id"]), dict):
+                    continue  # Historical skill IDs cannot block reward settlement.
                 before = deepcopy(selected)
                 selected.update(grow_skill(self, selected, gained))
                 result.setdefault(key, {})[slot] = dict(before=before, after=deepcopy(selected), gained=gained)
@@ -136,23 +140,38 @@ class StoryRewards(PlayerServices):
     def skill_wire(self, player: dict, formation: dict) -> dict:
         from app.business.combat_rules import POSITIONS
         def ratio(skill):
-            definition = self.table("skill")[skill["id"]]
-            if skill["level"] >= definition["changeLevel"]:
-                return 100.0
-            growth = self.table("skillLevel")[str(integer(skill["level"], 1)+1)]
-            return float(min(99, integer(skill.get("exp", 0))*100 // integer(growth[definition["levelUpType"]], 1)))
+            if not isinstance(skill, dict):
+                return None
+            definition = self.table("skill").get(skill.get("id"))
+            if not isinstance(definition, dict):
+                return None
+            try:
+                level = integer(skill.get("level"), 1)
+                if level >= integer(definition.get("changeLevel"), 1):
+                    return 100.0
+                growth = self.table("skillLevel").get(str(level+1), {})
+                threshold = integer(growth.get(definition.get("levelUpType")), 1)
+                experience = integer(skill.get("exp", 0))
+            except ValueError:
+                return None
+            return float(min(99, experience*100 // threshold))
         result = {}
         for slot, order in enumerate(POSITIONS):
             raw = formation["deck"]["ids"].get(str(slot), "empty")
             if raw == "empty":
                 continue
             key = character_id(raw)
-            for index, before in formation["characters"][key].get("skills", {}).items():
-                if before.get("id") in (None, "", "none", "empty"):
+            for index, before in formation["characters"].get(key, {}).get("skills", {}).items():
+                after = player["characters"].get(key, {}).get("skills", {}).get(index)
+                previous_ratio, after_ratio = ratio(before), ratio(after)
+                if previous_ratio is None or after_ratio is None:
                     continue
-                after = player["characters"][key]["skills"][index]
-                result.setdefault(order, {})[str(int(index)+1)] = dict(prevRatio=ratio(before), afterRatio=ratio(after),
-                    levelUpCount=float(max(0, after["level"]-before["level"])),
+                try:
+                    wire_slot = str(int(index)+1)
+                except (ValueError, TypeError):
+                    continue
+                result.setdefault(order, {})[wire_slot] = dict(prevRatio=previous_ratio, afterRatio=after_ratio,
+                    levelUpCount=float(max(0, integer(after.get("level"), 1)-integer(before.get("level"), 1))),
                     changeId=after["id"] if after["id"] != before["id"] else "none")
         return result
 

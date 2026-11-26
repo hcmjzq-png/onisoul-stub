@@ -28,6 +28,21 @@ from tools.story_stage21_preflight import client_check as previous_client_check
 def reward_sources(catalog):
     rows = catalog.load("quest_1_0001")
     sources = set()
+    engine = StoryRewards(GameplayService(catalog=catalog))
+    # Each supported area must have all three rewards, independently of which
+    # random event/seed happens to exercise them in a play-through.
+    for chapter in (1, 2):
+        for area in range(1, 11):
+            row = rows.get(f"{chapter}_{area}_1", {})
+            for key in ("firstClearReward", "clearReward", "itemComplete"):
+                code = row.get(key)
+                if not isinstance(code, str) or not code.strip() or code == "none":
+                    raise ValueError(f"missing required patrol reward {chapter}_{area}: {key}")
+                try:
+                    engine.source(code)
+                except ValueError as exc:
+                    raise ValueError(f"invalid required patrol reward {chapter}_{area}: {key}={code}") from exc
+                sources.add(code)
     for row in rows.values():
         if row["chapterNo"] not in (1, 2):
             continue
@@ -76,7 +91,7 @@ def table_check(catalog):
     for item in items - {SKILL_EXP}:
         RewardDelivery(service).validate({item: 1})
     return dict(rewardRows=len(catalog.load("reward03_questIndex")), references={k: len(v) for k,v in refs.items()},
-                runtimeRewardSources=len(sources), possibleItems=len(items), groups=dict(groups),
+                runtimeRewardSources=len(sources), requiredAreaRewards=60, possibleItems=len(items), groups=dict(groups),
                 unsupported=0, missingReferences=0, manifestBypassed=False), items
 
 
@@ -223,7 +238,8 @@ def client_check(root):
         "QuestHUDController.cs": ["fullAutoSkipCallbackInside", "onCautionResult", "Layouter.isFullAutoSkip_"],
         "QuestShowItemBinder.cs": ["collections_.Remove(id)", "collections_.Count == 0", "getAreaItemOpenFlag"],
         "BattleResultManager.cs": ["result.payment.items", "result.bonus.items", "Result_SkillCount"],
-        "QuestStorySelector.cs": ["getQuestRewardOpenFlags", "!(bool)questRewardOpenFlags[key]"],
+        "QuestStorySelector.cs": ["getQuestRewardOpenFlags", "!(bool)questRewardOpenFlags[key]", "flag2 = array2[m]", "type2 = QuestSelect.CompliteType.complite"],
+        "QuestSelect.cs": ["case CompliteType.none:", "type != CompliteType.finish", 'compliteBoxNodeName_g = "complite"', 'finishkBoxNodeName_g = "finish"'],
         "RewardTableAccessor.cs": ["reward03_questIndex", "reward99_country", "getCountryToItemId"],
     }
     for file, tokens in checks.items():
@@ -238,7 +254,8 @@ def client_check(root):
             callers.append(p.name)
     assert not callers, callers
     return dict(files=previous, getAutoStepCallers=callers, originalAutoEntitlementCheck=False,
-                fullAutoOriginalPotionRefill=True, localPolicy="stop before shortage; never auto-use potion or currency")
+                fullAutoOriginalPotionRefill=True, localPolicy="stop before shortage; never auto-use potion or currency",
+                questRewardOpenFlags=dict(falseWithClear="finish", true="complite", localProjection="permanent issued chapter receipt"))
 
 
 def main():

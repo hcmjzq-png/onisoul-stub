@@ -30,10 +30,16 @@ def resolve(files, parts):
     if directory_name in {"", ".", ".."} or Path(directory_name).name != directory_name:
         raise ValueError("unsafe reward icon overlay directory")
     directory = files.reward_icon_fallback_dir or files.bundle_dir.parent / directory_name
-    manifest_path = directory / "manifest.json"
+    manifest_name = policy.get("manifest", "manifest.json")
+    if (not isinstance(manifest_name, str) or manifest_name in {"", ".", ".."}
+            or "/" in manifest_name or "\\" in manifest_name or Path(manifest_name).name != manifest_name):
+        raise ValueError("unsafe reward icon manifest filename")
+    manifest_path = directory / manifest_name
+    if not manifest_path.resolve().is_relative_to(directory.resolve()):
+        raise ValueError("unsafe reward icon manifest path")
     if not manifest_path.is_file():
         return None
-    signature = (str(directory), policy["policyVersion"], manifest_path.stat().st_mtime_ns,
+    signature = (str(manifest_path), policy["policyVersion"], manifest_path.stat().st_mtime_ns,
                  manifest_path.stat().st_size)
     if getattr(files, "_reward_icon_signature", None) != signature:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

@@ -1,6 +1,7 @@
 """Local-only routing, genuine replacement precedence and reversible withdrawals."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -71,6 +72,34 @@ class RewardIconFallbackTests(unittest.TestCase):
         (self.fallback/"manifest.json").write_text("invalid-json")
         with patch("app.environment.identity", return_value={"environment":"cloud"}):
             self.assertIsNone(self.files.resolve(self.url()))
+
+    def test_configured_manifest_filename_is_honored_and_part_of_cache_identity(self):
+        self.assertIsNotNone(self.files.resolve(self.url()))  # Warm default cache.
+        custom = self.fallback/"review-index.json"
+        replacement = deepcopy(self.manifest)
+        replacement["items"][0]["icon"] = "item01_retired"
+        replacement["items"][0]["file"] = "item/"+key("item01_retired")
+        custom.write_text(json.dumps(replacement))
+        # Match timestamp and size to exercise filename, not incidental mtime.
+        self.assertEqual(custom.stat().st_size, (self.fallback/"manifest.json").stat().st_size)
+        stamp = (self.fallback/"manifest.json").stat().st_mtime_ns
+        os.utime(custom, ns=(stamp, stamp))
+        policy = json.loads(self.policy.read_bytes())
+        policy["manifest"] = custom.name
+        self.policy.write_text(json.dumps(policy))
+        self.assertIsNone(self.files.resolve(self.url()))
+        custom.write_text(json.dumps(self.manifest))
+        (self.fallback/"manifest.json").write_text("invalid-default-must-not-be-read")
+        self.assertIsNotNone(self.files.resolve(self.url()))
+
+    def test_manifest_filename_cannot_escape_overlay(self):
+        policy = json.loads(self.policy.read_bytes())
+        for name in ("../outside.json", "sub/index.json", "..\\outside.json", "", ".", "..", None):
+            with self.subTest(name=name):
+                policy["manifest"] = name
+                self.policy.write_text(json.dumps(policy))
+                with self.assertRaisesRegex(ValueError, "manifest"):
+                    self.files.resolve(self.url())
 
     def test_untrusted_manifest_cannot_escape_the_published_icon_directory(self):
         self.manifest["items"][0]["file"] = "../outside.unity3d"

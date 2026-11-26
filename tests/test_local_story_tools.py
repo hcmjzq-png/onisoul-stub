@@ -15,6 +15,57 @@ from tools.port_ps3_battle_scene import adapt_managed
 
 
 class PatrolCompilerTest(TestCase):
+    def test_zero_mp_control_flow_blocks_after_one_dialog_in_all_auto_modes(self):
+        config = json.loads((Path(__file__).resolve().parents[1]/"config/patrol-story.json").read_bytes())
+        actors = {role: "cch_"+role for role in ROLES.values() if role != "player"}
+        for chapter in config["chapters"]:
+            name, xml, *_ = compile_chapter(chapter, actors, set(actors.values()), "qbg_fixture")
+            instructions = list(ET.fromstring(xml).find(name))
+            labels = {node.get("id"): i for i, node in enumerate(instructions) if node.tag == "label"}
+            for mode in ("manual", "simple", "full"):
+                with self.subTest(chapter=name, mode=mode):
+                    pc, clicks, auto = labels["explore"], int(mode == "manual"), mode != "manual"
+                    dialogs, stops, waits, steps, valid = 0, 0, 0, 0, False
+                    visited = set()
+                    # Interpret the actual generated XML, cutting only on the
+                    # native fresh-input wait. Do not rely on CanStep itself
+                    # clearing auto, or on a dialog consuming another click.
+                    while True:
+                        state = (pc, clicks, auto)
+                        self.assertNotIn(state, visited, "unblocked zero-MP cycle")
+                        visited.add(state)
+                        node = instructions[pc]
+                        if node.tag == "goto":
+                            pc = labels[node.findtext("id")]
+                            continue
+                        if node.tag == "if":
+                            self.assertEqual(node.find("eq/call").get("id"), "quest_localCanStep")
+                            self.assertEqual(node.findtext("eq/integer"), "0")
+                            pc = labels[node.findtext("goto/id")]
+                            continue
+                        command = node if node.tag == "call" else node.find("call")
+                        if command is not None:
+                            action = command.get("id")
+                            if action == "quest_QuestButtonWait":
+                                waits += 1
+                                if not auto and not clicks:
+                                    break
+                                clicks = 0
+                            elif action == "quest_localStopAuto":
+                                auto = False
+                                stops += 1
+                            elif action == "quest_checkQuestActionPoint":
+                                self.assertFalse(auto, "full-auto must not consume a potion")
+                                dialogs += 1
+                            elif action == "quest_stepNext":
+                                steps += 1
+                            elif action == "quest_setValidButtons":
+                                valid = command.findtext("value_list/boolean") == "true"
+                        pc += 1
+                    self.assertEqual((dialogs, stops, waits, steps), (1, 1, 2, 0))
+                    self.assertFalse(auto)
+                    self.assertTrue(valid, "back/select navigation must remain enabled")
+
     def test_all_twenty_sections_compile_with_owned_step_and_battle_resume_commands(self):
         config = json.loads((Path(__file__).resolve().parents[1] / "config/patrol-story.json").read_text(encoding="utf-8"))
         actors = {role: "cch_" + role for role in ROLES.values() if role != "player"}
