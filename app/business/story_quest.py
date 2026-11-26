@@ -238,8 +238,11 @@ class StoryQuest(PlayerServices):
                 layout = self.policy.layout(chapter, area)
                 saved_run = self.area_run(player, chapter, area)
                 complete = self.cleared(player, chapter, area)
-                replay = self.full_rewards and self.status(saved_run) == "completed"
-                row = dict(step=float(0 if replay else (layout["steps"] if complete else (saved_run or {}).get("step", 0))),
+                if self.full_rewards:
+                    step = (saved_run or {}).get("step", 0) if self.status(saved_run) != "completed" else 0
+                else:
+                    step = layout["steps"] if complete else (saved_run or {}).get("step", 0)
+                row = dict(step=float(step),
                            maxStep=float(layout["steps"]), complete=float(complete))
                 for slot in range(1, 5):
                     item = layout["sections"][0].get(f"item{slot}")
@@ -377,6 +380,7 @@ class StoryQuest(PlayerServices):
             sourceDigest=digest(source), balanceAfter=points["point"], createdAt=now, eventEnded=True, event=deepcopy(event))
         run["paidSteps"].append(receipt)
         raid_event = self.raids.advance(player, 1, chapter)
+        self.raids.defer_notice(player, raid_event)
         kind = event["source"][1]
         if kind in {6, 7}:
             encounter = randbelow(2_000_000_000) + 3_000_000
@@ -432,8 +436,11 @@ class StoryQuest(PlayerServices):
                     receipt = run["paidSteps"][-1]
         elif kind in {1, 4, 9, 10}:
             receipt["compatibility"] = run["config"]["compatibility"][str(kind)]
-        if raid_event and kind not in {2, 3, 6, 7}:
-            payload["eventInfo"] = raid_event
+        # Reacquire the raid after rewards (which can replace player entirely).
+        # Road/Boss battles must finish before a later paid step can publish it.
+        notice = self.raids.notice(player, saved, publish=kind not in {6, 7})
+        if notice and kind not in {6, 7}:
+            payload["eventInfo"] = notice
         sync_action_point_timers(player, now)
         receipt["raidEvent"] = deepcopy(raid_event)
         saved["operations"][operation] = dict(runId=run["runId"], step=run["step"], response=deepcopy(payload))
