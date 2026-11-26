@@ -25,7 +25,7 @@ DATA_FILES = (
 )
 MANUSCRIPT = "docs/story-authoring/s23-dialogue.cn.txt"
 PLACEHOLDER = "剧情生成中"
-ABSOLUTE = re.compile(r"(?i)(?:(?<![\w])[a-z]:[\\/]|/home/|/users/|\\\\[^\\\s]+\\)")
+ABSOLUTE = re.compile(r"(?i)(?:(?<![\w])[a-z]:[\\/]|(?<![\w:/])/(?!/)[^\s，；。<>\"']+|\\\\[^\\\s]+\\)")
 
 
 def read_json(path: Path) -> dict:

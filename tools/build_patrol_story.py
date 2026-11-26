@@ -29,6 +29,28 @@ ROLES = {"玩家": "player", "みの吉": "mino", "熊田": "danbei", "村人": 
 SCENES = {"寺院夕景": "qbg3_0016_01", "林地": "qbg3_0017_01", "秋色村路": "qbg5_1312_08",
           "樱花村路": "qbg5_1312_01", "暗森林": "qbg3_0027_01", "大树森林": "qbg3_0026_01",
           "洞口": "qbg4_0339_01", "林中": "qbg3_0026_01", "林间": "qbg3_0027_01"}
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_story_source(path=None):
+    """Resolve the S23 input manifest without changing its authoring JSON."""
+    path = path or ROOT/"config/story-patrol-s23-inputs.json"
+    source = json.loads(path.read_text(encoding="utf-8"))
+    if source.get("schema") != "story-patrol-s23-inputs-v1":
+        return source  # Explicit legacy schedule builds remain reproducible.
+    from tools.verify_story_s23_content import relative_path
+    def read(relative):
+        if not relative_path(relative):
+            raise ValueError("unsafe story input path")
+        return json.loads((ROOT/relative).read_text(encoding="utf-8"))
+    dialogue, visuals = read(source["dialogue"]), read(source["visuals"])
+    from tools.story_s23_assets import runtime_visual_names
+    visual_names = runtime_visual_names(visuals)
+    if [c["id"] for c in dialogue["chapters"]] != source["chapter_order"]:
+        raise ValueError("story chapter order mismatch")
+    return {"chapters": [dict(c, _speakers=dialogue["speakers"],
+                              _branches=dialogue["branches"], _visual_names=visual_names) for c in dialogue["chapters"]],
+            "visuals": visuals, "runtime_integrated": True}
 
 
 def key(name):
@@ -104,7 +126,7 @@ def positions(stage, previous):
 
 def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
     episode, area = chapter["episode"], chapter["chapter"]
-    name = f"stq1_patrol{episode:02}{area:02}_01"
+    name = chapter.get("script_name", f"stq1_patrol{episode:02}{area:02}_01")
     root = ET.Element("root"); seq = ET.SubElement(root, name); messages = {}
     seq.extend([call("loadLayout", string("quest_layout")), call("quest_start"),
                 call("setVisibleMessage", boolean(False)), call("quest_setVisibleMessageName", boolean(False)),
@@ -116,11 +138,14 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 branch("eq", var("recovery"), string(name), "post"),
                 branch("ge", call("quest_localCurrentStep"), integer(max_step), "resume"),
                 branch("gt", call("quest_localCurrentStep"), integer(0), "explore")])
-    parts = chapter["sequence"]
-    fight = next(i for i, row in enumerate(parts) if "遭遇" in row[2])
-    post = fight + 1
-    if post < len(parts) and "战斗" in parts[post][2]: post += 1
-    choices = {b["time"]: b for b in chapter["branches"]}
+    parts = chapter.get("pages", chapter.get("sequence"))
+    if "pages" in chapter:
+        fights = [i for i, row in enumerate(parts) if row["render_mode"] == "battle_annotation"]
+        fight, post = fights[0], fights[-1] + 1
+    else:
+        fight = next(i for i, row in enumerate(parts) if "遭遇" in row[2])
+        post = fight + 1
+        if post < len(parts) and "战斗" in parts[post][2]: post += 1
     used = set(); missing = set()
 
     def emit(rows, prefix, initial_state=None, phase_bg=None):
@@ -177,7 +202,76 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                     call("quest_setVisibleMessageName", boolean(False))])
         return state, bg
 
-    pre_state, pre_bg = emit(parts[:fight], "pre")
+    def emit_pages(rows, prefix, initial_state=None, phase_bg=None):
+        state, drawn, bg = dict(initial_state or {}), {}, None
+        speakers = chapter["_speakers"]
+        choices = {c["id"]: c for c in chapter["choice_points"]}
+        for page in rows:
+            pid = page["id"]
+            if page["render_mode"] == "battle_annotation":
+                continue
+            seq.append(ET.Element("label", id=pid))
+            state = positions(page["staging"], state)
+            next_bg = chapter["_visual_names"].get(page["background"], page["background"])
+            if page["intentional_black"]:
+                next_bg, state = None, {}
+            if next_bg != bg:
+                if bg is not None: seq.append(call("removeObject", var(prefix+"Background")))
+                if next_bg:
+                    used.add(next_bg)
+                    seq.extend([assign(prefix+"Background", call("loadObject", string("layer3"), string(next_bg))),
+                                call("waitLoad"), call("setVisible", var(prefix+"Background"), boolean(True))])
+                bg = next_bg
+            for side in ("left", "right"):
+                actor = state.get(side)
+                if drawn.get(side) != actor:
+                    if drawn.get(side): seq.append(call("removeObject", var(prefix+side)))
+                    if actor:
+                        # Stable speaker IDs select portraits; Chinese names are UI text only.
+                        image = speakers.get(actor, {}).get("portrait") or actor_images.get(actor)
+                        if actor == "player": expr = call("quest_getMyAvatorName")
+                        else:
+                            if image not in available: missing.add(actor)
+                            used.add(image); expr = string(image)
+                        seq.extend([assign(prefix+side, call("loadChara", string("player" if side == "left" else "target"), expr)),
+                                    call("waitLoad"), call("setVisible", var(prefix+side), boolean(True))])
+                    drawn[side] = actor
+                if actor:
+                    bright = page["show_name"] and (actor == page["speaker_id"] or
+                        speakers.get(actor, {}).get("portrait") is not None and
+                        speakers.get(actor, {}).get("portrait") == speakers.get(page["speaker_id"], {}).get("portrait"))
+                    seq.append(call("playEffect", var(prefix+side), integer(11 if bright else 12), value("float", 0)))
+            seq.extend([call("setVisibleMessage", boolean(True)),
+                        call("quest_setVisibleMessageName", boolean(page["show_name"]))])
+            if page["show_name"]:
+                seq.append(call("quest_setMessageName", string(page["display_name"])))
+            if page["render_mode"] == "choice":
+                choice = choices[pid]
+                enabled = [b for b in chapter["_branches"] if b["choice_id"] == pid and b["state"] == "启用"]
+                if choice["enabled_option"] is None:
+                    label, target = choice["continuation_label_cn"], choice["next"]
+                else:
+                    if len(enabled) != 1: raise ValueError("one recorded branch required: " + pid)
+                    label, target = enabled[0]["label_cn"], enabled[0]["target"]
+                # Only recorded options are emitted. No empty modal and no duplicate result text.
+                seq.extend([call("clearMessage"), call("addSelectCommand", string(label)),
+                            call("showSelectCommandSkip", integer(0)), jump(target)])
+            else:
+                text = page["text_cn"]
+                if re.search(r"[A-Za-z@!\r\n\0]", text):
+                    raise ValueError("native controls/non-Chinese body: " + pid)
+                messages[pid] = {"JP": text + "@"}
+                seq.append(ET.Element("message", id=pid))
+        seq.extend([call("clearMessage"), call("setVisibleMessage", boolean(False)),
+                    call("quest_setVisibleMessageName", boolean(False))])
+        # The battle scene and resume entry reconstruct their own layout handles.
+        for side, actor in drawn.items():
+            if actor: seq.append(call("removeObject", var(prefix+side)))
+        if bg: seq.append(call("removeObject", var(prefix+"Background")))
+        return state, bg
+
+    emitter = emit_pages if "pages" in chapter else emit
+    pre_state, pre_bg = emitter(parts[:fight], "pre")
     seq.extend([ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
                 call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
                 ET.Element("label", id="wait_step"), call("quest_QuestButtonWait"),
@@ -201,7 +295,7 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
                 ET.Element("label", id="battle"), assign("autoStopped", call("quest_localStopAuto")), call("quest_transitionBattle"),
                 ET.Element("label", id="post")])
-    emit(parts[post:], "post", pre_state, pre_bg)
+    emitter(parts[post:], "post", pre_state, pre_bg)
     # Both are native IEnumerator calls: the script VM waits for settlement,
     # then for RewardMenu completion before changing the scene.
     seq.extend([assign("autoStopped", call("quest_localStopAuto")), call("quest_processQuestResult"), call("quest_playItemGainResult"), ET.Element("label", id="finished"),
@@ -224,7 +318,7 @@ def actor_images(assets):
 def script_blob(assets, source, script):
     """Build from an installed template without modifying any runtime file."""
     chapter = next((row for row in source["chapters"]
-                    if f"stq1_patrol{row['episode']:02}{row['chapter']:02}_01" == script), None)
+                    if row.get("script_name", f"stq1_patrol{row['episode']:02}{row['chapter']:02}_01") == script), None)
     if chapter is None:
         raise ValueError("unknown patrol script")
     target = assets/"patrol-first-two/stq"/key(script.rsplit("_", 1)[0])
@@ -232,6 +326,7 @@ def script_blob(assets, source, script):
         raise ValueError("installed patrol script required")
     sections = json.loads((assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
     actors = actor_images(assets)
+    actors.update({sid: s["portrait"] for sid, s in chapter.get("_speakers", {}).items() if s["portrait"]})
     bg = sections[f"{chapter['episode']}_{chapter['chapter']}_1"]["bgImage"]
     counts = [row["stepCount"] for key, row in sections.items()
               if key.startswith(f"{chapter['episode']}_{chapter['chapter']}_")]
@@ -261,22 +356,30 @@ def refresh_script(assets, source, script):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--assets", required=True, type=Path)
-    p.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1]/"config/patrol-story.json")
+    p.add_argument("--source", type=Path, default=ROOT/"config/story-patrol-s23-inputs.json")
     p.add_argument("--refresh-script", help="rebuild only this existing patrol script bundle in place")
     p.add_argument("--stage-scripts", type=Path, help="build all twenty scripts into a review directory; never install")
+    p.add_argument("--stage-visuals", type=Path, help="also repack S23 visuals to a new review directory")
     for opt in ("art", "assembly", "out"): p.add_argument("--"+opt, type=Path)
     a = p.parse_args()
-    source = json.loads(a.source.read_text(encoding="utf-8"))
+    source = load_story_source(a.source)
     if a.stage_scripts:
         if a.refresh_script or any((a.art, a.assembly, a.out)):
             p.error("--stage-scripts cannot be combined with install/full-build arguments")
+        if a.stage_scripts.resolve().is_relative_to(a.assets.resolve()):
+            p.error("review output must be outside installed assets")
         a.stage_scripts.mkdir(parents=True, exist_ok=False)
         for chapter in source["chapters"]:
-            script = f"stq1_patrol{chapter['episode']:02}{chapter['chapter']:02}_01"
+            script = chapter.get("script_name", f"stq1_patrol{chapter['episode']:02}{chapter['chapter']:02}_01")
             target, blob = script_blob(a.assets, source, script)
             (a.stage_scripts/target.name).write_bytes(blob)
+        if a.stage_visuals:
+            from tools.story_s23_assets import stage_visuals
+            stage_visuals(a.assets, source["visuals"], a.stage_visuals)
         print(json.dumps({"staged_scripts": len(source["chapters"]), "runtime_modified": False}))
         return
+    if a.stage_visuals:
+        p.error("--stage-visuals requires --stage-scripts")
     if a.refresh_script:
         if any((a.art, a.assembly, a.out)):
             p.error("--refresh-script cannot be combined with --art, --assembly or --out")
@@ -292,7 +395,9 @@ def main():
     monsters = json.loads((a.assets/"tables/monster_story_1.json").read_text(encoding="utf-8"))["monster_story_1"]
     sections = json.loads((a.assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
     actors = actor_images(a.assets)
-    available = set(art)
+    if source.get("runtime_integrated"):
+        actors.update({sid: s["portrait"] for sid, s in source["chapters"][0]["_speakers"].items() if s["portrait"]})
+    available = set(actors.values()) if source.get("runtime_integrated") else set(art)
     used = set(); replacements = []; report = []
     stq = a.assets/"bundles/stq"/key("stq0_main")
     old = UnityPy.load(stq.read_bytes()).container
@@ -320,10 +425,15 @@ def main():
     for line, instruction in enumerate(main_seq,1):
         for n in instruction.iter():n.set("line",str(line));n.set("prefix","stq0_main_01")
     (output/key("stq0_main")).write_bytes(bundle(stq,"stq0_main_01",ET.tostring(main_root,encoding="unicode"),{}))
-    for i in range(1,21): used.add(monsters[f"q_boss_0001_{i:02}"]["images"]+"_01_3_01")
+    for c in source["chapters"]:
+        boss_key = c.get("boss_table_key", f"q_boss_0001_{(c['episode']-1)*10+c['chapter']:02}")
+        used.add(monsters[boss_key]["images"]+"_01_3_01")
     used.update(row["bgImage"] for row in sections.values() if row["chapterNo"]<=2 and row["bgImage"] not in ("none",""))
     template = (a.assets/"bundles/cch/0ff63c49ee6ae845d8645aa799c9795a.unity3d").read_bytes()
-    for name in sorted(used):
+    if source.get("runtime_integrated"):
+        from tools.story_s23_assets import stage_visuals
+        replacements = stage_visuals(a.assets, source["visuals"], a.out/"visuals")["mappings"]
+    for name in sorted(used) if not source.get("runtime_integrated") else []:
         category = "qbg" if name.startswith("qbg") else "cch"
         if (a.assets/"bundles"/category/key(name)).is_file():continue
         target = a.out/category/key(name);target.parent.mkdir(exist_ok=True)
@@ -331,14 +441,16 @@ def main():
         # Preserve template lookup suffix while rebinding the exported object name.
         blob, proof = rebuild(template,{name:image});target.write_bytes(blob)
         replacements.append({"name":name,"placeholder":name not in art,"source":str(art.get(name,"")),"proof":proof})
-    app = (a.assets/"web/client/app.unity3d").read_bytes()
+    app_path = "patrol-first-two/app.unity3d" if source.get("runtime_integrated") else "web/client/app.unity3d"
+    app = (a.assets/app_path).read_bytes()
     offset,_,_ = layout(app); raw = lzma.decompress(app[offset:],format=lzma.FORMAT_ALONE)
     changed,first = replace_entry(raw,"Assembly-CSharp.dll",a.assembly.read_bytes())
     (a.out/"app.unity3d").write_bytes(pack_app(app,changed,first))
-    manifest={"chapters":report,"media":replacements,"text":TEXT,"runtime_verified":False,
+    manifest={"chapters":report,"media":replacements,"text":"全中文补写稿" if source.get("runtime_integrated") else TEXT,"runtime_verified":False,
+              "runtime_integrated": bool(source.get("runtime_integrated")),
               "policy":"stage21 source steps/events, paid exploration and trusted encounters; missing art remains 待验证"}
     (a.out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"chapters":len(report),"media":len(replacements),"placeholders":sum(r['placeholder'] for r in replacements)}))
+    print(json.dumps({"chapters":len(report),"media":len(replacements),"placeholders":sum(r.get('placeholder', False) for r in replacements)}))
 
 
 if __name__=="__main__":main()
