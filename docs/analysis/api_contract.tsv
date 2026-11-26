@@ -46,7 +46,7 @@ common/getBriefOfNationalPower	getBriefOfNationalPowerSetting	token			dedication
 common/getCharacters	getCharacters	token				0	DeckConflateCards_Character.sendRequestGetCharacters|PlayerDeckCache.process	2
 common/getEquips	getEquips	token			equip:Hashtable;grade:double	2	DeckConflateCards_Equip.setup|PlayerDeck.getEquips|vsSetting_Siege.playerCharacterSet	3
 common/getEventStatuses	getEventStatuses	token			giganticRaidBoss:Hashtable*;giganticRaidBoss.closeTime:double*;giganticRaidBoss.endTime:double*;giganticRaidBoss.isEntry:bool*;giganticRaidBoss.resultCloseTime:double*;giganticRaidBoss.status:string*;siege:Hashtable*;siege.advantage:string*;siege.closeTime:double*;siege.endTime:double*;siege.isEntry:bool*;siege.resultCloseTime:double*;siege.status:string*;strategy:Hashtable*;strategy.closeTime:double*;strategy.endTime:double*;strategy.isEntry:bool*;strategy.resultCloseTime:double*;strategy.status:string*;turfWar:Hashtable*;turfWar.closeWarTime:double*;turfWar.endWarTime:double*;turfWar.resultCloseTime:double*;turfWar.status:string*;turfWar.updateTime:double*	25	BoardBody.reqWebActiveEvents|BoardBody.reqWebActiveEvents#responder=responder|PluginRunner_DoBattleSiege.checkSiegeEvent|StatusView.setupEventInformation|Strategy.onSetup|StrategySelect.Start|giganticRaidBossScene.Start	7
-common/getLoginStampSheet	getLoginStampSheet	token	loginSheet.day<N>		loginSheet:Hashtable;nextStampDate:string;stampCount:int	3	mypageLoginStampDialog.processMenu	1
+common/getLoginStampSheet	getLoginStampSheet	token	loginSheet.day<N>		loginSheet:Hashtable;nextStampDate:string;stampCount:double	3	mypageLoginStampDialog.processMenu	1
 common/getPlayerCogid	getPlayerCogid	token			now:double;playerId	2	Configs.GetUserInfo	1
 common/getPlayerEntity	getPlayerEntry	token			playerId:string	1	WebApiClient.debugCreateQuestEncount	1
 common/getPlayerParams	getPlayerParams	token			actionPoints:Hashtable;characterCount:double*;entity:Hashtable;equipCount:double*;errantryTimes:double*;kokudaka:double*;loginStamp:Hashtable*;navigators:Hashtable;nextStampDate:string;now:double;possessionLimits:Hashtable*;resources:Hashtable	12	StatusView.resetStatus|StatusView.setupStatus	2
@@ -61,7 +61,7 @@ common/increasePlayerLevel	increasePlayerLevel	token			kokudaka:double*;possessi
 common/periodicInquiry	periodicInquiry	token				0	PeriodicRounder.refresh	1
 common/recordChat	recordChat	content,roomName,token			succeeded:bool	1	Chat.sendIRCMessage	1
 common/solvePlayerLevelCap	solvePlayerLevelCap	token			cap:double	1	PoliticMissionManager.solveLevelCap	1
-common/stampLoginSheet	stampLoginSheet	token	loginSheet.day<N>		loginSheet:Hashtable;nextStampDate:string;stampCount:int	3	PoliticFSMLogin.login	1
+common/stampLoginSheet	stampLoginSheet	token	loginSheet.day<N>		loginSheet:Hashtable;nextStampDate:string;stampCount:double	3	PoliticFSMLogin.login	1
 community/bbs/closeBbs	closeBBS	sess_key,token,type			guid	1	HTMLBbsMediator.closeBbs	1
 community/bbs/closeThread	closeBBSThread	sess_key,thread_id,token,type			guid	1	BoardBody.reqWebCloseThread|BoardBody.reqWebCloseThread#responder=settingBbsSession_.SessKey,(int)CurrentBoardType,CurrentThre|HTMLBbsMediator.closeThread	3
 community/bbs/createBbs	createBBS	name,sess_key,token,type			guid	1	HTMLBbsMediator.createBbs	1

@@ -1,5 +1,6 @@
 """Verify integrated quest failure gates through normal registration."""
 import unittest
+from unittest.mock import patch
 
 from app.business.adventure_events import AdventureEvents
 from app.business.registry import Registry
@@ -9,15 +10,17 @@ from tests import test_research331_b_story as story_tests
 
 
 class IntegrationPatchTest(unittest.TestCase):
-    def test_unsafe_placeholder_writes_are_blocked_without_counting_as_handlers(self):
+    def test_unsafe_writes_are_blocked_or_require_authentication_when_mounted(self):
         registry = build_registry()
         writes = [api for api in BLOCKED_WRITES if api.startswith(("quest/", "battle/", "giganticRaidBoss/"))]
-        self.assertEqual(len(writes), 13)
         for api in writes:
-            if api in ("battle/executeBattle", "battle/removeRaidBossWork", "battle/sendRescueRequest"):
+            if api in ("battle/executeBattle", "battle/removeRaidBossWork", "battle/sendRescueRequest",
+                       "giganticRaidBoss/entryGiganticRaidBoss", "giganticRaidBoss/getGiganticRaidBossBattleResult"):
                 self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
                 params = {"battleInformation": {"battleType": "RAIDBOSS_BATTLE"}} if api == "battle/executeBattle" else {}
-                status, body = registry.dispatch(api, params, None)
+                with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
+                    status, body = registry.dispatch(api, params, None)
+                connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
                 continue

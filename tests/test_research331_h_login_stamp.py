@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app import state
+from app.business import contract
 from app.business.account_progress_daily import (
     APIS, CLIENT_SHA256, AccountProgressDaily, LoginStampPlan, StampReward, wire_date,
 )
@@ -61,6 +62,23 @@ class LoginStampTest(unittest.TestCase):
 
     def saved(self):
         return self.states.load(self.session['playerId'])
+
+    def test_success_payloads_match_typed_contract_and_failures_have_no_stamp_result(self):
+        for api in (GET, CLAIM):
+            with self.subTest(api=api):
+                result = self.call(api)
+                self.assertTrue(result['succeeded'])
+                fields = {field['key']: field['type'] for field in contract.response(api)}
+                self.assertEqual(fields, {'loginSheet': 'Hashtable',
+                                         'nextStampDate': 'string', 'stampCount': 'double'})
+                self.assertIs(type(result['loginSheet']), dict)
+                self.assertIs(type(result['nextStampDate']), str)
+                self.assertIs(type(result['stampCount']), float)
+                self.assertEqual(len(result['loginSheet']), len(self.plan.rewards))
+                denied = self.registry.dispatch(api, {}, None)[1]
+                self.assertFalse(denied['succeeded'])
+                self.assertEqual(denied['errorReason'], 'authentication required')
+                self.assertTrue(fields.keys().isdisjoint(denied))
 
     def test_plan_is_disabled_by_default_and_not_in_normal_registry(self):
         default = AccountProgressDaily(self.service, clock=lambda: self.now)

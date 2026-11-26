@@ -194,7 +194,10 @@ class SocialInboxServices(PlayerServices):
         # Compatible PC synchronizes this AFTER applying native reward deltas,
         # including a lost-response retry whose rewards map is deliberately empty.
         snapshot = {"resources": copy.deepcopy(player["resources"]),
-                    "actionPoints": copy.deepcopy(player["actionPoints"]),
+                    # Direct transactional callers may hold pre-action-point saves.
+                    # An empty map leaves the PC's points unchanged; never invent
+                    # balances or mutate the save while projecting this snapshot.
+                    "actionPoints": copy.deepcopy(player.get("actionPoints") or {}),
                     "entity": copy.deepcopy(player["entity"]),
                     "inboxParcelCount": len(ledger["pending"]),
                     "characterCount": len(player.get("characters", {})),

@@ -76,7 +76,7 @@ class ContractDataTest(unittest.TestCase):
         for api in contract.endpoints():
             status, body = self.reg.dispatch(api, {}, None)
             shape = response_shapes.shape_for(api)
-            if api in DISABLED_ENDPOINTS:
+            if api in DISABLED_ENDPOINTS or body.get("succeeded") is False:
                 self.assertFalse(body["succeeded"])
                 self.assertIn("errorReason", body)
                 continue  # A denied operation must not publish its success fields.

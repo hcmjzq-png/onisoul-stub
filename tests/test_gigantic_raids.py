@@ -9,6 +9,7 @@ from app.business.combat_rules import Fighter
 from app.business.gigantic_raids import (GiganticRaids, KEY, LEDGER, TYPE, EXECUTE, ENTRY, READ,
     BATTLE_RESULT, EVENT_RESULT)
 from app.business.gigantic_schedule import GiganticSchedule
+from app.business.registry import Registry
 
 ROW = dict(id="giant", name="boss", phase=3, minHp=100, maxHp=300,
     minAtk=10,maxAtk=30,minDef=1,maxDef=3,minInt=1,maxInt=3,
@@ -62,6 +63,25 @@ class GiantTests(TestCase):
     def enter(self,pid="alice"):
         result=self.call(self.giant.enter,pid=pid,api=ENTRY)
         self.assertNotIn("errorReason",result)
+
+    def test_registered_incomplete_and_unenrolled_requests_fail_without_mutation(self):
+        registry = Registry()
+        self.giant.register(registry)
+        for api, params, reason in (
+            (READ, {}, "enrollment required"),
+            (BATTLE_RESULT, {}, "enrollment required"),
+            (EXECUTE, {"battleInformation": {"battleType": TYPE}}, None),
+            (EXECUTE, self.args(), "enrollment required"),
+        ):
+            with self.subTest(api=api, params=params):
+                before = deepcopy((self.rows, self.records))
+                code, body = registry.dispatch(api, params, {"playerId": "alice"})
+                self.assertEqual(code, 200, body)
+                self.assertFalse(body["succeeded"])
+                self.assertTrue(body["errorReason"])
+                if reason is not None:
+                    self.assertIn(reason, body["errorReason"])
+                self.assertEqual((self.rows, self.records), before)
 
     def args(self,n=1,phase=1):
         return dict(operationId=f"{n:032x}",battleInformation=dict(battleType=TYPE,eventId="1000",

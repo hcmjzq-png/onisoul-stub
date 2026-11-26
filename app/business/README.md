@@ -23,12 +23,15 @@
 | 普通武将进化 | `character_evolution.py` | 原表费用／概率、两种结果消费及已有技能觉醒；重置规则和资源兼容见[记录](../../docs/analysis/character-evolution.md) |
 | 技能继承 | `character_inheritance.py`、`decks.character_wire` | 对应已学槽普通继承；统一补齐三槽协议；成功技能回1级，点数细则待验证，[记录](../../docs/analysis/character-inheritance.md) |
 | 能力石、卸除及技能宝珠 | `character_items.py`、`card_growth_services.py` | 正常三条使用接口；技能成长、道具消费及返还同次保存；原PC数量／槽号与重试边界见[记录](../../docs/analysis/character-items.md) |
-| 成就 | `account_progress_trophies.py`、`trophy_rewards.py` | 五类42档普通成就读取正常玩法计数；恶鬼35／普通合战10档统一发奖、转投、当前进度与绝对库存重放；另71档缺前置玩法，见[整体范围](../../docs/analysis/achievement-systems-20261125.md) |
+| 成就 | `account_progress_trophies.py`、`trophy_rewards.py` | 五类42档普通成就读取正常玩法计数；恶鬼35／普通合战10档及大合战9档统一发奖、转投、当前进度与绝对库存重放；另62档缺前置玩法，见[系统台账](../../docs/project-status/README.md#s03-新手任务与成长) |
 | 恶鬼罗刹 | `raid_battles.py`、`quest_battle_formation.py`、`combat_rules.py`、`player_skill_effects.py` | 普通讨伐、救援、战报、35档目标领奖、日/周/国排名；原表字段与兼容规则见[验收记录](../../docs/analysis/raid-gameplay.md) |
 | 身份兼容与插件日志 | `account_progress_services.py` | Cogid、插件读取/日志的白名单，不开放全部插件入口 |
 | 好友与包裹 | `social_services.py`、`social_inbox_services.py`、`reward_delivery.py` | 7 个好友、2 个通用包裹入口；真实实例／物品、整包容量与防重；旅交易／收藏满仓转投 |
 | 好友生产 | `friend_production.py` | 7 个原访城/配方/助收/加速入口；同一双玩家事务，日次数/分配采用兼容策略 |
 | 普通主城旅交易 | `travel_trade.py` | 出发/状态/领取/中止4接口；原表费用/时长/奖励，本服抽样；旅次和操作收据、锁定、连续多趟；水运后置 |
+| 资源市场 | `resource_auction.py` | 正常7入口、共享托管／双角色交割、操作防重、撤单和过期；原PC使用F5 COMPAT面板，卡牌拍卖未接，见[资源交易](../../docs/analysis/resource-auction-20261125.md) |
+| 普通定时大合战 | `gigantic_raids.py`、`gigantic_schedule.py` | 正常报名、共享首领、真实编队出击和九档目标奖；大炮及额外奖仍缺，见[本批验收](../../docs/analysis/gigantic-gameplay-20261126.md) |
+| 本服月签到 | `account_progress_daily.py`、`account_daily_policy.py` | 每月14格、每日一次及奖励收据；原服排期／奖励未恢复，见[签到记录](../../docs/analysis/daily-stamp-20261125.md) |
 | 周期通知 | `periodic.py`、`show_off.py` | 好友申请/待领通知、公告与展示字段；演示广播默认关闭 |
 | 未参战兼容状态 | `turf_war.py` | 只返回未参战哨兵，不是战争结算 |
 | 权限拒绝 | `admin_debug_services.py` | 32 个管理/调试入口禁用政策 |
@@ -40,10 +43,10 @@
 | 支城背景 | `city_background_services.py` | 支城真实解锁与所有权来源 |
 | 物语和战斗 | `adventure_services.py`、`adventure_events.py`、`adventure_obstacle_services.py`、`adventure_battles.py` | 步进身份、权威战斗结果、通关与奖励 |
 | 武将成长 | `card_growth_services.py`、`card_growth_transactions.py`、`card_growth_ninegrid.py` | 真实操作身份、资格、消耗与结算规则 |
-| 经济和交易 | `resource_auction.py`、`economy_market_services.py`、`economy_services.py`；商城／旧旅交易候选另见 `economy_shop_services.py`、`economy_trade_services.py` | 正常资源市场7入口、共享托管／双角色交割、操作防重、撤单和过期；原PC用F5 COMPAT面板，卡牌拍卖未接。见[资源交易](../../docs/analysis/resource-auction-20261125.md) |
+| 经济和交易 | `economy_market_services.py`、`economy_services.py`；商城／旧旅交易候选另见 `economy_shop_services.py`、`economy_trade_services.py` | 卡牌拍卖、特殊商城及其他未接入交易仍需可信资格、托管和结算来源；已接资源市场见上表 |
 | 战争 | `war_campaigns_services.py`、`war_campaigns_commands.py`、`war_campaigns_events.py`、`war_campaigns_views.py` | 活动、权威战况、事务适配和结算 |
 | 排行 | `rankings_services.py`、`rankings_aggregation.py`、`rankings_periods.py` | 真实得分事件、周期、水位和快照 |
-| 签到与账号活动 | `account_progress_daily.py` 和账号服务中的未挂载项 | 已确认活动、日界线、奖励和权益来源 |
+| 账号活动 | 账号服务中的未挂载项 | 原服活动、奖励和权益来源；本服月签到见上表 |
 
 一个模块可以同时包含已接入和候选方法，不能仅凭模块名整体判定完成。
 研究证据见 [九组汇总](../../docs/analysis/research-331/review/README.md)；历史补丁不能重新套到当前主分支。

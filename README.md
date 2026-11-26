@@ -8,7 +8,7 @@
 
 | 你想知道什么 | 打开哪里 |
 | --- | --- |
-| 已经做了哪些、还差哪些 | [12 个系统与 57 个子项的进度清单](docs/project-status/README.md) |
+| 已经做了哪些、还差哪些 | [12 个系统与 58 个子项的进度清单](docs/project-status/README.md) |
 | 下一步先做什么 | [近期三个验收目标](docs/project-status/README.md#接下来的验收顺序) |
 | 各种文档有什么用 | [中文文档导航](docs/README.md) |
 | 仓库哪些保留、归档、删除或重构 | [仓库整理清单](docs/repository-maintenance.md) |
@@ -43,6 +43,7 @@
 | [tools](tools/README.md) | 启动、提取资源、诊断、发布等工具 | 按工具说明使用 |
 | tests | 自动检查程序及其测试样本 | 开发人员 |
 | deploy | Ubuntu 上后台运行服务的配置 | 运维人员 |
+| [portal](portal/) | 网页账号入口、管理后台与配套服务 | 玩家、管理员和开发人员 |
 | assets | 登录网页素材及本机资源目录；多数游戏包不放 Git | 资源恢复人员 |
 | [docs/analysis](docs/analysis/README.md) | 原版证据、机器清单和历次研究；有些表仍被程序直接读取 | 逆向和开发人员 |
 
