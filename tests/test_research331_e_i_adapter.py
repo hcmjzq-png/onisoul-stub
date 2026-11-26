@@ -139,8 +139,10 @@ class Research331EIAdapterTest(unittest.TestCase):
                 patch.object(main, "SocialServices", return_value=self.social) as constructor:
             registry = main.build_registry()
         constructor.assert_called_once_with(self.service, atomic_players=state.atomic_players)
-        self.assertEqual(sum(h.__module__ == "app.business.placeholders"
-                             for h in registry._handlers.values()), 288)
+        for api in ("friend/sendFriendOffer", "friend/feedbackFriendOffer", "friend/getFriends",
+                    "friend/dissolutionFriend", "friend/updateFriendData", "common/periodicInquiry",
+                    "inbox/getParcels", "inbox/resolveParcels"):
+            self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders", api)
         server = http_server.serve("127.0.0.1", 0, registry)
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
@@ -257,6 +259,32 @@ class Research331EIAdapterTest(unittest.TestCase):
         self.assertEqual(state.load("a")["resources"]["gold"]["amount"], 7)
         self.reload()
         self.assertEqual(self.social.notifications({"playerId": "a"})["inboxParcel"], 0.)
+
+    def test_claim_snapshot_handles_legacy_action_points_without_minting_defaults(self):
+        for index, points in enumerate((None, {}, {"missionPoint": {"point": 3, "maxPoint": 5}})):
+            with self.subTest(points=points):
+                with state.atomic_players(("a",)) as rows:
+                    player = rows["a"]
+                    if points is None:
+                        player.pop("actionPoints", None)
+                    else:
+                        player["actionPoints"] = points
+                    parcel = self.inbox.stage_parcel(player, issuance_id=f"legacy-{index}",
+                        source={"kind": "administrator", "authority": "test", "reference": "legacy"},
+                        rewards={"item11_0000101": 7}, created_time=self.now)
+                before = state.load("a")
+                with state.atomic_players(("a",)) as rows:
+                    result = self.inbox.resolve(rows["a"], {"responses": {parcel: "accept"}})
+                after = state.load("a")
+                self.assertEqual(result["failed"], {})
+                self.assertEqual(result["inventoryStatus"]["actionPoints"], points or {})
+                self.assertEqual(after.get("actionPoints"), before.get("actionPoints"))
+                self.assertEqual("actionPoints" in after, "actionPoints" in before)
+                self.assertEqual(after["resources"]["gold"]["amount"], before["resources"]["gold"]["amount"] + 7)
+                with state.atomic_players(("a",)) as rows:
+                    replay = self.inbox.resolve(rows["a"], {"responses": {parcel: "accept"}})
+                self.assertEqual(replay["successful"][parcel]["rewards"], {})
+                self.assertEqual(state.load("a"), after)
 
 
 class _MysqlCursor:
