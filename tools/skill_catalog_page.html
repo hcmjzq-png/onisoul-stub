@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>武将技能图鉴 · 鬼武者魂</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #141b24;
+    --raised: #1a2533;
+    --line: #2b3746;
+    --text: #eef0ec;
+    --muted: #a7b2c0;
+    --gold: #e7c68b;
+    --blue: #a5c8f5;
+    --serif: "Noto Serif SC", "Songti SC", SimSun, serif;
+    --mono: Consolas, "SFMono-Regular", monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, "Microsoft YaHei", sans-serif; }
+  button, input, select { font: inherit; }
+  a { color: var(--blue); text-underline-offset: .2em; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .48; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .hero {
+    background: radial-gradient(ellipse at 87% 110%, #344351 0, transparent 61%),
+      linear-gradient(112deg, #201b1b, #171b25 58%, #162330);
+    border-bottom: 1px solid #65523b;
+  }
+  .hero-inner, main { width: min(1500px, calc(100% - 72px)); margin-inline: auto; }
+  .hero-inner { min-height: 169px; padding: 27px 0 29px; display: flex; align-items: center; justify-content: space-between; gap: 36px; }
+  .wordmark { color: var(--gold); font-size: 13px; font-weight: 680; letter-spacing: .17em; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { margin: 1px 0 3px; font: 700 clamp(33px, 4vw, 54px)/1.2 var(--serif); letter-spacing: .08em; }
+  .hero p, .muted { color: var(--muted); }
+  .hero-tools { display: flex; align-items: center; gap: 23px; }
+  .hero-count { border-right: 1px solid #58616d; padding-right: 23px; text-align: right; white-space: nowrap; }
+  .hero-count strong { display: block; color: var(--gold); font: 400 32px/1.15 Georgia, serif; font-variant-numeric: tabular-nums; }
+  .hero-count span { color: var(--muted); font-size: 12px; }
+  .button { padding: 7px 12px; color: var(--text); background: var(--panel); border: 1px solid #445063; border-radius: 6px; white-space: nowrap; }
+  .button:hover:not(:disabled) { border-color: var(--gold); }
+  main { padding-block: 24px 45px; }
+  .filters { display: grid; grid-template-columns: minmax(190px, 2fr) repeat(4, minmax(105px, 1fr)) auto; gap: 10px; align-items: end; }
+  .filters label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; }
+  input, select { display: block; width: 100%; height: 39px; padding: 0 10px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+  input::placeholder { color: #a0aab6; }
+  .workspace { display: grid; grid-template-columns: minmax(390px, .95fr) minmax(400px, 1.05fr); align-items: start; gap: 20px; margin-top: 18px; }
+  .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+  .panel-heading { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; padding: 13px 16px; }
+  .panel-heading strong { font-size: 15px; }
+  .panel-heading span, .paging { color: var(--muted); font-size: 12px; }
+  .table-scroll { max-height: 664px; overflow: auto; scrollbar-color: #4a5b70 var(--panel); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  thead th { position: sticky; top: 0; background: #1c2633; color: #b9c6d5; font-weight: 600; border-block: 1px solid var(--line); font-size: 12px; }
+  th, td { padding: 8px 9px; text-align: left; vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 15px; }
+  tbody td { border-bottom: 1px solid #283442; min-width: 30px; }
+  tbody tr:hover { background: #1b2532; }
+  tbody tr.selected { background: #253449; }
+  tbody tr.selected td:first-child { box-shadow: inset 3px 0 var(--gold); }
+  .skill-button { display: grid; text-align: left; width: 100%; padding: 0; border: none; color: var(--text); background: transparent; line-height: 1.35; overflow-wrap: anywhere; }
+  .skill-button strong { font-weight: 650; }
+  code, .skill-button small { font-family: var(--mono); font-size: .89em; color: #b6c7dc; overflow-wrap: anywhere; }
+  .skill-button small { margin-top: 3px; }
+  .numbers { font-variant-numeric: tabular-nums; }
+  .color-key { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; flex: none; border: 1px solid var(--gold); border-radius: 50%; background: #6d7887; }
+  .swatch.red { background: #813e36; }
+  .swatch.gold { background: #edc15f; }
+  .swatch.pink { background: #e895b3; }
+  .swatch.candidate { border-style: dashed; opacity: .82; }
+  .paging { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 13px; padding: 9px 12px; }
+  .paging .button { font-size: 13px; }
+  .empty { padding: 36px 10px; color: var(--muted); text-align: center; }
+  .detail { scroll-margin-top: 10px; }
+  .detail-head { background: linear-gradient(100deg, #253244, #17202b); border-bottom: 1px solid #42546a; border-radius: 8px 8px 0 0; padding: 18px 20px; }
+  .detail-head h2 { margin: 3px 0 8px; color: #f6dfb3; font: 700 29px/1.2 var(--serif); overflow-wrap: anywhere; }
+  .detail-head > p:first-child { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+  .deep-link { color: var(--blue); font-size: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 7px; color: #d9e2ed; font-size: 12px; background: #1a2533; border: 1px solid #495b73; border-radius: 4px; }
+  .tag.pending { color: #ebcd92; border-color: #746044; }
+  .section { padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .section:last-child { border-bottom: 0; }
+  .section h3 { margin-bottom: 8px; color: var(--gold); font-size: 14px; }
+  .section p + p, .section ul + p, .section dl + p { margin-top: 6px; }
+  .section ul { margin: 4px 0 0; padding-left: 1.3em; }
+  .section li + li { margin-top: 4px; }
+  .original { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; padding: 11px 13px; border-left: 2px solid #9c8059; background: #101720; }
+  .evidence { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-grid .section:nth-child(odd) { border-right: 1px solid var(--line); }
+  .detail-grid .section:last-child { border-bottom: 1px solid var(--line); }
+  dl { display: grid; grid-template-columns: minmax(75px, max-content) minmax(0, 1fr); gap: 4px 9px; margin: 0; font-size: 13px; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  dt { color: var(--muted); }
+  details summary { color: var(--blue); cursor: pointer; }
+  pre { margin: 10px 0 0; padding: 10px; color: #c5d3e5; background: #0e151d; border-radius: 5px; overflow: auto; font: 12px/1.5 var(--mono); }
+  dialog { width: min(680px, calc(100% - 24px)); max-height: 90vh; padding: 0; background: var(--panel); color: var(--text); border: 1px solid #586579; border-radius: 9px; }
+  dialog::backdrop { background: #080c12d9; }
+  dialog .panel-heading { border-bottom: 1px solid var(--line); }
+  dialog h2 { font-size: 18px; }
+  dialog .proof-list { list-style: none; padding: 0; }
+  dialog .proof-list li { margin-bottom: 8px; }
+  @media (max-width: 1050px) {
+    .hero-inner, main { width: calc(100% - 32px); }
+    .workspace { grid-template-columns: minmax(320px, .9fr) minmax(365px, 1.1fr); gap: 12px; }
+    th, td { padding-inline: 6px; }
+    th:first-child, td:first-child { padding-left: 10px; }
+    .section { padding-inline: 12px; }
+  }
+  @media (max-width: 770px) {
+    .hero-inner { min-height: 0; flex-wrap: wrap; gap: 12px; padding-block: 18px; }
+    .hero-count { text-align: left; }
+    .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .search { grid-column: 1 / -1; }
+    .filters > button { grid-column: 2; justify-self: end; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .table-scroll { max-height: 390px; }
+    .detail-head { padding-inline: 12px; }
+  }
+  @media (max-width: 400px) {
+    .hero-inner, main { width: calc(100% - 20px); }
+    .list-color { display: none; }
+    .detail-grid { grid-template-columns: minmax(0, 1fr); }
+    .detail-grid .section:nth-child(odd) { border-right: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="wordmark">鬼武者魂 · PC 原表</div>
+      <h1>武将技能图鉴</h1>
+      <p>按技能 ID 查阅战斗技、中文原文及出处。</p>
+    </div>
+    <div class="hero-tools">
+      <div class="hero-count"><strong id="total">—</strong><span>战斗技</span></div>
+      <button id="show-provenance" class="button" type="button">数据与取证</button>
+    </div>
+  </div>
+</header>
+<main>
+  <form class="filters" id="filters">
+    <label class="search">搜索<input type="search" id="query" placeholder="技能 ID、名称或中文说明" autocomplete="off" spellcheck="false"></label>
+    <label>稀有度<select id="rarity"><option value="">全部稀有度</option></select></label>
+    <label>发动时机<select id="timing"><option value="">全部时机</option></select></label>
+    <label>获得渠道<select id="source">
+      <option value="">全部渠道</option>
+      <optgroup label="发卡来源">
+        <option value="pack">卡包</option><option value="event">活动、家宝或特典</option>
+        <option value="soul">魂抽（含候选）</option>
+        <option value="overlap">已确认跨渠道</option><option value="unknown">发卡渠道待验证</option>
+      </optgroup>
+      <optgroup label="培养途径">
+        <option value="refresh">洗练候选</option><option value="predecessors">从低阶升阶</option>
+      </optgroup>
+      <optgroup id="soul-options" label="按魂色"></optgroup>
+    </select></label>
+    <label>配色<select id="color">
+      <option value="">全部配色</option>
+      <optgroup label="按颜色（含候选）">
+        <option value="red">深红／金边</option><option value="gold">金色</option><option value="pink">桃花粉</option>
+      </optgroup>
+      <optgroup label="按证据">
+        <option value="截图">原版截图</option><option value="本服样图">本服样图</option><option value="待验证">待验证</option>
+      </optgroup>
+    </select></label>
+    <button class="button" type="reset">清除筛选</button>
+  </form>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="list-heading">
+      <header class="panel-heading"><strong id="list-heading">技能列表</strong><span id="list-summary" role="status"></span></header>
+      <div class="table-scroll" id="table-scroll">
+        <table aria-label="按 ID 排序的战斗技能">
+          <thead><tr><th scope="col" aria-sort="ascending">技能／ID ↑</th><th scope="col">稀有度</th><th scope="col">时机</th><th scope="col">基础概率</th><th scope="col" class="list-color">配色证据</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <nav class="paging" aria-label="技能列表分页">
+        <button class="button" type="button" id="previous">上一页</button>
+        <span class="numbers" id="page-label"></span>
+        <button class="button" type="button" id="next">下一页</button>
+      </nav>
+    </section>
+    <article class="panel detail" id="skill-detail" aria-label="技能详情"></article>
+  </div>
+  <noscript>此图鉴需要开启 JavaScript 才能浏览。</noscript>
+</main>
+<dialog id="provenance">
+  <header class="panel-heading"><h2>数据与取证</h2><form method="dialog"><button class="button" type="submit">关闭</button></form></header>
+  <div id="proof-content"></div>
+</dialog>
+<script id="catalog-data" type="application/json">__SKILL_CATALOG_DATA__</script>
+<script>
+  "use strict";
+  const byId = (id) => document.getElementById(id);
+  const data = JSON.parse(byId("catalog-data").textContent);
+  const skills = data.skills;
+  const bySkillId = new Map(skills.map((skill) => [skill.id, skill]));
+  const count = new Intl.NumberFormat("zh-CN");
+  const pageSize = 40;
+  const state = { page: 0, selected: null, filtered: skills };
+  const pending = "待验证";
+  const timingLabels = { battle: "开战时", round: "轮到自己时" };
+  const categoryLabels = { attack: "攻击", defense: "防御", intelligence: "智略", situation: "情境", etc: "其他" };
+  const escape = (value) => String(value).replace(/[&<>"']/g, (character) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]
+  ));
+  const code = (value) => "<code>" + escape(value) + "</code>";
+  const raw = (value) => value === null || value === undefined || value === "" ? pending : code(JSON.stringify(value));
+  const optional = (value) => value === null || value === undefined || value === "" ? pending : escape(value);
+  const reference = (url, label) => '<a href="' + escape(url) + '" target="_blank" rel="noopener noreferrer">' + escape(label) + "</a>";
+  const rarityLabel = (value) => value === 1 ? "1 · 普通" : value > 1 ? value + " · 稀有" : pending;
+  const timingLabel = (value) => timingLabels[value] || (value ? value + " · " + pending : pending);
+  const skillName = (skill) => skill.name || "名称待验证";
+  const detail = byId("skill-detail");
+  const results = byId("results");
+  const searchIndex = new Map(skills.map((skill) => [
+    skill.id, [skill.id, skill.definition.images, skill.name, skill.description].join(" ").normalize("NFKC").toLowerCase()
+  ]));
+
+  function percent(value) {
+    return typeof value === "number" ? escape(value) + "%" : pending;
+  }
+
+  function probability(definition) {
+    const { minActivateRatio: min, maxActivateRatio: max } = definition;
+    if (typeof min !== "number" || typeof max !== "number") return pending;
+    return min === max ? percent(min) : percent(min) + "–" + percent(max);
+  }
+
+  function swatch(palette) {
+    return '<span class="swatch ' + escape(palette.color) + (palette.status === pending ? ' candidate' : '') + '" aria-hidden="true"></span>';
+  }
+
+  function skillLink(id, includeName = false) {
+    if (!bySkillId.has(id)) return code(id);
+    const label = includeName && bySkillId.get(id).name ? escape(bySkillId.get(id).name) + " " + code(id) : code(id);
+    return '<a href="#' + encodeURIComponent(id) + '" data-rel="' + escape(id) + '">' + label + "</a>";
+  }
+
+  function fields(pairs) {
+    return "<dl>" + pairs.map(([label, value]) => "<dt>" + escape(label) + "</dt><dd>" + value + "</dd>").join("") + "</dl>";
+  }
+
+  function section(title, content) {
+    return '<section class="section"><h3>' + escape(title) + "</h3>" + content + "</section>";
+  }
+
+  function evidence(text) { return '<p class="evidence">' + text + "</p>"; }
+
+  function listOrPending(items) {
+    return items.length ? "<ul>" + items.map((item) => "<li>" + item + "</li>").join("") + "</ul>" : "<p>" + pending + "</p>";
+  }
+
+  function asset(name) {
+    const table = data.bundle.tables[name];
+    return code(name + (table ? " · #" + table.pathId : ""));
+  }
+
+  function descriptionEvidence(skill) {
+    const key = skill.definition.desc;
+    return asset("skillMessage.json") + (key ? " · " + code(key) + ".tw" : "") +
+      (skill.descriptionLine ? " · 第 " + skill.descriptionLine + " 行" : "");
+  }
+
+  function descriptionParts(description) {
+    const conditions = [];
+    const effects = [];
+    const notes = [];
+    const prefix = /^[发發][动動]率\s*[:：]\s*\{\d+\}/;
+    for (const sourceLine of (description || "").split(/\r?\n/)) {
+      let line = sourceLine.trim();
+      if (prefix.test(line)) {
+        line = line.replace(prefix, "").trim();
+        const note = line.match(/^(?:\([^()]*\)|（[^（）]*）)/);
+        if (note) {
+          notes.push(note[0]);
+          line = line.slice(note[0].length).trim();
+        }
+      }
+      if (!line) continue;
+      if (/^[※＊]/.test(line) || /[时時][发發][动動][。.]?$/.test(line)) conditions.push(escape(line));
+      else effects.push(escape(line));
+    }
+    return { conditions, effects, notes };
+  }
+
+  function renderSources(skill) {
+    const origins = skill.origins.map((source) => (
+      "<strong>" + escape(source.label) + "</strong>" + (source.card ? " · " + escape(source.card) : "") +
+      (source.grade ? " · G" + source.grade + " 固有槽" : "") +
+      (source.candidate ? ' <span class="tag pending">ID 待验证</span>' : "") + "<br>" +
+      escape(source.proof) + " " + reference(source.url, "同期资料") +
+      (source.candidate ? "<br>另一候选 " + skillLink(source.candidate, true) : "") +
+      (source.cardPools?.length ? "<br>PC 奖池中的同一张卡 · " + source.cardPools.map(escape).join("、") +
+        "。这些鬼签是否也赋予该固有技待验证。" : "")
+    ));
+    const growth = skill.refresh.map((entry) =>
+      "<strong>G" + entry.grade + " 洗练候选</strong> · " + asset(entry.table) +
+      " · 普通权重 " + optional(entry.rate) + "／付费权重 " + optional(entry.credit));
+    if (skill.predecessors.length) {
+      growth.push("<strong>可由低阶技能升阶得到</strong> · " +
+        skill.predecessors.map((entry) => skillLink(entry.id) +
+          (entry.level === null || entry.level === undefined ? "" : "（技能 Lv." + escape(entry.level) + "）")).join("、"));
+    }
+    return listOrPending(origins) + evidence("首发与渠道独占性待验证。公告仅覆盖注明的地区或活动期。") +
+      (growth.length ? "<p><strong>培养途径</strong></p>" + listOrPending(growth) : "") +
+      (skill.refresh.length ? evidence("洗练数值为原表权重。") : "");
+  }
+
+  function matchesSource(skill, value) {
+    if (!value) return true;
+    if (value === "refresh" || value === "predecessors") return skill[value].length > 0;
+    const confirmed = skill.origins.filter((source) => !source.candidate);
+    if (value === "unknown") return confirmed.length === 0;
+    if (value === "overlap") return new Set(confirmed.map((source) => source.kind === "soul" ? source.soul : source.kind)).size > 1;
+    return skill.origins.some((source) => value === source.kind || value === source.soul);
+  }
+
+  function renderDetail() {
+    const skill = bySkillId.get(state.selected);
+    if (!skill) {
+      detail.innerHTML = '<div class="empty">没有匹配的技能。</div>';
+      return;
+    }
+    const row = skill.definition;
+    const palette = skill.palette;
+    const { conditions, effects, notes } = descriptionParts(skill.description);
+    const allModes = Array.isArray(row.battleType) && (row.battleType.length === 0 ||
+      row.battleType.length === 1 && row.battleType[0] === 0);
+    const eligibility = Array.isArray(row.inheritConditions) && row.inheritConditions.length === 0
+      ? "无额外条件（原表 []）" : raw(row.inheritConditions);
+    const comparisonFields = ["condition1A", "condition1B", "condition2A", "condition2B", "sign"].map((key) => [key, raw(row[key])]);
+    detail.innerHTML =
+      '<header class="detail-head"><p>' + code(skill.id) + '<a class="deep-link" href="#' + encodeURIComponent(skill.id) +
+        '">此技能链接</a></p><h2>' + escape(skillName(skill)) + '</h2><div class="tags">' +
+        '<span class="tag">稀有度 ' + rarityLabel(row.rarity) + '</span><span class="tag">' +
+        escape(categoryLabels[row.category] || row.category || pending) + '</span><span class="tag' +
+        (palette.status === pending ? ' pending' : '') + '">' + swatch(palette) + escape(palette.label) + " · " +
+        escape(palette.status) + "</span></div></header>" +
+      section("原中文说明", '<blockquote class="original">' +
+        (skill.description?.trim() ? escape(skill.description) : pending) + "</blockquote>" + evidence(descriptionEvidence(skill))) +
+      section("来源", renderSources(skill)) +
+      section("发动条件与概率",
+        fields([
+          ["发动时机", escape(timingLabel(row.timing))],
+          ["基础发动率", probability(row)],
+          ["战斗模式", allModes ? "全模式 · " + raw(row.battleType) : raw(row.battleType) + " · 模式中文名待验证"],
+          ["条件类型", raw(row.conditionType)]
+        ]) + (conditions.length ? listOrPending(conditions) : "") +
+        '<details><summary>条件原字段</summary>' + fields(comparisonFields) + "</details>" +
+        evidence("概率区间对应技能等级。存在战斗修正时，最终概率待验证。原文条件见 " + asset("skillMessage.json") + "。")) +
+      section("效果", listOrPending(effects) + evidence(
+        "原表首效果目标 " + raw(row.effect1Target) + "。表现分类 " + raw(row.effectCategory) + "。")) +
+      '<div class="detail-grid">' +
+      section("叠加", fields([
+        ["重复标志", typeof row.multiple === "boolean" ? (row.multiple ? "允许重复" : "禁止重复") : raw(row.multiple)],
+        ["分组", raw(row.group)], ["组内优先级", raw(row.priorityInGroup)]
+      ]) + evidence("同组叠加顺序和结算方式待验证。")) +
+      section("继承", fields([
+        ["继承标志", typeof row.inheritFlag === "boolean" ? (row.inheritFlag ? "可继承" : "不可继承") : raw(row.inheritFlag)],
+        ["继承类别", raw(row.inheritClass)],
+        ["附加条件", eligibility], ["继承品阶", raw(row.inheritGrade)],
+        ["消耗原值", raw(row.inheritCost)], ["概率原值", raw(row.inheritRatio)]
+      ]) + (notes.length ? evidence("发动率后的原文附注 " + notes.map(escape).join(" ")) : "")) +
+      section("升阶", fields([
+        ["目标技能", row.changeId === "none" ? "无升阶目标" : row.changeId ? skillLink(row.changeId, true) : pending],
+        ["技能等级", row.changeId === "none" ? "—" : raw(row.changeLevel)],
+        ["升级方式", raw(row.levelUpType)]
+      ]) + evidence("武将技能槽和解锁品阶按卡实例读取。此表无法逐条确认。")) +
+      section("配色", "<p>" + swatch(palette) + " " + escape(palette.label) + " · " + escape(palette.status) + "</p>" +
+        evidence(escape(palette.proof) + (palette.url ? " " + reference(palette.url, "国服同期资料") : "")) +
+        evidence("字图索引 " + raw(row.images) + "。")) +
+      "</div>" +
+      section("原始记录", evidence(asset("skill.json") + " · " + code(skill.id) +
+        "　名称 " + asset("skillMessage.json") + " · " + raw(row.name) +
+        (skill.nameLine ? " · 第 " + skill.nameLine + " 行" : "")) +
+        '<details><summary>查看完整技能原字段</summary><pre>' + escape(JSON.stringify(row, null, 2)) + "</pre></details>");
+  }
+
+  function updateSelection() {
+    for (const button of results.querySelectorAll("[data-id]")) {
+      const active = button.dataset.id === state.selected;
+      button.closest("tr").classList.toggle("selected", active);
+      if (active) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
+  }
+
+  function renderList() {
+    const total = state.filtered.length;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const start = state.page * pageSize;
+    const rows = state.filtered.slice(start, start + pageSize);
+    byId("list-summary").textContent = total
+      ? count.format(total) + " 条 · 显示 " + count.format(start + 1) + "–" + count.format(start + rows.length)
+      : "0 条";
+    byId("page-label").textContent = (state.page + 1) + " / " + pageCount;
+    byId("previous").disabled = state.page === 0;
+    byId("next").disabled = state.page + 1 >= pageCount;
+    results.innerHTML = rows.length ? rows.map((skill) => {
+      const row = skill.definition;
+      const palette = skill.palette;
+      return '<tr><td><button type="button" class="skill-button" data-id="' + escape(skill.id) + '"><strong>' +
+        escape(skillName(skill)) + "</strong><small>" + escape(skill.id) + "</small></button></td><td>" +
+        rarityLabel(row.rarity) + "</td><td>" + escape(timingLabel(row.timing)) +
+        '</td><td class="numbers">' + probability(row) + '</td><td class="list-color"><span class="color-key">' +
+        swatch(palette) + escape(palette.status) + "</span></td></tr>";
+    }).join("") : '<tr><td colspan="5" class="empty">没有匹配结果。可以按完整 ID 搜索或清除筛选。</td></tr>';
+    updateSelection();
+    byId("table-scroll").scrollTop = 0;
+  }
+
+  function selectSkill(id, ensureVisible = false) {
+    if (!bySkillId.has(id)) return;
+    const index = state.filtered.findIndex((skill) => skill.id === id);
+    if (ensureVisible) {
+      if (index < 0) {
+        for (const control of document.querySelectorAll("#filters input, #filters select")) control.value = "";
+        state.filtered = skills;
+      }
+      state.page = Math.floor((index < 0 ? state.filtered.findIndex((skill) => skill.id === id) : index) / pageSize);
+      renderList();
+    }
+    state.selected = id;
+    if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+    renderDetail();
+    updateSelection();
+    if (ensureVisible) results.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+    if (matchMedia("(max-width: 770px)").matches) detail.scrollIntoView({ block: "start" });
+  }
+
+  function filter() {
+    const terms = byId("query").value.normalize("NFKC").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const rarity = byId("rarity").value;
+    const timing = byId("timing").value;
+    const source = byId("source").value;
+    const color = byId("color").value;
+    state.filtered = skills.filter((skill) =>
+      terms.every((term) => searchIndex.get(skill.id).includes(term)) &&
+      (!rarity || String(skill.definition.rarity) === rarity) &&
+      (!timing || skill.definition.timing === timing) &&
+      (!color || skill.palette.status === color || skill.palette.color === color) &&
+      matchesSource(skill, source)
+    );
+    state.page = 0;
+    const selectionIndex = state.filtered.findIndex((skill) => skill.id === state.selected);
+    if (selectionIndex < 0 || selectionIndex >= pageSize) state.selected = state.filtered[0]?.id || null;
+    history.replaceState(null, "", location.href.split("#", 1)[0] + (state.selected ? "#" + state.selected : ""));
+    renderList();
+    renderDetail();
+  }
+
+  function showPage(direction) {
+    state.page += direction;
+    renderList();
+  }
+
+  function initializeEvidence() {
+    const bundle = data.bundle;
+    const counts = data.counts;
+    const tableList = Object.entries(bundle.tables).sort(([a], [b]) => a.localeCompare(b)).map(([name, source]) =>
+      "<li>" + asset(name) + "<br><span class=\"evidence\">SHA-256 " + code(source.sha256) + "</span></li>").join("");
+    byId("proof-content").innerHTML =
+      section("收录范围",
+        "<p>PC 原表中类型为战斗技、带字图索引的 " + count.format(counts.total) + " 条记录。"
+        + count.format(counts.described) + " 条有中文说明。"
+        + count.format(counts.growth) + " 条有洗练或升阶证据，"
+        + count.format(counts.acquisition) + " 条已对到卡包、活动或鬼签的历史发卡证据。"
+        + " 中文原文取自 `tw` 字段。原文的占位符按原样保留。</p>") +
+      section("PC 原版鬼签奖池",
+        "<p>七类鬼签共覆盖 " + count.format(data.lotteryCards) + " 个不同武将道具 ID。奖池的权重按奖品写入。"
+        + " 固有技 ID 需要当期公告或能读到技能的发卡回包补证。</p>" +
+        fields(Object.entries(data.lottery).map(([soul, pool]) => [soul, pool.count + " 张武将卡 · " + asset(pool.table)])) +
+        evidence(asset("lottery.json") + " → 当期奖池 → " + asset("item01.json") + " → " + asset("character.json") + "。")) +
+      section("客户端判读依据",
+        listOrPending([
+          code("CharacterConflateFablic.cs:34,650") + " · 稀有标记门槛。",
+          code("deckMessage.json:244–245") + " · 开战与轮到自己时的客户端文案。",
+          code("SkillTableAccessor.cs:204–219") + " · 依据技能等级计算基础发动率。",
+          code("CharacterConflatePreviewSkillType.cs:25,67–73") + " · 全模式判定。",
+          code("BattleEventList_RoundSkill.cs:143") + " · 技能表现分类。",
+          code("SkillTableAccessor.cs:163–181") + "、" + code("BattleEventList_RoundSkill.cs:35–39") + " · 字图按技能索引读取，大小字图各有后缀。",
+          code("CharacterStatus.cs:205–215") + " · 读取卡实例的技能和解锁状态。"
+        ]) + evidence("截图与本服样图逐条注明。三张粉色样图都对应稀有度 3。其余稀有度 3 的字图颜色需逐条核实。")) +
+      section("原始 PC Bundle", "<p>" + code(bundle.name) + "</p>" +
+        evidence("SHA-256 " + code(bundle.sha256)) + '<ul class="proof-list">' + tableList + "</ul>");
+  }
+
+  byId("total").textContent = count.format(data.counts.total);
+  for (const [value, total] of Object.entries(data.counts.rarity)) {
+    byId("rarity").add(new Option(rarityLabel(Number(value)) + "（" + count.format(total) + "）", value));
+  }
+  for (const timing of new Set(skills.map((skill) => skill.definition.timing).filter(Boolean))) {
+    byId("timing").add(new Option(timingLabel(timing), timing));
+  }
+  for (const soul of Object.keys(data.lottery)) {
+    byId("soul-options").append(new Option(soul + "鬼签" + (soul === "黄魂" ? "（ID 待验证）" : ""), soul));
+  }
+  byId("query").addEventListener("input", filter);
+  byId("filters").addEventListener("change", (event) => { if (event.target.tagName === "SELECT") filter(); });
+  byId("filters").addEventListener("submit", (event) => event.preventDefault());
+  byId("filters").addEventListener("reset", () => setTimeout(filter, 0));
+  byId("previous").addEventListener("click", () => showPage(-1));
+  byId("next").addEventListener("click", () => showPage(1));
+  results.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-id]");
+    if (button) selectSkill(button.dataset.id);
+  });
+  detail.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-rel]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectSkill(link.dataset.rel, true);
+  });
+  byId("show-provenance").addEventListener("click", () => byId("provenance").showModal());
+  window.addEventListener("hashchange", () => selectSkill(location.hash.slice(1), true));
+  initializeEvidence();
+  const initial = location.hash.slice(1);
+  if (bySkillId.has(initial)) selectSkill(initial, true);
+  else {
+    state.selected = skills[0]?.id || null;
+    renderList();
+    renderDetail();
+  }
+</script>
+</body>
+</html>

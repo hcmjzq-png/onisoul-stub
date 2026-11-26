@@ -1,0 +1,92 @@
+{
+  "checked_date": "2026-11-19",
+  "scope": "questNo 1..8, clientEnable=true; excludes tutorial and future arcs",
+  "episode_count": 40,
+  "area_count": 400,
+  "title_matched_video_count": 22,
+  "title_matched_area_count": 20,
+  "frame_verified_area_count": 20,
+  "playback_verified_video_count": 22,
+  "fully_recovered_episode_count": 0,
+  "original_episode_summary_count": 5,
+  "placeholder_episode_summary_count": 20,
+  "missing_episode_summary_count": 15,
+  "script_trigger_count": 38028,
+  "unique_script_refs": 2280,
+  "section_config_count": 6000,
+  "original_writing_started": false,
+  "pc_tables": [
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0001.json",
+      "sha256": "c8c4a293e6565a09c0a3c91fa08c8cef56202fe1e13d4272b5e6d29a104db693"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0002.json",
+      "sha256": "2c69f617f5ce18e1dd33f3d102852cdbe40c9409106bce3e070eeb28e7b28c46"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0003.json",
+      "sha256": "b72c39bc7f7679caf9048ef4e2ecd7c7913b333966f50929df7ff45c4e388b4d"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0004.json",
+      "sha256": "a72cc8e643ba92080bed62624a4d48a339723093de26e203f5bbf44fc741e619"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0005.json",
+      "sha256": "67c0ee8ff25e86a4d9624b59b358e4dca4bdaab81c19e8bff40dd0aa76b17fbb"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0006.json",
+      "sha256": "363e1015d07fef522f95c4ff95308f3553f864ea2051215b5e0504e10fb2cad7"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0007.json",
+      "sha256": "3a59eeef7fc07026e0b21bfbe40797e73fdf3ce5b76bf62a9255011819f39e15"
+    },
+    {
+      "file": "work/quest-contract-20261115/all-tables/quest_1_0008.json",
+      "sha256": "ff504e09f98a1730c26cd688ede8a1b2068f92437a3e40146e203203715fbdb0"
+    }
+  ],
+  "patrol_first_two": {
+    "area_count": 20,
+    "section_config_count": 300,
+    "script_trigger_count": 1823,
+    "previous_frame_observation_count": 41,
+    "additional_staging_sample_count": 12,
+    "fully_recovered_area_count": 0,
+    "dialogue_complete": false,
+    "continuous_staging_complete": true,
+    "all_branches_verified": false,
+    "dossier": "patrol-first-two.md",
+    "authoring_template": "../../story-authoring/chapter.template.md",
+    "authoring_template_runtime_integrated": false,
+    "original_demo_is_separate_from_recovery": true,
+    "continuous_reviewed_area_count": 20,
+    "continuous_reviewed_video_count": 20,
+    "reviewed_panel_count": 474,
+    "choice_event_count": 7,
+    "encounter_count": 20,
+    "video_staging_order_complete": true,
+    "coverage": "continuous-review-coverage.tsv",
+    "pages": "continuous-review-pages.tsv",
+    "structured_review": "continuous-review.json",
+    "original_native_scripts_recovered": false,
+    "precise_native_effect_durations_recovered": false,
+    "audio_reviewed": false,
+    "authoring_template_function_types": [
+      "对话",
+      "探索",
+      "事件",
+      "战斗"
+    ],
+    "authoring_page_draft": "../../story-authoring/patrol-first-two.draft.md",
+    "authoring_branch_states": "../../story-authoring/patrol-first-two.branches.tsv",
+    "translated_text_page_count": 0,
+    "missing_routes_disabled_in_draft": true,
+    "placeholder_text": "剧情生成中",
+    "placeholder_page_count": 474
+  },
+  "continuous_reviewed_video_count": 20
+}
