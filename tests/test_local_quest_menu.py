@@ -1,9 +1,13 @@
+import json
+import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from app.business.local_quest_menu import LocalQuestMenu
+from app.business.local_quest_menu import LocalQuestMenu, register_closed_mode_open_quest
+from app.business.registry import Registry
 from app.main import build_registry
 from tests import test_research331_b_story as story_fixture
+from tests import test_story_quest_mvp as mvp_fixture
 from tools.native_story_preview import NativeStoryPreview
 
 
@@ -71,7 +75,6 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertFalse(body["succeeded"])
         self.assertEqual(body["errorReason"], "authentication required")
         cases = [(local, kind) for kind in ("random", "random2", "event4", [])]
-        cases += [(self.registry(None), "event")]
         for registry, kind in cases:
             with self.subTest(kind=kind):
                 status, body = registry.dispatch("quest/openQuest", {"questType": kind}, self.session)
@@ -111,3 +114,101 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertFalse(query("getChapterData", questId=2, chapterId=1)["succeeded"])
         self.assertIn("no stub response", query("executeQuestEx", questId=1, chapterId=2)["errorReason"])
         self.assertEqual(self.story.saved(), before)
+
+
+class ClosedModeMenuRegistryTest(unittest.TestCase):
+    def setUp(self):
+        self.story = mvp_fixture.StoryMvpTests()
+        self.story.setUp()
+        self.service, self.session = self.story.service, self.story.session
+
+    def registry(self, role):
+        self.enterContext(patch.dict(os.environ, dict(ONI_ENVIRONMENT=role, ONI_INSTANCE_ID="menu-fixture",
+                                                      ONI_BUILD_ID="test")))
+        with patch("app.main.GameplayService", return_value=self.service), patch(
+                "app.business.local_quest_debug.enabled", return_value=False):
+            return build_registry()
+
+    def snapshot(self):
+        return json.dumps(self.story.states.rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+    def test_real_menu_sequence_is_read_only_in_local_and_cloud_registry(self):
+        for role in ("local-test", "cloud", ""):
+            with self.subTest(role=role):
+                registry = self.registry(role)
+                before = self.snapshot()
+                calls = [("getQuestProgress", {}),
+                         ("getQuestCompleteFlags", {"questType": "story"}),
+                         ("getQuestRewardOpenFlags", {"questType": "story", "questId": 1}),
+                         ("getChapterData", {"questType": "story", "questId": 1, "chapterId": 1})]
+                calls += [("openQuest", {"questType": kind})
+                          for kind in ("event2", "event", "event3", "random", "random2")]
+                with patch.object(self.service, "save_state") as save, patch(
+                        "app.state.atomic") as atomic, patch("app.db._connect", side_effect=AssertionError("DB access")):
+                    for name, params in calls:
+                        status, body = registry.dispatch("quest/" + name, params, self.session)
+                        self.assertEqual(status, 200, body)
+                        self.assertNotIn("errorReason", body, body)
+                        if name == "openQuest":
+                            self.assertEqual(body, dict(succeeded=True, now=body["now"],
+                                questType=params["questType"], questIds={}, addWork=False))
+                            self.assertIs(type(body["now"]), float)
+                            self.assertIs(body["succeeded"], True)
+                            self.assertIs(body["addWork"], False)
+                        self.assertEqual(self.snapshot(), before)
+                    save.assert_not_called()
+                    atomic.assert_not_called()
+
+    def test_closed_probes_require_login_and_never_load_player_or_database(self):
+        for role in ("local-test", "cloud", ""):
+            registry = self.registry(role)
+            with patch.object(self.service, "load_state") as load, patch.object(
+                    self.service, "save_state") as save, patch("app.state.atomic") as atomic, patch(
+                    "app.db._connect", side_effect=AssertionError("DB access")):
+                for kind in ("event", "event2", "event3", "random", "random2"):
+                    for session in (None, {}, {"playerId": ""}, self.session):
+                        with self.subTest(role=role, kind=kind, logged_in=bool(session and session.get("playerId"))):
+                            status, body = registry.dispatch("quest/openQuest", {"questType": kind}, session)
+                            self.assertEqual(status, 200)
+                            if session and session.get("playerId"):
+                                self.assertIs(body["succeeded"], True)
+                                self.assertNotIn("errorReason", body)
+                            else:
+                                self.assertIs(body["succeeded"], False)
+                                self.assertEqual(body["errorReason"], "authentication required")
+                load.assert_not_called()
+                save.assert_not_called()
+                atomic.assert_not_called()
+
+    def test_unknown_or_write_shaped_requests_keep_original_rejection(self):
+        registry = self.registry("cloud")
+        before = self.snapshot()
+        cases = [{"questType": kind} for kind in ("unknown", "", None, [], "event4")] + [{}]
+        cases += [{"questType": kind, **extra} for kind in ("event", "random")
+                  for extra in ({"operationId": "a" * 32}, {"addWork": True}, {"questId": 1})]
+        for params in cases:
+            with self.subTest(params=params):
+                status, body = registry.dispatch("quest/openQuest", params, self.session)
+                self.assertEqual(status, 200)
+                self.assertIs(body["succeeded"], False)
+                self.assertIn("no stub response", body["errorReason"])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_wrapper_changes_only_open_and_delegates_original_objects(self):
+        registry = Registry()
+        previous = Mock(return_value={"previous": True})
+        for api in ("quest/openQuest", "quest/getChapterData", "quest/getQuestProgress",
+                    "quest/getQuestCompleteFlags", "quest/getQuestRewardOpenFlags"):
+            registry.register(api, previous)
+        before = dict(registry._handlers)
+        register_closed_mode_open_quest(registry, self.service)
+        self.assertEqual({api for api in before if before[api] is not registry._handlers[api]}, {"quest/openQuest"})
+        for params in ({"questType": "story"}, {"questType": "unknown"}, {},
+                       {"questType": "event", "operationId": "a" * 32}):
+            status, body = registry.dispatch("quest/openQuest", params, self.session)
+            self.assertEqual(status, 200)
+            self.assertIs(body, previous.return_value)
+            self.assertIs(previous.call_args.args[0], params)
+            self.assertIs(previous.call_args.args[1], self.session)
+        registry.dispatch("quest/openQuest", {"questType": "random2", "token": "fixture"}, self.session)
+        self.assertEqual(previous.call_count, 4)

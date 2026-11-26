@@ -16,6 +16,7 @@ from app.business.local_equip_debug import register as register_local_equip_debu
 from app.business.local_inventory_debug import register as register_local_inventory_debug
 from app.business.local_lottery import register as register_local_lottery
 from app.business.local_production_debug import register as register_local_production_debug
+from app.business.local_quest_menu import register_closed_mode_open_quest
 from app.business.local_raid_debug import register as register_local_raid_debug
 from app.business.local_state_debug import register as register_local_state_debug
 from app.business.local_turf_campaign import register as register_local_turf_campaign
@@ -57,6 +58,7 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     register_periodic(registry, notification_provider=social.notifications)
     register_patrol_story(registry, gameplay)
     StoryQuest(gameplay).register(registry)
+    register_closed_mode_open_quest(registry, gameplay)
     register_local_quest_debug(registry, gameplay)
     register_local_lottery(registry, gameplay)
     register_local_inventory_debug(registry, gameplay)
