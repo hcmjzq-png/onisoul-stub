@@ -1,8 +1,9 @@
 """Normal-client stat stones and removal, using existing table-backed rules.
 
-Each accepted HTTP call is one use, as with the existing recovery-potion API.
-The original request has no operation ID: identical new uses and resends cannot
-be distinguished. No body hash, time bucket or invented nonce is introduced.
+Original requests have no operation ID: identical new uses and resends cannot
+be distinguished, so each accepted legacy call remains one use. Explicit
+operationId calls use CardGrowthServices.call's bounded, atomic receipts for
+both stones and skill pearls. No time bucket suppresses legitimate new clicks.
 """
 from __future__ import annotations
 
