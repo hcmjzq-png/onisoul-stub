@@ -256,7 +256,7 @@ public static class PatchPatrolClient
         // Update runs after Start and the first native sequence initialization.
         // Waiting here also avoids setReady being overwritten by FlowManager.Start.
         var update = flow.Methods.Single(m => m.Name == "Update");
-        var ui = update.Body.GetILProcessor(); var end = update.Body.Instructions.Last();
+        var ui = update.Body.GetILProcessor(); var end = CheckedUpdateReturn(update);
         ui.InsertBefore(end, ui.Create(OpCodes.Ldarg_0));
         ui.InsertBefore(end, ui.Create(OpCodes.Ldfld, flow.Fields.Single(f => f.Name == "bReady")));
         ui.InsertBefore(end, ui.Create(OpCodes.Brfalse, end));
@@ -299,4 +299,23 @@ public static class PatchPatrolClient
 
     private static System.Collections.Generic.IEnumerable<Instruction> Instructions(Instruction start, Instruction end)
     { for (var i = start; i != end; i = i.Next) yield return i; }
+
+    private static bool InRegion(MethodBody body, Instruction point, Instruction start, Instruction end)
+    {
+        if (start == null) return false;
+        int index = body.Instructions.IndexOf(point);
+        return index >= body.Instructions.IndexOf(start) &&
+            (end == null || index < body.Instructions.IndexOf(end));
+    }
+
+    private static Instruction CheckedUpdateReturn(MethodDefinition update)
+    {
+        var end = update.Body.Instructions.LastOrDefault();
+        if (end == null || end.OpCode != OpCodes.Ret || update.Body.ExceptionHandlers.Any(handler =>
+            InRegion(update.Body, end, handler.TryStart, handler.TryEnd) ||
+            InRegion(update.Body, end, handler.HandlerStart, handler.HandlerEnd) ||
+            InRegion(update.Body, end, handler.FilterStart, handler.HandlerStart)))
+            throw new InvalidOperationException("BattleFlowManager.Update injection requires an unprotected terminal ret");
+        return end;
+    }
 }

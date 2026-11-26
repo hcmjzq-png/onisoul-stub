@@ -14,7 +14,7 @@
 | 恶鬼出现没有可见提醒 | eventType=8 先停止自动，安全调用一次奖励展示，再激活恶鬼按钮、播放遭遇语音，用原生标题和两项选择提醒；“稍后”返回探索。 | 原 `playItemGainDemo` 对空 rewardInfo 安全，结束时清空；兼容 A 组同格恶鬼＋普通掉落。提醒是本服兼容演出，不是找回的原版脚本。 |
 | BGM 没有播放 | 探索开场／恢复调用原生播放，推进沿原切曲；战斗仍由原生 StartSound 决定曲目。缺曲通过独立 bgm 覆盖层提供真实原曲库替代。 | 不改 `music.json` 或服务端战斗逻辑。仅改变目标 AudioClip 名与容器键，音频负载保持源字节一致。 |
 
-恢复 pending 直接进战斗，不执行推进或新增扣点。CanStep 失败仍是停自动 → 一次点数弹窗 → 等新输入；20 脚本 × 手动／普通自动／完整自动，共 60 组路径通过。
+恢复 pending 直接进战斗，不执行推进或新增扣点。CanStep 失败仍是停自动 → 一次点数弹窗 → 等新输入。“60 组零点路径”准确指 20 份生成脚本 × 手动／普通自动／完整自动的 60 组指令路径静态执行：模拟 `quest_localCanStep` 返回 0，确认停止自动、点数弹窗恰好一次、再次阻塞于输入等待且不调用 `quest_stepNext`；不是 60 次原 PC 实测，也不代替服务端扣点、自然恢复及费用边界验收。
 
 ## 资产来源与逐包反读
 
@@ -40,6 +40,8 @@
 | mm_08、mm_12、mm_16_strings_mute | mm_02 | audio_fallback |
 | mm_09、mm_09_rhythm_mute、mm_13、mm_17_rhythm | mm_03 | audio_fallback |
 
+这 10 首 `audio_fallback` 在 local-test 中按目标 bgm 包名全局覆盖，并不限于前两话：开启巡检及完整 presentation overlay 后，任何场景请求这些包名都会命中替代曲，包含其他战斗／场景对 `mm_12`、`mm_13` 的请求。生产环境不启用此路由；需要收窄本地影响时设置 `disabled_categories: ["bgm"]`，回退到底层原包（底层仍缺曲时会恢复缺曲状态），不修改 `music.json`。
+
 源 SHA256：mm_01 `1ccab366e85de6075add61ee17e5a2151244e245c3819482edae12f3722ea4d3`；mm_02 `e686db9ee9ea03c2c6e7923f1b4232fb70018c98c10b8194d6ac03f8c97773d4`；mm_03 `ab064107e800cde656f33dde0cca1df3469b887bed314895f11c671691eb0e64`。每个目标产物 SHA256 见审阅清单。原曲档案的 LZMA level 带填充，构建器从 UnityPy 解析后的有界 serialized node 重封为严格 PC 包，没有放宽通用解包器校验或改源文件。
 
 ## 构建、同步与撤回
@@ -52,15 +54,20 @@ python tools/sync_story_combo.py <new-delivery.zip>
 
 构建仅接受显式审阅目录，保护原资源与既有运行端；`--resume` 复用完成的反读检查点，仅修正变化的生成脚本，不反复重建已通过资产。UnityPy/Pillow/IL 工具均延迟导入，无 UnityPy 环境可运行项目测试，离线构建缺依赖会给出明确提示。
 
-打包纳入全部 124 个演出文件、manifest、路由和配置；新内容置于 `patrol-first-two/presentation/`，保留旧合体包。同步器检查精确 ZIP 清单、哈希及整套演出完整性，执行仍受原有“代码已合并＋现有本地安装＋私有备份”门禁保护，本批没有执行 `--apply`。
+PR #139 与 PR #137 必须同批合并；owner 合并后，必须从同时包含两者的新 `main` 重建组合 ZIP，再同步既有本地测试服。不得直接 sync 合并前的旧 ZIP，包括本批早期审阅 ZIP，否则其中携带的旧服务端载荷可能覆盖 #137 修复。
 
-路由仅在 local-test 且旧巡检 active.json 已存在时启用，只接受 manifest 白名单中的 cch／stq／bgm、指定 questAssets 和 app；不开放任意 scene 包。现有 r25 发布清单与本批路径冲突为 0。移走 presentation manifest 可撤回整套演出；设置 `disabled_categories: ["bgm"]` 可仅撤回配乐兼容包；完整回滚使用同步器生成的私有 restore-list，包括 rootRevision。
+打包纳入全部 124 个演出文件、manifest、路由和配置；新内容置于 `patrol-first-two/presentation/`，保留旧合体包。`mergeGateFiles` 覆盖每一个打入 ZIP 的 `server/` 源文件，包含未在本 PR 改动的 `BACKEND` 文件及随包交付的文档；`require_merged` 拒绝缺少任何 server 文件门禁的旧 ZIP，并逐项核对 `origin/main`，main 变化后旧包必须重建。同步器继续检查精确 ZIP 清单、哈希及整套演出完整性，执行仍受“代码已合并＋现有本地安装＋私有备份”门禁保护，本批没有执行 `--apply`。
+
+路由仅在 local-test 且旧巡检 active.json 已存在时启用，只接受 manifest 白名单中的 cch／stq／bgm、指定 questAssets 和 app；不开放任意 scene 包。manifest 按 `(mtime_ns, size)` 缓存解析结果，每次请求仍检查所有声明文件的存在性／大小，SHA256 按文件版本缓存；manifest 声明的 app 缺失或任何文件校验失败时整套回退，不让新 stq 运行在旧 app 上。现有 r25 发布清单与本批路径冲突为 0。移走 presentation manifest 可撤回整套演出；设置 `disabled_categories: ["bgm"]` 可仅撤回配乐兼容包；完整回滚使用同步器生成的私有 restore-list，包括 rootRevision。
 
 拿到缺失真曲后，把原包放入独立目录，以 `--original-bgm <recovered-original-dir>` 重建；对应目标自动记录为 `repacked_original`、`restored_original: true`，仍使用相同包名和路由，无须改代码或音乐表。
 
 ## 验收范围
 
-- 默认有 UnityPy 环境的全量 unittest：1622 项，0 failures／errors，76 skipped；无 UnityPy 项目 venv：1622 项，0 failures／errors，80 skipped。最后增加的替补标签测试在两环境定向通过；已通过的无关全量检查未重复。现有 ResourceWarning 为测试文件未关闭提示，不是失败。
-- 指定真实审阅目录的演出专项 14 项全部通过、无 skip：真实音频重封、124 文件哈希、20 脚本＋60 零点路径、替补可见标签、桥接实际 IL 执行（权威战报前不跳、消费仅一次、完整动画、错 encount、重播、非法选择与 Boss 不挂偏好）。
+2026-11-27 合并前加固：覆盖全 server 载荷的门禁、缺失／损坏 app 时 stq/cch/bgm 整体回退及缓存更新已加定向测试；Pillow 测试缺依赖时 skip；客户端注入点要求末尾是异常处理保护区外的 `ret`，缺失纹理错误包含人物、目标名与源包上下文。此轮只使用既有分析 Python、原资源及审阅目录，未访问运行目录；无 UnityPy 全量检查采用进程内禁止导入可选包的方式，不新建环境。
+
+- 加固后有／无 UnityPy 的全量 unittest 各 1628 项，均 0 failures／errors，分别 76／80 skipped；缺 Pillow 的标签测试单独验证为 skip。现有 ResourceWarning 为测试文件未关闭提示，不是失败。
+- 指定真实审阅目录的演出专项 19 项全部通过、无 skip：真实音频重封、124 文件哈希、20 脚本＋60 组零点指令路径静态执行、替补可见标签、桥接实际 IL 执行、旧 ZIP 门禁、manifest 缓存及 app 缺失／损坏整体回退。
+- 实际原程序集可通过新增注入点检查，生成程序集 SHA256 保持不变；构造的非 ret、异常处理器内 ret、空方法体均被拒绝。实际旧审阅 ZIP 缺少 13 个 server 载荷门禁，已验证会在 fetch 或运行目录访问前被拒绝；该旧包不得部署。
 - `tools/contract_check.py`：402 端点，0 问题；`tools/check_public_config.py` 和提交前 `--staged` 检查 0 findings。
 - 未改新业务接口；本批改善客户端演出与资产交付。下一步是 owner 合并后按既有客户端做一批实机回归，特别核对转场、名牌／语音时机、双选直达结算、同格恶鬼掉落及配乐实际听感；本页不把结构反读写成原 PC 验收通过。

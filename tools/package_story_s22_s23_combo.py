@@ -85,7 +85,7 @@ def package(stage22: Path, combo: Path, commit: str, output: Path, presentation:
     changes = subprocess.check_output(["git", "diff", "--name-only", BASE, commit], cwd=ROOT).decode().splitlines()
     gates = [dict(path=name, sha256=hashlib.sha256(subprocess.check_output(
         ["git", "show", commit+":"+name], cwd=ROOT)).hexdigest())
-        for name in changes if not name.startswith("docs/")]
+        for name in merge_gate_paths(changes, sources)]
     if not gates or subprocess.call(["git", "diff", "--quiet", commit, "--", *sources_to_repo_paths(sources)], cwd=ROOT):
         raise ValueError("package source must be committed")
     manifest = dict(schema="story-s22-s23-combo-delivery-v1", sourceCommit=commit, baseCommit=BASE,
@@ -110,6 +110,13 @@ def package(stage22: Path, combo: Path, commit: str, output: Path, presentation:
 
 def sources_to_repo_paths(sources):
     return [name.removeprefix("server/") for name in sources if name.startswith("server/")] + ["tools", "tests"]
+
+
+def merge_gate_paths(changes, sources):
+    # An unchanged payload can still overwrite newer main code at deployment.
+    # Include every shipped server source, even docs carried by BACKEND.
+    return sorted({name for name in changes if not name.startswith("docs/")} |
+                  {name.removeprefix("server/") for name in sources if name.startswith("server/")})
 
 
 def main():

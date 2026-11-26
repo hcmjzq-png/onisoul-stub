@@ -59,9 +59,13 @@ def verify_archive(path):
 
 
 def require_merged(repo, manifest):
-    subprocess.run(["git", "-C", str(repo), "fetch", "origin", "main"], check=True)
     if not manifest.get("mergeGateFiles"):
         raise ValueError("missing merge proof")
+    server_paths = {row["runtimePath"].removeprefix("server/") for row in manifest["files"]
+                    if row["runtimePath"].startswith("server/")}
+    if not server_paths <= {gate["path"] for gate in manifest["mergeGateFiles"]}:
+        raise ValueError("server payload missing merge proof; rebuild delivery from merged main")
+    subprocess.run(["git", "-C", str(repo), "fetch", "origin", "main"], check=True)
     for gate in manifest["mergeGateFiles"]:
         if not safe_relative(gate["path"]):
             raise ValueError("unsafe merge gate path")

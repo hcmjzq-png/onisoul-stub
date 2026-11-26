@@ -1,27 +1,88 @@
 """Local-only native story overlay; original assets remain on disk untouched."""
 from app import environment
+from functools import lru_cache
 from pathlib import Path
+import hashlib
 import json
 import re
+import stat
 
 
-def presentation_file(stage, relative):
-    """Removing the manifest withdraws the entire compatibility presentation."""
-    root = stage / "presentation"
+def _allowed_file(relative):
+    return isinstance(relative, str) and (relative == "app.unity3d" or
+        re.fullmatch(r"(?:stq|cch|bgm)/[0-9a-f]{32}\.unity3d", relative) is not None or
+        relative == "scene/4313f662f5b84d1790d4e7f1836b45ad.unity3d")
+
+
+@lru_cache(maxsize=8)
+def _load_manifest(path, mtime_ns, size):
+    """Parse once per manifest revision; never cache a file's existence here."""
     try:
-        manifest = json.loads((root / "presentation-manifest.json").read_bytes())
+        manifest = json.loads(path.read_bytes())
+        current = path.stat()
+        if (current.st_mtime_ns, current.st_size) != (mtime_ns, size):
+            return None
     except (OSError, ValueError):
         return None
     if not isinstance(manifest, dict) or manifest.get("schema") != "story-presentation-delivery-v1" or manifest.get("issues") != []:
         return None
     records = manifest.get("files")
-    if not isinstance(records, list) or not all(isinstance(row, dict) for row in records):
+    if not isinstance(records, list) or not records:
         return None
-    if relative.split("/")[0] in manifest.get("disabled_categories", []):
+    checked = []
+    for row in records:
+        if (not isinstance(row, dict) or not _allowed_file(row.get("file")) or
+                type(row.get("bytes")) is not int or row["bytes"] <= 0 or
+                not isinstance(row.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])):
+            return None
+        checked.append((row["file"], row["bytes"], row["sha256"]))
+    names = [row[0] for row in checked]
+    disabled = manifest.get("disabled_categories", [])
+    if (len(names) != len(set(names)) or "app.unity3d" not in names or
+            not isinstance(disabled, list) or not all(isinstance(c, str) for c in disabled) or
+            "app.unity3d" in disabled):
         return None
-    if relative == "app.unity3d" or re.fullmatch(r"(?:stq|cch|bgm)/[0-9a-f]{32}\.unity3d", relative) or relative == "scene/4313f662f5b84d1790d4e7f1836b45ad.unity3d":
-        if any(row.get("file") == relative for row in records):
-            return root, Path(relative)
+    # App is the dependency shared by every new script/asset in this overlay.
+    checked.sort(key=lambda row: row[0] != "app.unity3d")
+    return tuple(checked), frozenset(disabled)
+
+
+@lru_cache(maxsize=512)
+def _file_matches(path, mtime_ns, size, ctime_ns, expected_sha256):
+    try:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest() == expected_sha256
+    except OSError:
+        return False
+
+
+def presentation_file(stage, relative):
+    """Enable the complete verified set together; missing/corrupt app disables all."""
+    if not _allowed_file(relative):
+        return None
+    root = (stage / "presentation").resolve()
+    path = root / "presentation-manifest.json"
+    try:
+        info = path.stat()
+        loaded = _load_manifest(path, info.st_mtime_ns, info.st_size)
+        if loaded is None:
+            return None
+        records, disabled = loaded
+        # Re-stat every declared file even on a cached manifest. Atomic syncs
+        # and repairs become visible immediately without reparsing/hashing all
+        # unchanged bundles on each HTTP request.
+        for name, expected_size, digest in records:
+            target = (root / name).resolve()
+            if not target.is_relative_to(root):
+                return None
+            info = target.stat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_size != expected_size or
+                    not _file_matches(target, info.st_mtime_ns, info.st_size, info.st_ctime_ns, digest)):
+                return None
+    except OSError:
+        return None
+    if relative.split("/")[0] not in disabled and any(name == relative for name, _, _ in records):
+        return root, Path(relative)
     return None
 
 

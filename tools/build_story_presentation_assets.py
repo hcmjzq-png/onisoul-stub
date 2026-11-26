@@ -104,6 +104,14 @@ def portrait_image(image, status: str):
     return image
 
 
+def required_texture(textures, name: str, context: str):
+    matches = [texture for texture in textures if texture[0] == name]
+    if len(matches) != 1:
+        available = ", ".join(texture[0] for texture in textures)
+        raise ValueError(f"expected one Texture2D {name} for {context}; found {len(matches)}; available: {available}")
+    return matches[0]
+
+
 def stage_characters(assets: Path, policy: dict, output: Path) -> list[dict]:
     import UnityPy
     from tools.build_navigator_compat import rebuild
@@ -121,7 +129,8 @@ def stage_characters(assets: Path, policy: dict, output: Path) -> list[dict]:
             source_name, status = fallback, "visual_fallback"
             source_path = assets / "bundles/chara" / key(source_name)
         textures = texture_objects(source_path.read_bytes())
-        texture, = [t for t in textures if t[0] == source_name + "_3_01"]
+        texture = required_texture(textures, source_name + "_3_01",
+                                   f"character {ident}, requested {requested}, bundle {source_path}")
         image = portrait_image(decode_texture(texture), status)
         path = output / "cch" / key(requested)
         path.parent.mkdir(exist_ok=True)

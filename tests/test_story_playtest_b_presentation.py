@@ -16,8 +16,11 @@ import xml.etree.ElementTree as ET
 from app.transport import patrol_assets
 from app.transport.static import StaticFiles
 from tools.build_patrol_story import ROOT, compile_chapter, load_story_source
-from tools.build_story_presentation_assets import CONFIG, key, portrait_image, repack_audio, review_destination
+from tools.build_story_presentation_assets import CONFIG, key, portrait_image, repack_audio, required_texture, review_destination
+from tools.package_story_s22_s23_combo import merge_gate_paths
+from tools.package_story_stage22 import BACKEND
 from tools.port_ps3_quest_prefabs import ROOTS
+from tools.sync_story_combo import require_merged
 from tools.verify_story_combo import verify_presentation, zero_mp_trace
 
 
@@ -119,12 +122,14 @@ class PresentationOverlayTests(unittest.TestCase):
             root.mkdir(parents=True)
             (stage/"active.json").write_text("{}")
             manifest = dict(schema="story-presentation-delivery-v1", issues=[], files=[])
+            (root/"app.unity3d").write_bytes(b"new-app")
+            manifest["files"].append(dict(file="app.unity3d", bytes=7, sha256=hashlib.sha256(b"new-app").hexdigest()))
             files = StaticFiles(assets/"web", assets/"bundles")
             for category, name in (("bgm", "mm_12"), ("cch", "cch_fixture"), ("scene", "questAssets")):
                 relative = category+"/"+key(name)
                 (root/relative).parent.mkdir(exist_ok=True)
                 (root/relative).write_bytes(category.encode())
-                manifest["files"].append(dict(file=relative))
+                manifest["files"].append(dict(file=relative, bytes=len(category), sha256=hashlib.sha256(category.encode()).hexdigest()))
             path = root/"presentation-manifest.json"
             path.write_text(json.dumps(manifest))
             request = ["client", "pc", "jp", "assets", "bgm", key("mm_12")]
@@ -140,6 +145,74 @@ class PresentationOverlayTests(unittest.TestCase):
                 self.assertIsNone(patrol_assets.resolve(files, request))
                 path.unlink()
                 self.assertIsNone(patrol_assets.resolve(files, request))
+
+    def test_declared_app_missing_or_corrupt_falls_back_all_scripts_portraits_and_music(self):
+        with TemporaryDirectory() as directory, patch("app.transport.patrol_assets.environment.identity", return_value={"environment": "local-test"}):
+            assets = Path(directory)
+            stage = assets/"patrol-first-two"
+            root = stage/"presentation"
+            root.mkdir(parents=True)
+            (stage/"active.json").write_text("{}")
+            (stage/"app.unity3d").write_bytes(b"old-app")
+            records, requests = [], []
+            for category in ("stq", "cch", "bgm"):
+                relative = category+"/"+key("fixture-"+category)
+                (root/relative).parent.mkdir(exist_ok=True)
+                (root/relative).write_bytes(b"new-"+category.encode())
+                records.append(dict(file=relative, bytes=7, sha256=hashlib.sha256(b"new-"+category.encode()).hexdigest()))
+                legacy = (assets/"bundles" if category == "bgm" else stage)/relative
+                legacy.parent.mkdir(parents=True, exist_ok=True)
+                legacy.write_bytes(b"old-"+category.encode())
+                requests.append(("/client/pc/jp/assets/"+relative, root/relative, legacy))
+            app = root/"app.unity3d"
+            records.append(dict(file="app.unity3d", bytes=7, sha256=hashlib.sha256(b"new-app").hexdigest()))
+            (root/"presentation-manifest.json").write_text(json.dumps(dict(schema="story-presentation-delivery-v1", issues=[], files=records)))
+            files = StaticFiles(assets/"web", assets/"bundles", local_patrol_assets=True)
+            app.write_bytes(b"new-app")
+            for request, new, _ in requests:
+                self.assertEqual(files.resolve(request).path, new)
+            # Verify missing app after warming the manifest cache, wrong size,
+            # and same-size wrong SHA: all new assets must fall back together.
+            for bad in (None, b"x", b"bad-app"):
+                with self.subTest(app=bad):
+                    if bad is None:
+                        app.unlink()
+                    else:
+                        app.write_bytes(bad)
+                    for request, new, legacy in requests:
+                        actual = files.resolve(request)
+                        self.assertEqual(actual.path, legacy)
+                        self.assertNotEqual(actual.path, new)
+                        self.assertTrue(actual.path.read_bytes().startswith(b"old-"))
+                    self.assertEqual(files.resolve("/client/app.unity3d").path, stage/"app.unity3d")
+            app.write_bytes(b"new-app")
+            self.assertEqual(files.resolve(requests[0][0]).path, requests[0][1])
+
+    def test_manifest_revision_is_cached_but_file_integrity_and_manifest_changes_are_observed(self):
+        with TemporaryDirectory() as directory:
+            stage = Path(directory)
+            root = stage/"presentation"
+            root.mkdir()
+            content = b"new-app"
+            app = root/"app.unity3d"
+            app.write_bytes(content)
+            manifest = dict(schema="story-presentation-delivery-v1", issues=[],
+                            files=[dict(file="app.unity3d", bytes=len(content), sha256=hashlib.sha256(content).hexdigest())])
+            path = root/"presentation-manifest.json"
+            path.write_text(json.dumps(manifest))
+            with patch("app.transport.patrol_assets.json.loads", wraps=json.loads) as decode:
+                for _ in range(3):
+                    self.assertIsNotNone(patrol_assets.presentation_file(stage, "app.unity3d"))
+                self.assertEqual(decode.call_count, 1)
+                app.unlink()
+                self.assertIsNone(patrol_assets.presentation_file(stage, "app.unity3d"))
+                app.write_bytes(content)
+                self.assertIsNotNone(patrol_assets.presentation_file(stage, "app.unity3d"))
+                self.assertEqual(decode.call_count, 1)
+                manifest["disabled_categories"] = ["app.unity3d"]
+                path.write_text(json.dumps(manifest))
+                self.assertIsNone(patrol_assets.presentation_file(stage, "app.unity3d"))
+                self.assertEqual(decode.call_count, 2)
 
     def test_create_only_build_guard_and_explicit_fallback_provenance(self):
         with TemporaryDirectory() as directory:
@@ -158,6 +231,7 @@ class PresentationOverlayTests(unittest.TestCase):
         code = "import sys; sys.modules['UnityPy']=None; import tools.build_story_presentation_assets; import tools.build_patrol_story; import tools.port_ps3_quest_prefabs"
         subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True, capture_output=True)
 
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "optional Pillow required")
     def test_only_fallback_portraits_receive_a_visible_compat_label(self):
         from PIL import Image
         source = Image.new("RGBA", (1024, 1024), (180, 90, 40, 255))
@@ -175,7 +249,7 @@ class PresentationOverlayTests(unittest.TestCase):
         self.assertEqual(report["scripts"]["bundles"], 20)
         self.assertGreaterEqual(report["client_il"]["existing_methods_preserved"], 229)
 
-    @unittest.skipUnless(importlib.util.find_spec("UnityPy") and os.environ.get("ONI_STORY_REVIEW_ASSETS"), "optional UnityPy and explicit original assets required")
+    @unittest.skipUnless(importlib.util.find_spec("UnityPy") and importlib.util.find_spec("PIL") and os.environ.get("ONI_STORY_REVIEW_ASSETS"), "optional UnityPy/Pillow and explicit original assets required")
     def test_bgm_repack_retains_exact_audio_bytes_under_requested_name(self):
         import UnityPy
         assets = Path(os.environ["ONI_STORY_REVIEW_ASSETS"])
@@ -187,6 +261,43 @@ class PresentationOverlayTests(unittest.TestCase):
         self.assertEqual(after["m_Name"], "mm_12")
         with self.assertRaises(ValueError):
             repack_audio(blob, "wrong", "mm_12")
+
+
+class PresentationDeliveryGuardTests(unittest.TestCase):
+    def test_every_shipped_server_source_is_gated_even_if_unchanged_or_docs(self):
+        sources = {"server/"+name: ROOT/name for name in BACKEND}
+        sources["server/app/transport/patrol_assets.py"] = ROOT/"app/transport/patrol_assets.py"
+        sources["assets/pc/patrol-first-two/app.unity3d"] = Path("fixture-app")
+        gates = merge_gate_paths(["tools/build_patrol_story.py", "docs/analysis/notes.md"], sources)
+        self.assertTrue(set(BACKEND) <= set(gates))
+        self.assertIn("app/business/story_quest.py", gates)
+        self.assertIn("app/transport/patrol_assets.py", gates)
+        self.assertIn("docs/analysis/server_tables.tsv", gates)
+        self.assertNotIn("docs/analysis/notes.md", gates)
+        self.assertNotIn("assets/pc/patrol-first-two/app.unity3d", gates)
+
+    def test_old_zip_without_all_server_gates_and_old_source_after_main_changes_are_rejected(self):
+        path = "app/business/story_quest.py"
+        manifest = dict(files=[dict(runtimePath="server/"+path)],
+                        mergeGateFiles=[dict(path="tools/build_patrol_story.py", sha256="a"*64)])
+        with patch("tools.sync_story_combo.subprocess.run") as fetch:
+            with self.assertRaisesRegex(ValueError, "server payload missing merge proof"):
+                require_merged(Path("fixture-repo"), manifest)
+            fetch.assert_not_called()
+        manifest["mergeGateFiles"] = [dict(path=path, sha256=hashlib.sha256(b"old-zip-code").hexdigest())]
+        with patch("tools.sync_story_combo.subprocess.run"), patch("tools.sync_story_combo.subprocess.check_output", return_value=b"new-main-code"):
+            with self.assertRaisesRegex(ValueError, "main changed; rebuild"):
+                require_merged(Path("fixture-repo"), manifest)
+
+    def test_missing_or_duplicate_texture_has_character_bundle_and_requested_name_context(self):
+        name = "chara_fixture_3_01"
+        context = "character chara_fixture, requested cch_fixture, bundle fixture.unity3d"
+        for textures in ([], [(name,)], [(name,), (name,)]):
+            if len(textures) == 1:
+                self.assertEqual(required_texture(textures, name, context), textures[0])
+            else:
+                with self.assertRaisesRegex(ValueError, "Texture2D chara_fixture_3_01.*character chara_fixture.*fixture.unity3d"):
+                    required_texture(textures, name, context)
 
 
 @unittest.skipUnless(os.environ.get("ONI_PRESENTATION_REVIEW") and importlib.util.find_spec("dnfile") and importlib.util.find_spec("dncil"), "explicit patched review and optional IL reader required")
