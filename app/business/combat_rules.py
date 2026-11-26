@@ -148,10 +148,16 @@ class Combat:
         self.used_tactics: dict[str, dict[str, str]] = {"attacker": {}, "defender": {}}
         self.process: dict[str, dict] = {}
         self.skill_count = 0
+        self.skill_counts = dict.fromkeys(self.teams, 0)
+        self.max_attack = self.total("attacker")["atk"]
         self.health: dict[str, tuple[int, int]] = {}
 
     def add(self, event: str, **value: Any) -> None:
+        self.observe_attack()
         self.process[str(len(self.process))] = {"event": event, "value": value}
+
+    def observe_attack(self) -> None:
+        self.max_attack = max(self.max_attack, self.total("attacker")["atk"])
 
     def total(self, side: str) -> dict[str, int]:
         return {stat: sum(card.stats[stat] for card in self.teams[side]) for stat in STATS.values()}
@@ -321,6 +327,7 @@ class Combat:
             self.used_tactics[fighter.side][fighter.position] = row["id"]
         elif kind == "Skill":
             self.skill_count += 1
+            self.skill_counts[fighter.side] += 1
         self.apply(fighter, rival, row, kind, effects, targets)
 
     def chance(self, row: dict, level: int, fighter: Fighter, kind: str) -> Fraction:
@@ -384,6 +391,7 @@ class Combat:
                         amount = self.absorb(member, stat, percent)
                         b += amount
                         changed.append(member)
+                    self.observe_attack()
                 else:
                     b = sum(member.stats[stat] for member in sources) * percent // 100
                 action = "paramUp"
@@ -393,6 +401,7 @@ class Combat:
                              abs(percent) * self.operand(side, trait, fighter, rival))
             for card in cards:
                 self.apply_effect(card, fighter, rival, action, a, b)
+                self.observe_attack()
                 changed.append(card)
         for card in changed:
             touched.setdefault(card.side, {})[card.position] = card
