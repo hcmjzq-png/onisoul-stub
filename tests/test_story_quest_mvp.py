@@ -20,7 +20,7 @@ from app.business.patrol_story import PatrolStory
 from app.business.registry import Registry
 from app.business.story_combat import StoryCombat
 from app.business.story_quest import KEY, QUEST, StoryQuest
-from app.business.story_rewards import FIXED, StoryRewards
+from app.business.story_rewards import FIXED, StoryRewards, digest
 from app.main import build_registry
 from app.tables import TableCatalog, TableError
 from tools.gameplay_smoke import MemorySessions, MemoryState
@@ -186,10 +186,18 @@ class StoryMvpTests(unittest.TestCase):
         self.assertEqual(self.saved(), before)
 
     def test_operation_replay_and_stale_step_do_not_debit_or_rediscover(self):
-        with patch.object(self.story.raids, "advance", return_value=None) as advance:
-            self.okay(self.step(0))
+        event = dict(eventType=8.0, eventScript="fixture-discovery")
+        with patch.object(self.story.raids, "advance", return_value=event) as advance:
+            first = self.okay(self.step(0))
             before = self.saved()
-            self.assertIn("already committed", self.step(0)["errorReason"])
+            self.now += 60
+            replay = self.okay(self.step(0))
+            receipt = before[KEY]["operations"][f"{1:032x}"]["response"]
+            for key, value in receipt.items():
+                self.assertEqual(first[key], value)
+                self.assertEqual(replay[key], value)
+            replay["eventInfo"]["eventType"] = -1
+            self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
             self.assertIn("stale", self.step(0, "f" * 32)["errorReason"])
             self.assertEqual(self.saved(), before)
             self.assertEqual(advance.call_count, 1)
@@ -202,7 +210,8 @@ class StoryMvpTests(unittest.TestCase):
         self.assertTrue(raid["activeBoss"])
         event = StoryQuest.current(saved)["paidSteps"][-1]["raidEvent"]
         self.assertEqual(event["eventType"], 8)
-        self.assertIn("already committed", self.step(9)["errorReason"])
+        replay = self.okay(self.step(9))
+        self.assertEqual(replay["eventInfo"], event)
         self.assertEqual(self.saved(), saved)
 
     def test_last_step_also_advances_raid_search_without_hiding_story_boss(self):
@@ -297,6 +306,27 @@ class StoryMvpTests(unittest.TestCase):
         self.assertEqual(receipt["toInbox"], REWARDS)
         self.assertEqual(self.query("checkCompleteQuestEx")["reward"]["area"], {})
 
+    def test_first_clear_reads_section_reward_reference_and_digests_both_rows(self):
+        self.win()
+        section = self.catalog.rows[QUEST]["1_1_1"]
+        rows = self.catalog.rows["quest_1_0001_reward"]
+        original_digest = StoryRewards(self.service).components()[3]
+        reward_id = "fixture_first_clear"
+        rows[reward_id] = rows.pop(section["firstClearReward"])
+        section["firstClearReward"] = reward_id
+        self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
+        receipt = self.saved()[KEY]["firstClear"]
+        self.assertEqual(receipt["sourceId"], reward_id)
+        self.assertEqual(receipt["sourceDigest"], digest(dict(section=section, reward=rows[reward_id])))
+        self.assertNotEqual(receipt["sourceDigest"], original_digest)
+
+    def test_missing_first_clear_reference_rolls_back_entire_award(self):
+        self.win()
+        self.catalog.rows[QUEST]["1_1_1"]["firstClearReward"] = "missing"
+        before = self.saved()
+        self.assertIn("source not found", self.query("checkCompleteQuestEx")["errorReason"])
+        self.assertEqual(self.saved(), before)
+
     def test_relogin_preserves_assets_receipt_and_authoritative_completion(self):
         self.win()
         self.okay(self.query("checkCompleteQuestEx"))
@@ -334,9 +364,11 @@ class StoryMvpTests(unittest.TestCase):
 
     def test_reentering_cleared_area_does_not_debit_or_repeat_rewards(self):
         self.win()
+        self.assertEqual(self.query("getQuestBossPunish")["script"], self.story.config["script"])
         self.okay(self.query("checkCompleteQuestEx"))
         before = self.saved()
         self.okay(self.step(0, "e" * 32))
+        self.assertEqual(self.query("getQuestBossPunish")["script"], "none")
         result = self.query("checkCompleteQuestEx")
         self.assertEqual(result["reward"], dict(area={}, chapter={}, quest={}))
         self.assertEqual(result["toInbox"], {})
@@ -393,6 +425,72 @@ class StoryMvpTests(unittest.TestCase):
         self.assertEqual(sum("errorReason" not in r for r in results), 1)
         self.assertEqual(discover.call_count, 1)
         self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 49)
+
+    def test_parallel_same_operation_replays_one_receipt_and_discovery(self):
+        event = dict(eventType=8.0, eventScript="fixture-discovery")
+        with patch.object(self.story.raids, "advance", return_value=event) as discover:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(lambda _: self.okay(self.step(0)), range(16)))
+        saved = self.saved()
+        receipt = saved[KEY]["operations"][f"{1:032x}"]["response"]
+        for result in results:
+            self.assertEqual({key: result[key] for key in receipt}, receipt)
+        self.assertEqual(discover.call_count, 1)
+        self.assertEqual(saved["actionPoints"]["missionPoint"]["point"], 49)
+        self.assertEqual(StoryQuest.current(saved)["step"], 1)
+        self.assertEqual(len(StoryQuest.current(saved)["paidSteps"]), 1)
+        self.assertEqual(len(saved[KEY]["operations"]), 1)
+
+    def test_configured_steps_control_boss_battle_and_completion(self):
+        self.story.config["steps"] = 10
+        rows = self.catalog.rows[QUEST]
+        for section in range(11, 16):
+            del rows[f"1_1_{section}"]
+        rows["1_1_10"]["stepCount"] = -1
+        self.assertEqual(self.query("getChapterData")["area1"]["maxStep"], 10)
+        run = self.advance(9)
+        self.assertEqual(run["status"], "exploring")
+        self.assertNotIn("encounterId", run)
+        with patch.object(self.story.raids, "advance", return_value={"eventType": 8.0}):
+            self.assertEqual(self.okay(self.step(9))["eventInfo"]["eventType"], 6)
+        self.assertEqual(self.query("getQuestEncount", {})["story"]["step"], 10)
+        self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
+        self.assertEqual(self.okay(self.query("checkCompleteQuestEx"))["reward"]["area"], REWARDS)
+        self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], 40)
+
+    def test_configured_step_mismatch_rolls_back_without_charge_or_discovery(self):
+        self.story.config["steps"] = 14
+        before = self.saved()
+        with patch.object(self.story.raids, "advance") as discover:
+            self.assertIn("do not match original sections", self.step(0)["errorReason"])
+            discover.assert_not_called()
+        self.assertEqual(self.saved(), before)
+
+    def test_single_tactic_in_two_slots_rolls_back_entire_battle(self):
+        code = "card_fixture_story"
+        self.catalog.rows["tactics"] = {code: dict(id=code, timing="battle", ratio=100,
+            conditionType="normal", sign="none", multiple=True, battleType=[4],
+            effect1Target="self", effect1Action="paramUpRatio", effect1ValueA="attack", effect1ValueB=10)}
+        def equip(player):
+            deck = player["decks"]["quest"]["0"]
+            second = str(max(map(int, player["characters"])) + 1)
+            player["characters"][second] = deepcopy(next(iter(player["characters"].values())))
+            deck["ids"]["1"] = second
+            slots = [slot for slot, card in deck["ids"].items() if card != "empty"][:2]
+            self.assertEqual(len(slots), 2)
+            deck["tactics"] = dict.fromkeys(slots, code)
+            player.setdefault("tactics", {})[code] = dict(amount=1)
+        self.update(equip)
+        self.advance()
+        before = self.saved()
+        run = StoryQuest.current(before)
+        feed = StoryCombat(self.service).resolve(before, run["monster"], run["config"], run["battleSeed"], self.now)
+        self.assertEqual(list(feed["information"]["battle"]["usedTactics"]["attacker"].values()), [code, code])
+        self.assertIn("not enough copies", self.battle()["errorReason"])
+        self.assertEqual(self.saved(), before)
+        self.update(lambda p: p["tactics"][code].update(amount=2))
+        self.okay(self.battle())
+        self.assertEqual(self.saved()["tactics"][code]["amount"], 0)
 
     def test_all_reads_after_victory_remain_side_effect_free(self):
         self.win()
@@ -499,7 +597,10 @@ class StoryCombatPolicyTests(unittest.TestCase):
         original = deepcopy(service.catalog.rows["quest_1_0001_reward"])
         reward = StoryRewards(service)
         self.assertEqual(reward.components()[0], REWARDS)
-        service.catalog.rows["quest_1_0001_reward"]["quest_1_0001_09_001"]["count1min"] = 2
-        with self.assertRaisesRegex(ValueError, "source changed"):
-            reward.components()
+        for change in (dict(count1min=2), dict(itemId1="unexpected"), dict(group2="A")):
+            with self.subTest(change=change):
+                service.catalog.rows["quest_1_0001_reward"] = deepcopy(original)
+                service.catalog.rows["quest_1_0001_reward"]["quest_1_0001_09_001"].update(change)
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    reward.components()
         self.assertEqual(original["quest_1_0001_09_001"]["count1min"], 1)

@@ -43,6 +43,16 @@ class StoryQuest(PlayerServices):
     def config(self) -> dict:
         return json.loads((Path(__file__).resolve().parents[2] / "config/story-quest-mvp.json").read_text(encoding="utf-8"))
 
+    @property
+    def steps(self) -> int:
+        steps = integer(self.config.get("steps"), 1)
+        counts = [integer(row.get("stepCount"), -1) for key, row in self.table(QUEST).items()
+                  if key.startswith("1_1_")]
+        # The original terminal -1 section is one Boss step in this MVP policy.
+        if steps != sum(1 if count == -1 else count for count in counts):
+            raise ValueError("story steps do not match original sections")
+        return steps
+
     @cached_property
     def raids(self) -> RaidEncounters:
         return RaidEncounters(RaidBattles(self.service))
@@ -159,7 +169,7 @@ class StoryQuest(PlayerServices):
             return result
         if name == "getChapterData":
             result = patrol.chapter(player, params)
-            result["area1"].update(step=float(step), complete=float(cleared))
+            result["area1"].update(step=float(step), maxStep=float(self.steps), complete=float(cleared))
             # Stage 1 cannot prove completion of an entire ten-area episode.
             result.update(complete=0.0, clearCount=0.0)
             return result
@@ -173,14 +183,14 @@ class StoryQuest(PlayerServices):
             return patrol.reward_flags(player, params)
         if name == "getQuestEncount":
             if not legacy_selected and run and run["status"] in {"pending", "won"}:
-                return {"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=15.0)}
+                return {"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(self.steps))}
             result = patrol.encounters(player, params)
             if result.get("story", {}).get("chapter") == 1 and result["story"].get("area") == 1:
                 return {}  # legacy/debug area1 never supplies a trusted encounter
             return result
         # Boss-punish is a read projection only; the client still settles via
         # checkCompleteQuestEx. No rewards or synthetic victory from this call.
-        return {"script": self.config["script"] if run and run["status"] in {"pending", "won", "claimed"} else "none"}
+        return {"script": self.config["script"] if run and run["status"] in {"pending", "won"} else "none"}
 
     def response(self, player: dict, run: dict) -> dict:
         event = dict(eventType=0.0, eventScript="none")
@@ -197,14 +207,14 @@ class StoryQuest(PlayerServices):
             raise ValueError("stale story run")
 
     def executeQuestEx(self, player: dict, params: dict) -> dict:
-        expected = integer(params.get("expectedStep"), 0, 15)
         operation = params.get("operationId")
         if not isinstance(operation, str) or not re.fullmatch(r"[0-9a-f]{32}", operation):
             raise ValueError("stable operationId required")
         saved = self.ledger(player)
         if operation in saved["operations"]:
             # Replays never repeat a raid discovery event or other increment.
-            raise ValueError("story step already committed; reload authoritative state")
+            return deepcopy(saved["operations"][operation]["response"])
+        expected = integer(params.get("expectedStep"), 0, self.steps)
         run = self.current(player)
         if run:
             self.check_run(params, run)
@@ -240,10 +250,10 @@ class StoryQuest(PlayerServices):
         run["paidSteps"].append(dict(operationId=operation, expectedStep=expected, step=run["step"],
                                      cost=cost, section=section, sourceDigest=digest(rows[f"1_1_{section}"]),
                                      balanceAfter=points["point"], createdAt=now, eventEnded=True))
-        # Preserve discovery in the SAME transaction including step 15. The
+        # Preserve discovery in the SAME transaction including the last step. The
         # owned story Boss takes display priority; a raid remains in its list.
         raid_event = self.raids.advance(player, 1, 1)
-        if run["step"] == 15:
+        if run["step"] == self.steps:
             encounter = randbelow(2_000_000_000) + 3_000_000
             while str(encounter) in saved["encounters"]:
                 encounter = randbelow(2_000_000_000) + 3_000_000
@@ -252,7 +262,7 @@ class StoryQuest(PlayerServices):
             saved["encounters"][str(encounter)] = run["runId"]
         sync_action_point_timers(player, now)
         payload = self.response(player, run)
-        if raid_event and run["step"] < 15:
+        if raid_event and run["step"] < self.steps:
             payload["eventInfo"] = raid_event
         run["paidSteps"][-1]["raidEvent"] = deepcopy(raid_event)
         saved["operations"][operation] = dict(runId=run["runId"], step=run["step"], response=deepcopy(payload))
@@ -271,7 +281,7 @@ class StoryQuest(PlayerServices):
         self.check_run(info, run)
         if run.get("battle"):
             return deepcopy(run["battle"]["feed"])
-        if saved.get("currentRunId") != run_id or run["status"] != "pending" or run["step"] != 15:
+        if saved.get("currentRunId") != run_id or run["status"] != "pending" or run["step"] != self.steps:
             raise ValueError("no owned pending story encounter")
         combat = StoryCombat(self.service)
         feed = combat.resolve(player, run["monster"], run["config"], run["battleSeed"], int(self.clock()))
@@ -279,6 +289,8 @@ class StoryQuest(PlayerServices):
             character_id(value): player["characters"][character_id(value)]
             for value in player["decks"]["quest"]["0"]["ids"].values() if value != "empty"}})
         used = Counter(feed["information"]["battle"]["usedTactics"]["attacker"].values())
+        if any(player.get("tactics", {}).get(code, {}).get("amount", 0) < amount for code, amount in used.items()):
+            raise ValueError("not enough copies of a used tactic")
         for code, amount in used.items():
             player["tactics"][code]["amount"] -= amount
         run["battle"] = dict(seed=run["battleSeed"], formation=formation, configVersion=run["policyVersion"],
@@ -300,14 +312,15 @@ class StoryQuest(PlayerServices):
         if saved["firstClear"]:
             return empty
         steps = run["paidSteps"]
-        if (run["status"] != "won" or run["winner"] != "attacker" or run["step"] != 15
+        total = self.steps
+        if (run["status"] != "won" or run["winner"] != "attacker" or run["step"] != total
                 or not run.get("eventEnded") or not run.get("battle")
                 or run["battle"]["feed"]["log"]["winner"] != "attacker"
                 or run["battle"]["feed"]["information"]["defender"]["hp"] != 0
-                or len(steps) != 15 or {s["step"] for s in steps} != set(range(1, 16))
+                or len(steps) != total or {s["step"] for s in steps} != set(range(1, total + 1))
                 or any(s["expectedStep"] != s["step"] - 1 or s["cost"] <= 0 or not s["eventEnded"]
                        or saved["operations"].get(s["operationId"], {}).get("runId") != run["runId"] for s in steps)):
-            raise ValueError("story requires fifteen paid steps and a persisted victory")
+            raise ValueError("story requires all configured paid steps and a persisted victory")
         run_id = run["runId"]
         receipt = StoryRewards(self.service).grant(player, run, int(self.clock()))
         saved = player[KEY]
