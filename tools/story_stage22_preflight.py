@@ -9,6 +9,9 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import io
+import os
+from contextlib import contextmanager
 from pathlib import Path
 import re
 import sys
@@ -77,31 +80,138 @@ def table_check(catalog):
                 unsupported=0, missingReferences=0, manifestBypassed=False), items
 
 
-def icon_check(catalog, assets, items, release=None, review_icons=None):
+@contextmanager
+def local_icon_identity():
+    """Declare only this offline review process; never start or switch a service."""
+    values = dict(ONI_ENVIRONMENT="local-test", ONI_INSTANCE_ID="stage22-icon-review", ONI_BUILD_ID="stage22-icons")
+    previous = {key: os.environ.get(key) for key in values}
+    os.environ.update(values)
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+class DownloadCapture:
+    """Feed the actual native HTTP response writer without another listener."""
+    def __init__(self):
+        self.headers, self.response_headers, self.wfile = {}, {}, io.BytesIO()
+        self.status = None
+
+    def send_response(self, status):
+        self.status = status
+
+    def send_header(self, key, value):
+        self.response_headers[key.lower()] = value
+
+    def end_headers(self):
+        pass
+
+
+def icon_check(catalog, assets, items, release=None, review_icons=None, fallback_icons=None, fallback_policy=None):
+    with local_icon_identity():
+        return _icon_check(catalog, assets, items, release, review_icons, fallback_icons, fallback_policy)
+
+
+def _icon_check(catalog, assets, items, release, review_icons, fallback_icons, fallback_policy):
     from tools.build_patrol_story import key
     import UnityPy
     from app.transport.static import StaticFiles
-    static = StaticFiles(assets/"web", assets/"bundles", assets/"cache")
-    published = json.loads((assets/release/"active.json").read_bytes())["bundles"] if release else {}
+    from app.transport.local_library_assets import LibraryOverlay
+    from app.transport.http_server import _static_response
+    from tools.build_story_reward_fallback import OriginalIcons, source_for, label, POLICY
+    policy_path = fallback_policy or POLICY
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    manifest = json.loads((fallback_icons/"manifest.json").read_bytes()) if fallback_icons else None
+    recorded = {row["item"]:row for row in manifest["items"]} if manifest else {}
+    originals = OriginalIcons(catalog, assets, release, review_icons)
+    repacked = StaticFiles(assets/"web", assets/"bundles", review_icons) if review_icons else None
+
+    class ReviewFiles(StaticFiles):
+        def _bundle(self, parts):
+            return super()._bundle(parts) or (repacked._bundle(parts) if repacked else None)
+
+    static = ReviewFiles(assets/"web", assets/"bundles", assets/"cache",
+        library_overlay=LibraryOverlay.load(assets, release) if release else None,
+        reward_icon_fallback_dir=fallback_icons, reward_icon_policy_path=policy_path)
     rows, missing = [], []
+    coverage, categories, downloads = Counter(), Counter(), Counter()
+    cached = {}
     for item in sorted(items):
         row = catalog.load(item[:6])[item]
         icon = row["iconName"]
         relative = "item/"+key(icon)
         resource = static.resolve("/client/pc/jp/assets/"+relative)
-        bundle = assets/release/relative if release and relative in published else (resource.path if resource else None)
-        if review_icons is not None and (review_icons/key(icon)).is_file():
-            bundle = review_icons/key(icon)
+        bundle = resource.path if resource else None
         valid = False
+        record = dict(item=item, icon=icon, loadable=False)
         if bundle and bundle.is_file() and bundle.stat().st_size:
-            env = UnityPy.load(bundle.read_bytes())
-            if icon+"_01" in env.container:
-                texture = env.container[icon+"_01"].read()
-                valid = texture.m_Width > 0 and texture.m_Height > 0
+            if icon not in cached:
+                content = bundle.read_bytes()
+                env = UnityPy.load(content)
+                ptr = env.container.get(icon+"_01")
+                if ptr is None or int(ptr.get_obj().platform) != 7:
+                    raise ValueError("invalid native PC icon binding: "+icon)
+                texture = ptr.read()
+                bitmap = texture.image.convert("RGBA")
+                if bitmap.width <= 0 or bitmap.height <= 0 or texture.m_Name != icon+"_01":
+                    raise ValueError("invalid reward icon texture: "+icon)
+                cached[icon] = dict(bundleSha256=hashlib.sha256(content).hexdigest(),
+                    textureSha256=hashlib.sha256(bitmap.tobytes()).hexdigest())
+            proof = cached[icon]
+            if fallback_icons and bundle.resolve() == (fallback_icons/relative).resolve():
+                asset_class = "visual_fallback"
+            elif review_icons and bundle.resolve() == (review_icons/key(icon)).resolve():
+                asset_class = "repacked_original"
+            else:
+                asset_class = "original_asset"
+            if manifest:
+                expected = recorded[item]
+                # Repacked originals keep their provenance after installation
+                # into the normal bundle directory; location is not authorship.
+                if expected["assetClass"] in {"original_asset", "repacked_original"} and expected["bundleSha256"] == proof["bundleSha256"]:
+                    asset_class = expected["assetClass"]
+                if expected["assetClass"] != asset_class or any(expected[k] != proof[k] for k in proof):
+                    raise ValueError("reward icon provenance/readback mismatch: "+icon)
+                record.update(expected)
+            if asset_class == "visual_fallback":
+                source_item, source_icon, info = source_for(catalog, policy, item)
+                source = originals.get(source_icon)
+                if expected["source"]["item"] != source_item or any(expected["source"][k] != v for k,v in info.items()):
+                    raise ValueError("fallback category/faction provenance mismatch: "+item)
+                if expected["source"]["bundleSha256"] != source["bundleSha256"]:
+                    raise ValueError("fallback original source changed: "+source_item)
+                marked = label(source["image"], policy["visualLabel"])
+                if hashlib.sha256(marked.tobytes()).hexdigest() != proof["textureSha256"]:
+                    raise ValueError("fallback visible compatibility label missing: "+icon)
+                categories[row["category"]] += 1
+            # Exercise both original asset namespaces through the real response
+            # writer, checking status, content length and every downloaded byte.
+            for namespace in ("assets", "assets2"):
+                resolved = static.resolve(f"/client/pc/jp/{namespace}/"+relative)
+                if resolved is None:
+                    raise ValueError("reward icon URL not found: "+icon)
+                response = DownloadCapture()
+                if not _static_response(response, resolved) or response.status != 200:
+                    raise ValueError("reward icon HTTP download failed: "+icon)
+                body = response.wfile.getvalue()
+                if len(body) != int(response.response_headers["content-length"]) or hashlib.sha256(body).hexdigest() != proof["bundleSha256"]:
+                    raise ValueError("reward icon HTTP body truncated/changed: "+icon)
+                downloads[str(response.status)] += 1
+            valid = True
+            record.update(assetClass=asset_class, **proof)
+            coverage[asset_class] += 1
         if not valid:
             missing.append(item)
-        rows.append(dict(item=item, icon=icon, loadable=valid))
-    return dict(checked=len(rows), missing=len(missing), missingItems=missing, items=rows)
+        record["loadable"] = valid
+        rows.append(record)
+    return dict(checked=len(rows), uniqueIconBindings=len(cached), missing=len(missing), missingItems=missing, coverage=dict(coverage),
+        fallbackCategories=dict(categories), downloads=dict(downloads), http404=2*len(missing), corruptBundles=0,
+        liveListenerStarted=False, visibleFallbackLabelsVerified=categories.total(), items=rows)
 
 
 def client_check(root):
@@ -142,12 +252,14 @@ def main():
     p.add_argument("--library-release", help="existing local release overlay to include in icon resolution")
     p.add_argument("--resume-qa-checkpoint", type=Path, help="private disposable-QA checkpoint; never an owner save")
     p.add_argument("--review-icons", type=Path, help="candidate icons, without installing runtime assets")
+    p.add_argument("--fallback-icons", type=Path, help="labelled visual fallback review directory")
+    p.add_argument("--fallback-policy", type=Path)
     a = p.parse_args()
     if a.live_local != a.confirm_live_local or (a.live_local and not (a.profiles and a.backup_dir)):
         p.error("local writes require both confirmation flags, profiles and private backup directory")
     catalog = TableCatalog(a.tables, overlay_dir=a.review_tables)
     tables, items = table_check(catalog)
-    result = dict(tables=tables, icons=icon_check(catalog, a.assets, items, a.library_release, a.review_icons), client=client_check(a.client_source),
+    result = dict(tables=tables, icons=icon_check(catalog, a.assets, items, a.library_release, a.review_icons, a.fallback_icons, a.fallback_policy), client=client_check(a.client_source),
                   runtimeModified=False, clientUiTested=False)
     if a.live_local:
         from tools.story_stage22_live import live_check

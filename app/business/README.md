@@ -62,5 +62,5 @@
 
 `story_quest.py` 在主线注册领内巡检前两话20章菜单／付费run／结算；
 `story_combat.py` 独立双方HP与回放；`story_rewards.py` 候选接四层奖励、国家展开与永久组件账本，`skill_growth.py` 按原技能表成长，不把技能经验放进库存。
-`story_policy.py` 读取原索引／section／途中事件，以版本化本服权重执行；旧巡检handler已退出主注册，旧档和debug前沿不提供显示／发奖资格。物语成就不开放，第2.2步因537项奖励缺图尚未发布；范围、真实本地协议与PC待验边界见
+`story_policy.py` 读取原索引／section／途中事件，以版本化本服权重执行；旧巡检handler已退出主注册，旧档和debug前沿不提供显示／发奖资格。物语成就不开放，第2.2步677项图标覆盖通过，其中537项按主人授权用同类真图标注COMPAT兜底；仍未部署或原PC验收，范围见
 [第2.2步候选记录](../../docs/analysis/story-stage22-20261126.md)。

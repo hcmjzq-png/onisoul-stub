@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": "patrol-visual-fallback-v1",
+  "enabled": true,
+  "environment": "local-test",
+  "directory": "story-reward-visual-fallback",
+  "manifest": "manifest.json",
+  "visualLabel": "COMPAT",
+  "labelMeaning": "兼容图标：同类原版真图底图，不是该奖励的原始图标",
+  "precedence": "original_asset > repacked_original > visual_fallback",
+  "replacement": "Install a verified original at its unchanged original URL; originals always win. Remove the fallback entry or disable enabled to withdraw. Bump the existing local root asset revision and reload the client after replacement/withdrawal.",
+  "sources": {
+    "character": {
+      "oni": "item01_0000101",
+      "evil": "item01_0001301",
+      "human": "item01_0005101"
+    },
+    "draft": "item04_0200002",
+    "consumable": {
+      "doping:atk": "item07_0040005",
+      "doping:def": "item07_0040010",
+      "doping:int": "item07_0040015",
+      "doping:atk,def,int": "item07_0040020"
+    }
+  }
+}
