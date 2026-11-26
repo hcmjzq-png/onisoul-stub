@@ -5,9 +5,13 @@ import json
 from app.business.combat_rules import POSITIONS
 from app.business.story_battle_replay import battle_record
 from app.business.story_combat import StoryCombat
+from app.business.story_quest import KEY, StoryQuest
+from app.business.story_rewards import LEDGER
 from app.protocol.legacy_msgpack import pack, unpack
 from tests.test_story_quest_mvp import StoryHarness
+from tests.test_story_stage22 import RewardCatalog
 from tools.story_battle_animation_preflight import pack_igbinary
+from unittest.mock import patch
 
 
 class StoryReplayTests(StoryHarness):
@@ -149,22 +153,97 @@ class StoryReplayTests(StoryHarness):
         self.assertEqual([e["event"] for e in list(feed["process"].values())[-4:]],
                          ["endMonster", "endRound", "endTurn", "endBattle"])
 
-    def test_record_aggregates_once_per_encounter_including_legacy_copy_and_loss(self):
+    def test_record_keeps_current_metrics_while_wins_accumulate_once_per_encounter(self):
+        self.player["characters"]["1"]["skills"] = {
+            "0": self.skill("skill_old_battle", "battle", "部队的攻击上升100%。"),
+            "1": self.skill("skill_old_round")}
         feed = self.resolve(maxHp=1)
-        self.player["storyQuestMvpV1"] = dict(encounterRecords={"7": dict(battle=dict(feed=feed))},
+        self.assertEqual(feed["result"]["record"]["skillCount"]["value"], 2)
+        self.player[KEY] = dict(encounterRecords={"7": dict(battle=dict(feed=feed))},
             runs={"legacy": dict(encounterId=7, battle=dict(feed=deepcopy(feed)))})
+        for card in self.player["characters"].values():
+            card.update(atk=100, skills={})
         other = self.resolve(maxHp=1)
         record = other["result"]["record"]
         self.assertEqual(record["totalWin"]["value"], 2)
         self.assertEqual(record["consecutiveWin"]["value"], 2)
-        self.assertEqual(record["totalDamage"]["value"], 2*feed["information"]["attacker"]["totalDamage"])
+        self.assertEqual(record["skillCount"]["value"], 0)
+        self.assertEqual(record["totalDamage"]["value"], other["information"]["attacker"]["totalDamage"])
+        self.assertLess(record["totalDamage"]["value"], feed["result"]["record"]["totalDamage"]["value"])
+        peak = max([other["information"]["attacker"]["defaultTotal"]["atk"]] + [
+            e["param"]["atk"] for e in self.events(other, "updateTotalParam") if e["type"] == "attacker"])
+        self.assertEqual(record["maxAttack"]["value"], peak)
+        self.assertLess(peak, feed["result"]["record"]["maxAttack"]["value"])
         self.assertFalse(record["maxAttack"]["update"])
         loss = deepcopy(other)
         loss["log"]["winner"] = "defender"
         self.assertEqual(battle_record(self.player, loss, 3000)["consecutiveWin"]["value"], 0)
         loss["log"]["time"] = str(self.now-1)
-        self.player["storyQuestMvpV1"]["runs"]["older"] = dict(encounterId=6, battle=dict(feed=loss))
+        self.player[KEY]["runs"]["older"] = dict(encounterId=6, battle=dict(feed=loss))
         self.assertEqual(battle_record(self.player, other, 3000)["consecutiveWin"]["value"], 2)
+
+    def test_record_skips_malformed_history_without_mutating_old_receipts(self):
+        valid = self.resolve(maxHp=1)
+        invalid = [None, "old", {}, dict(log=None), dict(log=[], information={})]
+        for field in ("time", "damage", "winner"):
+            values = ([None, "yesterday", True, [], {}, float("nan"), float("inf"), 10**1000]
+                      if field == "time" else [None, "42", True, [], {}, -1, 1.5, float("nan"), float("inf")]
+                      if field == "damage" else [None, "none", [], {}])
+            for value in values:
+                bad = deepcopy(valid)
+                target, key = (bad["log"], field) if field != "damage" else (bad["information"]["attacker"], "totalDamage")
+                target[key] = value
+                invalid.append(bad)
+        missing_damage = deepcopy(valid)
+        del missing_damage["information"]["attacker"]["totalDamage"]
+        invalid.append(missing_damage)
+        for bad in invalid:
+            with self.subTest(bad_type=type(bad).__name__):
+                history = dict(encounterRecords={"7": dict(battle=dict(feed=valid)), "8": dict(battle=dict(feed=bad)),
+                    "9": dict(battle=[]), "10": None}, runs={"bad": dict(encounterId=8, battle=dict(feed=bad)), "null": None})
+                self.player[KEY] = history
+                # NaN is deliberately present in some invalid entries; compare
+                # serialized bytes rather than NaN's non-reflexive equality.
+                before = json.dumps(history, sort_keys=True)
+                result = self.resolve(maxHp=1)["result"]["record"]
+                self.assertEqual((result["totalWin"]["value"], result["consecutiveWin"]["value"]), (2, 2))
+                self.assertEqual(json.dumps(history, sort_keys=True), before)
+        for bad in (None, [], "old"):
+            self.player[KEY] = dict(encounterRecords=bad, runs=bad)
+            self.assertEqual(self.resolve(maxHp=1)["result"]["record"]["totalWin"]["value"], 1)
+
+    def test_five_member_followups_control_actual_overkill_bonus_qualification(self):
+        self.service.catalog = self.catalog = RewardCatalog()
+        for attack, qualifies in ((3000, True), (600, False)):
+            with self.subTest(attack=attack):
+                player = deepcopy(self.player)
+                for card in player["characters"].values():
+                    card.update(atk=attack, skills={})
+                self.states.save(player, self.pid)
+                run = self.advance()
+                encounter = str(run["encounterId"])
+                source = self.saved()[KEY]["encounterRecords"][encounter]["event"]["source"]
+                self.assertNotEqual(source[6], "none")
+                with patch.object(StoryQuest, "full_rewards", new=property(lambda _: True)):
+                    feed = self.okay(self.battle())
+                    frozen = self.saved()
+                    self.assertEqual(self.battle(), feed)
+                    self.assertEqual(self.saved(), frozen)
+                hp = feed["information"]["defender"]["maxHp"]
+                multiplier = run["config"].get("overkillMultiplier", 2)
+                attacks = self.events(feed, "playerAttack")
+                self.assertEqual(feed["log"]["winner"], "attacker")
+                self.assertEqual(len(attacks), 5)
+                if qualifies:
+                    self.assertGreaterEqual(attacks[0]["damage"], hp)
+                    self.assertLess(attacks[0]["damage"], multiplier * hp)
+                damage = feed["information"]["attacker"]["totalDamage"]
+                self.assertEqual(damage >= multiplier * hp, qualifies)
+                self.assertEqual(bool(feed["result"]["bonus"]), qualifies)
+                bonus = frozen.get(LEDGER, {}).get(f"battle:{encounter}:bonus")
+                self.assertEqual(bonus is not None, qualifies)
+                if qualifies:
+                    self.assertEqual(bonus["sourceId"], source[6])
 
     def test_monster_source_skills_and_stats_keep_enemy_activation_out_of_player_record(self):
         self.catalog.rows["monsterSkill"] = {"mskill_fixture": dict(id="mskill_fixture", timing="round",

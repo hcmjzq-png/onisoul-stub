@@ -1,6 +1,6 @@
 # 物语战斗回放引擎核对与候选验收（2026-11-26）
 
-结论：修复物语专用技能槽投影、武具能力/技能接入、五人过量伤害后续出手和战斗记录统计；真实本地队伍只读仿真通过，未部署、未操作主人 GUI，原 PC 动画实播待批次回归。
+结论：修复物语专用技能槽投影、武具能力/技能接入、五人过量伤害后续出手和战斗记录统计；评审修正技能数/伤害/部队峰值为本场值，仅胜场/连胜累计，并补过量奖励与异常旧收据验证；未部署、未操作主人 GUI，原 PC 动画实播待批次回归。
 
 研究基线 `5946f79`，交付前无冲突同步 `main 6366d5d`。对应系统子项 **S08.3 战斗解算与结果**。本报告是本候选的独立验收记录，供 PM 更新总台账，避免与并行物语任务修改同一台账文件。没有改 `combat_rules.py`、阵容公共基类、恶鬼、普通合战、大合战、主入口、教学或剧情脚本。
 
@@ -44,12 +44,20 @@
 | `endRound/endTurn/endBattle.value.winner` | 已有 | 保持闭合顺序，败局我方0HP即停；已杀怪不启动新turn | `BattleLogManager.cs:3551–3569,3625–3630,3913`，bundle |
 | `overkill/compoverkill/overkillRemainHP` | 服务端无这些字段，但提前终止导致缺后续hit | 仍由客户端从累计damage推导第二条血条；补齐余下hit，最终HP为0 | `checkOverkillFlags:3719–3768`；`BattleEventList_RoundBattleRes.cs:108–162`，bundle。不是额外传三个字段 |
 | `information.battle.{isSettled,prevWinner,roundDecision,effects,usedTactics}` | 已有 | 保留，技能/战术消耗仍走原事务 | `Information.Battle`，`BattleLogManager.cs:641`起，bundle；没有跨模式改动 |
-| `result.record.{skillCount,comboCount,totalDamage,maxAttack,totalWin,consecutiveWin}.{value,update}` | 技能/伤害按单场；maxAttack误取单将；胜场/连胜固定0，update固定false | 从唯一物语收据累计技能/伤害/胜场/连胜、全队峰值；去重旧run复制、按战报时间排序；当前败局断连胜 | 字段消费 `BattleLogManager.cs:762–792`，bundle；累计/去重/更新策略 **待验证：本服物语账本设计**，不宣称原服统计周期 |
+| `result.record.{skillCount,comboCount,totalDamage,maxAttack,totalWin,consecutiveWin}.{value,update}` | 技能/伤害按单场；maxAttack误取单将；胜场/连胜固定0，update固定false | 技能数/伤害为本场值，maxAttack为本场全队峰值 `combat.max_attack`，三项不跨历史累计；仅胜场/连胜从有效唯一收据累计，当前败局断连胜 | 字段消费 `BattleLogManager.cs:762–792`、`BattleResultManager.cs:739–741`，bundle；仓内 `raid_battles.py:563–566`、`normal_vs.py:429–430,498`、`tools/native_story_battle.py:198–201` 同为本场指标；胜场去重/排序策略为本服账本设计 |
 | `result.payment/bonus/skill` | 由StoryQuest与StoryRewards结算 | 保持既有奖励/成长逻辑；重放不再结算 | `BattleLogManager.Result.setup:1013`周边；本次未修改奖励层 |
 
 技能特写是客户端根据 `execSkill.id`、owner 和参数差分选择 `Skill_Pre_*` / `Skill_After_*` clips；`BattleEventList_PreSkill.cs:128–151,201–239` 和 `BattleEventList_RoundSkill.cs:80–176` 负责名称、立绘、技能效果、语音和增减值。服务端不应添加“技发动文本”来替代特写资产。库存技能槽修正使结果技能成长/卡面数据与1基消费者对应；**不会把它夸大成原先所有execSkill都没播放的唯一原因**。缺少贴图/clip/音效包仍由资产任务排查。
 
-原版结果页 `BattleResultManager.cs:737–753` 读技能数/累计伤害/部队峰值。该函数在 `!isBossBattle()` 时才显示总胜利/连胜；物语走Boss解析，后两项虽已正确回填，**不能声称原PC物语页会显示它们**。胜/败大屏由 `BattleEventList_FinalResult.cs:15–47,87–98` 根据 log.winner选择。
+原版结果页 `BattleResultManager.cs:737–753` 读本场技能数/本场累计伤害/本场部队峰值，“累计伤害”指这一场内各次出手之和。初稿曾误将三项按历史累计，评审后已纠正；本场三项 `update=false` 与现有求解器保持一致，胜场/连胜仍在胜利时更新。该函数在 `!isBossBattle()` 时才显示总胜利/连胜；物语走Boss解析，后两项虽已正确回填，**不能声称原PC物语页会显示它们**。胜/败大屏由 `BattleEventList_FinalResult.cs:15–47,87–98` 根据 log.winner选择。
+
+历史收据仅供胜场/连胜使用，按数值时间排序并去重；缺失/非法的收据容器、`information.attacker.totalDamage`、`log.time` 或胜负字段安全跳过，NaN/Infinity/布尔时间与非数值伤害也不计入，避免统计层因坏旧条目抛异常。统计读取不修改旧收据，已结算encounter仍按原不可变收据重放。
+
+## 过量伤害奖励行为披露
+
+补完杀敌当轮余下五人的出手会增加本场实际 `information.attacker.totalDamage`，因此也会恢复原先因提前截断而未触发的过量奖励资格；这次变化不只有演出效果。`story_quest.py:484` 已有规则：胜利且本场伤害达到 `overkillMultiplier * maxHp` 时，将冻结事件的 `source[6]` 作为bonus奖励来源。本次未改该判断、奖励表或倍率配置，保留原版过量演出/奖励列设计；倍率的原服数值证据仍按既有文档标待验证。
+
+新增测试经真实内存 `StoryQuest.battle` 结算与奖励入账验证：Boss HP2700、五将攻击各3000时，首击3750已杀敌但未达5400；余下补刀后本场伤害18750，触发 `source[6]` 并保存bonus奖励收据；同阵容攻击各600时本场伤害3750，获胜但不足5400，无bonus及bonus收据。两种情况都验证同encounter重放不再次发奖，不根据请求中自报伤害决定资格。
 
 ## 原实况观察
 
@@ -60,6 +68,8 @@
 ## 数值与只读真环境预检
 
 使用真实 `TableCatalog`（无fixture/清单绕过）和本机既有测试MySQL。连接明确回环3307，`START TRANSACTION READ ONLY`，不调用数据库save、不开服务、不换客户端、不覆盖运行目录。取当前主力配置，在内存副本运行真实 `build_registry`、`StoryQuest` 和 `battle/executeBattle`；事务及服务依赖注入为内存存储，战斗handler本身未替换。模拟的pending遭遇账本是显式构造的，怪物/阵容/技能/装备使用真实来源；**这是结算仿真，未冒充300步探索/GUI通关验收**。
+
+本节21场真实账号结果为初稿预检证据；本轮评审修正只改展示统计及历史读取防御，不改变出手数值，按约束未再连接数据库或读取运行目录，而用仓库fixture在内存补验。
 
 主力五人原始总能力为攻4301/防4523/智5176，含实际9项可用技能，未指定武具。弱队同样五人，三维各100，移除技能/武具/战术；只在内存副本变更，不改主人存档。主力高触发种子 `animation-audit` 10场全部9次技能、5次攻击、累计62155伤害、全队峰值26764；包含暴击，怪物第一击已死，所以反击为0，**没有人为安排死怪反击**。
 
@@ -88,10 +98,13 @@
 ## 测试与门禁
 
 - `python -m unittest discover -s tests`：同步最新main后的最终全量 **1562项，0 failures / 0 errors，73 skipped，166.095秒**，包含新增的 **11项回放测试**。同步前1549项也已通过；因基线新增内容才执行最终全量，没有重复无关整轮。共享模式既有恶鬼/普通VS/大合战测试由全量覆盖，未修改其实现。
-- 73项跳过来自现有缺省SQL/二进制或本机可选条件；没有为它们另建数据库/容器。不能把跳过计为通过。
+- 跳过项来自现有缺省SQL/二进制或本机可选条件；没有为它们另建数据库/容器。不能把跳过计为通过。
 - 新增回放测试覆盖五格与技能槽、开战/回合技能完整块、装备门槛和归属、STORY_MONSTER过滤、暴击、连续反击、弱队败局、过量伤害余下出手、收据去重/时序/连胜、JSON/MessagePack/IgBinary结构与PC数值范围。
+- 评审修正定向 **13项通过**：连打两场后第二场三项指标只显示当前值、旧坏收据安全跳过、实际过量bonus资格及重放不重复入账；修正轮全量 **1564项、0 failures / 0 errors、70 skipped、142.300秒，进程退出码0**。
+- 评审修正IgBinary：新增 **5场fixture战报**（首场/第二场/坏历史跳过/过量奖/非过量），全部经原C#解码器往返且结构严格相等；不读取数据库、运行目录或GUI。
 - `python tools/contract_check.py`：**402端点，1167响应键，0 issues**。
 - `python tools/check_public_config.py` 及 `--staged`：**0 findings**（全量1289文件，暂存6文件）。私有路径、账号标识、原存档、媒体和临时工具全部留work或私有配置，不提交。
+- 评审修正再次运行 `contract_check.py` 与 `check_public_config.py`/`--staged`：**0 issues / 0 findings**，暂存仅本轮3文件。
 
 复跑命令（占位路径，不能直接替换成正式服）：
 
