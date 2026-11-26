@@ -231,3 +231,5 @@
 `python tools/contract_check.py`：402端点、392调用边、111批次、0 issues。`python tools/check_public_config.py`：检查1,319文件、0 findings；该工具明确不扫描Git历史。没有为解除门禁而创建数据库、容器或客户端副本。
 
 新增测试曾在首轮暴露两处测试编写问题（构建器实际返回5项、错误相位用例仍保留另一页同相位），已只在本新增测试文件修正；上面的离线、实表与全量记录均为修正后的通过结果。所有原有文件维持基线内容，提交仅限本任务三个新增文件；报告补充本系统子项验收记录，按严格白名单不修改系统总台账。
+
+交付提交 `0cfc155` 已推至 `codex/story-stage3-patrol35-prep-20261127`；[未合并PR #148](https://github.com/hcmjzq-png/onisoul-stub/pull/148) 目标为 `main`，创建后GitHub实读 `state=open`、`merged=false`、`mergeable=true`、`mergeable_state=clean`。当时工作树干净、相对基线恰好三个A项；暂存公开配置检查3文件、0 findings，暂存差异空白检查通过。本段交付记录另作纯文档提交，不重复已通过的无关测试。
