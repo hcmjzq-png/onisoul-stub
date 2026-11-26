@@ -1,0 +1,252 @@
+"""Build the twenty patrol scripts into PC-native bundles; no new client copy."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import lzma
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.build_country_fix import pack_app, replace_entry
+from tools.build_navigator_compat import rebuild
+from tools.oni_il import parse_unity_web_data
+from tools.port_building_bundle import read_tree
+from tools.port_legacy_media import pack_pc, repack_serialized
+from tools.repair_unityweb_lzma import layout
+
+
+TEXT = "剧情生成中"
+ROLES = {"玩家": "player", "みの吉": "mino", "熊田": "danbei", "村人": "murabito",
+         "女孩": "girl", "老人": "chourou_a", "氏子惣代": "chourou_a", "神主": "kannushi",
+         "かえで": "kaede", "忍者": "kaede", "士兵": "heishi", "渔师": "fisherman",
+         "僧": "sou", "高等幻魔": "gilden", "ギルデンスタン": "gilden"}
+SCENES = {"寺院夕景": "qbg3_0016_01", "林地": "qbg3_0017_01", "秋色村路": "qbg5_1312_08",
+          "樱花村路": "qbg5_1312_01", "暗森林": "qbg3_0027_01", "大树森林": "qbg3_0026_01",
+          "洞口": "qbg4_0339_01", "林中": "qbg3_0026_01", "林间": "qbg3_0027_01"}
+
+
+def key(name):
+    return hashlib.md5(name.encode("utf-16le")).hexdigest() + ".unity3d"
+
+
+def value(kind, text):
+    n = ET.Element(kind); n.text = str(text); return n
+
+
+def call(name, *args):
+    n = ET.Element("call", id=name)
+    if args: ET.SubElement(n, "value_list").extend(args)
+    return n
+
+
+def string(text): return value("string", text)
+def var(text): return value("var", text)
+def integer(text): return value("integer", text)
+def boolean(flag): return value("boolean", str(flag).lower())
+def assign(name, expr):
+    n = ET.Element("assign", id=name); n.append(expr); return n
+def jump(name):
+    n = ET.Element("goto"); n.append(value("id", name)); return n
+def branch(op, left, right, target):
+    n = ET.Element("if"); ET.SubElement(n, op).extend((left, right)); n.append(jump(target)); return n
+
+
+def bundle(template, name, xml, messages):
+    import UnityPy
+    src = template.read_bytes(); env = UnityPy.load(src)
+    table = json.dumps({"message": messages}, ensure_ascii=False, separators=(",", ":"))
+    mapping = {}; changed = {}; container = None
+    for obj in env.objects:
+        if obj.type.name != "TextAsset": continue
+        tree = read_tree(obj)[0]; old = tree["m_Name"]
+        is_table = old.endswith("_stringtable.json")
+        new = name + "_stringtable.json" if is_table else name
+        tree.update(m_Name=new, m_Script=table if is_table else xml, m_PathName="")
+        changed[obj.path_id] = obj.save_typetree(tree); mapping[old] = new
+    for obj in env.objects:
+        if obj.type.name != "AssetBundle": continue
+        container = obj; tree = read_tree(obj)[0]
+        tree["m_Container"] = [(mapping[n], entry) for n, entry in tree["m_Container"]]
+        changed[obj.path_id] = obj.save_typetree(tree)
+    if len(mapping) != 2 or len(changed) != 3: raise ValueError("two-TextAsset template required")
+    raw = repack_serialized(container.assets_file.reader.bytes, container.assets_file, changed)
+    offset, _, _ = layout(src)
+    blob = pack_pc(src[:offset], "CustomAssetBundle-" + hashlib.md5(raw).hexdigest(), raw)
+    actual = {n: bytes(ref.read().m_Script).decode("utf-8") for n, ref in UnityPy.load(blob).container.items()}
+    assert actual == {name: xml, name + "_stringtable.json": table}
+    return blob
+
+
+def positions(stage, previous):
+    result = dict(previous)
+    if "全部退出" in stage: return {}
+    if "仅玩家" in stage or "只有玩家" in stage: result = {"left": "player"}
+    for token, actor in sorted(ROLES.items(), key=lambda x: -len(x[0])):
+        for found in re.finditer(re.escape(token), stage):
+            tail = stage[found.end():].split("；")[0].split("，")[0][:15]
+            prefix = stage[max(0, found.start()-9):found.start()]
+            if any(tail.startswith(s) for s in ("消失", "退出", "已不在场", "立绘也不在场")):
+                result = {side: role for side, role in result.items() if role != actor}; continue
+            side = None
+            if "左" in tail or re.search(r"左侧换[^；，]*$", prefix): side = "left"
+            elif "右" in tail or re.search(r"右侧换[^；，]*$", prefix): side = "right"
+            if side:
+                if "单独" in tail or "独自在" in tail: result = {}
+                result[side] = actor
+    return result
+
+
+def compile_chapter(chapter, actor_images, available, initial_bg):
+    episode, area = chapter["episode"], chapter["chapter"]
+    name = f"stq1_patrol{episode:02}{area:02}_01"
+    root = ET.Element("root"); seq = ET.SubElement(root, name); messages = {}
+    seq.extend([call("loadLayout", string("quest_layout")), call("quest_start"),
+                call("setVisibleMessage", boolean(False)), call("quest_setVisibleMessageName", boolean(False)),
+                call("quest_setValidButtons", boolean(False)), call("fadein", value("float", "0.2")),
+                branch("ge", call("quest_localCurrentStep"), integer(15), "resume"),
+                branch("gt", call("quest_localCurrentStep"), integer(0), "explore")])
+    parts = chapter["sequence"]
+    fight = next(i for i, row in enumerate(parts) if "遭遇" in row[2])
+    post = fight + 1
+    if post < len(parts) and "战斗" in parts[post][2]: post += 1
+    choices = {b["time"]: b for b in chapter["branches"]}
+    used = set(); missing = set()
+
+    def emit(rows, prefix, initial_state=None, phase_bg=None):
+        state = dict(initial_state or {}); drawn = {}; bg = None; index = 0
+        for start, end, label, stage in rows:
+            state = positions(stage, state)
+            next_bg = (phase_bg or initial_bg) if bg is None else bg
+            for token, image in SCENES.items():
+                if token in stage: next_bg = image
+            if "黑底" in label or "黑底" in stage: next_bg = None
+            if next_bg != bg or index == 0:
+                if bg is not None: seq.append(call("removeObject", var(prefix+"Background")))
+                if next_bg:
+                    used.add(next_bg)
+                    seq.extend([assign(prefix+"Background", call("loadObject", string("layer3"), string(next_bg))),
+                                call("waitLoad"), call("setVisible", var(prefix+"Background"), boolean(True))])
+                bg = next_bg
+            for side in ("left", "right"):
+                actor = state.get(side)
+                if drawn.get(side) != actor:
+                    if drawn.get(side): seq.append(call("removeObject", var(prefix+side)))
+                    if actor:
+                        image = actor_images.get(actor)
+                        node = "player" if side == "left" else "target"
+                        if actor == "player": expr = call("quest_getMyAvatorName")
+                        else:
+                            if image not in available: missing.add(actor)
+                            used.add(image); expr = string(image)
+                        seq.extend([assign(prefix+side, call("loadChara", string(node), expr)),
+                                    call("waitLoad"), call("setVisible", var(prefix+side), boolean(True))])
+                    drawn[side] = actor
+                if actor:
+                    bright = any(role == actor and token in label for token, role in ROLES.items())
+                    seq.append(call("playEffect", var(prefix+side), integer(11 if bright else 12), value("float", 0)))
+            if "选项" in label:
+                if (episode, area) in ((1, 2), (1, 4)):
+                    seq.extend([call("setVisibleMessage", boolean(True)), ET.Element("message", id=prefix+str(index))])
+                    messages[prefix+str(index)] = {"JP": TEXT+"@"}
+                else:
+                    seq.extend([call("clearMessage"), call("addSelectCommand", string(TEXT)), call("showSelectCommandSkip", integer(0))])
+                index += 1; continue
+            speaker = re.sub(r"\d+页.*$", "", label)
+            narration = "旁白" in label or "事件" in label
+            seq.extend([call("setVisibleMessage", boolean(True)),
+                        call("quest_setVisibleMessageName", boolean(not narration))])
+            if not narration:
+                shown = "???" if "姓名栏???" in stage or "姓名栏仍是???" in stage else speaker
+                seq.append(call("quest_setMessageName", string(shown)))
+            count = round((end-start)/chapter["panel_cadence_seconds"])
+            for page in range(max(1, count)):
+                mid = prefix+str(index); messages[mid] = {"JP": TEXT+"@"}
+                seq.append(ET.Element("message", id=mid)); index += 1
+        seq.extend([call("clearMessage"), call("setVisibleMessage", boolean(False)),
+                    call("quest_setVisibleMessageName", boolean(False))])
+        return state, bg
+
+    pre_state, pre_bg = emit(parts[:fight], "pre")
+    seq.extend([ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
+                call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
+                call("quest_QuestButtonWait"), call("quest_setValidButtons", boolean(False)),
+                call("quest_stepNext", integer(0), integer(0)),
+                branch("ge", call("quest_localCurrentStep"), integer(15), "battle"), jump("explore"),
+                ET.Element("label", id="resume"),
+                branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
+                ET.Element("label", id="battle"), call("quest_transitionBattle"),
+                ET.Element("label", id="post")])
+    emit(parts[post:], "post", pre_state, pre_bg)
+    seq.extend([call("quest_processQuestResult"), call("quest_transitionQuestSelect")])
+    for line, instruction in enumerate(seq, 1):
+        for n in instruction.iter(): n.set("line", str(line)); n.set("prefix", name)
+    return name, ET.tostring(root, encoding="unicode"), messages, used, missing
+
+
+def main():
+    import UnityPy
+    from PIL import Image
+    p = argparse.ArgumentParser()
+    for opt in ("assets", "source", "art", "assembly", "out"): p.add_argument("--"+opt, required=True, type=Path)
+    a = p.parse_args(); a.out.mkdir(parents=True, exist_ok=False)
+    source = json.loads(a.source.read_text(encoding="utf-8"))
+    art = {p.stem: p for p in a.art.rglob("*.tga")}
+    characters = json.loads((a.assets/"tables/questCharacter.json").read_text(encoding="utf-8"))["questCharacter"]
+    monsters = json.loads((a.assets/"tables/monster_story_1.json").read_text(encoding="utf-8"))["monster_story_1"]
+    sections = json.loads((a.assets/"tables/quest_1_0001.json").read_text(encoding="utf-8"))["quest_1_0001"]
+    actors = {role: row["image1"] for role in set(ROLES.values()) if role != "player"
+              if (row := characters.get("QCods_"+role))}
+    actors.update(gilden="cch2_00147_01_3_01", fisherman="cch1_90001_01_3_01")
+    available = set(art)
+    used = set(); replacements = []; report = []
+    stq = a.assets/"bundles/stq"/key("stq0_main")
+    old = UnityPy.load(stq.read_bytes()).container
+    old_xml = bytes(old["stq0_main_01"].read().m_Script).decode("utf-8")
+    old_table = json.loads(bytes(old["stq0_main_01_stringtable.json"].read().m_Script).decode("utf-8"))["message"]
+    old_xml = old_xml.replace("stq0_main_01", "stq0_original_01")
+    output = a.out/"stq"; output.mkdir()
+    (output/key("stq0_original")).write_bytes(bundle(stq,"stq0_original_01",old_xml,old_table))
+    main_root = ET.Element("root"); main_seq = ET.SubElement(main_root,"stq0_main_01")
+    main_seq.append(assign("patrolArea",call("quest_previewDialogueChapter")))
+    for c in source["chapters"]:
+        bg = sections[f"{c['episode']}_{c['chapter']}_1"]["bgImage"]
+        name, xml, messages, media, missing = compile_chapter(c,actors,available,bg)
+        main_seq.append(branch("eq",var("patrolArea"),integer(c["episode"]*100+c["chapter"]),name))
+        (output/key(name.rsplit("_",1)[0])).write_bytes(bundle(stq,name,xml,messages))
+        (a.out/(name+".xml")).write_text(xml,encoding="utf-8")
+        used.update(media)
+        report.append({"chapter":c["episode"],"area":c["chapter"],"script":name,
+                       "message_pages":len(messages),"missing_portrait_roles":sorted(missing)})
+    main_seq.extend([call("playScript",string("stq0_original_01")),jump("end")])
+    for row in report:
+        main_seq.extend([ET.Element("label",id=row["script"]),call("playScript",string(row["script"])),jump("end")])
+    main_seq.append(ET.Element("label",id="end"))
+    for line, instruction in enumerate(main_seq,1):
+        for n in instruction.iter():n.set("line",str(line));n.set("prefix","stq0_main_01")
+    (output/key("stq0_main")).write_bytes(bundle(stq,"stq0_main_01",ET.tostring(main_root,encoding="unicode"),{}))
+    for i in range(1,21): used.add(monsters[f"q_boss_0001_{i:02}"]["images"]+"_01_3_01")
+    used.update(row["bgImage"] for row in sections.values() if row["chapterNo"]<=2 and row["bgImage"] not in ("none",""))
+    template = (a.assets/"bundles/cch/0ff63c49ee6ae845d8645aa799c9795a.unity3d").read_bytes()
+    for name in sorted(used):
+        category = "qbg" if name.startswith("qbg") else "cch"
+        if (a.assets/"bundles"/category/key(name)).is_file():continue
+        target = a.out/category/key(name);target.parent.mkdir(exist_ok=True)
+        image = Image.open(art[name]).convert("RGBA") if name in art else Image.new("RGBA",(1024,1024))
+        # Preserve template lookup suffix while rebinding the exported object name.
+        blob, proof = rebuild(template,{name:image});target.write_bytes(blob)
+        replacements.append({"name":name,"placeholder":name not in art,"source":str(art.get(name,"")),"proof":proof})
+    app = (a.assets/"web/client/app.unity3d").read_bytes()
+    offset,_,_ = layout(app); raw = lzma.decompress(app[offset:],format=lzma.FORMAT_ALONE)
+    changed,first = replace_entry(raw,"Assembly-CSharp.dll",a.assembly.read_bytes())
+    (a.out/"app.unity3d").write_bytes(pack_app(app,changed,first))
+    manifest={"chapters":report,"media":replacements,"text":TEXT,"runtime_verified":False,
+              "policy":"15 steps, zero MP/reward, missing images transparent; 待验证"}
+    (a.out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps({"chapters":len(report),"media":len(replacements),"placeholders":sum(r['placeholder'] for r in replacements)}))
+
+
+if __name__=="__main__":main()

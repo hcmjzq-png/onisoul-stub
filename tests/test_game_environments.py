@@ -1,12 +1,51 @@
 """Fail-closed profile selection and exact-owned-process identity checks."""
 import unittest
 import tempfile
+import json
 from pathlib import Path
 from unittest.mock import patch
 from tools.game_environments import Environments, same_process, validate_health
 
 
 class GameEnvironmentsTest(unittest.TestCase):
+    def test_backend_command_preserves_installed_overlay_signature_and_plain_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            evidence = root / 'assets/pc-source-verification.json'
+            evidence.parent.mkdir(parents=True)
+            evidence.write_text(json.dumps({'verified': True}), encoding='utf-8')
+            manager = object.__new__(Environments)
+            manager.root, manager.repo, manager.python = root, root / 'server', 'python.exe'
+            manager.settings = {}
+            for release in (None, 'local-library-captured-r25-20261123'):
+                manager.settings = {'local_library_release': release}
+                with patch.object(manager, 'mysql'), patch.object(manager, 'live', side_effect=lambda n: n == 'local-proxy'), \
+                        patch.object(manager, 'spawn') as spawn, patch.object(manager, 'wait_health'), \
+                        patch.object(manager, 'helper'), patch.object(manager, 'local_env', return_value={}), \
+                        patch('tools.game_environments.listening_pids', return_value=[]):
+                    manager.backend()
+                command = spawn.call_args.args[1]
+                if release:
+                    self.assertEqual(command, ['python.exe', manager.repo / 'tools/local_library_overlay.py',
+                        'serve-local', '--runtime', root, '--release', release, '--init-schema'])
+                else:
+                    self.assertEqual(command, ['python.exe', '-m', 'app.main', '--host', '127.0.0.1',
+                                               '--port', '18081', '--init-schema'])
+
+    def test_cloud_selection_does_not_enter_local_backend_or_overlay(self):
+        manager = object.__new__(Environments)
+        manager.settings = {'cloud_transport': 'ssh', 'local_library_release': 'local-library-captured-r25-20261123'}
+        with patch('tools.game_environments.game_processes', return_value=[]), \
+                patch('tools.game_environments.socket.getaddrinfo', return_value=[(None, None, None, None, ('127.0.0.1', 80))]), \
+                patch.object(manager, 'live', return_value={'role': 'cloud', 'upstream_port': 19880, 'upstream_host': '127.0.0.1'}), \
+                patch.object(manager, 'backend') as backend, patch.object(manager, 'helper') as helper, \
+                patch.object(manager, 'tunnel') as tunnel, \
+                patch.object(manager, 'wait_health', return_value={'build_id': 'fixture'}):
+            manager.select('cloud')
+        backend.assert_not_called()
+        helper.assert_called_once_with('cloud')
+        tunnel.assert_called_once()
+
     def test_local_cache_refresh_preserves_other_assets_and_cloud_cache(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()

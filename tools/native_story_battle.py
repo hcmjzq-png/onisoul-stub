@@ -1,9 +1,13 @@
 """Adapt the isolated tutorial settlement to the PC battle feed supplied for QA."""
 from __future__ import annotations
 
+from random import Random
+
 from app.business.adventure_battles import AdventureBattles, FACTION_BONUS
 from app.business.adventure_services import mapping
+from app.business.combat_rules import Combat, Fighter, POSITIONS, STATS as COMBAT_STATS, SkillBattleMode
 from app.business.player_services import integer
+from app.business.quest_battle_formation import QuestBattleFormation
 
 
 ORDERS = ("1st", "2nd", "3rd", "4th", "5th")
@@ -128,3 +132,78 @@ class NativeStoryBattle(AdventureBattles):
                                                                        if round_damage[order]}, effects={},
                                      usedTactics={"attacker": {}, "defender": {}})),
                     process=process, result=dict(payment=receipt["reward"], bonus={}, record=record, skill={}))
+
+    def resolve_tutorial(self, player: dict, inputs: dict, faction: str, bonus: dict,
+                         event: dict) -> tuple[list[dict], int, dict]:
+        entity = player["entity"]
+        country = entity["country"]
+        monster_id = inputs["encounter"]["monsterId"]
+        monster = inputs["encounter"]["monster"]
+        monster_name = self.name("monsterMessage", monster["name"])
+        hp = integer(monster["maxHp"], 1)
+        zero = dict.fromkeys(COMBAT_STATS.values(), 0)
+        rival = Fighter("defender", "monster", dict(zero), "evil", "class1")
+        monster_card = dict(zero, id=monster_id, name=monster_name, category="class1", level=1,
+                            attribute="evil", maxHp=hp, voice=monster["voice"],
+                            skills={})
+        fighters, cards = QuestBattleFormation(self.service).formation(player)
+        player_ids = {POSITIONS[row["position"]]: row["characterId"] for row in inputs["formation"]}
+        rng = Random(event.get("combatSeed"))
+        combat = Combat(fighters, [rival], rng, mode=SkillBattleMode.STORY_MONSTER, pve=True)
+        initial = combat.total("attacker")
+        player_hp = sum(initial.values())
+        remaining_hp = hp
+        combat.health.update(attacker=(player_hp, player_hp), defender=(hp, hp))
+        combat.add("beginBattle")
+        combat.apply_faction_bonus(faction, bonus)
+        combat.phase("battle", fighters, [rival])
+        for fighter in fighters:
+            cards[fighter.position]["work"] = dict(fighter.stats, tactics="empty")
+        monster_card["work"] = dict(rival.stats, tactics="empty")
+        combat.add("beginTurn", turn=0)
+        round_damage = dict.fromkeys(POSITIONS, 0)
+        hits = []
+        for fighter in fighters:
+            order = fighter.position
+            combat.add("beginRound", roundNumber=order, attacker=order, defender="monster",
+                       attackerParam=dict(fighter.stats), defenderParam=dict(rival.stats))
+            combat.add("beginPlayer")
+            combat.turn(fighter, rival)
+            damage, critical = fighter.hit(rival, rng)
+            round_damage[order] = damage
+            remaining_hp -= damage
+            combat.health["defender"] = (max(0, remaining_hp), hp)
+            hits.append({"position": POSITIONS.index(order), "characterId": player_ids[order],
+                         "attack": fighter.stats["atk"], "damage": damage, "remainingHp": remaining_hp})
+            combat.add("playerAttack", turn=0, round=order, damage=damage, critical=critical,
+                       coef={}, additionalDamage={})
+            combat.add("endPlayer")
+            combat.add("endRound")
+            if remaining_hp <= -hp:
+                break
+        combat.add("endTurn")
+        winner = "attacker" if remaining_hp <= 0 else "defender"
+        combat.add("endBattle", winner=winner)
+
+        damage = sum(round_damage.values())
+        attacker = dict(category="troops", name=entity["username"], level=entity["level"], attribute=faction,
+                        country=country, leaderPosition=fighters[-1].position, maxHp=player_hp,
+                        initHp=player_hp, hp=player_hp, defaultTotal=initial, totalParameter=combat.total("attacker"),
+                        maxDamage=max(round_damage.values()), totalDamage=damage, roundDamage=round_damage,
+                        characters=cards, positions={order: order for order in POSITIONS})
+        defender = dict(category="monster", name=monster_name, level=1, attribute="evil", country="0",
+                        leaderPosition="monster", maxHp=hp, initHp=hp, hp=remaining_hp, defaultTotal=zero,
+                        totalParameter=dict(rival.stats), roundDamage=dict.fromkeys(POSITIONS, 0),
+                        characters={"monster": monster_card}, positions=dict.fromkeys(POSITIONS, "monster"))
+        record = {key: {"update": False, "value": val} for key, val in {
+            "skillCount": combat.skill_count, "comboCount": 0, "totalDamage": damage,
+            "maxAttack": max(fighter.stats["atk"] for fighter in fighters), "totalWin": 0, "consecutiveWin": 0,
+        }.items()}
+        battle = dict(isSettled=True, prevWinner="none", effects={}, usedTactics=combat.used_tactics,
+                      roundDecision={order: "attacker" for order, amount in round_damage.items() if amount})
+        log = dict(time=str(event["createdAt"]), battleType="MonsterBattle", battleRule="hpBattle", isBot=False,
+                   battleField=0, attackerId=inputs["ownerId"], attackerName=entity["username"],
+                   attackerCountryId=country, defenderId=monster_id, defenderName=monster_name,
+                   defenderCountryId="0", winner=winner, decision={})
+        return hits, remaining_hp, dict(log=log, information=dict(attacker=attacker, defender=defender, battle=battle),
+                                       process=combat.process, result=dict(payment={}, bonus={}, record=record, skill={}))

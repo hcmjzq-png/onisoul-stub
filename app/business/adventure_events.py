@@ -231,7 +231,7 @@ class AdventureEvents(AdventureServices):
             event_info["encountInfo"] = {"encountId": float(expected + 1), "monsterId": event[3]}
         # Stage all changes so validation failures leave even direct callers intact.
         staged = copy.deepcopy(player)
-        grants = self.grant_direct(staged, reward)
+        grants = self.grant_direct(staged, reward, reward_id=event[3])
         next_step = expected + 1
         staged["actionPoints"]["missionPoint"]["point"] = balance - cost
         record = staged["adventureV1"]
@@ -276,7 +276,7 @@ class AdventureEvents(AdventureServices):
         # One positive candidate in the sole group: no random count/minimum shortcut.
         return {item: integer(row["count1min"], 1)}
 
-    def grant_direct(self, player: dict, reward: dict[str, int]) -> dict:
+    def grant_direct(self, player: dict, reward: dict[str, int], *, reward_id: str = "") -> dict:
         grants = {}
         for item, count in reward.items():
             if item == "item08_0102701":
@@ -304,13 +304,14 @@ class AdventureEvents(AdventureServices):
                 last_id = max(max((int(key) for key in ids), default=0),
                               integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
                 instance = str(integer(last_id + 1, 1))
-                # Same bounded grade-1 schema as GameplayService._initial_characters.
-                # No skill lottery or stat growth is inferred from the reward row.
+                # Local skill assignment requires its explicit local-only marker;
+                # the default remains the bounded grade-one schema with no skills.
                 owned[instance] = {**{key: float(integer(source.get(key))) for key in ("atk", "def", "int")},
                                    "atkAdd": 0.0, "defAdd": 0.0, "intAdd": 0.0,
                                    "grade": 1.0, "level": 1.0, "baseId": base, "exp": 0.0,
                                    "combinedPoint": 0.0, "purchasedVoiceId": "",
-                                   "voice": source["voice"], "skills": {}}
+                                   "voice": source["voice"], "skills": self.service.initial_card_skills(
+                                       "tutorial-reward", reward_id, item)}
                 mapping(player.get("counters"))["characterCount"] = len(owned)
                 player[decks.CHARACTER_DEBUG_HIGH_WATER] = int(instance)
                 grants[item] = {"characterId": instance}

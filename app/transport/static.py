@@ -6,8 +6,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from typing import TYPE_CHECKING
 
 from app import paths, environment
+
+if TYPE_CHECKING:
+    from app.transport.local_library_assets import LibraryOverlay
 
 CROSSDOMAIN_XML = (
     b'<?xml version="1.0"?>\n'
@@ -71,10 +75,18 @@ class StaticFiles:
         web_dir: str | os.PathLike[str] | None = None,
         bundle_dir: str | os.PathLike[str] | None = None,
         cache_dir: str | os.PathLike[str] | None = None,
+        *,
+        library_overlay: LibraryOverlay | None = None,
+        local_patrol_assets: bool = False,
     ) -> None:
+        if library_overlay is not None or local_patrol_assets:
+            from app.transport.local_library_assets import require_local
+            require_local()
         self.web_dir = Path(web_dir or paths.PC_WEB_DIR).resolve()
         self.bundle_dir = Path(bundle_dir or paths.PC_BUNDLE_DIR).resolve()
         self.cache_dir = Path(cache_dir or paths.PC_CACHE_DIR).resolve()
+        self.library_overlay = library_overlay
+        self.local_patrol_assets = local_patrol_assets
 
     @staticmethod
     def _under(root: Path, relative: Path) -> Path | None:
@@ -147,6 +159,15 @@ class StaticFiles:
         """
         path = urlsplit(target).path
         parts = _safe_parts(path)
+        if self.library_overlay is not None:
+            relative = self.library_overlay.relative(parts)
+            if relative is not None:
+                return self._file(self.library_overlay.directory, Path(relative), cache_control=NO_STORE)
+        if self.local_patrol_assets:
+            from app.transport.patrol_assets import resolve as resolve_patrol
+            patrol = resolve_patrol(self, parts)
+            if patrol is not None:
+                return patrol
         if not parts:
             return self._file(self.web_dir, Path("client") / "app.html", cache_control=NO_STORE)
 

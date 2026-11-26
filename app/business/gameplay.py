@@ -11,6 +11,7 @@ import threading
 import time
 from functools import cached_property
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from app.business.tutorial_production import TutorialFieldProduction
@@ -22,7 +23,7 @@ from app.business.production_task_actions import ProductionTaskActions
 from app.business.building_evolution import BuildingEvolution
 from app.business.action_points import recover_action_points, sync_action_point_timers
 from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks
-from app import db, sessions, state
+from app import db, environment, paths, sessions, state
 from app.business import decks, mission_validation, placeholders, response_shapes
 from app.business.mission_chain import (
     DEFAULT_BUTTON_BITS, FRIEND_TUTORIAL, SCREENSHOT_BIT, WIRE_BUTTON_MASK, MissionChain, SYSTEM_MISSION,
@@ -43,6 +44,7 @@ from app.business.ordinary_lottery import OrdinaryLottery
 from app.business.travel_trade import TravelTrade, TradeLockError, validate_travel_locks
 from app.business.daily_missions import DailyMissions
 from app.business.account_daily_policy import login_stamps
+from app.business.local_card_skills import ENABLE_FILE, LocalCardSkills
 from app.business.account_progress_services import AccountProgressServices
 from app.tables import TableCatalog, TableError, default_catalog
 
@@ -278,6 +280,17 @@ class GameplayService:
         return merged, merged != raw
 
     @cached_property
+    def _local_card_skills(self) -> LocalCardSkills | None:
+        if (environment.identity().get("environment") == "local-test"
+                and (Path(paths.DATA_DIR) / ENABLE_FILE).is_file()):
+            return LocalCardSkills(self._table("skill"))
+        return None
+
+    def initial_card_skills(self, *source: str) -> dict:
+        policy = self._local_card_skills
+        return policy.roll(source) if policy is not None else {}
+
+    @cached_property
     def tutorial_production(self) -> TutorialFieldProduction:
         return TutorialFieldProduction(self)
 
@@ -442,6 +455,8 @@ class GameplayService:
         self._apply_limits(result)
         if result["entity"].get("created"):
             recover_action_points(result, int(_now()))
+            if self._local_card_skills is not None:
+                self._local_card_skills.backfill(result)
         country = str(result["entity"].get("country") or DEFAULT_COUNTRY)
         result["decks"] = decks.initialize(
             result, self._level_row(int(result["entity"].get("level") or 1)),
@@ -506,7 +521,9 @@ class GameplayService:
                 continue
             seen.add(base_id)
             source = characters.get(base_id) or {}
-            result[str(len(result) + 1)] = self._new_character(base_id, source)
+            record = self._new_character(base_id, source)
+            record["skills"] = self.initial_card_skills("starter", country, item_id)
+            result[str(len(result) + 1)] = record
         return result
 
     @staticmethod

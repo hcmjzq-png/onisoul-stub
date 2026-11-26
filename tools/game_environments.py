@@ -267,8 +267,12 @@ class Environments:
         if not self.live('local-stub'):
             if listening_pids(18081):
                 raise RuntimeError('port 18081 belongs to an untracked service')
-            self.spawn('local-stub', [self.python, '-m', 'app.main', '--host', '127.0.0.1', '--port', '18081', '--init-schema'],
-                env=self.local_env(), cwd=self.repo)
+            if release := self.settings.get('local_library_release'):
+                command = [self.python, self.repo / 'tools/local_library_overlay.py', 'serve-local',
+                           '--runtime', self.root, '--release', release]
+            else:
+                command = [self.python, '-m', 'app.main', '--host', '127.0.0.1', '--port', '18081']
+            self.spawn('local-stub', [*command, '--init-schema'], env=self.local_env(), cwd=self.repo)
         self.wait_health(18081, 'local-test')
         if not self.live('local-proxy'):
             if listening_pids(18082):

@@ -11,16 +11,26 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.port_building_bundle import read_tree, swap_words
-from tools.port_ps3_quest_scene import GLOBAL, HEAD_FIELDS, load, node, pack, read_managed, script_key, serialize, sha
+from tools.port_ps3_quest_scene import GLOBAL, HEAD_FIELDS, load, mesh_pc, node, pack, read_managed, script_key, serialize, sha
 
 NAMES = {
     "scene": ("ec7eb72b0c3a6d0d07f2445ffe4645e9",
               "683118ed81af5544d209dc34766dd18a8e3e43004446123dd2289cece97272c1"),
     "prefabs": ("56f270161dfd00d357c585cd7c9f4407",
                 "6ac5be7bcc8a94a5d1d7b17595aa114f18afaf0e0e82c7802f5cc00e9498e6a6"),
+    "raid-scene": ("cff3aca0d88fc63a9175ac98135b3145",
+                   "696e724e59197c6917286d389903dbcc715d90bff597c4ba296574b65073a3c3"),
+    "raid-prefabs": ("245bc99adcc4c32b4204625f33ba9487",
+                     "178b8e3fe9d91207c83513a7d50e5efbcd2feb37e5c9e979a0ccb52fc23afabc"),
 }
 GLOBAL_KEY = "7536912f38fca927a22a16bdbefcdc07"
 PS3_GLOBAL = "customassetbundle-fcffaf73bfc60a442a63756405623ea6"
+RAID_GLOBAL_REFERENCES = {
+    "customassetbundle-db42fdbc951a99140bc2753a0415c848":
+        ("fb01ce789263f841e681f582cb313dff", 246, 64, "Texture2D", "font12_18_24"),
+    "customassetbundle-93d24dff681cc6d47bffb82416c85b83":
+        ("cf0be0e7a5a33ecb2dad5c7ee625bb1f", 330, 110, "Shader", "Sprite Vertex Colored, Fast"),
+}
 ALIGN = 0x4000
 MANAGED = 0x800
 PRIMITIVES = {
@@ -199,6 +209,22 @@ def qualified(identity):
     return ".".join(filter(None, identity[1:]))
 
 
+def adapt_managed(group, name, value, source_fields, target_fields, native_default):
+    if source_fields == target_fields:
+        return
+    omitted = {"SpriteText": "endlineWhiteSpace"}
+    if group == "raid-scene":
+        omitted["RaidBossScene"] = "attackLevelButtonRoot_"
+    field = omitted.get(name)
+    if field and [row for row in source_fields if row[0] != field] == target_fields:
+        del value[field]
+        return
+    if group == "raid-prefabs" and name == "AsyncLoadSprite" and not source_fields and native_default:
+        value.update({field: copy.deepcopy(native_default[field]) for field, _ in target_fields})
+        return
+    raise ValueError(f"unverified PC managed layout change: {name}")
+
+
 def add_empty_card(index, sf, objects, art, texture_schema, encode):
     from PIL import Image
 
@@ -255,6 +281,15 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
     if {field.m_Name for field in head if field.m_Level == 1} != HEAD_FIELDS:
         raise ValueError("unexpected PC managed component header")
     native_trees = native_managed_schemas([*guide.values(), native_global], dst_layouts)
+    async_default = None
+    if group == "raid-prefabs":
+        template = native_global.objects[2452]
+        async_default = read_tree(template)[0]
+        if (set(async_default) != HEAD_FIELDS | {name for name, _ in dst_layouts["AsyncLoadSprite"]}
+                or script_key(owner_script(native_global, async_default["m_Script"]["m_PathID"]))[2] != "AsyncLoadSprite"
+                or any(ref["m_PathID"] for key, value in async_default.items() if key not in HEAD_FIELDS
+                       for ref in ptrs(value))):
+            raise ValueError("unexpected original PC AsyncLoadSprite template")
     builtin = {o.class_id: o.get_typetree_nodes() for sf in (*guide.values(), native_global)
                for o in sf.objects.values() if o.type.name != "MonoBehaviour" and o.serialized_type and o.serialized_type.nodes}
     pc_scripts = {}
@@ -268,12 +303,30 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
             pc_scripts.setdefault(script_key(data), data)
     built, expected = {}, {}
     dependencies, fallback_types, deferred_globals = defaultdict(set), set(), set()
+    raid_aliases, raid_archives = {}, set()
+    if group in {"raid-scene", "raid-prefabs"}:
+        for archive, (key, source_id, target_id, kind, label) in RAID_GLOBAL_REFERENCES.items():
+            external, = load(root / (key + ".unity3d"), 10).files.values()
+            if external.name.casefold() != archive:
+                raise ValueError(f"unexpected source archive {archive}")
+            for obj in (external.objects[source_id], native_global.objects[target_id]):
+                if obj.type.name != kind or read_tree(obj)[0]["m_Name"] != label:
+                    raise ValueError(f"unexpected global resource: {obj.path_id} should be {kind}/{label}")
+            raid_aliases[(archive, source_id)] = target_id
+            raid_archives.add(archive)
     for name, sf in source.items():
-        ext = list(map(copy.copy, sf.externals))
-        external_names = [entry.path.casefold() for entry in ext]
-        for entry in ext:
-            if entry.path.casefold() == PS3_GLOBAL:
-                entry.path = GLOBAL
+        ext = []
+        external_names = [entry.path.casefold() for entry in sf.externals]
+        external_indices = {}
+        for file_id, entry in enumerate(sf.externals, 1):
+            archive = external_names[file_id - 1]
+            if archive in raid_archives:
+                continue
+            external_indices[file_id] = len(ext) + 1
+            item = copy.copy(entry)
+            if archive == PS3_GLOBAL:
+                item.path = GLOBAL
+            ext.append(item)
         used = {}
         compatibility = None
         objects = []
@@ -289,10 +342,7 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                     native_tree = native_trees.get(fq)
                     src_tree = native_tree if native_tree and src_fields == dst_fields else managed_schema(head, src_fields, src_layouts)
                     value = read_managed(obj, src_tree)
-                    if src_fields != dst_fields:
-                        if fq != "SpriteText" or [f for f in src_fields if f[0] != "endlineWhiteSpace"] != dst_fields:
-                            raise ValueError(f"unverified PC managed layout change: {fq}")
-                        del value["endlineWhiteSpace"]
+                    adapt_managed(group, fq, value, src_fields, dst_fields, async_default)
                     schema = native_tree or managed_schema(head, dst_fields, dst_layouts, pc=fq == "BattleEventTimeline")
                     type_id = used.setdefault(identity, -(len(used) + 1))
                 else:
@@ -302,7 +352,10 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                         fallback_types.add(kind)
                         schema = obj.get_typetree_nodes()
                     if kind == "Mesh":
-                        mesh_buffers(value)
+                        if group == "raid-scene":
+                            mesh_pc(value)
+                        else:
+                            mesh_buffers(value)
                     elif kind == "MonoScript":
                         value = pc_scripts[script_key(value)]
                     elif kind == "Texture2D":
@@ -321,15 +374,22 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                     if not fid:
                         if pid and pid not in sf.objects:
                             raise ValueError(f"unresolved local reference {pid}")
-                    elif external_names[fid - 1] == PS3_GLOBAL:
+                        continue
+                    archive = external_names[fid - 1]
+                    if archive in raid_archives:
+                        reference["m_FileID"] = external_indices[external_names.index(PS3_GLOBAL) + 1]
+                        reference["m_PathID"] = raid_aliases[(archive, pid)]
+                        continue
+                    reference["m_FileID"] = external_indices[fid]
+                    if archive == PS3_GLOBAL:
                         if pid in globals_map:
                             reference["m_PathID"] = globals_map[pid]
                         elif pid:
                             missing = ps3_global.objects[pid]
                             label = read_tree(missing)[0].get("m_Name")
                             deferred_globals.add((pid, missing.type.name, label or ""))
-                    elif external_names[fid - 1] not in source_nodes:
-                        dependencies[external_names[fid - 1]].add(pid)
+                    elif archive not in source_nodes:
+                        dependencies[archive].add(pid)
                 raw = encode(value, schema)
                 objects.append((obj.path_id, type_id, obj.class_id, schema, raw))
             except (ValueError, KeyError, IndexError, TypeError) as error:
