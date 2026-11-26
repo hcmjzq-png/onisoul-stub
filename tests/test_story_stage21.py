@@ -1,6 +1,7 @@
 """Twenty original areas, trusted reconnects, event sampling and issuance boundaries."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -44,7 +45,7 @@ class StoryStage21Tests(StoryHarness):
         return events, battles
 
     def choose(self, kind):
-        def choose(source, seed, step):
+        def choose(source, seed, step, **kwargs):
             candidates = self.story.policy.candidates(source)
             slot, raw = next(((s, e) for s, e in candidates if e[1] == kind), candidates[0])
             return dict(slot=slot, source=deepcopy(raw), sourceDigest=digest(source))
@@ -78,6 +79,16 @@ class StoryStage21Tests(StoryHarness):
         self.assertFalse(any(self.query("getQuestRewardOpenFlags")[f"chapter{c}"] for c in range(1, 6)))
         self.assertEqual(self.query("getQuestCompleteFlags")[QUEST]["chapter3"], 0)
         self.assertEqual(sum(r["goldDelta"] for r in [saved["firstClear"]]), 5000)
+        compact = self.saved()
+        legacy = deepcopy(compact)
+        for run in legacy[KEY]["runs"].values():
+            run["battle"] = deepcopy(self.story.battle_receipt(legacy, run))
+        compact_bytes = len(json.dumps(compact).encode())
+        duplicate_bytes = len(json.dumps(legacy).encode())
+        self.assertLess(compact_bytes, duplicate_bytes)
+        self.assertTrue(all("battle" not in run for run in saved["runs"].values()))
+        print(json.dumps(dict(storySaveBytes=dict(single=compact_bytes, previousDuplicate=duplicate_bytes,
+            removed=duplicate_bytes-compact_bytes, encounters=len(saved["encounterRecords"]), runs=len(saved["runs"])))))
 
     def test_all_legacy_step_complete_front_flags_are_isolated_without_asset_changes(self):
         self.update(lambda p: (LocalStateDebug.complete_quest(p, {}), p.update({DEBUG_FRONT: dict(chapter=2, area=10)})))

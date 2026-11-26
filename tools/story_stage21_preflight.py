@@ -309,21 +309,26 @@ def main() -> None:
     p.add_argument("--client-source", required=True, type=Path)
     p.add_argument("--report", required=True, type=Path)
     p.add_argument("--live-local", action="store_true")
+    p.add_argument("--confirm-live-local", action="store_true", help="explicitly authorize writes after the private backup")
     p.add_argument("--profiles", type=Path)
     p.add_argument("--backup-dir", type=Path)
     args = p.parse_args()
-    if args.live_local and not (args.profiles and args.backup_dir):
+    live = args.live_local and args.confirm_live_local
+    if args.confirm_live_local and not args.live_local:
+        p.error("--confirm-live-local requires --live-local")
+    if live and not (args.profiles and args.backup_dir):
         p.error("--live-local requires private --profiles and --backup-dir")
     catalog = TableCatalog(args.tables)
     report = dict(tables=table_check(catalog), client=client_check(args.client_source))
-    if args.live_local:
+    report["dryRun"] = not live
+    if live:
         rng = Random("story-stage21-preflight-v1")
         with local_connections(), patch("app.business.story_quest.token_hex", side_effect=lambda n: rng.getrandbits(n*8).to_bytes(n, "big").hex()):
             report["protocol"] = live_check(catalog, args.profiles, args.backup_dir)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(dict(areas=len(report["tables"]["areas"]), sections=report["tables"]["sections"],
-        monsters=report["tables"]["monsters"], sourceFiles=len(report["client"]), live=args.live_local), ensure_ascii=False))
+        monsters=report["tables"]["monsters"], sourceFiles=len(report["client"]), live=live, dryRun=not live), ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -516,3 +516,5 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | battle.log/information/process/result；怪物maxHp/name/voice/images | bundle | 独立STORY_MONSTER；原表怪物表现／HP保留。缺失atk/def/int/attribute/category及maxTurns为带来源的待验证版本配置，战败归零为本服规则 |
 | reward.area/chapter/quest及toInbox.area | bundle | 首章A/B/C及组件收据保留；第2～20章可信胜利结算返回三层空奖励map，不制造图标字段；首通／国家／重通／整话组件明确未发，待2.2 |
 | runId/operationId/expectedStep，storyQuestMvpV1.completions/areaRunIds/encounterRecords/episodeRewards | 待验证（本服内部契约） | 逐章真实完成与逐遭遇不可变战报；与旧patrolStoryV1完全隔离；debug重置保留永久收据。不宣称原服务端存储结构 |
+
+第2.1步评审补充：账本级版本在写入时升级到schema2，run保留自身旧版本；新战报仅存encounterRecords，run通过encounterId取回，旧v1的run.battle继续兼容。getQuestEncount增加待验证的本服可选请求范围questId=0／1，分别查询教学／巡检待战；原版无范围查询优先未完教学，已有run不会遮蔽它，当前客户端可通过_pending脚本接点恢复同时存在的巡检待战。获得物4/4与原itemComplete奖励留第2.2步，不以收集图标作为下一章真实通关资格。

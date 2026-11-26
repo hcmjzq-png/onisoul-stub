@@ -1,0 +1,125 @@
+{
+  "teamSummary": {
+    "members": 5,
+    "baseTotals": {
+      "atk": 4301,
+      "def": 4523,
+      "int": 5176
+    }
+  },
+  "cases": [
+    {
+      "team": "real",
+      "chapter": 1,
+      "area": 1,
+      "monsterHp": 2700,
+      "winner": "attacker",
+      "turns": 1,
+      "counters": 0,
+      "remainingHp": 14000,
+      "maxHp": 14000
+    },
+    {
+      "team": "real",
+      "chapter": 1,
+      "area": 10,
+      "monsterHp": 19848,
+      "winner": "attacker",
+      "turns": 1,
+      "counters": 0,
+      "remainingHp": 14000,
+      "maxHp": 14000
+    },
+    {
+      "team": "real",
+      "chapter": 2,
+      "area": 1,
+      "monsterHp": 4828,
+      "winner": "attacker",
+      "turns": 1,
+      "counters": 0,
+      "remainingHp": 14000,
+      "maxHp": 14000
+    },
+    {
+      "team": "real",
+      "chapter": 2,
+      "area": 9,
+      "monsterHp": 27439,
+      "winner": "attacker",
+      "turns": 1,
+      "counters": 1,
+      "remainingHp": 13880,
+      "maxHp": 14000
+    },
+    {
+      "team": "real",
+      "chapter": 2,
+      "area": 10,
+      "monsterHp": 40748,
+      "winner": "attacker",
+      "turns": 1,
+      "counters": 4,
+      "remainingHp": 13520,
+      "maxHp": 14000
+    },
+    {
+      "team": "weak100",
+      "chapter": 1,
+      "area": 1,
+      "monsterHp": 2700,
+      "winner": "defender",
+      "turns": 2,
+      "counters": 7,
+      "remainingHp": 0,
+      "maxHp": 1500
+    },
+    {
+      "team": "weak100",
+      "chapter": 1,
+      "area": 10,
+      "monsterHp": 19848,
+      "winner": "defender",
+      "turns": 2,
+      "counters": 7,
+      "remainingHp": 0,
+      "maxHp": 1500
+    },
+    {
+      "team": "weak100",
+      "chapter": 2,
+      "area": 1,
+      "monsterHp": 4828,
+      "winner": "defender",
+      "turns": 2,
+      "counters": 7,
+      "remainingHp": 0,
+      "maxHp": 1500
+    },
+    {
+      "team": "weak100",
+      "chapter": 2,
+      "area": 9,
+      "monsterHp": 27439,
+      "winner": "defender",
+      "turns": 2,
+      "counters": 7,
+      "remainingHp": 0,
+      "maxHp": 1500
+    },
+    {
+      "team": "weak100",
+      "chapter": 2,
+      "area": 10,
+      "monsterHp": 40748,
+      "winner": "defender",
+      "turns": 2,
+      "counters": 7,
+      "remainingHp": 0,
+      "maxHp": 1500
+    }
+  ],
+  "databaseReadOnly": true,
+  "configDigest": "73246dedb7df6313a7c59f5683ed79736d52b586964fb6fbf655e952994902d7",
+  "playerUnchanged": true
+}

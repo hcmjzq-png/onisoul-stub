@@ -7,15 +7,36 @@ from random import Random
 from app.business.adventure_obstacle_services import displayed_cost, section_at
 from app.business.player_services import PlayerServices, integer
 from app.business.story_rewards import digest
+from app.tables import TableError
 
 
 class StoryPolicy(PlayerServices):
     def layout(self, chapter: int, area: int) -> dict:
-        index = self.table("quest_1_index").get(f"1_{chapter}", {})
+        catalog = self.service.catalog
+        if hasattr(catalog, "load_versioned"):
+            try:
+                indexes, index_version = catalog.load_versioned("quest_1_index")
+                rows, row_version = catalog.load_versioned("quest_1_0001")
+            except TableError as exc:
+                raise ValueError("stub has no assets: required story table") from exc
+        else:
+            indexes, rows = self.table("quest_1_index"), self.table("quest_1_0001")
+            # Injectable catalogues need content revisions too, including edits
+            # to an existing object; production uses the catalogue's cached SHA.
+            index_version, row_version = digest(indexes), digest(rows)
+        signature = (id(catalog), index_version, row_version)
+        if signature != getattr(self, "_layout_signature", None):
+            self._layout_signature, self._layouts = signature, {}
+        key = (1, chapter, area)
+        if key not in self._layouts:
+            self._layouts[key] = self.parse_layout(indexes, rows, chapter, area)
+        return deepcopy(self._layouts[key])
+
+    def parse_layout(self, indexes: dict, rows: dict, chapter: int, area: int) -> dict:
+        index = indexes.get(f"1_{chapter}", {})
         if not index.get("enable") or not index.get("clientEnable") or area > index.get("areaCount", 0):
             raise ValueError("story area is disabled")
         total = integer(index.get(f"areaStep{area}"), 1)
-        rows = self.table("quest_1_0001")
         counts, sections = [], []
         for step in range(total):
             section, _ = section_at(rows, chapter, area, step)
@@ -27,9 +48,9 @@ class StoryPolicy(PlayerServices):
                 raise ValueError("unknown story cost")
         if sum(1 if n == -1 else n for n in counts) != total or counts[-1] != -1:
             raise ValueError("story steps do not match original sections")
-        terminal = [e for _, e in self.candidates(sections[-1]) if e[1] == 7]
-        if len(terminal) != 1:
-            raise ValueError("story requires one original terminal Boss")
+        terminal = self.candidates(sections[-1])
+        if len(terminal) != 1 or terminal[0][1][1] != 7:
+            raise ValueError("story requires only one original terminal Boss candidate")
         return dict(steps=total, sections=deepcopy(sections), sourceDigest=digest(dict(index=index, sections=sections)))
 
     @staticmethod
@@ -47,8 +68,12 @@ class StoryPolicy(PlayerServices):
             raise ValueError("empty story event source")
         return result
 
-    def choose(self, source: dict, seed: str, step: int) -> dict:
+    def choose(self, source: dict, seed: str, step: int, *, terminal: bool = False) -> dict:
         choices = self.candidates(source)
+        if terminal:
+            choices = [(slot, event) for slot, event in choices if event[1] == 7]
+            if not choices:
+                raise ValueError("story terminal step requires a Boss")
         rng = Random(f"{seed}:event:{step}")
         weight = rng.randrange(sum(e[0] for _, e in choices))
         for slot, event in choices:

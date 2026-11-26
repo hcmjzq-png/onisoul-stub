@@ -33,6 +33,7 @@ SCOPE = dict(type="story", quest=1, chapter=1, area=1)
 READS = frozenset({"openQuest", "getQuestProgress", "getChapterData", "getQuestCompleteFlags",
                    "getQuestRewardOpenFlags", "getQuestEncount", "getQuestBossPunish"})
 ALIASES = dict(exploring="in_progress", pending="pending_battle", lost="defeated", won="won_unclaimed", claimed="completed")
+POLICY_VERSION = "story-quest-stage21-v1"
 
 
 class StoryQuest(PlayerServices):
@@ -69,6 +70,8 @@ class StoryQuest(PlayerServices):
 
     @staticmethod
     def selected(name: str, params: dict) -> bool:
+        if name == "getQuestEncount":
+            return params.get("questType", "story") == "story" and params.get("questId", 1) in (0, 1)
         if name in {"getQuestProgress", "getQuestEncount"}:
             return params.get("questType", "story") == "story" and params.get("questId", 1) == 1
         return params.get("questType") == "story" and params.get("questId", 1) == 1
@@ -103,12 +106,20 @@ class StoryQuest(PlayerServices):
             return self.service._failure(api, "authentication required")
         try:
             if name != "battle" and "questId" in params:
-                integer(params["questId"], 1, 1)
+                integer(params["questId"], 0 if name == "getQuestEncount" else 1, 1)
             if name in {"executeQuestEx", "checkCompleteQuestEx"}:
                 self.location(params)
             if name in READS:
                 player = deepcopy(self.load(actor))
-                self.require_access(player)
+                tutorial_read = (name in {"getQuestProgress", "getQuestEncount"}
+                    and params.get("questId") != 1 and self.pending_tutorial(player))
+                if tutorial_read:
+                    # Tutorial recovery precedes unlockQuest. Persisted story
+                    # history (e.g. after a local rebuild) cannot gate that read.
+                    if not player.get("entity", {}).get("created"):
+                        raise ValueError("created player required")
+                else:
+                    self.require_access(player)
                 payload = self.read(name, player, params, partial(previous, params, session))
             else:
                 with self.atomic(player_ids=(actor,)) as unit:
@@ -127,7 +138,24 @@ class StoryQuest(PlayerServices):
             runs={}, encounters={}, operations={}, firstClear=None, events=[]))
         saved.setdefault("completions", {})
         saved.setdefault("encounterRecords", {})
+        saved.update(schemaVersion=2, policyVersion=POLICY_VERSION)
+        # Compact old Stage 2.1 duplicates on writes only. Legacy v1 receipts
+        # without an encounter record remain readable in their original place.
+        for run in saved["runs"].values():
+            record = saved["encounterRecords"].get(str(run.get("encounterId")), {})
+            if run.get("battle") and record.get("battle") == run["battle"]:
+                run.pop("battle")
         return saved
+
+    @staticmethod
+    def battle_receipt(player: dict, run: dict) -> dict | None:
+        record = player.get(KEY, {}).get("encounterRecords", {}).get(str(run.get("encounterId")), {})
+        return record.get("battle") or run.get("battle")
+
+    @staticmethod
+    def pending_tutorial(player: dict) -> dict | None:
+        return next((e for e in player.get("adventureV1", {}).get("storyLifecycle", {}).get("events", {}).values()
+                     if e.get("status") == "pending" and e.get("encounter")), None)
 
     @staticmethod
     def current(player: dict) -> dict | None:
@@ -181,7 +209,7 @@ class StoryQuest(PlayerServices):
             return dict(addWork=False, questType="story", questIds={QUEST: {}})
         if name == "getQuestProgress":
             result = deepcopy(player.get("adventureV1", {}).get("progress", {}))
-            if not run and result.get("story", {}).get("current", {}).get("quest") == 0:
+            if (not run or self.pending_tutorial(player)) and result.get("story", {}).get("current", {}).get("quest") == 0:
                 return result
             position = self.position(run)
             result["story"] = dict(last=position, current=dict(position))
@@ -213,11 +241,11 @@ class StoryQuest(PlayerServices):
             return {f"chapter{c}": False for c in range(1, 6)}
         if name == "getQuestEncount":
             result = {"entry": {}}
-            tutorial = player.get("adventureV1", {})
-            for event in tutorial.get("storyLifecycle", {}).get("events", {}).values():
-                if not run and event.get("status") == "pending" and event.get("encounter"):
-                    result["story"] = dict(questId="quest_1_0000", chapter=1.0, area=1.0, step=float(event["step"]))
-            if self.status(run) == "pending_battle":
+            event = self.pending_tutorial(player)
+            requested = params.get("questId")
+            if event and requested != 1:
+                result["story"] = dict(questId="quest_1_0000", chapter=1.0, area=1.0, step=float(event["step"]))
+            elif requested != 0 and self.status(run) == "pending_battle":
                 result["story"] = dict(questId=QUEST, **{k: float(run[k]) for k in ("chapter", "area", "step")})
             return result
         chapter, area = self.location(params)
@@ -226,7 +254,7 @@ class StoryQuest(PlayerServices):
         # Original startQuest auto-recovers only a Boss. Authored script entries
         # distinguish road pending from a persisted mob victory after reconnect.
         suffix = {"in_progress": "explore", "pending_battle": "pending", "won_unclaimed": "01", "completed": "completed"}.get(status)
-        if status == "pending_battle" and (run.get("event") or {}).get("source", [0, 7])[1] == 7:
+        if status == "pending_battle" and not self.pending_tutorial(player) and (run.get("event") or {}).get("source", [0, 7])[1] == 7:
             suffix = None
         return dict(script=self.script(run, suffix) if suffix else "none")
 
@@ -304,10 +332,10 @@ class StoryQuest(PlayerServices):
         saved.setdefault("areaRunIds", {})[f"{chapter}_{area}"] = run["runId"]
         points["point"] -= cost
         run["step"] += 1
-        event = self.policy.choose(source, run.get("eventSeed", run["battleSeed"]), run["step"])
+        event = self.policy.choose(source, run.get("eventSeed", run["battleSeed"]), run["step"], terminal=run["step"] == layout["steps"])
         if run["schemaVersion"] == 1:
             # An already paid Stage 1 run keeps its terminal-only execution policy.
-            event = (self.policy.choose(source, "stage1", run["step"]) if run["step"] == layout["steps"]
+            event = (self.policy.choose(source, "stage1", run["step"], terminal=True) if run["step"] == layout["steps"]
                 else dict(slot=0, source=[0, 0, "none", "none", "none", "none", "none"], sourceDigest=digest(source)))
         run["event"] = event
         receipt = dict(operationId=operation, expectedStep=expected, step=run["step"], cost=cost, section=section,
@@ -388,7 +416,7 @@ class StoryQuest(PlayerServices):
             player["tactics"][code]["amount"] -= amount
         record["battle"] = dict(seed=record["seed"], formation=formation, configVersion=run["policyVersion"],
             receiptId="battle:" + encounter, feed=deepcopy(feed), rewardStatus="deferred-stage22")
-        run["battle"] = deepcopy(record["battle"])
+        run.pop("battle", None)  # encounterRecords is the sole new battle authority
         run["winner"] = feed["log"]["winner"]
         run["eventEnded"] = True
         run["paidSteps"][-1]["eventEnded"] = True
@@ -410,10 +438,11 @@ class StoryQuest(PlayerServices):
             return empty
         total = run.get("maxStep", self.policy.layout(chapter, area)["steps"])
         steps = run["paidSteps"]
+        battle = self.battle_receipt(player, run)
         if (not self.unlocked(player, chapter, area) or self.status(run) != "won_unclaimed"
                 or run["winner"] != "attacker" or run["step"] != total or not run.get("eventEnded")
-                or not run.get("battle") or run["battle"]["feed"]["log"]["winner"] != "attacker"
-                or run["battle"]["feed"]["information"]["defender"]["hp"] != 0
+                or not battle or battle["feed"]["log"]["winner"] != "attacker"
+                or battle["feed"]["information"]["defender"]["hp"] != 0
                 or len(steps) != total or {s["step"] for s in steps} != set(range(1, total + 1))
                 or any(s["expectedStep"] != s["step"] - 1 or s["cost"] <= 0 or not s["eventEnded"]
                     or saved["operations"].get(s["operationId"], {}).get("runId") != run["runId"] for s in steps)):
