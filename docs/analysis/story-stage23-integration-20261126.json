@@ -2542,8 +2542,15 @@
       "issues": 0
     },
     "publicConfig": {
-      "findings": 0,
-      "finalCheckedCount": "recorded after commit"
+      "command": "python tools/check_public_config.py",
+      "checked": 1266,
+      "findings": 0
+    },
+    "publicConfigStaged": {
+      "command": "python tools/check_public_config.py --staged",
+      "implementationFilesChecked": 10,
+      "finalReportFilesChecked": 2,
+      "findings": 0
     }
   },
   "visualTintConflict": {
@@ -2552,5 +2559,18 @@
     "reason": "Identical reviewed source and tint; preserve the original bundle without generating a 48th bundle",
     "bakedTints": 12,
     "appliedMappingTints": 13
+  },
+  "delivery": {
+    "file": "story-s22-s23-combo-delivery.zip",
+    "sourceRuntimeCommit": "feba24236def5fbab878e3e6fd539d311530aaaf",
+    "runtimeFiles": 635,
+    "runtimeBytes": 18107370,
+    "zipEntries": 637,
+    "bytes": 16169961,
+    "sha256": "c5e130b462fa6062ac035fea5afb97b665b4ac354e0e1ab51ee74d0c96496ab9",
+    "crcErrors": 0,
+    "fileDigestMismatches": 0,
+    "sourceMergeGateFiles": 7,
+    "runtimeModified": false
   }
 }

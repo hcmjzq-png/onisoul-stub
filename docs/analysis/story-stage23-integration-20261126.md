@@ -58,3 +58,7 @@ python <extracted>/sync-story-combo.py <delivery.zip> --apply --runtime-root <ex
 ```
 
 工具只接受既有本地server和patrol覆盖层，不创建实例；先私有备份每个将被触碰的文件及rootRevision，写出`restore-list.json`，再按清单原子替换并读回摘要，失败则恢复已写文件。完成后仅重启既有本地stub并批次验收中文、自动、奖励弹窗和外观；本任务未执行`--apply`或服务重启。撤回时按私有恢复表恢复原后端／app／脚本／图标／视觉与修订号；既有11份原真图没有被打包覆盖。第2.4教程／成就及更多篇章不在本轮范围。
+
+最终门禁：全量1499项，1430通过、69项按条件跳过，0 failures／0 errors（140.953秒）；新增13项合体测试均执行通过。contract_check为402端点／392调用边／111批次／0 issues，公开配置普通检查1266文件、实现暂存10文件及最终报告暂存2文件均0 findings；源JSON只读、47份生效模板前后摘要一致。
+
+统一交付包`story-s22-s23-combo-delivery.zip`：**635个运行文件，18,107,370运行字节，637个ZIP条目，ZIP 16,169,961字节**，SHA-256 **`c5e130b462fa6062ac035fea5afb97b665b4ac354e0e1ab51ee74d0c96496ab9`**。全条目CRC及全部运行文件长度／SHA读回通过；余下2条目为部署manifest和独立同步入口。包的运行来源提交为`feba24236def5fbab878e3e6fd539d311530aaaf`；随后仅补充本报告／摘要记录的提交不改变运行文件，避免自引用哈希循环。合并后按包内635文件清单加1处动态rootRevision同步，本轮未执行。
