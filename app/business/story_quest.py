@@ -105,7 +105,7 @@ class StoryQuest(PlayerServices):
                     return previous(params, session)
         elif not self.selected(name, params):
             return previous(params, session)
-        return self.call(api, name, params, session)
+        return self.call(api, name, params, session, previous)
 
     def require_access(self, player: dict) -> None:
         if not player.get("entity", {}).get("created"):
@@ -113,7 +113,7 @@ class StoryQuest(PlayerServices):
         if not self.service._unlock_bits(player) & UNLOCK_BITS["unlockQuest"]:
             raise ValueError("quest unlock prerequisites are not satisfied")
 
-    def call(self, api: str, name: str, params: dict, session: dict | None) -> dict:
+    def call(self, api: str, name: str, params: dict, session: dict | None, previous: Callable) -> dict:
         actor = self.service._player_id(session)
         if not actor:
             return self.service._failure(api, "authentication required")
@@ -121,7 +121,7 @@ class StoryQuest(PlayerServices):
             if name in READS:
                 player = deepcopy(self.load(actor))
                 self.require_access(player)
-                payload = self.read(name, player, params)
+                payload = self.read(name, player, params, partial(previous, params, session))
             else:
                 with self.atomic(player_ids=(actor,)) as unit:
                     player = unit.players[actor]
@@ -145,7 +145,7 @@ class StoryQuest(PlayerServices):
     def position(step: int) -> dict:
         return dict(quest=1, chapter=1, area=1, step=step)
 
-    def read(self, name: str, player: dict, params: dict) -> dict:
+    def read(self, name: str, player: dict, params: dict, previous: Callable[[], dict]) -> dict:
         saved = player.get(KEY, {})
         run = self.current(player)
         step = run["step"] if run else 0
@@ -182,13 +182,13 @@ class StoryQuest(PlayerServices):
         if name == "getQuestRewardOpenFlags":
             return patrol.reward_flags(player, params)
         if name == "getQuestEncount":
-            if not legacy_selected and run:
-                if run["status"] == "pending":
-                    return {"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(self.steps))}
-                return {}  # won/claimed must not recover this or an older patrol Boss
-            result = patrol.encounters(player, params)
-            if result.get("story", {}).get("chapter") == 1 and result["story"].get("area") == 1:
-                return {}  # legacy/debug area1 never supplies a trusted encounter
+            if run and run["status"] == "pending":
+                return {"story": dict(questId=QUEST, chapter=1.0, area=1.0, step=float(self.steps))}
+            result = previous()
+            story = result.get("story", {})
+            if (run and run["status"] in {"won", "claimed"} and story.get("questId") == QUEST
+                    and story.get("chapter") == 1 and story.get("area") == 1):
+                result = {key: value for key, value in result.items() if key != "story"}
             return result
         # Pending resumes through getQuestEncount. Only a persisted win needs
         # the post-Boss script, which settles via checkCompleteQuestEx.
@@ -230,8 +230,9 @@ class StoryQuest(PlayerServices):
             if saved["encounters"].get(str(run.get("encounterId"))) != run["runId"]:
                 raise ValueError("no owned pending story encounter")
             # A fresh client transitionBattle first calls stepNext again. This
-            # receipt only restores the existing encounter and current MP; it
-            # never charges, recovers points, advances raids or allocates IDs.
+            # receipt syncs natural recovery and restores the same encounter;
+            # it never charges, advances raids or allocates IDs.
+            recover_action_points(player, int(self.clock()))
             payload = self.response(player, run)
             saved["operations"][operation] = dict(runId=run["runId"], step=run["step"],
                                                   response=deepcopy(payload))

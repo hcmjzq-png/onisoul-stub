@@ -5,7 +5,7 @@
 ## 四处修复
 
 1. `server_tables.tsv` 在怪物表分类旁登记 `monsterMessage.json`，原资源根键 `message`，按文件名加载，避免其他消息表共用根键产生歧义。根因是清单缺项，文件本身已有。
-2. 当前owned run末格 `pending` 的新 `executeQuestEx(expectedStep=15)` 只记录恢复收据，保持既有 `encounterId`、step和当前MP；不恢复／扣MP、不调用恶鬼发现、不新增遭遇、不添加付费步骤。鉴权、可选runId、过期step及旧run operationId均校验；同run同操作仍深拷贝回放。`getQuestEncount` 仅pending返回story，won/claimed不会落回旧巡检待战投影；`getQuestBossPunish` 仅won返回现有脚本，pending/claimed为none。
+2. 当前owned run末格 `pending` 的新 `executeQuestEx(expectedStep=15)` 同步自然回点后记录恢复收据，保持既有 `encounterId` 和step；不扣MP、不调用恶鬼发现、不新增遭遇、不添加付费步骤。时钟未推进的零MP仍为零；同run同操作仍深拷贝回放原收据，不再次同步。鉴权、可选runId、过期step及旧run operationId均校验。`getQuestEncount` 在pending时返回MVP待战，其余状态调用原handler；仅won/claimed抑制 `quest_1_0001` 第一章area1的旧story待战，其他19区与其他响应字段完整保留。`getQuestBossPunish` 仅won返回现有脚本，pending/claimed为none。
 3. 满仓响应改为 `toInbox={"area": {itemId: float(count)}}`，无转投为 `{}`。内部发放收据仍保留物品平表；重复领奖reward三层及toInbox均为空，不重复发奖。
 4. 现有巡检脚本顺序为 `quest_processQuestResult` → `quest_playItemGainResult` → `quest_transitionQuestSelect`。三者均是独立call语句；原绑定返回IEnumerator，脚本解释器耗尽当前协程才执行下一条，故会等待弹窗关闭及本地RewardProcessor处理后返回选关；再经正常主城入口回城，不改成自动回城。
 
@@ -23,9 +23,11 @@
 
 新增用例直接实例化生产 `TableCatalog`，保留三份默认清单，将原行夹具写成清单规定的JSON根键；走完整15步（含普通恶鬼发现）、零扣费末格恢复、包含monsterAction的真实胜利、首通两武将及5000金钱入库、重复领奖。夹具不会自行添加清单项，漏表会在真实resolve/load处失败。另核对恢复重登／零MP／同操作重试／新操作、旧run与旧operation拒绝、pending→won→claimed投影及满仓精确数量。
 
+PR #126评审补充：覆盖MVP exploring/lost/won/claimed及其他非pending状态下全部19区旧待战（包含1_4第15格），分别验证旧位置是否与run记录相同；won/claimed只抑制本区旧待战。恢复用例分别验证零MP且未到回点时刻、自然回点后的HUD与收据重试；刷新脚本用例验证部分写入或替换失败时原包不变且临时文件清理。回落原handler沿用其既有存档规范化，测试夹具预先规范化上限、解锁及空巡检账本；不新增生产规范化规则。
+
 既有本地表目录另做一次只读TableCatalog＋MemoryState闭环：15步、相同遭遇恢复、MP增量0、胜利含反击、两武将及5000金钱、重复领奖为空；实际加载14表：character、commonEffect、country_setting、item01、item01Message、monsterMessage、monster_story_1、playerLevel、quest_1_0001、quest_1_0001_reward、quest_1_index、raidBoss、raidBossEncount、raidBossLevel。条件装备依赖skill（4129行）、skillMessage（11760行）、tactics（595行）也通过真实目录读取；未再发现漏登记，全部业务写入仅在内存。
 
-现有构建器新增 `--refresh-script` 定点入口，只重建并验证已存在的一份脚本包；不改app客户端、active标记、其他19份剧情或媒体。合并后在获授权的部署步骤、具备现有UnityPy构建依赖的解释器中运行：
+现有构建器新增 `--refresh-script` 定点入口，只重建并验证已存在的一份脚本包；先写同目录临时文件、关闭后以 `os.replace` 原子替换，异常清理临时文件并保留原包。不改app客户端、active标记、其他19份剧情或媒体。合并后在获授权的部署步骤、具备现有UnityPy构建依赖的解释器中运行：
 
 ```powershell
 python tools/build_patrol_story.py --assets <asset-root> --refresh-script stq1_patrol0101_01

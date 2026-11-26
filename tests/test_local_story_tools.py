@@ -1,8 +1,9 @@
 """Patrol compiler and bounded media compatibility, without a game instance."""
+from contextlib import contextmanager
 from copy import deepcopy
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -84,6 +85,44 @@ class PatrolCompilerTest(TestCase):
                 with self.assertRaisesRegex(ValueError, "invalid template"):
                     refresh_script(assets, source, "stq1_patrol0101_01")
             self.assertEqual(target.read_bytes(), b"old-script")
+
+    def test_failed_refresh_write_or_replace_preserves_original_and_cleans_temporary(self):
+        source = dict(chapters=[dict(episode=1, chapter=1)])
+        for stage in ("write", "replace"):
+            with self.subTest(stage=stage), TemporaryDirectory() as directory:
+                assets = Path(directory)
+                target = assets/"patrol-first-two/stq"/key("stq1_patrol0101")
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"old-script")
+
+                @contextmanager
+                def temporary_file(**kwargs):
+                    with NamedTemporaryFile(**kwargs) as output:
+                        write = output.write
+                        def fail_write(blob):
+                            write(blob[:3])
+                            raise OSError("partial write")
+                        with patch.object(output, "write", side_effect=fail_write if stage == "write" else write):
+                            yield output
+
+                def fail_replace(temporary, destination):
+                    self.assertEqual(Path(temporary).parent, target.parent)
+                    self.assertEqual(Path(temporary).read_bytes(), b"new-script")
+                    self.assertEqual(destination, target)
+                    self.assertEqual(target.read_bytes(), b"old-script")
+                    raise OSError("replace failed")
+
+                with patch("tools.build_patrol_story.actor_images", return_value={}), patch(
+                        "pathlib.Path.read_text", return_value='{"quest_1_0001": {"1_1_1": {"bgImage": "bg"}}}'), patch(
+                        "tools.build_patrol_story.compile_chapter", return_value=("name", "xml", {}, set(), set())), patch(
+                        "tools.build_patrol_story.bundle", return_value=b"new-script"), patch(
+                        "tools.build_patrol_story.NamedTemporaryFile", side_effect=temporary_file), patch(
+                        "tools.build_patrol_story.os.replace", side_effect=fail_replace) as replace:
+                    with self.assertRaisesRegex(OSError, "partial write" if stage == "write" else "replace failed"):
+                        refresh_script(assets, source, "stq1_patrol0101_01")
+                    self.assertEqual(replace.call_count, int(stage == "replace"))
+                self.assertEqual(target.read_bytes(), b"old-script")
+                self.assertEqual(list(target.parent.iterdir()), [target])
 
 
 class NativePatrolReplayTest(TestCase):

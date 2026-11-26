@@ -5,9 +5,11 @@ import argparse
 import hashlib
 import json
 import lzma
+import os
 from pathlib import Path
 import re
 import sys
+from tempfile import NamedTemporaryFile
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -211,8 +213,18 @@ def refresh_script(assets, source, script):
     actors = actor_images(assets)
     bg = sections[f"{chapter['episode']}_{chapter['chapter']}_1"]["bgImage"]
     name, xml, messages, _, _ = compile_chapter(chapter, actors, set(actors.values()), bg)
-    # bundle() validates both rebuilt TextAssets before the sole file write.
-    target.write_bytes(bundle(target, name, xml, messages))
+    # Validate before writing, then close a same-directory temporary file before
+    # replacing the installed bundle (also required by Windows).
+    blob = bundle(target, name, xml, messages)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=target.parent, prefix=target.name + ".", suffix=".tmp", delete=False) as output:
+            temporary = Path(output.name)
+            output.write(blob)
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return target
 
 
