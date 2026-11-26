@@ -43,6 +43,11 @@ class NormalVsTests(TestCase):
         self.rows["rival"]["entity"]["country"] = "country31"
         self.records = {SEQUENCE: None}
         self.now = datetime(2026, 11, 24, 12, tzinfo=TZ).timestamp()
+        # Replay assertions compare whole responses; bind envelope time to the
+        # same fixture clock as combat instead of racing a real second boundary.
+        response_clock = patch("app.protocol.envelope._now", side_effect=lambda: float(int(self.now)))
+        response_clock.start()
+        self.addCleanup(response_clock.stop)
         self.tables = {
             "defines": {key: {"value": value} for key, value in {
                 "critical_activate_ratio": 0, "critical_effect_ratio": 1.5,

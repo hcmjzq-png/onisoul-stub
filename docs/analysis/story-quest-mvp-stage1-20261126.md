@@ -40,7 +40,7 @@ StoryCombat独立复用Combat/Fighter/QuestBattleFormation、STORY_MONSTER技能
 | D 国家随机 | country_00101_random | 未发 | issued=false、deferred原因 |
 | none 特殊组 | country_00090_self | 未发 | issued=false、deferred原因 |
 
-checkCompleteQuestEx核验配置步数（默认15）对应的付费历史、每步操作收据属于同run、事件结束、保存的真实胜利及Boss HP=0。同事务grant_or_parcel、组件、防重和完成事件；满仓整个奖单转入一个持久包裹，toInbox是真实数量。直接发放保存武将实例ID与goldDelta，转投保存issuedId/奖单。首次reward.area是真实奖单，chapter/quest为空因为对应层级未完成；originalFullRewardIssued=false。重复／并发只有一个请求返回非空增量，其他reward三层和toInbox均空。已通关重入不扣点，getQuestBossPunish仅pending/won返回脚本，claimed返回none；仅记录areaFirstClear，不接物语成就领奖。
+checkCompleteQuestEx核验配置步数（默认15）对应的付费历史、每步操作收据属于同run、事件结束、保存的真实胜利及Boss HP=0。同事务grant_or_parcel、组件、防重和完成事件；满仓整个奖单转入一个持久包裹，响应toInbox.area是真实double数量，内部收据仍保存平表。直接发放保存武将实例ID与goldDelta，转投保存issuedId/奖单。首次reward.area是真实奖单，chapter/quest为空因为对应层级未完成；originalFullRewardIssued=false。重复／并发只有一个请求返回非空增量，其他reward三层和toInbox均空。已通关重入不扣点，getQuestEncount仅pending返回待战；getQuestBossPunish仅won返回脚本走post领奖，pending/claimed返回none；仅记录areaFirstClear，不接物语成就领奖。
 
 debug/setQuestStep、forceCompleteQuest、resetQuest只影响旧巡检，不创建付费／胜利证据，reset不能删永久firstClear账本。原随机事件、每战奖、重通、D/none、整话／整篇奖励、对白／美术继续后续阶段。
 
