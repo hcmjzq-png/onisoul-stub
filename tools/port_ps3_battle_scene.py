@@ -377,6 +377,10 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
             raid_aliases[(archive, source_id)] = target_id
             raid_archives.add(archive)
     for name, sf in source.items():
+        portrait_halos = {}
+        if group == "prefabs":
+            from tools.battle_reincar_patch import portrait_particles
+            portrait_halos = portrait_particles(sf)
         ext = []
         external_names = [entry.path.casefold() for entry in sf.externals]
         external_indices = {}
@@ -418,6 +422,9 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                     # need this correction; floats, seeds and vertex buffers
                     # retain their existing conversion paths.
                     convert_color32(value, obj.get_typetree_nodes(), sf.header.endian, "<")
+                    if obj.path_id in portrait_halos:
+                        from tools.battle_reincar_patch import disable_emitter
+                        disable_emitter(value)
                     schema = builtin.get(obj.class_id)
                     if schema is None:
                         fallback_types.add(kind)
