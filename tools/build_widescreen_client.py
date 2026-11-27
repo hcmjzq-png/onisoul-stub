@@ -40,6 +40,7 @@ def build(app: Path, expected: str, cecil: Path, references: Path, csc: Path, mo
             if (owner.startswith('OniWidescreen52') or str(row.Name)=='OniOnGUI52' or
                 owner=='FullScreenChanger' and str(row.Name) in {'Awake','addFullScreenCamera','getSceneCamera','fullScreen','get_OrthoSize'} or
                 owner=='Option' and str(row.Name) in {'updateFullScreenMask','sceneChangeFullScreenMask'} or
+                owner=='GloabalObjectRead' and str(row.Name) in {'setup','setupWindowCamera'} or
                 owner in {'WindowMaskColor','WindowMaskPanel'} and str(row.Name)=='init' or
                 owner.startswith('BrowserProxy/<openProcess>') and str(row.Name)=='MoveNext' or
                 str(row.Name)=='OnGUI' and owner in {'Chat','mypageCastleTownRename','mypageSelfIntroduction','mypageSerialCodeWindow','FriendSearchWindow','vsSettingMacroProvisionWindow'}) and row.Rva]

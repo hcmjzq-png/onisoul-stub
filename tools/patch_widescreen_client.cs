@@ -44,11 +44,27 @@ public static class PatchWidescreenClient
                 }
             }
             if (setters != 3) throw new InvalidDataException("Expected three native camera setters");
+            var sceneCameras = full.Methods.Single(m => m.Name == "getSceneCamera");
+            Prefix(sceneCameras, h("Dirty"), false); mark(sceneCameras);
+            var switchMode = full.Methods.Single(m => m.Name == "fullScreen");
+            var switchIl = switchMode.Body.GetILProcessor(); var switchFirst = switchMode.Body.Instructions[0];
+            switchIl.InsertBefore(switchFirst, switchIl.Create(OpCodes.Ldarg_1));
+            switchIl.InsertBefore(switchFirst, switchIl.Create(OpCodes.Call, h("SkipFullscreen")));
+            switchIl.InsertBefore(switchFirst, switchIl.Create(OpCodes.Brfalse, switchFirst));
+            switchIl.InsertBefore(switchFirst, switchIl.Create(OpCodes.Ret)); mark(switchMode);
             var ortho = full.Methods.Single(m => m.Name == "get_OrthoSize");
             foreach (var ret in ortho.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray()) {
                 ret.OpCode = OpCodes.Call; ret.Operand = h("Ortho"); ortho.Body.GetILProcessor().InsertAfter(ret, Instruction.Create(OpCodes.Ret));
             }
             mark(ortho);
+            foreach (var name in new[] { "setup", "setupWindowCamera" }) {
+                var setup = types["GloabalObjectRead"].Methods.Single(m => m.Name == name);
+                foreach (var ret in setup.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray()) {
+                    ret.OpCode = OpCodes.Call; ret.Operand = h(name == "setup" ? "GlobalsRegistered" : "Dirty");
+                    setup.Body.GetILProcessor().InsertAfter(ret, Instruction.Create(OpCodes.Ret));
+                }
+                mark(setup);
+            }
             var map = types["PoliticMapCamera"].Methods.Single(m => m.Name == "execute");
             Prefix(map, h("Map"), true); mark(map);
             foreach (var name in new[] { "WindowMaskColor", "WindowMaskPanel" }) {

@@ -9,7 +9,7 @@
 | 原版位置 | 原版行为与本轮处理 |
 | --- | --- |
 | `PC/SceneStarter.cs:17`、`:27` | `Start()` 先创建全局对象再调用 `getSceneCamera()`；在后者改写尺寸前记录每台相机原值 |
-| `PC/FullScreenChanger.cs:35`、`:51`、`:65`、`:80` | `Awake` 安装唯一驱动；仅替换三个相机 setter 调用并适配 `OrthoSize` getter；其余原方法保留 |
+| `PC/FullScreenChanger.cs:35`、`:51`、`:65`、`:80` | `Awake` 安装唯一驱动；替换三个相机 setter 并适配 `OrthoSize` getter；`getSceneCamera` 触发缓存更新，高分辨率旧全屏按钮只完成回调，不改变分辨率或全屏标记；720P保留原切换路径 |
 | `PC/FullScreenChanger.cs:116` | 原有 `EZScreenPlacement.SetCamera(RenderCamera)` 重排语义沿用；活跃对象在场景/尺寸/新相机变化时重排 |
 | `PC/WindowMaskColor.cs`、`PC/WindowMaskPanel.cs` 的 `init()`；`PC/FullScreenChanger.cs:116` | 无边框窗口不会进入原全屏协程，故在遮罩初始化及尺寸/场景变化时补相同的模态遮罩缩放，保证颜色和点击屏蔽覆盖视口；与被禁用的 `Out_Window_0001` 黑边框不同 |
 | `PC/PoliticMapCamera.cs:187`、`:194`、`:219`、`:327`、`:450` | `Start` 从相机派生 min/max；在原 `execute()` 前更新范围，随后原 `checkRange()` 用新值钳制拖拽；保留缩放比例与 `ZoomType` 逻辑 |
@@ -17,6 +17,7 @@
 | `PC/BrowserProxy.cs:114` | `openProcess` 原协程会退出全屏；高分辨率绕过该条件，保留等待一帧、遮罩、回调与输入恢复 |
 | `PC/Option.cs:72`、`:121` | 高分辨率禁止创建/开启 `Out_Window_0001`；已有遮罩仅关闭，720P 原逻辑保留 |
 | `PC/GloabalObjectRead.cs:88`；`PC/GlobalCamera.cs:15`、`:27` | 聊天相机是常驻全局对象；隐藏 Camera、移除 UIManager 相机注册并屏蔽子 Collider，不关闭对象或后台 IRC 更新 |
+| `PC/GloabalObjectRead.cs:47`、`:61`、`:93`；`PC/SceneStarter.cs:21`、`:27`；`PC/Title.cs:11` | 已核对全局创建/注册及场景启动入口；在 setup/getSceneCamera/新相机注册事件更新缓存，原生聊天重注册后仅反注册一次，稳态不轮询场景名或扫描对象 |
 | `PC/Chat.cs:309`、`:325`；`PC/mypageCastleTownRename.cs:75`；`PC/mypageSelfIntroduction.cs:149`；`PC/mypageSerialCodeWindow.cs:69`；`PC/FriendSearchWindow.cs:76`、`:94`；`PC/vsSettingMacroProvisionWindow.cs:46` | 六个 `OnGUI` 保留为原方法，新增 `try/finally` 包装，恢复旧 `GUI.matrix`；替换相应 Screen 尺寸 getter。好友输入 Rect 是 Start 缓存，绘制前另重算中心 |
 
 原版 PC 源码中搜索 `KeyCode.F9` 无命中。本服新增 F9 默认隐藏聊天，偏好键为 `oni.chat.visible.52`；显示时恢复先前 Camera/Collider 状态，保留原本已禁用的 Collider。隐藏不写 `Chat.GUIOn`、不销毁对象、不停止收发消息。
@@ -25,6 +26,9 @@
 
 - 1280×720 的相机、全屏切换、原 GUI 坐标和布局不加宽屏改写；聊天显示偏好适用于所有尺寸。
 - 1920×1080 / 1600×900 的 politic 正交 UI 和全局相机为 540 / 450；地图范围为 540..810 / 450..675，保留当前缩放比例并由原代码钳制边界。
+- 相机注册时先按原地图范围保留缩放比例，设计最小值取捕获值与 `orthoMin_` 的较小值；Start先选到450也不会被误存为设计最小值，720P精确回到300..450，两种Start顺序和缩放偏好均覆盖。
+- 场景/注册或尺寸事件刷新相机、聊天相机及Collider缓存；F9只操作缓存和一次必要的UI注册/反注册。稳态直接返回，零对象扫描、零子组件数组扫描、零重复注册/反注册，也不读取会生成字符串的场景名属性。
+- 在 `Screen.width > 1280 || Screen.height > 720` 时，游戏内旧全屏按钮不改变分辨率/标记，仍完成调用方回调以免挂起；1280×720继续走原版函数。
 - 其余场景恢复各台相机捕获的设计值，保留 `vsBattle` 的 360.05；透视 EffCamera 不改。稳态不持续重置相机，保留场景自己的相机动画。
 - 非 politic 的六个输入框按 720P 逻辑坐标等比映射，politic 按物理像素绘制。GUI 矩阵在正常返回、早退和异常路径均由 finally 还原。
 - 模态颜色/点击遮罩随 politic 变为 1.5 / 1.25 倍，在其他场景及退回 720P 时恢复原尺寸；新建遮罩同样适配。这是原全屏协程中的行为，前置轻量方案未单列，本轮补齐。
@@ -52,6 +56,8 @@ Qt 原件 SHA256 为 `dfa87c6b89ee78048e8c498069e2af61a2686be628ba6ef00a7a64a2b3
 
 原 manifest 无 DPI Awareness；以独立 Per-Monitor aware 只读进程查询，实际为 3440×1440 主屏和 1920×1080 副屏，两屏均 96 DPI（100%），与“仅按1080P主屏放置”假设不同。包装器自动优先选择物理1920×1080屏，900P/720P窗口也在该屏工作区居中，避免 Qt 初始坐标落在主屏后被误判不支持。新 manifest 同时声明 `true/pm` 和 `PerMonitorV2,PerMonitor`，无置顶、无主动聚焦；原生只读探针已实际执行生产包装器的显示器选择函数，选中1920×1080副屏，未创建窗口或游戏进程。探针源码为 `tests/fixtures/window_monitor_probe.cs`，可与 `pc_window_launcher.cs` 用 `/main:MonitorProbe` 编译。125%/150% 的真实显示设置切换未执行，留待合并后本地显示验收，不能把 manifest 验证冒充实机测量。
 
+上述双屏为首轮交付时的快照；评审修复轮原生只读探针在当前环境选中1920×1080目标屏，并用目标屏DPI计算窗口外框为16×39像素。现在所有显示器/工作区预检均先于 `Process.Start`：1080P模式要求目标屏实际为1920×1080，窗口模式要求含原生外框的尺寸装得进工作区；不支持则明确记录拒绝且不启动子进程，不自动降级。若启动后发生意外窗口配置错误，清理的仅是本包装器刚创建的子进程；原壳回退仍保留自己的原版小屏分支。
+
 合并并获得本地同步任务后，从离线输出显式启动（本轮没有执行）：
 
 ```powershell
@@ -67,7 +73,9 @@ Qt 原件 SHA256 为 `dfa87c6b89ee78048e8c498069e2af61a2686be628ba6ef00a7a64a2b3
 
 机器可读的摘要在 [同名 JSON](item52-pc-widescreen-20261128.json)。本轮验证包括真实 helper 的多场景/多尺寸行为夹具、原版 Mono JIT、主包逐项比较、Cecil 引用与原字段/原方法检查、全程序集 IL 解码、三尺寸浏览器实排、PE 独立解析及 Windows 资源加载器读取 Manifest。
 
-最终全量 `unittest`：**2313 项，0 失败，124 项按既有外部资源/环境条件跳过**，426.732 秒。本轮专属9项包含真实JS、运行时helper、Qt三模式字节验证、环境标题/缓存、显示器/窗口几何；另外修正四个旧测试文件的过期接线/鉴权断言、教学夹具时钟和战斗重放信封时间戳比较，不修改业务实现。协议契约402端点、392条边、111批次，0问题；防泄露扫描记录见同名JSON。
+首轮 `60e5277d` 全量 `unittest`：**2313 项，0 失败，124 项按既有外部资源/环境条件跳过**，426.732 秒。另修正四个旧测试文件的过期接线/鉴权断言、教学夹具时钟和战斗重放信封时间戳比较，不修改业务实现。协议契约402端点、392条边、111批次，0问题；防泄露扫描记录见同名JSON。
+
+第1轮评审修复运行受影响的9项定向测试，0失败/0跳过，包含Node夹具、三模式PE字节验证和真实C#运行时/启动器夹具。运行时249条断言覆盖720个稳态帧，FindObjectsOfType、FindObjectOfType、GetComponentsInChildren、UI注册/反注册及场景名读取均为0；两种Start顺序×两种缩放偏好完成12次1080P↔720P往返，精确还原300..450。启动器通过缺1080P屏/工作区不足的拒绝测试，启动回调计数始终0；原生只读预检未启动游戏或创建窗口。更新主包通过50个原Mono JIT、全程序集IL零失败、24个非程序集项及26,815个未改原方法保留；新增的2个全局初始化挂钩与原17个改动合计19个原方法，旧Wave4修复继续保留。离线 `unity-deliver` 与 `shell-monitor-final` 已更新，前版产物另存备份。
 
 `PoliticMapCamera.execute` 所在原类型的静态初始化器调用 Unity Quaternion internal call，脱离引擎时不能安全单独 JIT；它的新增 prefix 经 Cecil/结构检查，实际 `Map` helper 经原版 Mono JIT。没有靠启动 Unity 引擎绕过本轮禁启动约束。
 

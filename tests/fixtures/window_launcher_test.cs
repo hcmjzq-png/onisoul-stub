@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 public static class LauncherTest {
     static void Check(bool value){if(!value)throw new Exception("launcher geometry test failed");}
     public static int Main(){
@@ -15,6 +16,16 @@ public static class LauncherTest {
         Check(OniSoulWindow.SelectMonitor(new[]{1920,1920},new[]{1080,1080},1)==1);
         Check(OniSoulWindow.SelectMonitor(new[]{3440},new[]{1440},0)==0);
         bool rejected=false;try{OniSoulWindow.Center(0,1040,1119);}catch(ArgumentException){rejected=true;}Check(rejected);
-        Console.WriteLine("launcher: 13 monitor/geometry/style assertions; no GUI/window/child process started");return 0;
+        int starts=0;Func<Process> start=delegate{starts++;return null;};
+        foreach(string mode in new[]{"borderless1080","window900","legacy720"}){
+            rejected=false;
+            try{OniSoulWindow.StartChecked(mode,1366,768,1280,720,16,39,start);}catch(InvalidOperationException){rejected=true;}
+            Check(rejected);Check(starts==0); // No actual or orphan game on missing 1080P/small work areas.
+        }
+        OniSoulWindow.StartChecked("borderless1080",1920,1080,1920,1040,0,0,start);Check(starts==1);
+        OniSoulWindow.StartChecked("window900",1920,1080,1920,1040,16,39,start);Check(starts==2);
+        OniSoulWindow.StartChecked("legacy720",1366,768,1366,768,16,39,start);Check(starts==3);
+        rejected=false;try{OniSoulWindow.StartChecked("window900",1920,1080,1920,938,16,39,start);}catch(InvalidOperationException){rejected=true;}Check(rejected);Check(starts==3);
+        Console.WriteLine("launcher: preflight rejection/start-order assertions passed; no GUI/window/child process started");return 0;
     }
 }

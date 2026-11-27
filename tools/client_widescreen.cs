@@ -9,17 +9,25 @@ public sealed class OniWidescreen52 : MonoBehaviour
     static OniWidescreen52 instance;
     static bool loaded, visible;
     sealed class CameraState { public Camera camera; public float original; public bool configured, mapAdapted; public float mapMin, mapMax; }
-    sealed class ColliderState { public Collider collider; public bool enabled; }
     static readonly List<CameraState> cameras = new List<CameraState>();
-    static readonly List<ColliderState> colliders = new List<ColliderState>();
-    static Camera hiddenCamera;
+    static Camera[] activeCameras;
+    static Camera cachedChat;
+    static GlobalCamera cachedChatGlobal;
+    static Collider[] chatColliders;
+    static bool[] colliderEnabled;
+    static bool chatHidden;
     static bool cameraWasEnabled;
     static int lastWidth, lastHeight;
     static string lastScene;
     static bool wasHybrid;
+    static bool initialized, dirty = true, chatRegistrationDirty, lastVisible;
 
     public static bool Hybrid() { return Screen.height > 720 && Screen.width > 1280; }
-    public static bool Politic() { return Application.loadedLevelName == "politic"; }
+    public static bool Politic() { return (initialized && !dirty ? lastScene : Application.loadedLevelName) == "politic"; }
+    // Native getSceneCamera/addFullScreenCamera and global setup are the event
+    // sources: no scene-name string polling or discovery arrays on steady frames.
+    public static void Dirty() { dirty = true; }
+    public static void GlobalsRegistered() { dirty = true; chatRegistrationDirty = true; }
     public static bool ChatVisible()
     {
         if (!loaded) { visible = PlayerPrefs.GetInt(Preference, 0) != 0; loaded = true; }
@@ -27,7 +35,7 @@ public sealed class OniWidescreen52 : MonoBehaviour
     }
     public static void Install(Component host)
     {
-        if (instance == null) { instance = host.gameObject.AddComponent<OniWidescreen52>(); }
+        if (instance == null) { instance = host.gameObject.AddComponent<OniWidescreen52>(); Dirty(); }
     }
     static CameraState Remember(Camera camera)
     {
@@ -43,11 +51,24 @@ public sealed class OniWidescreen52 : MonoBehaviour
     public static void SetCamera(Camera camera, float requested)
     {
         if (camera == null) { return; }
+        Dirty();
         CameraState state = Remember(camera);
+        if (Hybrid() && Politic()) {
+            PoliticMapCamera map = camera.GetComponent<PoliticMapCamera>();
+            if (map != null) { Map(map); return; } // Preserve the pre-change zoom ratio as well as its range.
+        }
         camera.orthographicSize = !Hybrid() ? requested : Politic() ? Screen.height / 2f : state.original;
     }
     public static float Ortho(float original) { return Hybrid() ? Politic() ? Screen.height / 2f : 360f : original; }
     public static bool ExitForBrowser(FullScreenChanger changer) { return !Hybrid() && changer.isFullScreen; }
+    public static bool SkipFullscreen(FullScreenChanger.CallBack callback)
+    {
+        if (Screen.width <= 1280 && Screen.height <= 720) { return false; }
+        // Finish the caller's wait/UI callback, without changing resolution or
+        // FullScreenChanger.fullscreen_. The 720P native path is untouched.
+        if (callback != null) { callback(); }
+        return true;
+    }
     public static bool SuppressMask(Option option)
     {
         if (!Hybrid()) { return false; }
@@ -72,7 +93,11 @@ public sealed class OniWidescreen52 : MonoBehaviour
             return;
         }
         if (!state.mapAdapted) {
-            state.mapMin = state.original; state.mapMax = state.original * 1.5f; state.mapAdapted = true;
+            // Start may already have selected the zoomed-out camera (450),
+            // while its design orthoMin_ is still 300. Never save that zoom
+            // as the design minimum; native Start derives max as min * 1.5.
+            state.mapMin = Mathf.Min(state.original, map.orthoMin_);
+            state.mapMax = state.mapMin * 1.5f; state.mapAdapted = true;
         }
         float min = Screen.height / 2f;
         if (map.orthoMin_ != min || map.orthoMax_ != min * 1.5f) {
@@ -106,47 +131,60 @@ public sealed class OniWidescreen52 : MonoBehaviour
     // FriendSearch caches its Rect in Start(), unlike the other five inputs.
     public static Rect FriendRect(Rect rect) { rect.x = Width() / 2f - rect.width / 2f; rect.y = Height() / 2f - rect.height / 2f; return rect; }
 
-    static void ChatCamera(Camera camera)
+    static void CacheChat(Camera camera)
     {
-        if (ChatVisible()) {
-            if (hiddenCamera != null) {
-                hiddenCamera.enabled = cameraWasEnabled;
-                GlobalCamera global = hiddenCamera.GetComponent<GlobalCamera>();
-                if (global != null) { global.registUIManagerCamera(); }
+        bool same = cachedChat == camera;
+        Collider[] old = chatColliders; bool[] saved = colliderEnabled;
+        if (!same) { chatHidden = false; }
+        cachedChat = camera;
+        cachedChatGlobal = camera != null ? camera.GetComponent<GlobalCamera>() : null;
+        chatColliders = camera != null ? camera.GetComponentsInChildren<Collider>(true) : null;
+        colliderEnabled = chatColliders != null ? new bool[chatColliders.Length] : null;
+        if (chatColliders == null) { return; }
+        for (int i = 0; i < chatColliders.Length; i++) {
+            colliderEnabled[i] = chatColliders[i].enabled;
+            if (same && chatHidden && old != null) {
+                for (int j = 0; j < old.Length; j++) {
+                    if (old[j] == chatColliders[i]) { colliderEnabled[i] = saved[j]; break; }
+                }
             }
-            for (int i = 0; i < colliders.Count; i++) {
-                if (colliders[i].collider != null) { colliders[i].collider.enabled = colliders[i].enabled; }
-            }
-            hiddenCamera = null; colliders.Clear(); return;
-        }
-        if (camera == null) { return; }
-        if (hiddenCamera != camera) { hiddenCamera = camera; cameraWasEnabled = camera.enabled; }
-        camera.enabled = false;
-        GlobalCamera chatGlobal = camera.GetComponent<GlobalCamera>();
-        // setup() registers again on every scene transition, so remove each frame.
-        if (chatGlobal != null) { chatGlobal.unregistUIManagerCamera(); }
-        Collider[] all = camera.GetComponentsInChildren<Collider>(true);
-        for (int i = 0; i < all.Length; i++) {
-            bool known = false;
-            for (int j = colliders.Count - 1; j >= 0; j--) {
-                if (colliders[j].collider == null) { colliders.RemoveAt(j); }
-                else if (colliders[j].collider == all[i]) { known = true; }
-            }
-            if (!known) { ColliderState state = new ColliderState(); state.collider = all[i]; state.enabled = all[i].enabled; colliders.Add(state); }
-            all[i].enabled = false;
         }
     }
-    public void LateUpdate()
+    static void ChatCamera(bool show)
     {
-        if (Input.GetKeyDown(KeyCode.F9)) { visible = !ChatVisible(); PlayerPrefs.SetInt(Preference, visible ? 1 : 0); PlayerPrefs.Save(); }
-        if (Screen.width < 1280 || Screen.height < 720) { return; }
-        bool changed = lastWidth != Screen.width || lastHeight != Screen.height || lastScene != Application.loadedLevelName;
-        bool policyChanged = changed;
-        lastWidth = Screen.width; lastHeight = Screen.height; lastScene = Application.loadedLevelName;
+        if (cachedChat == null) { return; }
+        if (show) {
+            if (!chatHidden) { return; }
+            cachedChat.enabled = cameraWasEnabled;
+            for (int i = 0; i < chatColliders.Length; i++) {
+                if (chatColliders[i] != null) { chatColliders[i].enabled = colliderEnabled[i]; }
+            }
+            // setup() may already have registered this same camera this frame.
+            if (!chatRegistrationDirty && cachedChatGlobal != null) { cachedChatGlobal.registUIManagerCamera(); }
+            chatHidden = false;
+        } else {
+            bool first = !chatHidden;
+            if (first) {
+                cameraWasEnabled = cachedChat.enabled;
+                for (int i = 0; i < chatColliders.Length; i++) {
+                    if (chatColliders[i] != null) { colliderEnabled[i] = chatColliders[i].enabled; }
+                }
+            }
+            cachedChat.enabled = false;
+            for (int i = 0; i < chatColliders.Length; i++) {
+                if (chatColliders[i] != null) { chatColliders[i].enabled = false; }
+            }
+            if ((first || chatRegistrationDirty) && cachedChatGlobal != null) { cachedChatGlobal.unregistUIManagerCamera(); }
+            chatHidden = true;
+        }
+    }
+    static void RefreshCameras(bool policyChanged)
+    {
         Camera chat = null;
-        Camera[] all = (Camera[])Object.FindObjectsOfType(typeof(Camera));
-        for (int i = 0; i < all.Length; i++) {
-            Camera camera = all[i];
+        activeCameras = (Camera[])Object.FindObjectsOfType(typeof(Camera));
+        for (int i = 0; i < activeCameras.Length; i++) {
+            Camera camera = activeCameras[i];
+            if (camera == null) { continue; }
             if (camera.name == "ChatCamera") { chat = camera; }
             CameraState state = Remember(camera);
             if (!camera.isOrthoGraphic) { continue; } // EffCamera remains perspective.
@@ -154,11 +192,11 @@ public sealed class OniWidescreen52 : MonoBehaviour
             if (map != null) { Map(map); continue; }
             float target = Hybrid() && Politic() ? Screen.height / 2f : state.original;
             if ((Hybrid() || wasHybrid) && (policyChanged || !state.configured) && camera.orthographicSize != target) {
-                camera.orthographicSize = target; changed = true;
+                camera.orthographicSize = target;
             }
             state.configured = true;
         }
-        if (changed && (Hybrid() || wasHybrid)) {
+        if (Hybrid() || wasHybrid) {
             Object[] placements = Object.FindObjectsOfType(typeof(EZScreenPlacement));
             for (int i = 0; i < placements.Length; i++) {
                 EZScreenPlacement placement = (EZScreenPlacement)placements[i];
@@ -169,7 +207,25 @@ public sealed class OniWidescreen52 : MonoBehaviour
             Object[] panels = Object.FindObjectsOfType(typeof(WindowMaskPanel));
             for (int i = 0; i < panels.Length; i++) { Mask((Component)panels[i]); }
         }
-        ChatCamera(chat);
+        CacheChat(chat);
+    }
+    public void LateUpdate()
+    {
+        if (Input.GetKeyDown(KeyCode.F9)) { visible = !ChatVisible(); PlayerPrefs.SetInt(Preference, visible ? 1 : 0); PlayerPrefs.Save(); }
+        if (Screen.width < 1280 || Screen.height < 720) { return; }
+        bool show = ChatVisible();
+        bool sizeChanged = !initialized || lastWidth != Screen.width || lastHeight != Screen.height;
+        bool refresh = dirty || sizeChanged;
+        if (!refresh && lastVisible == show) { return; }
+        if (refresh) {
+            string scene = Application.loadedLevelName;
+            bool policyChanged = sizeChanged || lastScene != scene;
+            lastWidth = Screen.width; lastHeight = Screen.height; lastScene = scene;
+            dirty = false; initialized = true;
+            RefreshCameras(policyChanged);
+        }
+        ChatCamera(show);
+        chatRegistrationDirty = false; lastVisible = show;
         wasHybrid = Hybrid();
     }
 }
