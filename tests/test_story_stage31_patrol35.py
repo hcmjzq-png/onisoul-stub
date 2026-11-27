@@ -83,8 +83,9 @@ class StoryStage31Patrol35Tests(StoryHarness):
                 for a in range(1, 11):
                     if (c, a) >= (chapter, area):
                         continue
-                    saved["completions"][f"{c}_{a}"] = dict(issuedId=f"legacy:{c}:{a}")
-            saved["firstClear"] = dict(issuedId="legacy:1:1")
+                    run_id = f"legacy:{c}:{a}"
+                    saved["completions"][f"{c}_{a}"] = dict(runId=run_id, issuedId="story-complete:" + run_id)
+            saved["firstClear"] = deepcopy(saved["completions"]["1_1"])
         self.update(grant)
 
     def play(self, chapter, area, mode="full"):
@@ -306,7 +307,8 @@ class StoryStage31Patrol35Tests(StoryHarness):
         self.assertEqual(sum(bool(r["reward"]["chapter"]) for r in results), 1)
         self.assertTrue(next(r for r in results if r["reward"]["quest"])["toInbox"]["quest"])
         self.assertEqual(self.saved()["characters"], before["characters"])
-        self.assertEqual(story_quest_clear_times(self.saved()), 1)
+        # The 49 historical settlement fixtures are now valid area proofs too.
+        self.assertEqual(story_quest_clear_times(self.saved()), 50)
 
     def test_original_thirty_area_rows_rewards_and_monsters_match_merged_pack(self):
         pack = json.loads((Path(__file__).parents[1]/"config/story-patrol-ch3-5-dialogue.json").read_bytes())["audit"]

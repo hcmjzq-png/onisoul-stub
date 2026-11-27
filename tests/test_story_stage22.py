@@ -197,8 +197,9 @@ class StoryStage22Tests(StoryHarness):
     def test_reward_open_flags_project_issued_receipt_not_unclaimed_eligibility(self):
         # Complete an episode in the trusted legacy index but leave its award
         # unissued: native UI shows finish, not the stronger complite marker.
-        self.update(lambda p: self.story.ledger(p)["completions"].update({f"1_{a}": dict(issuedId=f"legacy:{a}") for a in range(1, 11)}))
-        self.update(lambda p: p[KEY].update(firstClear=dict(issuedId="legacy:1")))
+        self.update(lambda p: self.story.ledger(p)["completions"].update({f"1_{a}":
+            dict(runId=f"legacy:{a}", issuedId=f"story-complete:legacy:{a}") for a in range(1, 11)}))
+        self.update(lambda p: p[KEY].update(firstClear=deepcopy(p[KEY]["completions"]["1_1"])))
         before = self.saved()
         self.assertTrue(self.query("getQuestCompleteFlags")["quest_1_0001"]["chapter1"])
         self.assertFalse(self.query("getQuestRewardOpenFlags")["chapter1"])

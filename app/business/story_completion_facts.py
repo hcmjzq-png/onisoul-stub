@@ -1,7 +1,8 @@
 """Permanent server completion facts, separate from rewards and debug projections.
 
-Only normal settlement emits a fact. Reads, debug flags and historical manual
-backfills confer no authority. Tutorial facts never count as ordinary story runs.
+Normal settlement emits facts; mission transitions may recover a missing episode
+fact from committed area witnesses. Reads and debug flags confer no authority.
+Tutorial facts never count as ordinary story runs.
 """
 from __future__ import annotations
 
@@ -71,11 +72,11 @@ def record_tutorial(player: dict, life: dict, run: dict, receipt: dict, now: int
 
 
 def episode_facts(player: dict, quest: int, chapter: int) -> list[dict]:
-    """Read neutral episode facts; future ordinary producers use their own source."""
-    ledger = player.get(KEY, {})
-    if ledger.get("schemaVersion") != 1:
+    """Read permanent episode proofs without promoting counters or UI flags."""
+    ledger = _mapping(player.get(KEY))
+    if type(ledger.get("schemaVersion")) is not int or ledger["schemaVersion"] != 1:
         return []
-    return [deepcopy(fact) for identity, fact in ledger.get("events", {}).items()
+    return [deepcopy(fact) for identity, fact in _mapping(ledger.get("events")).items()
             if isinstance(fact, dict) and fact.get("eventId") == identity
             and fact.get("proofVersion") == PROOF_VERSION and fact.get("unit") == "episode"
             and fact.get("quest") == quest and fact.get("chapter") == chapter
@@ -174,3 +175,52 @@ def area_clear_facts(player: dict) -> list[dict]:
 def story_quest_clear_times(player: dict) -> int:
     """Authoritative local trophy score; no backfill, migration or second counter."""
     return len(area_clear_facts(player))
+
+
+def _ordinary_episode_runs(player: dict, quest: int, chapter: int) -> dict[str, str]:
+    """Require ten distinct settled areas in this exact quest/episode.
+
+    Reuse the permanent, deduplicated settlement authority used by trophies,
+    but group by area rather than counting runs. This also accepts historical
+    Stage 1/2.1 receipts and compacted runs, never raw victories or UI flags.
+    """
+    runs = {}
+    for fact in area_clear_facts(player):
+        if (fact["quest"], fact["chapter"]) == (quest, chapter) and 1 <= fact["area"] <= 10:
+            runs.setdefault(str(fact["area"]), fact["runId"])
+    return runs if set(runs) == {str(area) for area in range(1, 11)} else {}
+
+
+def episode_complete(player: dict, quest: int, chapter: int) -> bool:
+    """Shared read-only predicate for native flags and storyQuestClear missions.
+
+    A committed episode fact remains permanent, including after raw history
+    compaction. Without one, only all ten distinct ordinary area witnesses can
+    establish eligibility. Tutorial quest0 keeps its separate normal proof.
+    """
+    if type(quest) is not int or type(chapter) is not int or not (0 <= quest <= 9999 and 1 <= chapter <= 5):
+        return False
+    return bool(episode_facts(player, quest, chapter) or (quest > 0 and _ordinary_episode_runs(player, quest, chapter)))
+
+
+def record_ordinary_episode(player: dict, quest: int, chapter: int, now: int) -> dict | None:
+    """Stamp once inside settlement/mission transactions, never issue a reward."""
+    if type(quest) is not int or type(chapter) is not int or not (1 <= quest <= 9999 and 1 <= chapter <= 5):
+        return None
+    existing = episode_facts(player, quest, chapter)
+    if existing:
+        return existing[0]  # Preserve the original identity, timestamp and provenance.
+    runs = _ordinary_episode_runs(player, quest, chapter)
+    if not runs:
+        return None
+    ledger = player.setdefault(KEY, dict(schemaVersion=1, events={}))
+    if (not isinstance(ledger, dict) or type(ledger.get("schemaVersion")) is not int
+            or ledger["schemaVersion"] != 1 or not isinstance(ledger.get("events"), dict)):
+        raise ValueError("invalid story completion fact ledger")
+    event_id = f"ordinary_story:episode:{quest}:{chapter}"
+    if event_id in ledger["events"]:
+        raise ValueError("completion fact identity conflict")
+    fact = dict(eventId=event_id, proofVersion=PROOF_VERSION, source="ordinary_story", unit="episode",
+                quest=quest, chapter=chapter, areaRunIds=runs, createdAt=now)
+    ledger["events"][event_id] = deepcopy(fact)
+    return fact

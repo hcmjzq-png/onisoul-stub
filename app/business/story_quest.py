@@ -23,6 +23,7 @@ from app.business.raid_battles import RaidBattles
 from app.business.raid_encounters import RaidEncounters
 from app.business.reward_delivery import grant_or_parcel
 from app.business.story_combat import StoryCombat
+from app.business.story_completion_facts import episode_complete, record_ordinary_episode
 from app.business.story_policy import StoryPolicy
 from app.business.story_rewards import StoryRewards, digest, LEDGER
 
@@ -254,14 +255,14 @@ class StoryQuest(PlayerServices):
                     if item not in (None, "", "none"):
                         row[f"item{slot}"] = dict(open=float(item in self.found_items(player, chapter, area)))
                 result[f"area{area}"] = row
-            complete = all(self.cleared(player, chapter, area) for area in range(1, 11))
+            complete = episode_complete(player, 1, chapter)
             result.update(complete=float(complete), clearCount=float(complete))
             return result
         if name == "getQuestCompleteFlags":
             result = {key: deepcopy(value["completeFlags"]) for key, value in
                       player.get("adventureV1", {}).get("quests", {}).items() if "completeFlags" in value}
-            result[QUEST] = {f"chapter{c}": float(c in self.config["scope"].get("chapters", [1, 2]) and all(self.cleared(player, c, a)
-                for a in range(1, 11))) for c in range(1, 6)}
+            result[QUEST] = {f"chapter{c}": float(c in self.config["scope"].get("chapters", [1, 2])
+                and episode_complete(player, 1, c)) for c in range(1, 6)}
             return result
         if name == "getQuestRewardOpenFlags":
             # Native selector: false + cleared -> finish; true -> complite.
@@ -567,6 +568,7 @@ class StoryQuest(PlayerServices):
             runId=run_id, issuedId=receipt["issuedId"], createdAt=now))
         if area == 10:
             saved.setdefault("episodeRewards", {})[str(chapter)] = dict(issued=False, reason="deferred-stage22")
+        record_ordinary_episode(player, 1, chapter, now)
         return result
 
     def settle_rewards(self, player: dict, run: dict, *, repeat: bool) -> dict:
@@ -600,29 +602,32 @@ class StoryQuest(PlayerServices):
         add(dict(first, replay=True) if replayed else first, "area")
         if repeat:
             add(rewards.issue(player, target["clearReward"], "clear:" + run_id, run["rewardSeed"], now), "area")
-        if all(self.cleared(player, chapter, a) for a in range(1, 11)):
+        # Publish the validated area witness before evaluating the whole episode.
+        # All changes remain inside the caller's settlement transaction.
+        saved, run = player[KEY], player[KEY]["runs"][run_id]
+        was_completed = self.status(run) == "completed"
+        self.set_status(run, "completed")
+        if not was_completed:
+            saved["events"].append(dict(type="areaRepeatClear" if repeat else "areaFirstClear", quest=1,
+                chapter=chapter, area=area, runId=run_id, createdAt=now))
+        if episode_complete(player, 1, chapter):
             source_id = self.table("quest_1_index")[f"1_{chapter}"]["chapterReward"]
             receipt = rewards.issue(player, source_id, f"chapter:1:{chapter}", run["rewardSeed"], now)
             add(receipt, "chapter")
             receipt.pop("replay", None)
             player[KEY].setdefault("episodeRewards", {})[str(chapter)] = deepcopy(receipt)
+            record_ordinary_episode(player, 1, chapter, now)
         # The original questReward belongs to the entire five-episode patrol.
         # Require every trusted area, including the first twenty; neither a
         # terminal victory nor UI/debug flags are sufficient. The permanent
         # issuance also makes retries, old-save backfills and repeat runs safe.
-        if all(c in self.config["scope"]["chapters"] and self.cleared(player, c, a)
-               for c in range(1, 6) for a in range(1, 11)):
+        if all(c in self.config["scope"]["chapters"] and episode_complete(player, 1, c) for c in range(1, 6)):
             # questReward is populated on the arc's FIRST index row only.
             source_id = self.table("quest_1_index")["1_1"]["questReward"]
             receipt = rewards.issue(player, source_id, "quest:1", run["rewardSeed"], now)
             add(receipt, "quest")
             receipt.pop("replay", None)
             player[KEY]["questReward"] = deepcopy(receipt)
-        saved, run = player[KEY], player[KEY]["runs"][run_id]
-        was_completed = self.status(run) == "completed"
-        self.set_status(run, "completed")
         if not was_completed:
-            run["rewards"] = deepcopy(result)
-            saved["events"].append(dict(type="areaRepeatClear" if repeat else "areaFirstClear", quest=1,
-                chapter=chapter, area=area, runId=run_id, createdAt=now))
+            player[KEY]["runs"][run_id]["rewards"] = deepcopy(result)
         return result
