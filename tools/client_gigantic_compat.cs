@@ -53,19 +53,30 @@ public class OniGiganticCompat : MonoBehaviour
     }
     public static bool OpenFromTown()
     {
+#if ONI_GIGANTIC_NATIVE_SCENE
+        // Installed step-2A scene/result assets use the original PoliticButton
+        // entry, including its first-time guide and native result HTML path.
+        return false;
+#else
         if(!Allowed() || !InTown() || String.IsNullOrEmpty(eventId))return false;
         Install();instance.visible=true;instance.result=null;
         instance.Send(instance.status=="open"?"giganticRaidBoss/entryGiganticRaidBoss":instance.status=="pause"?"giganticRaidBoss/getGiganticRaidBossInformation":"giganticRaidBoss/getGiganticRaidBossEventResult",new Hashtable());
         return true;
+#endif
     }
     public static bool InterceptScene(string name)
     {
+#if ONI_GIGANTIC_NATIVE_SCENE
+        // Keep native scene loading and battle return intact after installation.
+        return false;
+#else
         if(name!="giganticRaidBoss" || !Allowed())return false;
         Install();instance.visible=true;instance.Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable());
         // Release the battle scene through the original town transition.
         Component changer=Changer();
         if(changer!=null && !InTown())ChangeScene("politic");
         return true;
+#endif
     }
     // Called before the native retry coroutine: click identity and period are
     // bound once; retries keep them even if the next activity begins.

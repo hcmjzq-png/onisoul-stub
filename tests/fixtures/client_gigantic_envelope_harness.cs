@@ -46,6 +46,14 @@ class EnvelopeHarness
     }
     public static int Main()
     {
+#if ONI_GIGANTIC_NATIVE_SCENE
+        // These execute the actual helper entry points. No Unity singleton,
+        // token, scene changer or GUI can run in this harness.
+        if(OniGiganticCompat.OpenFromTown())throw new Exception("Native town entry was intercepted");
+        if(OniGiganticCompat.InterceptScene("giganticRaidBoss"))throw new Exception("Native scene was intercepted");
+        if(OniGiganticCompat.InterceptScene("politic"))throw new Exception("Unrelated scene was intercepted");
+        Console.WriteLine("native scene and original town/result paths preserved");
+#endif
         Check(new Hashtable{{"succeeded",false},{"recoverable",true},{"message","需要完成主城引导"}},"需要完成主城引导");
         Check(new Hashtable{{"succeeded",false},{"message","活动已结束"}},"活动已结束");
         Check(new Hashtable{{"recoverable",true},{"message","状态已更新，请刷新后重试"}},"状态已更新，请刷新后重试");
