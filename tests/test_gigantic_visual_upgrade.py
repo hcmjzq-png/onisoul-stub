@@ -77,6 +77,66 @@ class AtlasTests(unittest.TestCase):
             self.assertEqual(result.getchannel("A").getextrema(),(255,255))
         self.assertEqual(source.tobytes(),before)
 
+    def test_owner_traditional_title_does_not_change_source_table(self):
+        from tools.gigantic_visual_art import names_from_table,display_names_from_table
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"monsterMessage.json"
+            path.write_text(json.dumps({"message":{f"MONSTER_MSG_NAME_2_{i:05}_01":{"tw":name}
+                for i,name in ((1,"大玄武教经"),(2,"大菩仁"))}}),encoding="utf8")
+            original=path.read_bytes()
+            self.assertEqual(names_from_table(path)[1],"大玄武教经")
+            self.assertEqual(display_names_from_table(path)[1],"大玄武教經")
+            self.assertEqual(path.read_bytes(),original)
+
+    def test_white_matting_removes_fringe_and_closed_white_gap(self):
+        from PIL import Image,ImageDraw
+        from tools.gigantic_visual_art import extract_subject
+        source=Image.new("RGB",(64,64),"white")
+        draw=ImageDraw.Draw(source)
+        draw.rectangle((10,10,54,54),fill=(255,128,128))
+        draw.rectangle((25,25,35,35),fill="white")
+        original=source.tobytes()
+        subject=extract_subject(source,2)
+        self.assertEqual(subject.getpixel((0,0)),(0,0,0,0))
+        self.assertEqual(subject.getpixel((30,30)),(0,0,0,0))
+        r,g,b,a=subject.getpixel((15,15))
+        self.assertEqual((r,g,b),(255,0,0))
+        self.assertAlmostEqual(a,127,delta=1)
+        self.assertEqual(source.tobytes(),original)
+
+    def test_black_matting_preserves_dim_source_on_black(self):
+        from PIL import Image
+        from tools.gigantic_visual_art import extract_subject
+        source=Image.new("RGB",(3,1))
+        source.putdata([(0,0,0),(4,2,1),(190,40,20)])
+        subject=extract_subject(source,1)
+        black=Image.new("RGBA",source.size,(0,0,0,255))
+        black.alpha_composite(subject)
+        self.assertEqual(subject.getpixel((0,0)),(0,0,0,0))
+        for before,after in zip(source.tobytes(),black.convert("RGB").tobytes()):
+            self.assertAlmostEqual(before,after,delta=1)
+
+    def test_clean_preview_has_no_ui_frames_or_simulated_labels(self):
+        from tools.gigantic_visual_art import menu_preview,BACKGROUND_BOX
+        atlas=self.atlas()
+        result=menu_preview(atlas)
+        background=atlas.crop(BACKGROUND_BOX)
+        self.assertEqual(result.size,(1280,720))
+        for box in ((0,0,1280,27),(0,155,1280,720),(0,27,380,155),(900,27,1280,155)):
+            self.assertEqual(result.crop(box).tobytes(),background.crop(box).tobytes())
+
+    def test_crimson_mist_is_reproducible_and_has_black_outer_edges(self):
+        from tools.gigantic_visual_art import blood_mist
+        image=blood_mist("menu",1)
+        self.assertEqual(image.tobytes(),blood_mist("menu",1).tobytes())
+        for point in ((0,0),(1279,0),(0,719),(1279,719)):
+            self.assertEqual(image.getpixel(point),(0,0,0,255))
+        red,green,blue,alpha=image.getpixel((650,350))
+        self.assertGreater(red,green)
+        self.assertGreater(red,blue)
+        self.assertLess(red,100)
+        self.assertEqual(alpha,255)
+
 
 @unittest.skipUnless(HAS_TOOLS,"optional offline tooling required")
 class ReferenceTests(unittest.TestCase):
@@ -174,6 +234,25 @@ class RealInputTests(unittest.TestCase):
         for row in report["media"]["media_dir"].values():
             self.assertEqual(row["dangling_pptrs"],0)
             self.assertEqual(row["local_shaders"],0)
+
+    def test_official_sources_right_weighted_battle_and_explicit_font(self):
+        from tools.skillplate_fonts import covers
+        report=json.loads((Path(self.spec["media_dir"])/"manifest.json").read_bytes())
+        self.assertEqual(report["schema"],"gigantic-native-media-v3")
+        self.assertEqual(report["font"]["family"][0],"FZWeiBei-S03")
+        self.assertEqual(report["source_table_names"]["1"],"大玄武教经")
+        self.assertTrue(covers(self.spec["title_font"],"經"))
+        for row in report["bundles"].values():
+            self.assertEqual(row["origin"],"capcom_original_render_owner_supplied")
+            self.assertEqual(row["painting"]["name"],Path(self.spec[f"painting_{row['boss']:03}"]).name)
+            self.assertFalse(row["composition"]["blurred_picture_extension"])
+            self.assertEqual(row["lettering"]["text"],"大玄武教經" if row["boss"]==1 else "大菩仁")
+            self.assertTrue(88 <= row["lettering"]["core_height"] <= 104)
+            if row["mode"]=="battle":
+                self.assertGreater(row["composition"]["face_landmark"][0],640)
+                self.assertLess(row["composition"]["face_landmark"][0],1230)
+            elif row["boss"]==2:
+                self.assertLessEqual(row["composition"]["subject_bounds"][2],964)
 
     def test_key_screenshot_is_pixel_exact_and_item_typetrees_are_native(self):
         from PIL import Image

@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tools.build_gigantic_compat_media import TARGETS, verify_media
 from tools.build_gigantic_reward_icons import TARGETS as ITEMS, verify_icon
-from tools.gigantic_visual_art import names_from_table
+from tools.gigantic_visual_art import display_names_from_table,menu_preview
 from tools.port_building_bundle import read_tree
 from tools.port_ps3_gigantic_scene import KEY, isolated_output, verify
 from tools.port_ps3_quest_scene import load, sha
@@ -23,9 +23,11 @@ def audit(spec: dict) -> dict:
     donor,=load(s["pc_template"],7).files.values()
     native_transform=read_tree(donor.objects[4684])[0]
     media={}
-    names=names_from_table(s["monster_message"])
+    names=display_names_from_table(s["monster_message"])
     for directory in ("media_dir","empty_dir"):
         proof=json.loads((s[directory]/"manifest.json").read_bytes())
+        if proof["schema"]!="gigantic-native-media-v3" or proof["font"]["sha256"]!=sha(s["title_font"].read_bytes()):
+            raise ValueError("official-art revision or selected title font differs")
         expected=set(TARGETS.values()) if directory=="media_dir" else {v for (mode,_),v in TARGETS.items() if mode=="battle"}
         if set(proof["bundles"])!=expected:
             raise ValueError("audit media delivery inventory differs")
@@ -33,6 +35,8 @@ def audit(spec: dict) -> dict:
         for rel,record in proof["bundles"].items():
             if record["lettering"]["text"]!=names[record["boss"]]:
                 raise ValueError("nameplate spelling differs from actual monsterMessage")
+            if record["origin"]!="capcom_original_render_owner_supplied" or record["composition"]["blurred_picture_extension"]:
+                raise ValueError("official render must not use a blurred-picture extension")
             if record["backdrop_mode"]!=("native_plane" if directory=="media_dir" else "empty_root"):
                 raise ValueError("audit native/fallback mode differs")
             path=s[directory]/rel
@@ -46,6 +50,17 @@ def audit(spec: dict) -> dict:
                     if transform[key]!=native_transform[key]:
                         raise ValueError("Plane001 transform differs from actual donor")
                 checks[rel]["native_mesh_transform_donor_exact"]=True
+            if directory=="media_dir":
+                from PIL import Image
+                sf,=load(path,7).files.values()
+                preview=s[directory]/f"clean-{record['mode']}-{record['boss']:03}.png"
+                actual=Image.open(preview).convert("RGBA")
+                expected=(menu_preview(sf.objects[2].read().image.convert("RGBA")) if record["mode"]=="menu"
+                          else sf.objects[8].read().image.convert("RGBA"))
+                if actual.size!=(1280,720) or actual.tobytes()!=expected.tobytes():
+                    raise ValueError("clean preview contains extra overlays or differs from bundle pixels")
+                checks[rel]["clean_preview_pixel_exact"]=True
+                checks[rel]["source_sha256"]=record["painting"]["sha256"]
             source=s[f"painting_{record['boss']:03}"]
             if sha(source.read_bytes())!=record["painting"]["sha256"]:
                 raise ValueError("approved painting input changed")

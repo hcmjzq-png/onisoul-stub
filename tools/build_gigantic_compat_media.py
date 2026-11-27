@@ -18,7 +18,8 @@ from tools.port_ps3_quest_scene import load, pack, serialize, sha
 from tools.port_ps3_gigantic_scene import isolated_output
 from tools.build_gigantic_scene_media import MediaBuilder, TARGETS, pointer, request_name
 from tools.gigantic_visual_art import (
-    compose_background, lettering, menu_atlas, menu_preview, names_from_table, verify_atlas,
+    compose_subject, extract_subject, lettering, menu_atlas, menu_preview,
+    display_names_from_table, names_from_table, verify_atlas,
 )
 from tools.skillplate_fonts import font_chain, provenance
 
@@ -85,10 +86,14 @@ class NativeMediaBuilder(MediaBuilder):
             raise ValueError("unknown backdrop mode")
         self.backdrop_mode, self.fonts, self.names = backdrop_mode, fonts, names
         self.painting_sources = {boss: dict(name=p.name, sha256=sha(p.read_bytes())) for boss, p in paintings.items()}
-        self.backgrounds, self.plates, self.lettering_proofs = {}, {}, {}
+        self.backgrounds, self.battle_backgrounds, self.compositions = {}, {}, {}
+        self.plates, self.lettering_proofs = {}, {}
         for boss, path in paintings.items():
             with Image.open(path) as image:
-                self.backgrounds[boss] = compose_background(image, boss)
+                subject = extract_subject(image, boss)
+            self.backgrounds[boss], menu_proof = compose_subject(subject,boss,"menu")
+            self.battle_backgrounds[boss], battle_proof = compose_subject(subject,boss,"battle")
+            self.compositions[boss] = dict(menu=menu_proof,battle=battle_proof)
             self.plates[boss], self.lettering_proofs[boss] = lettering(names[boss], fonts)
         sf, = load(pc_template, 7).files.values()
         self.native_mesh = sf.objects[70]
@@ -149,7 +154,7 @@ class NativeMediaBuilder(MediaBuilder):
                                     m_Scale=dict(x=1., y=1.), m_Offset=dict(x=0., y=0.)))],
                                     m_Floats=[], m_Colors=[({"name": "_Color"}, dict(r=1., g=1., b=1., a=1.))]))
                 add(7, "Material", material)
-                tex(8, logical + "_Backdrop", self.backgrounds[boss])
+                tex(8, logical + "_Backdrop", self.battle_backgrounds[boss])
             else:
                 # Retain the previously accepted empty-root transform exactly.
                 transform["m_LocalRotation"] = dict(x=0., y=0., z=0., w=1.)
@@ -176,9 +181,10 @@ class NativeMediaBuilder(MediaBuilder):
         internal = "CustomAssetBundle-" + hashlib.md5(serialized).hexdigest()
         data = pack({internal: serialized}, self.pc_template.read_bytes())
         proof = dict(logical_name=logical, boss=boss, mode=mode, backdrop_mode=self.backdrop_mode,
-                     origin="owner_approved_painting_compat", restored_original_model=False,
+                     origin="capcom_original_render_owner_supplied", restored_original_model=False,
                      sha256=sha(data), exports=exported, textures=textures, kinds=kinds,
                      painting=self.painting_sources[boss], lettering=self.lettering_proofs[boss],
+                     composition=self.compositions[boss][mode],title_policy="owner_requested_traditional",
                      mesh_sha256=sha(self.native_mesh.get_raw_data()), uv=self.uv,
                      native_shader_sha256=self.builtin_shader_sha,
                      objects=[dict(path_id=pid, sha256=sha(raw)) for pid, _, _, _, raw in rows])
@@ -274,8 +280,11 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("build")
     for key in ("ps3-art", "pc-template", "pc-global", "pc-builtins", "painting-001", "painting-002",
-                "monster-message", "font-dir", "out"):
+                "monster-message", "out"):
         create.add_argument("--" + key, type=Path, required=True)
+    font_group = create.add_mutually_exclusive_group(required=True)
+    font_group.add_argument("--title-font",type=Path,help="explicit installed legible brush/clerical face")
+    font_group.add_argument("--font-dir",type=Path,help="legacy approved Zhi Mang Xing directory")
     create.add_argument("--fallback-font", type=Path, action="append", default=[])
     create.add_argument("--backdrop-mode", choices=("native_plane", "empty_root"), default="native_plane")
     create.add_argument("--only", choices=("all", "menu", "battle"), default="all",
@@ -294,14 +303,26 @@ def main() -> None:
     else:
         inputs = [v for k,v in vars(args).items() if isinstance(v,Path) and k != "out"] + args.fallback_font
         isolated_output(args.out, inputs)
-        fonts = font_chain(args.font_dir, args.fallback_font)
-        font_proof = provenance(fonts, args.font_dir)
-        names = names_from_table(args.monster_message)
+        if args.title_font:
+            from tools.skillplate_fonts import face,select_glyph
+            fonts = [args.title_font,*args.fallback_font]
+            for char in "大玄武教經菩仁":
+                if select_glyph(fonts,char) != args.title_font:
+                    raise ValueError("title font must itself cover all traditional name glyphs")
+            font_proof = dict(file=args.title_font.name,sha256=sha(args.title_font.read_bytes()),
+                              family=list(face(str(args.title_font),64).getname()),
+                              distribution="installed_external_font_not_redistributed")
+        else:
+            fonts = font_chain(args.font_dir, args.fallback_font)
+            font_proof = provenance(fonts, args.font_dir)
+        names = display_names_from_table(args.monster_message)
         builder = NativeMediaBuilder(args.ps3_art, args.pc_template, args.pc_global,
             {1:args.painting_001, 2:args.painting_002}, names, fonts, args.pc_builtins, args.backdrop_mode)
         args.out.mkdir(parents=True)
-        report = dict(schema="gigantic-native-media-v2", engine_verified=False, runtime_modified=False,
-                      font=font_proof, bundles={}, inputs={p.name:sha(p.read_bytes()) for p in inputs if p.is_file()})
+        report = dict(schema="gigantic-native-media-v3", engine_verified=False, runtime_modified=False,
+                      font=font_proof, source_table_names=names_from_table(args.monster_message),
+                      title_policy="owner_requested_traditional",bundles={},
+                      inputs={p.name:sha(p.read_bytes()) for p in inputs if p.is_file()})
         for (mode,boss), rel in TARGETS.items():
             if args.only != "all" and mode != args.only:
                 continue
@@ -315,9 +336,9 @@ def main() -> None:
             if args.only != "battle":
                 atlas = menu_atlas(builder.backgrounds[boss], builder.plates[boss])
                 atlas.save(args.out / f"menu-atlas-{boss:03}.png")
-                menu_preview(atlas, names[boss], fonts).save(args.out / f"menu-ui-preview-{boss:03}.png")
+                menu_preview(atlas).save(args.out / f"clean-menu-{boss:03}.png")
             if args.only != "menu" and args.backdrop_mode == "native_plane":
-                builder.backgrounds[boss].save(args.out / f"battle-preview-{boss:03}.png")
+                builder.battle_backgrounds[boss].save(args.out / f"clean-battle-{boss:03}.png")
         (args.out / "manifest.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n", encoding="utf8")
     print(json.dumps({rel:p["verification"] for rel,p in report["bundles"].items()},ensure_ascii=False))
 
