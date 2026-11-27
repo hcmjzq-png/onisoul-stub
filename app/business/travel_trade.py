@@ -10,6 +10,7 @@ from copy import deepcopy
 from functools import partial
 from secrets import randbelow, token_hex
 
+from app.business.decks import equipped_cards
 from app.business.economy_trade_services import EconomyTradeServices
 from app.business.item_delivery import ItemDelivery
 from app.business.player_services import integer
@@ -70,21 +71,16 @@ class TravelTrade(EconomyTradeServices):
     def deck_view(self, player: dict) -> dict:
         members = self.deck(player, allow_empty=True)
         deck = player.get("decks", {}).get("politic", {}).get("0", {})
-        result, used = {}, set()
+        slots = deck.get("equip", {})
+        equipment = equipped_cards(player, deck, self.table("equip") if isinstance(slots, dict)
+                                   and any(v != "empty" for v in slots.values()) else {})
+        result = {}
         for slot, key in members.items():
             card = player["characters"][key]
             base = integer(card.get("int"))
-            added = integer(card.get("intAdd", 0), -2147483647)
-            equip_id = deck.get("equip", {}).get(slot, "empty")
-            if equip_id != "empty":
-                equip_id = str(equip_id)
-                equip = player.get("equips", {}).get(equip_id)
-                if not isinstance(equip, dict) or equip_id in used:
-                    raise ValueError("内政武具不存在或重复装备。")
-                used.add(equip_id)
-                definition = self.row("equip", equip.get("baseId"))
-                if integer(card.get("grade"), 1) >= integer(definition.get("equipGrade"), 1):
-                    added += integer(equip.get("int", 0)) + integer(equip.get("intAdd", 0), -2147483647)
+            # PoliticDeckTableAccessor adds these wire fields. Stored int already
+            # includes doping; only legal equipment belongs in this projection's Add.
+            added = integer(equipment.get(slot, {}).get("int", 0))
             integer(base + added)
             result[slot] = {"int": base, "intAdd": added, "baseId": card["baseId"],
                             "grade": integer(card.get("grade"), 1), "voice": card["voice"]}
