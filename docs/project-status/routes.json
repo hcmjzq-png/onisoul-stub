@@ -1,15 +1,15 @@
 {
-  "source_commit": "5eec9c18f8d8edb2690b147e44621e6846a311e8",
-  "source_worktree_dirty": true,
+  "source_commit": "5f9e5ebd33f4413dccfdf0dd971d094dd2b67f12",
+  "source_worktree_dirty": false,
   "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 206,
-    "dedicated_handler": 159,
+    "contract_default": 194,
+    "dedicated_handler": 163,
     "disabled": 32,
-    "explicit_failure": 5
+    "explicit_failure": 13
   },
-  "legacy_placeholder_total": 243,
+  "legacy_placeholder_total": 239,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -38,8 +38,9 @@
       "name": "主城与建筑",
       "registered": 31,
       "runtime_kinds": {
-        "contract_default": 13,
-        "dedicated_handler": 18
+        "contract_default": 12,
+        "dedicated_handler": 18,
+        "explicit_failure": 1
       }
     },
     "S05": {
@@ -54,8 +55,9 @@
       "name": "武将与养成",
       "registered": 48,
       "runtime_kinds": {
-        "contract_default": 21,
-        "dedicated_handler": 27
+        "contract_default": 14,
+        "dedicated_handler": 27,
+        "explicit_failure": 7
       }
     },
     "S07": {
@@ -70,8 +72,8 @@
       "name": "物语与战斗",
       "registered": 35,
       "runtime_kinds": {
-        "contract_default": 7,
-        "dedicated_handler": 23,
+        "contract_default": 6,
+        "dedicated_handler": 24,
         "explicit_failure": 5
       }
     },
@@ -95,8 +97,8 @@
       "name": "排行与活动",
       "registered": 77,
       "runtime_kinds": {
-        "contract_default": 54,
-        "dedicated_handler": 23
+        "contract_default": 51,
+        "dedicated_handler": 26
       }
     },
     "S12": {

@@ -2,6 +2,8 @@
 
 范围是 `VS_BATTLE` 且 `isTurfWar=false`。使用现有本地 PC、Stub、代理和已有角色；天下割据战、城战、大合战不在此范围。操作与持久化闭环已通过，真人攻守六档积分已按官方手册接入；完整玩法仍未交付：格差阈值组合、每战经验／收益及部分装备和技能细则仍需恢复。2026-11-25 的战斗规则改动见文末，不再把旧临时比较公式当作完成依据。
 
+2026-11-27现行补充：PR #143已合并，三个“我的排名”入口getBriefOfBattle／getBriefOfBattleDaily／getBriefOfCountryBattle复用详细周／日积分榜和国家当天胜率榜。brief.score/rank/lastRank及国家timestamp的yyyy-MM-ddTHH:mm:ss+0000形状为bundle；国家无上期快照仍lastRank=-1，未入个人榜rank=-1、score=0。共用战报技能键为1/2/3、库存仍0/1/2；record.skillCount只计玩家阵营，maxAttack取本场全队攻击总和峰值。新增行为客户端待批次回归，未部署，详见[战斗／排行专项](audit-batch2-combat-raids-vs-20261127.md)；下方历史验收不外推到此次新增行为。
+
 ## 服务端
 
 `NormalVs` 接入对手列表、个人战绩、国家战绩、普通战斗、攻防战报、重放、目标进度和领奖。其他战斗类型委托给原处理器。
