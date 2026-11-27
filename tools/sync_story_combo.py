@@ -40,13 +40,32 @@ def verify_archive(path):
                 raise ValueError("archive file digest/length mismatch")
         if manifest["runtimeBytes"] != sum(r["bytes"] for r in records):
             raise ValueError("runtime byte total mismatch")
+        if manifest.get("coverage", {}).get("presentation"):
+            prefix = "assets/pc/patrol-first-two/presentation/"
+            proof = json.loads(archive.read(prefix+"presentation-manifest.json"))
+            if proof.get("schema") != "story-presentation-delivery-v1" or proof.get("issues") != []:
+                raise ValueError("presentation readback gate incomplete")
+            files = proof["files"]
+            expected_overlay = {prefix+r["file"] for r in files} | {prefix+"presentation-manifest.json"}
+            if {n for n in names if n.startswith(prefix)} != expected_overlay:
+                raise ValueError("partial presentation overlay")
+            for row in files:
+                if not safe_relative(row["file"]):
+                    raise ValueError("unsafe presentation target")
+                content = archive.read(prefix+row["file"])
+                if len(content) != row["bytes"] or sha(content) != row["sha256"]:
+                    raise ValueError("presentation overlay changed since readback")
         return manifest
 
 
 def require_merged(repo, manifest):
-    subprocess.run(["git", "-C", str(repo), "fetch", "origin", "main"], check=True)
     if not manifest.get("mergeGateFiles"):
         raise ValueError("missing merge proof")
+    server_paths = {row["runtimePath"].removeprefix("server/") for row in manifest["files"]
+                    if row["runtimePath"].startswith("server/")}
+    if not server_paths <= {gate["path"] for gate in manifest["mergeGateFiles"]}:
+        raise ValueError("server payload missing merge proof; rebuild delivery from merged main")
+    subprocess.run(["git", "-C", str(repo), "fetch", "origin", "main"], check=True)
     for gate in manifest["mergeGateFiles"]:
         if not safe_relative(gate["path"]):
             raise ValueError("unsafe merge gate path")

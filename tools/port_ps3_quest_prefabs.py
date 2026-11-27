@@ -21,7 +21,8 @@ from tools.port_ps3_quest_scene import (
 SOURCE_SHA = "47044ff1c0f5f96175c4d5c920ce51449fbb7ba0110e4e969d53109528b099eb"
 KEY = "4313f662f5b84d1790d4e7f1836b45ad"
 ROOTS = ("autoskip", "fullautoskip", "caution", "letterboxmask", "itemicon",
-         "iconimage", "questbutton", "eff1_100004_01", "eff1_100004_02", "eff1_100005_01")
+         "iconimage", "questbutton", "eff1_100004_01", "eff1_100004_02", "eff1_100005_01",
+         "eff1_100006_01")
 CAUTION_TEXTS = (
     "textCaution_", "textItemRoot_", "textMissionPoint_", "textGoldKey_", "textSilverKey_",
     "textBronzeKey_", "textTreasureBoxRoot_", "textGoldTreasureBoxA_", "textGoldTreasureBoxB_",
@@ -210,7 +211,7 @@ def convert(ps3, pc_global, pc_app, pc_quest, pc_anim, pc_audio):
                       ("ps3", ps3), ("pc-global", pc_global), ("pc-app", pc_app), ("pc-quest", pc_quest),
                       ("pc-anim", pc_anim), ("pc-audio", pc_audio))},
                   "externalReferences": [list(before + after) for before, after in sorted(bound.items())],
-                  "engineVerified": False, "scope": "questAssets startup HUD/first event; no full battle or treasure effects"}
+                  "engineVerified": False, "scope": "questAssets HUD/events/native exploration transition; no full battle or treasure effects"}
 
 
 def main():

@@ -22,6 +22,14 @@ public static class PatchPatrolClient
         var asm = AssemblyDefinition.ReadAssembly(input, new ReaderParameters { AssemblyResolver = resolver });
         var module = asm.MainModule;
         var helper = module.Types.Single(t => t.Name == "OniNativeStory");
+        // Installed S22/S24 clients already contain these adapters. Append to
+        // their latest assembly instead of duplicating or replacing old fixes.
+        if (helper.Methods.Any(m => m.Name == "CanPatrolStep"))
+        {
+            AddPresentation(module, helper);
+            Write(asm, output);
+            return;
+        }
         var current = helper.Methods.Single(m => m.Name == "CurrentStep");
         var old = current.Body.Instructions.Select(i => i.Operand).OfType<MethodReference>().ToArray();
         var instance = old.Single(m => m.Name == "get_Instance");
@@ -157,6 +165,157 @@ public static class PatchPatrolClient
         ai.InsertBefore(finish, ai.Create(OpCodes.Brfalse, finish)); ai.InsertBefore(finish, ai.Create(OpCodes.Ldarg_0));
         ai.InsertBefore(finish, ai.Create(OpCodes.Ldstr, "autoMode")); ai.InsertBefore(finish, ai.Create(OpCodes.Ldstr, "simple"));
         ai.InsertBefore(finish, ai.Create(OpCodes.Callvirt, setter));
-        asm.Write(output);
+        AddPresentation(module, helper);
+        Write(asm, output);
+    }
+
+    private static void Write(AssemblyDefinition assembly, string output)
+    {
+        using (var stream = new MemoryStream())
+        {
+            assembly.Write(stream);
+            File.WriteAllBytes(output, stream.ToArray());
+        }
+    }
+
+    private static void AddPresentation(ModuleDefinition module, TypeDefinition helper)
+    {
+        if (helper.Methods.Any(m => m.Name == "SetPatrolBattlePresentation"))
+            throw new InvalidOperationException("Presentation bridge already patched");
+        var all = module.Types.SelectMany(All).ToArray();
+        var refs = all.SelectMany(t => t.Methods).Where(m => m.HasBody)
+            .SelectMany(m => m.Body.Instructions).Select(i => i.Operand).OfType<MethodReference>().ToArray();
+        var cache = all.Single(t => t.Name == "QuestDataCache");
+        var instance = refs.First(m => m.Name == "get_Instance" && m.DeclaringType is GenericInstanceType &&
+            ((GenericInstanceType)m.DeclaringType).GenericArguments.Any(t => t.Name == "QuestDataCache"));
+        var encounter = cache.Methods.Single(m => m.Name == "get_EncountId");
+        var parameter = cache.Methods.Single(m => m.Name == "get_QuestParameter");
+        var progress = parameter.ReturnType.Resolve();
+        var getType = progress.Methods.Single(m => m.Name == "getType");
+        var equal = refs.First(m => m.DeclaringType.FullName == "System.String" && m.Name == "op_Equality");
+        var replay = all.Single(t => t.Name == "BattleReplayData");
+        var replayInstance = refs.First(m => m.Name == "get_Instance" && m.DeclaringType is GenericInstanceType &&
+            ((GenericInstanceType)m.DeclaringType).GenericArguments.Any(t => t.Name == "BattleReplayData"));
+        var replayMode = replay.Methods.Single(m => m.Name == "isInnerReplayMode");
+        var pending = new FieldDefinition("PatrolBattleChoice", FieldAttributes.Public | FieldAttributes.Static, module.TypeSystem.Int32);
+        var pendingId = new FieldDefinition("PatrolBattleEncounter", FieldAttributes.Public | FieldAttributes.Static, module.TypeSystem.Int32);
+        var reportId = new FieldDefinition("PatrolBattleReport", FieldAttributes.Public | FieldAttributes.Static, module.TypeSystem.Int32);
+        helper.Fields.Add(pending); helper.Fields.Add(pendingId); helper.Fields.Add(reportId);
+        var set = new MethodDefinition("SetPatrolBattlePresentation", MethodAttributes.Public | MethodAttributes.Static, module.TypeSystem.Int32);
+        set.Parameters.Add(new ParameterDefinition("choice", ParameterAttributes.None, module.TypeSystem.Int32));
+        helper.Methods.Add(set);
+        var il = set.Body.GetILProcessor(); var done = il.Create(OpCodes.Ldc_I4_0);
+        // Clear stale state even for a bad choice, a new encounter, or a replay.
+        foreach (var f in new [] {pending, pendingId, reportId}) { il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Stsfld, f); }
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldc_I4_1); il.Emit(OpCodes.Bgt_Un, done);
+        il.Emit(OpCodes.Call, replayInstance); il.Emit(OpCodes.Callvirt, replayMode); il.Emit(OpCodes.Brtrue, done);
+        il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, parameter); il.Emit(OpCodes.Callvirt, getType);
+        il.Emit(OpCodes.Ldstr, "story"); il.Emit(OpCodes.Call, equal); il.Emit(OpCodes.Brfalse, done);
+        il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, cache.Methods.Single(m => m.Name == "get_lastEventId_"));
+        il.Emit(OpCodes.Ldc_I4_6); il.Emit(OpCodes.Bne_Un, done);
+        il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, encounter); il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Ble, done);
+        il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, encounter); il.Emit(OpCodes.Stsfld, pendingId);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldc_I4_1); il.Emit(OpCodes.Add); il.Emit(OpCodes.Stsfld, pending);
+        il.Append(done); il.Emit(OpCodes.Ret);
+
+        var mark = new MethodDefinition("MarkPatrolBattleReport", MethodAttributes.Public | MethodAttributes.Static, module.TypeSystem.Void);
+        helper.Methods.Add(mark); il = mark.Body.GetILProcessor(); done = il.Create(OpCodes.Ret);
+        il.Emit(OpCodes.Ldsfld, pending); il.Emit(OpCodes.Brfalse, done);
+        il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, encounter); il.Emit(OpCodes.Stsfld, reportId);
+        il.Append(done);
+        // Only the authoritative quest execute callback can arm the bridge;
+        // setParametersFromHash must have parsed the COMPLETE report first.
+        int hooks = 0;
+        foreach (var method in all.SelectMany(t => t.Methods).Where(m => m.HasBody &&
+            (m.DeclaringType.FullName.Contains("setParameter_as_Quest") || m.Name.Contains("setParameter_as_Quest"))))
+        {
+            foreach (var instruction in method.Body.Instructions.ToArray())
+            {
+                var target = instruction.Operand as MethodReference;
+                if (target != null && target.Name == "setParametersFromHash")
+                { method.Body.GetILProcessor().InsertAfter(instruction, Instruction.Create(OpCodes.Call, mark)); hooks++; }
+            }
+        }
+        if (hooks == 0) throw new InvalidOperationException("Authoritative quest report callback not found");
+        var flow = all.Single(t => t.Name == "BattleFlowManager");
+        var consume = new MethodDefinition("ConsumePatrolBattlePresentation", MethodAttributes.Public | MethodAttributes.Static, module.TypeSystem.Void);
+        consume.Parameters.Add(new ParameterDefinition("flow", ParameterAttributes.None, flow));
+        helper.Methods.Add(consume); consume.Body.InitLocals = true;
+        var choice = new VariableDefinition(module.TypeSystem.Int32); consume.Body.Variables.Add(choice);
+        il = consume.Body.GetILProcessor(); done = il.Create(OpCodes.Ret); var clear = il.Create(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ldsfld, pending); il.Emit(OpCodes.Brfalse, done);
+        il.Emit(OpCodes.Ldsfld, pendingId); il.Emit(OpCodes.Call, instance); il.Emit(OpCodes.Callvirt, encounter); il.Emit(OpCodes.Bne_Un, clear);
+        il.Emit(OpCodes.Call, replayInstance); il.Emit(OpCodes.Callvirt, replayMode); il.Emit(OpCodes.Brtrue, clear);
+        il.Emit(OpCodes.Ldsfld, reportId); il.Emit(OpCodes.Ldsfld, pendingId); il.Emit(OpCodes.Bne_Un, done);
+        il.Emit(OpCodes.Ldsfld, pending); il.Emit(OpCodes.Stloc, choice);
+        il.Append(clear); il.Emit(OpCodes.Stsfld, pending);
+        foreach (var f in new [] {pendingId, reportId}) { il.Emit(OpCodes.Ldc_I4_0); il.Emit(OpCodes.Stsfld, f); }
+        // Consumption precedes skipToResult, so replay/next battle cannot inherit it.
+        il.Emit(OpCodes.Ldloc, choice); il.Emit(OpCodes.Ldc_I4_1); il.Emit(OpCodes.Bne_Un, done);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Callvirt, flow.Methods.Single(m => m.Name == "skipToResult")); il.Append(done);
+        // Update runs after Start and the first native sequence initialization.
+        // Waiting here also avoids setReady being overwritten by FlowManager.Start.
+        var update = flow.Methods.Single(m => m.Name == "Update");
+        var ui = update.Body.GetILProcessor(); var end = CheckedUpdateReturn(update);
+        ui.InsertBefore(end, ui.Create(OpCodes.Ldarg_0));
+        ui.InsertBefore(end, ui.Create(OpCodes.Ldfld, flow.Fields.Single(f => f.Name == "bReady")));
+        ui.InsertBefore(end, ui.Create(OpCodes.Brfalse, end));
+        ui.InsertBefore(end, ui.Create(OpCodes.Ldarg_0));
+        ui.InsertBefore(end, ui.Create(OpCodes.Ldfld, flow.Fields.Single(f => f.Name == "bFirstUpdate")));
+        ui.InsertBefore(end, ui.Create(OpCodes.Brtrue, end));
+        ui.InsertBefore(end, ui.Create(OpCodes.Ldarg_0)); ui.InsertBefore(end, ui.Create(OpCodes.Call, consume));
+
+        // Instantiate the same Func<int,int> script proxy as an original binding.
+        var bind = all.Single(t => t.Name == "QuestScriptCommand").Methods.Single(m => m.Name == "bindFunctions");
+        var template = bind.Body.Instructions.Single(i => (i.Operand as string) == "quest_localCurrentStep");
+        var bi = bind.Body.GetILProcessor();
+        // Proxy10<TReturn> -> Proxy11<TReturn,TArg> from the native function system.
+        var proxy = all.Single(t => t.FullName == "Script.Functions").NestedTypes.Single(t => t.Name == "Proxy11`2");
+        var delegateType = new GenericInstanceType(proxy.NestedTypes.Single(t => t.Name.StartsWith("Function")));
+        delegateType.GenericArguments.Add(module.TypeSystem.Int32); delegateType.GenericArguments.Add(module.TypeSystem.Int32);
+        var ctorDef = delegateType.ElementType.Resolve().Methods.Single(m => m.IsConstructor);
+        var ctor = new MethodReference(".ctor", module.TypeSystem.Void, delegateType) { HasThis = true };
+        foreach (var p in ctorDef.Parameters) ctor.Parameters.Add(new ParameterDefinition(p.ParameterType));
+        var functions = all.Single(t => t.FullName == "Script.Functions");
+        var nativeBind = functions.Methods.Single(m => m.Name == "bind" && m.GenericParameters.Count == 2 &&
+            m.Parameters.Count == 2 && m.Parameters[1].ParameterType.FullName.Contains("Proxy11"));
+        var genericBind = new GenericInstanceMethod(nativeBind);
+        genericBind.GenericArguments.Add(module.TypeSystem.Int32); genericBind.GenericArguments.Add(module.TypeSystem.Int32);
+        var at = template.Previous.Previous.Previous; var until = template.Next.Next.Next.Next.Next.Next;
+        foreach (var instruction in Instructions(at, until))
+        {
+            Instruction copy;
+            if (instruction == template) copy = bi.Create(OpCodes.Ldstr, "quest_localSetBattlePresentation");
+            else if (instruction.OpCode == OpCodes.Ldftn) copy = bi.Create(OpCodes.Ldftn, set);
+            else if (instruction.OpCode == OpCodes.Newobj) copy = bi.Create(OpCodes.Newobj, ctor);
+            else if (instruction.Operand is MethodReference && ((MethodReference)instruction.Operand).Name == "bind") copy = bi.Create(instruction.OpCode, genericBind);
+            else if (instruction.Operand is MethodReference) copy = bi.Create(instruction.OpCode, (MethodReference)instruction.Operand);
+            else if (instruction.Operand is FieldReference) copy = bi.Create(instruction.OpCode, (FieldReference)instruction.Operand);
+            else if (instruction.Operand is VariableDefinition) copy = bi.Create(instruction.OpCode, (VariableDefinition)instruction.Operand);
+            else copy = bi.Create(instruction.OpCode);
+            bi.InsertBefore(bind.Body.Instructions.Last(), copy);
+        }
+    }
+
+    private static System.Collections.Generic.IEnumerable<Instruction> Instructions(Instruction start, Instruction end)
+    { for (var i = start; i != end; i = i.Next) yield return i; }
+
+    private static bool InRegion(MethodBody body, Instruction point, Instruction start, Instruction end)
+    {
+        if (start == null) return false;
+        int index = body.Instructions.IndexOf(point);
+        return index >= body.Instructions.IndexOf(start) &&
+            (end == null || index < body.Instructions.IndexOf(end));
+    }
+
+    private static Instruction CheckedUpdateReturn(MethodDefinition update)
+    {
+        var end = update.Body.Instructions.LastOrDefault();
+        if (end == null || end.OpCode != OpCodes.Ret || update.Body.ExceptionHandlers.Any(handler =>
+            InRegion(update.Body, end, handler.TryStart, handler.TryEnd) ||
+            InRegion(update.Body, end, handler.HandlerStart, handler.HandlerEnd) ||
+            InRegion(update.Body, end, handler.FilterStart, handler.HandlerStart)))
+            throw new InvalidOperationException("BattleFlowManager.Update injection requires an unprotected terminal ret");
+        return end;
     }
 }

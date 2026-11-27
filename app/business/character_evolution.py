@@ -1,7 +1,8 @@
 """Normal PC character evolution, including charged/material-consuming failure.
 
 Wire reads, costs and odds: DeckConflate_Evo and characterGrade. Level reset,
-stat retention and saved-skill awakening limits: character-evolution.md.
+stat retention: character-evolution.md. New skill selection is explicitly the
+replaceable SERVER_COMPAT_SKILL_POLICY, not recovered original awakening odds.
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from functools import partial
 from secrets import randbelow
 
 from app.business.character_powerup import CharacterPowerUp
+from app.business.character_skill_policy import CharacterSkillPolicy
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
 
@@ -20,11 +22,10 @@ class CharacterEvolution(CharacterPowerUp):
     def register(self, registry) -> None:
         registry.register(API, self.service._guard(API, partial(self.call, API, self.evolve)))
 
-    def awaken(self, card: dict, old_grade: int, new_grade: int) -> dict:
+    def validate_skills(self, card: dict) -> None:
         skills = card.get("skills") or {}
         if not isinstance(skills, dict):
             raise ValueError("no stub response: invalid saved skill slots")
-        newly = {}
         for slot, skill in skills.items():
             if not isinstance(skill, dict):
                 raise ValueError("no stub response: invalid saved skill")
@@ -34,10 +35,17 @@ class CharacterEvolution(CharacterPowerUp):
             if not isinstance(code, str):
                 raise ValueError("no stub response: invalid saved skill id")
             self.row("skill", code)
+            integer(skill.get("learning"), 1, 10)
+
+    def awaken(self, card: dict, old_grade: int, new_grade: int) -> dict:
+        CharacterSkillPolicy(self.service.catalog).fill_crossed_slots(
+            card, self.row("character", card["baseId"]), old_grade, new_grade)
+        newly = {}
+        for slot, skill in (card.get("skills") or {}).items():
+            if skill.get("id") in (None, "", "empty", "none"):
+                continue
             learning = integer(skill.get("learning"), 1, 10)
             if old_grade < learning <= new_grade:
-                # This is an existing owned skill crossing its saved threshold,
-                # not a newly invented draw from the original awakening pools.
                 newly[slot] = deepcopy(skill)
         return newly
 
@@ -89,7 +97,7 @@ class CharacterEvolution(CharacterPowerUp):
         upgraded = deepcopy(target)
         for field in ("atk", "def", "int", "atkAdd", "defAdd", "intAdd"):
             integer(upgraded.get(field), maximum=9007199254740991)
-        learning = self.awaken(upgraded, grade, next_grade)
+        self.validate_skills(upgraded)
         high = max(integer(player.get(CHARACTER_DEBUG_HIGH_WATER, 0)),
                    *(int(character_id(key)) for key in owned.keys() | stored.keys()))
 
@@ -97,6 +105,7 @@ class CharacterEvolution(CharacterPowerUp):
         # identity on either outcome, so retries cannot reroll or charge again.
         succeeded = odds == 100 or odds > 0 and randbelow(100) < odds
         if succeeded:
+            learning = self.awaken(upgraded, grade, next_grade)
             upgraded.update(grade=float(next_grade), level=1.0, exp=0.0)
         else:
             learning = {}

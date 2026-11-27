@@ -19,6 +19,8 @@ from typing import Any, Callable
 
 from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
+from app.business.card_growth_services import OperationReceipts
+from app.business.rpc_identity import operation_id
 
 
 CLIENT_SHA256 = "b27be6995d07248f860e2c0700b50d52e936b17922b5568fa24f5d6659e6334e"
@@ -26,6 +28,7 @@ RESOURCE_ITEMS = {"item11_0000101": "gold", "item11_0000201": "wood",
                   "item11_0000301": "food", "item11_0000401": "iron"}
 APIS = frozenset({"common/getLoginStampSheet", "common/stampLoginSheet"})
 MAX_TIME = 253402300799  # DateTime year 9999; format must be parsable by Unity.
+STAMP_RECEIPTS = "loginStampOperationsV1"
 
 
 def timestamp(value: Any) -> int:
@@ -236,13 +239,28 @@ class AccountProgressDaily(PlayerServices):
             balance = player.get("resources", {}).get(resource)
             if not isinstance(balance, dict):
                 raise ValueError("no stub response: missing resource balance")
-            total = integer(balance.get("amount")) + reward.amount
+            amount = integer(balance.get("amount"))
+            total = amount + reward.amount
             maximum = integer(balance.get("maxAmount"))
             if total > maximum and plan.resource_overflow == "reject":
                 raise ValueError("no stub response: stamp overflow/inbox delivery unsupported")
-            # Automatic monthly login must not strand a full-warehouse player
-            # before town. The original PC addResourceValue also caps its HUD.
-            balance["amount"] = min(total, maximum)
+            # Preserve the existing explicit reject plan, but monthly "cap"
+            # now means direct credit up to max plus a durable overflow parcel.
+            # stage_parcel shares this draft/save; it never commits separately.
+            direct = min(reward.amount, max(0, maximum - amount))
+            overflow = reward.amount - direct
+            if overflow:
+                from app.business.social_inbox_services import SocialInboxServices
+
+                identity = hashlib.sha256(json.dumps(
+                    [plan.campaign_id, plan.fingerprint, day, ordinal],
+                    separators=(",", ":")).encode()).hexdigest()
+                SocialInboxServices(self.service).stage_parcel(player,
+                    issuance_id="login-stamp:" + identity,
+                    source={"kind": "gameplay", "authority": "login-stamp",
+                            "reference": plan.campaign_id},
+                    rewards={reward.item_id: overflow}, created_time=now)
+            balance["amount"] = min(amount + direct, maximum)
         else:
             items = player.get("items")
             if not isinstance(items, dict):
@@ -264,14 +282,27 @@ class AccountProgressDaily(PlayerServices):
         try:
             if staged.get("entity", {}).get("created") is not True:
                 raise ValueError("player must be created")
-            # Only original token parameter is accepted: client cannot select
+            # Explicit operationId is a compatible extension; client cannot select
             # date, campaign, target account, counts, reward or a reset policy.
-            if set(params) - {"token"}:
+            allowed = {"token", "operationId"} if api == "common/stampLoginSheet" else {"token"}
+            if set(params) - allowed:
                 raise ValueError("no stub response: unsupported login-stamp parameters")
             now = timestamp(int(self.clock()))
             plan = self.active_plan(now)
             if api == "common/stampLoginSheet":
+                op = operation_id(params["operationId"]) if "operationId" in params else None
+                if op is not None:
+                    self.ledger(staged, plan, now)
+                    receipts = OperationReceipts(staged.get("accountProgress", {}).get(STAMP_RECEIPTS, []))
+                    intent = receipts.intent(api, params, campaign=plan.campaign_id,
+                                             fingerprint=plan.fingerprint, day=plan.day(now))
+                    replay = receipts.replay(op, intent)
+                    if replay is not None:
+                        return replay  # Do not grant rewards or save again.
                 payload = self.claim(staged, plan, now)
+                if op is not None:
+                    payload = response_shapes.success(api, payload)
+                    staged.setdefault("accountProgress", {})[STAMP_RECEIPTS] = receipts.record(op, intent, payload)
             elif api == "common/getLoginStampSheet":
                 _, claims = self.ledger(staged, plan, now)
                 self.validate_rewards(plan)

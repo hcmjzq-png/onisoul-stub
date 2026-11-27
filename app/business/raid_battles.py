@@ -29,6 +29,7 @@ from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import QuestBattleFormation
 from app.business.trophy_rewards import grant_trophy, trophy_result
+from app.business.vs_skill_effects import compile_vs_effects, prepare_equipment_condition
 
 EXECUTE = "battle/executeBattle"
 TROPHY_PROGRESS = "trophy/getTrophyProgress"
@@ -40,11 +41,56 @@ RANK_KEY = ("raid_rankings_v1", "scores")
 TZ = timezone(timedelta(hours=8))
 
 
+class RaidCombat(Combat):
+    """PvE rules with verified equipment text; unsupported effects stay inactive."""
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # VsFormation (used by giant raids) attaches equipment descriptions;
+        # VsCombat normally prepares their conditions, but PvE uses this engine.
+        for team in self.teams.values():
+            for fighter in team:
+                for index, (row, level) in enumerate(fighter.skills):
+                    if row.get("_equipment") and "_conditionPrepared" not in row:
+                        fighter.skills[index] = (prepare_equipment_condition(row), level)
+
+    def effects(self, row: dict) -> tuple:
+        if not row.get("_equipment"):
+            return super().effects(row)
+        if not row.get("_conditionPrepared") or row.get("_activationName"):
+            # Activation-name dependencies need the VS activation ledger;
+            # never turn a dependent equipment effect into an unconditional one.
+            return ()
+        effects, status = compile_vs_effects(row)
+        return effects if status == "ready" and all(self.supports(e) for e in effects) else ()
+
+    @staticmethod
+    def supports(effect: tuple) -> bool:
+        target, action, a, b = effect
+        if action == "randomParamRatio":
+            return Combat.supports_target(target)
+        return Combat.supports(effect)
+
+    def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
+        if action == "randomParamRatio":
+            low, high, sign = b
+            action, b = ("paramUpRatio" if sign > 0 else "paramDownRatio"), self.rng.randint(low, high)
+        super().apply_effect(card, owner, rival, action, a, b)
+
+
 class RaidBattles(QuestBattleFormation):
     combat_mode = SkillBattleMode.RAID_BOSS
     def __init__(self, service: Any, *, clock: Callable[[], float] = time, atomic: Callable[..., Any] | None = None) -> None:
         super().__init__(service)
         self.clock, self.atomic = clock, atomic or state.atomic
+
+    def formation(self, player: dict, kind: str = "quest", index: int = 0,
+                  side: str = "attacker") -> tuple[list[Fighter], dict]:
+        fighters, cards = super().formation(player, kind, index, side)
+        # GiganticRaids' MRO already passes through VsFormation, including
+        # equipment and country rank. Never attach its equipment twice.
+        if self.combat_mode == SkillBattleMode.RAID_BOSS:
+            self.equip_formation(player, player["decks"][kind][str(index)], fighters, cards)
+        return fighters, cards
 
     def register(self, registry: Any) -> None:
         for api, action, selector in (
@@ -371,11 +417,25 @@ class RaidBattles(QuestBattleFormation):
         chance = self.level_value(row, low, high, level, "drop") * Decimal(str(row["jewelCoef" + role]))
         if rng.randrange(10000) >= min(10000, max(0, int(chance * 100))):
             return None
-        # The installed original data lacks reward02 jewel pools. This explicit
-        # compatibility pool uses the five real items from series08_01001;
-        # it is not a claim about the original server's reward02 distribution.
-        pool = tuple(f"item08_01001{i:02}" for i in range(1, 6))
-        return rng.choice(pool)
+        pool = self.jewel_pool(row)
+        return rng.choice(pool) if pool else None
+
+    def jewel_pool(self, row: dict) -> tuple[str, ...]:
+        """Uniform local draw from legal original reward02 items, not original odds."""
+        reference = row.get("jewelReward")
+        if reference in (None, "", "none"):
+            return ()  # No source pool: safely award souls/points only.
+        try:
+            reward = self.table("reward02_battle").get(reference)
+        except ValueError:
+            return ()  # Minimal fixtures / installations without this table.
+        if not isinstance(reward, dict):
+            return ()
+        items = self.table("item08")
+        return tuple(dict.fromkeys(code for index in range(1, 11)
+            if isinstance(code := reward.get(f"itemId{index}"), str)
+            and (item := items.get(code, {})).get("enable") is True
+            and item.get("category") == "jewel"))
 
     def trophy_rules(self) -> list[dict]:
         rows = sorted((r for r in self.table("raidBoss_trophy").values()
@@ -510,7 +570,7 @@ class RaidBattles(QuestBattleFormation):
                                                    "int": row["minInt"]}, row["attribute"], row["category"],
                           sex=row.get("sex", ""))
         monster.skills = [(self.definition("monsterSkill", skill), 1) for skill in row["skills"]]
-        combat = Combat(fighters, [monster], rng, mode=self.combat_mode, pve=True)
+        combat = RaidCombat(fighters, [monster], rng, mode=self.combat_mode, pve=True)
         initial = combat.total("attacker")
         initial_monster = dict(monster.stats)
         entity = player["entity"]
@@ -561,8 +621,8 @@ class RaidBattles(QuestBattleFormation):
         combat.add("endBattle", winner=winner)
         damage = sum(attack_damage.values())
         record = {key: {"update": False, "value": value} for key, value in {
-            "skillCount": combat.skill_count, "comboCount": 0, "totalDamage": damage,
-            "maxAttack": max(fighter.stats["atk"] for fighter in fighters), "totalWin": 0, "consecutiveWin": 0,
+            "skillCount": combat.skill_counts["attacker"], "comboCount": 0, "totalDamage": damage,
+            "maxAttack": combat.max_attack, "totalWin": 0, "consecutiveWin": 0,
         }.items()}
         attacker = dict(category="troops", name=entity["username"], level=entity["level"], attribute=faction,
                         country=entity["country"], leaderPosition=fighters[-1].position, maxHp=start_hp,

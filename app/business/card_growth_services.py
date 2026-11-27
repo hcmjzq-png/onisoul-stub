@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import time
 from functools import partial
 from typing import Any, Callable
@@ -14,12 +15,93 @@ from typing import Any, Callable
 from app.business.decks import KINDS, character_id, character_wire
 from app.business.player_services import PlayerServices, integer
 from app.business.card_growth_transactions import OperationContext, settle_once
+from app.business import response_shapes
+from app.business.rpc_identity import operation_id
 
 SOUL_COLORS = ("red", "blue", "purple", "yellow", "green", "black", "white")
+ITEM_USE_APIS = frozenset({"politic/support_item/useDopingItem",
+                           "politic/support_item/useSkillPotion"})
+ITEM_USE_RECEIPTS = "itemUseOperationsV1"
+
+
+class OperationReceipts:
+    """Private bounded FIFO shared by item uses and login stamps.
+
+    A list preserves commit order through JSON storage (including sorted keys).
+    Only the most recent 512 explicit identities are protected; callers must
+    generate a fresh rpc_identity operation ID for every new player intent.
+    """
+    LIMIT = 512
+
+    def __init__(self, rows: Any) -> None:
+        if not isinstance(rows, list) or len(rows) > self.LIMIT:
+            raise ValueError("no stub response: invalid operation receipt ledger")
+        seen = set()
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {"operationId", "intent", "response"}
+                    or not isinstance(row["intent"], str) or len(row["intent"]) != 64
+                    or not isinstance(row["response"], dict)
+                    or row["response"].get("succeeded") is not True):
+                raise ValueError("no stub response: invalid operation receipt")
+            op = operation_id(row["operationId"])
+            if op in seen:
+                raise ValueError("no stub response: duplicate operation receipt")
+            seen.add(op)
+        self.rows = rows
+
+    @staticmethod
+    def intent(api: str, params: dict, **context: Any) -> str:
+        # Bind every semantic request field and its JSON type, but not an
+        # authentication token that may change after reconnecting.
+        body = {k: v for k, v in params.items() if k not in {"token", "operationId"}}
+        try:
+            encoded = json.dumps([api, body, context], sort_keys=True,
+                                 ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid operation intent") from exc
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def replay(self, op: str, intent: str) -> dict | None:
+        for row in self.rows:
+            if row["operationId"] == op:
+                if row["intent"] != intent:
+                    raise ValueError("操作标识已用于不同请求或签到日期，请刷新后重试。")
+                return copy.deepcopy(row["response"])
+        return None
+
+    def record(self, op: str, intent: str, response: dict) -> list[dict]:
+        return copy.deepcopy((self.rows + [{"operationId": op, "intent": intent,
+                                           "response": response}])[-self.LIMIT:])
 
 
 class CardGrowthServices(PlayerServices):
     allow_assigned_doping = False
+
+    def call(self, api: str, action: Any, params: dict, session: dict | None) -> dict:
+        if api not in ITEM_USE_APIS or "operationId" not in params:
+            return super().call(api, action, params, session)
+        found = self.service._session_player(api, session)
+        if isinstance(found, dict):
+            return found
+        player_id, player, _dirty = found
+        staged = copy.deepcopy(player)
+        try:
+            self.require_player(staged)
+            op = operation_id(params["operationId"])
+            receipts = OperationReceipts(staged.get(ITEM_USE_RECEIPTS, []))
+            intent = receipts.intent(api, params)
+            replay = receipts.replay(op, intent)
+            if replay is not None:
+                return replay  # Strict read: no save, normalization or FIFO refresh.
+            body = {k: v for k, v in params.items() if k != "operationId"}
+            response = response_shapes.success(api, copy.deepcopy(action(staged, body)))
+            staged[ITEM_USE_RECEIPTS] = receipts.record(op, intent, response)
+        except ValueError as exc:
+            return self.service._failure(api, str(exc))
+        # Consumption, growth and the original complete response share one CAS.
+        self.service._save(staged, player_id)
+        return copy.deepcopy(response)
+
     def register_mutations(
         self, registry: Any, *, operation_context: Callable[[], OperationContext | None]
     ) -> None:

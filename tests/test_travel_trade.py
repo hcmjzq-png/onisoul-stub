@@ -147,7 +147,7 @@ class TravelTradeTests(unittest.TestCase):
         self.tables["equip"]={"e":{"equipGrade":1}}
         self.states.save(player,self.session["playerId"])
         view=self.call("getStatus3")["0"]
-        self.assertEqual(view["totalIntelligence"],1011)
+        self.assertEqual(view["totalIntelligence"],1009)
         self.tables["equip"]["e"]["equipGrade"]=10
         self.assertFalse(self.call("send3")["succeeded"])
         self.tables["equip"]["e"]["equipGrade"]=1

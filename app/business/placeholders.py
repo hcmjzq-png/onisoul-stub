@@ -20,6 +20,15 @@ RESERVED = {"succeeded", "now"}
 # Keep these in the placeholder count. Their callbacks advance client state on
 # success, so a fabricated dueTime/empty map is not a harmless discovery reply.
 BLOCKED_WRITES = {
+    # Original callbacks consume committed cards, balances, maps or reward data.
+    "deck/setSkillSlot": "技能刷新尚未开放，未扣除技能币或点券",
+    "deck/setSkillcoins": "技能币兑换尚未开放，未消耗武将",
+    "deck/gradeUpEquip": "武具进化尚未开放，未消耗武具或资源",
+    "politic/map/switchMap": "地图切换尚未开放，当前地图未改变",
+    "politic/boosterPack/buy": "卡包购买尚未开放，未扣除点券",
+    "politic/boosterPack/buyWithItem": "道具卡包购买尚未开放，未消耗道具",
+    "politic/mypage/playNineGridGacha": "九宫格抽取尚未开放，未扣除资源",
+    "politic/mypage/claimReward": "九宫格领奖尚未开放，未发放或消耗奖励资格",
     # Research331 B: placeholder success must not advance quest/combat UI.
     # These stay placeholders; the bounded producer needs a stable step intent.
     "battle/captchaVsBattle": "challenge validation and battle admission",
