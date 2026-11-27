@@ -21,6 +21,8 @@ SOURCES = {
     "05b174548f97aa098bd8659482d2b2db": ("BuildPlayer-onikuji", "69a828079b55b73796234946953606a8db064bf0fe7024c88d2745aad574389c"),
 }
 NATIVE_TYPES = {"Color": "ColorRGBA", "Vector2": "Vector2f", "Vector3": "Vector3f", "Rect": "Rectf"}
+NATIVE_SIGNATURES = {"ColorRGBA": (0x200800, 1), "Vector2f": (0x200800, 1),
+                     "Vector3f": (0x200800, 1), "Rectf": (0x800, 2)}
 
 
 def digest(data: bytes) -> str:
@@ -28,7 +30,7 @@ def digest(data: bytes) -> str:
 
 
 def pc_managed_nodes(nodes: list) -> list:
-    """Use PC engine names, including Rectf's native width/height members."""
+    """Use PC names, flags and versions, including Rectf width/height members."""
     result = []
     rect_level = None
     for entry in nodes:
@@ -39,7 +41,8 @@ def pc_managed_nodes(nodes: list) -> list:
             rect_level = entry.m_Level
         elif rect_level is not None and entry.m_Level == rect_level + 1:
             name = {"w": "width", "h": "height"}.get(name, name)
-        result.append(node(entry, m_Type=typ, m_Name=name))
+        flags, version = NATIVE_SIGNATURES.get(typ, (entry.m_MetaFlag, entry.m_Version))
+        result.append(node(entry, m_Type=typ, m_Name=name, m_MetaFlag=flags, m_Version=version))
     return result
 
 

@@ -44,6 +44,12 @@ def safe_path(root, relative):
     return path
 
 
+def separate_paths(delivery, runtime_root):
+    package, runtime = delivery.resolve(), runtime_root.resolve()
+    if package.is_relative_to(runtime) or runtime.is_relative_to(package):
+        raise ValueError("delivery and runtime_root must not overlap (交付目录与运行目录不得相同或互为子目录)")
+
+
 def checked_copy(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("xb") as stream:
@@ -146,7 +152,11 @@ def verify(delivery, *, check_tools=True):
 
 def merged_source_gate(manifest, repo):
     for name, expected in manifest["source_gate"].items():
-        raw = subprocess.run(["git", "-C", str(repo), "show", "origin/main:" + name], check=True, capture_output=True).stdout
+        try:
+            raw = subprocess.run(["git", "-C", str(repo), "show", "origin/main:" + name], check=True, capture_output=True).stdout
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(f"Cannot read merged P0 tool origin/main:{name}; "
+                             "fetch origin and merge this PR before install/rollback (合并源码门禁未满足)") from exc
         if tool_digest(raw) != expected:
             raise ValueError(f"P0 source has not been merged into origin/main: {name}")
 
@@ -165,6 +175,7 @@ def replace_bytes(target, data):
 
 
 def apply_delivery(delivery, runtime_root, repo, *, rollback=False):
+    separate_paths(delivery, runtime_root)
     manifest = verify(delivery)
     merged_source_gate(manifest, repo)
     return apply_verified(manifest, delivery, runtime_root, rollback=rollback)
@@ -172,6 +183,7 @@ def apply_delivery(delivery, runtime_root, repo, *, rollback=False):
 
 def apply_verified(manifest, delivery, runtime_root, *, rollback=False):
     """All-target preflight and transactional recovery, also tested synthetically."""
+    separate_paths(delivery, runtime_root)
     writes = []
     for entry in manifest["entries"]:
         target = safe_path(runtime_root, entry["target"])
@@ -205,18 +217,22 @@ def main():
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--donor", type=Path, action="append")
     args = parser.parse_args()
-    if args.build:
-        if not all((args.ps3_scene_dir, args.preimages, args.layouts, args.donor)):
-            parser.error("build requires --ps3-scene-dir, --preimages, --layouts and --donor")
-        build(args)
-    elif args.verify:
-        manifest = verify(args.delivery)
-        print(f"verified {len(manifest['entries'])} bundles; independent audit: 0 issues")
-    else:
-        if args.runtime_root is None or args.repo is None:
-            parser.error("install/rollback require explicit --runtime-root and --repo")
-        count = apply_delivery(args.delivery, args.runtime_root, args.repo, rollback=args.rollback)
-        print(f"{'rolled back' if args.rollback else 'installed'} {count} bundles")
+    try:
+        if args.build:
+            if not all((args.ps3_scene_dir, args.preimages, args.layouts, args.donor)):
+                parser.error("build requires --ps3-scene-dir, --preimages, --layouts and --donor")
+            build(args)
+        elif args.verify:
+            manifest = verify(args.delivery)
+            print(f"verified {len(manifest['entries'])} bundles; independent audit: 0 issues")
+        else:
+            if args.runtime_root is None or args.repo is None:
+                parser.error("install/rollback require explicit --runtime-root and --repo")
+            count = apply_delivery(args.delivery, args.runtime_root, args.repo, rollback=args.rollback)
+            print(f"{'rolled back' if args.rollback else 'installed'} {count} bundles")
+    except (ValueError, OSError) as exc:
+        print(f"p0-scene-delivery: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

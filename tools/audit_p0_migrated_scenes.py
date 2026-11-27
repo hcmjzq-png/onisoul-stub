@@ -133,6 +133,18 @@ def schema_signature(obj):
             for n in obj.get_typetree_nodes()]
 
 
+def managed_signature_issues(nodes, ident):
+    """Independent PC signature oracle; never import the converter's table."""
+    expected = {"ColorRGBA": (0x200800, 1), "Vector2f": (0x200800, 1),
+                "Vector3f": (0x200800, 1), "Rectf": (0x800, 2)}
+    for entry in nodes:
+        actual = entry.m_MetaFlag, entry.m_Version
+        if entry.m_Type in expected and actual != expected[entry.m_Type]:
+            yield (f"non-native managed signature {ident}/{entry.m_Name}:{entry.m_Type} "
+                   f"flags={entry.m_MetaFlag:#x}, version={entry.m_Version}; "
+                   f"expected flags={expected[entry.m_Type][0]:#x}, version={expected[entry.m_Type][1]}")
+
+
 def audit_bundle(source: Path, before: Path, after: Path, layouts: dict, donors: list[Path], shader_dependency: Path):
     ps, old, pc = open_bundle(source, 10), open_bundle(before, 7), open_bundle(after, 7)
     report = dict(source_sha256=sha(source.read_bytes()), before_sha256=sha(before.read_bytes()),
@@ -169,6 +181,7 @@ def audit_bundle(source: Path, before: Path, after: Path, layouts: dict, donors:
                 nodes = obj.get_typetree_nodes()
                 if not nodes:
                     issues.append(f"missing managed schema {ident}")
+                issues.extend(managed_signature_issues(nodes, ident))
                 for i, entry in enumerate(nodes):
                     if entry.m_Type in FORBIDDEN:
                         issues.append(f"PS3 managed label {ident}/{entry.m_Name}:{entry.m_Type}")
@@ -234,12 +247,14 @@ def audit_bundle(source: Path, before: Path, after: Path, layouts: dict, donors:
                 evidence = "existing PC compatibility default; absent in PS3 serialized layout"
             if values[field] != expected:
                 issues.append(f"target value differs {sf.name}#{pid}/{field}")
-            label = next(n.m_Type for n in target.get_typetree_nodes() if n.m_Level == 1 and n.m_Name == field)
+            target_node = next(n for n in target.get_typetree_nodes() if n.m_Level == 1 and n.m_Name == field)
+            label = target_node.m_Type
             required = {"moveRect_": "Rectf", "force_": "Vector3f", "hpRootPos_": "Vector3f", "size_": "Vector2f"}.get(field, "ColorRGBA")
             if label != required:
                 issues.append(f"target type differs {sf.name}#{pid}/{field}: {label}")
             report["targets"].append(dict(object=f"{sf.name}#{pid}", owner=owner, script=script,
-                                          field=field, type=label, value=values[field], evidence=evidence))
+                                          field=field, type=label, meta_flag=target_node.m_MetaFlag,
+                                          version=target_node.m_Version, value=values[field], evidence=evidence))
     if source.stem.startswith("2d9a23a1"):
         originals = open_bundle(shader_dependency, 10)
         original_sf, = originals.files.values()

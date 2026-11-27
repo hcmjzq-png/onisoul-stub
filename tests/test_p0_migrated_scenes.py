@@ -6,6 +6,9 @@ drive defaults, client startup, database or service access occurs here.
 from __future__ import annotations
 
 import importlib.util
+import contextlib
+from copy import deepcopy
+import io
 import json
 import os
 from pathlib import Path
@@ -18,6 +21,7 @@ from unittest.mock import patch
 from tools import audit_p0_migrated_scenes as oracle
 from tools import p0_migrated_scene_delivery as delivery
 from tools import p0_scene_repair as repair
+from tools import port_ps3_vs_setting as vs
 
 
 def field(typ, name, level, size=-1, flags=0):
@@ -94,7 +98,22 @@ class IndependentOracleTests(unittest.TestCase):
         self.assertFalse(any(n.m_Type in oracle.FORBIDDEN for n in result))
         self.assertEqual([n.m_Name for n in result[2:6]], ["x", "y", "width", "height"])
         self.assertEqual([n.m_Type for n in result[-3:]], ["Vector3f", "ColorRGBA", "Vector2f"])
+        self.assertEqual((result[1].m_MetaFlag, result[1].m_Version), (0x800, 2))
+        for entry in result[-3:]:
+            self.assertEqual((entry.m_MetaFlag, entry.m_Version), (0x200800, 1))
         self.assertEqual(nodes[1].m_Type, "Rect")  # input PS3 schema is never mutated
+
+    def test_signature_oracle_rejects_correct_names_with_wrong_flags_or_version(self):
+        for typ, flags, version in (("ColorRGBA", 0x200800, 1), ("Vector2f", 0x200800, 1),
+                                    ("Vector3f", 0x200800, 1), ("Rectf", 0x800, 2)):
+            with self.subTest(type=typ):
+                entry = field(typ, "target", 1, 16, flags)
+                entry.m_Version = version
+                self.assertEqual(list(oracle.managed_signature_issues([entry], "test#1")), [])
+                entry.m_MetaFlag = 0
+                self.assertTrue(list(oracle.managed_signature_issues([entry], "test#1")))
+                entry.m_MetaFlag, entry.m_Version = flags, version + 1
+                self.assertTrue(list(oracle.managed_signature_issues([entry], "test#1")))
 
     def test_ps3_il_layout_reader_matches_nonzero_rect_and_vector(self):
         raw = b"\0" * 24 + struct.pack(">7f", -580, -250, 1120, 500, 128, -128, 0)
@@ -102,6 +121,80 @@ class IndependentOracleTests(unittest.TestCase):
         value = oracle.ps3_fields(obj, "minoObj", {"minoObj": [("moveRect_", "unity:UnityEngine.Rect"), ("force_", "unity:UnityEngine.Vector3")]})
         self.assertEqual(value["moveRect_"]["width"], 1120)
         self.assertEqual(value["force_"], dict(x=128, y=-128, z=0))
+
+
+class VsPortPathTests(unittest.TestCase):
+    def setUp(self):
+        self.port = vs.VsSettingPort.__new__(vs.VsSettingPort)
+        self.port.builtin, self.port.shaders = {48: ["PC Shader schema"]}, {}
+
+    def test_shader_dispatch_uses_native_donor_without_parent_fallback(self):
+        obj = SimpleNamespace(type=SimpleNamespace(name="Shader"), class_id=48, path_id=326)
+        donor = {"m_Name": "Pyd grayScale", "m_Script": "native PC"}
+        self.port.shaders[donor["m_Name"]] = donor
+        with patch.object(repair, "read_tree", return_value=({"m_Name": donor["m_Name"]}, 0)), \
+                patch.object(vs, "pc_shader", wraps=repair.pc_shader) as shader, \
+                patch.object(vs.LotteryScenePort, "native_object") as parent:
+            value, schema = self.port.native_object(obj, set())
+        self.assertEqual(value, donor)
+        self.assertIsNot(value, donor)
+        self.assertEqual(schema, self.port.builtin[48])
+        shader.assert_called_once_with(obj, self.port.shaders)
+        parent.assert_not_called()
+
+    def test_missing_shader_dispatch_fails_closed_even_with_fallback_available(self):
+        obj = SimpleNamespace(type=SimpleNamespace(name="Shader"), class_id=48, path_id=999)
+        self.port.shaders["Sprite Vertex Colored, Fast"] = {"m_Name": "fallback"}
+        with patch.object(repair, "read_tree", return_value=({"m_Name": "missing"}, 0)), \
+                patch.object(vs.LotteryScenePort, "native_object") as parent:
+            with self.assertRaisesRegex(ValueError, "no verified native PC shader"):
+                self.port.native_object(obj, set())
+        parent.assert_not_called()
+
+    def test_particle_dispatch_repairs_channels_and_selects_pc_or_source_schema(self):
+        nodes = [field("ParticleSystem", "Base", 0), field("ColorRGBA", "key0", 1, 4), field("UInt32", "rgba", 2, 4)]
+        obj = RawObject(bytes([255, 255, 255, 0]), nodes, ">")
+        obj.type, obj.class_id = SimpleNamespace(name="ParticleSystem"), 198
+        for native in (False, True):
+            with self.subTest(native_schema=native):
+                if native:
+                    self.port.builtin[198] = ["PC Particle schema"]
+                with patch.object(repair, "read_tree", side_effect=lambda item: ({"key0": {"rgba": 0xFFFFFF00}}, 0)), \
+                        patch.object(vs, "repair_particle", wraps=repair.repair_particle) as particle:
+                    value, schema = self.port.native_object(obj, set())
+                self.assertEqual(value["key0"]["rgba"], 0x00FFFFFF)
+                self.assertEqual(schema, self.port.builtin[198] if native else nodes)
+                particle.assert_called_once_with(obj, obj)
+
+    @unittest.skipUnless(importlib.util.find_spec("UnityPy"), "optional UnityPy analysis dependency unavailable")
+    def test_managed_fallback_uses_pc_schema_and_rect_native_helpers(self):
+        self.port.native, self.port.head = {}, [field("MonoBehaviour", "Base", 0)]
+        self.port.to_layout = {"minoObj": [("moveRect_", "unity:UnityEngine.Rect"), ("force_", "unity:UnityEngine.Vector3")]}
+        value = dict(moveRect_=dict(x=-580, y=-250, w=1120, h=500), force_=dict(x=128, y=-128, z=0))
+        obj = SimpleNamespace(path_id=527)
+        with patch.object(vs.LotteryScenePort, "managed", return_value=(deepcopy(value), [])), \
+                patch.object(vs, "managed_schema", wraps=vs.managed_schema) as schema, \
+                patch.object(vs, "pc_rect_values", wraps=repair.pc_rect_values) as rects, \
+                patch.object(vs, "pc_managed_nodes", wraps=repair.pc_managed_nodes) as nodes:
+            result, emitted = self.port.managed(obj, "minoObj")
+        schema.assert_called_once_with(self.port.head, self.port.to_layout["minoObj"], self.port.to_layout, pc=True)
+        rects.assert_called_once()
+        nodes.assert_called_once()
+        self.assertEqual(result["moveRect_"], dict(x=-580, y=-250, width=1120, height=500))
+        self.assertEqual(result["force_"], value["force_"])
+        self.assertEqual(list(oracle.managed_signature_issues(emitted, "minoObj")), [])
+        self.assertEqual(emitted[1].m_Type, "Rectf")
+
+    @unittest.skipUnless(importlib.util.find_spec("UnityPy"), "optional UnityPy analysis dependency unavailable")
+    def test_async_managed_path_preserves_pc_defaults_and_native_signatures(self):
+        self.port.head = [field("MonoBehaviour", "Base", 0)]
+        self.port.from_layout = {"AsyncLoadSprite": []}
+        self.port.to_layout = {"AsyncLoadSprite": [("color_", "unity:UnityEngine.Color"), ("size_", "unity:UnityEngine.Vector2")]}
+        with patch.object(vs, "read_managed", return_value={}):
+            result, emitted = self.port.managed(SimpleNamespace(path_id=658), "AsyncLoadSprite")
+        self.assertEqual(result["color_"], dict(r=1, g=1, b=1, a=1))
+        self.assertEqual(result["size_"], dict(x=0, y=0))
+        self.assertEqual(list(oracle.managed_signature_issues(emitted, "AsyncLoadSprite")), [])
 
 
 class DeliveryGateTests(unittest.TestCase):
@@ -176,6 +269,31 @@ class DeliveryGateTests(unittest.TestCase):
         expected = delivery.tool_digest(b"print('ok')\r\n")
         with patch.object(delivery.subprocess, "run", return_value=SimpleNamespace(stdout=b"print('ok')\n")):
             delivery.merged_source_gate({"source_gate": {"tools/example.py": expected}}, self.root)
+
+    def test_overlap_is_rejected_in_both_directions_before_verification_or_writes(self):
+        for package, runtime in ((self.package, self.package), (self.root, self.runtime), (self.package, self.root)):
+            with self.subTest(package=package, runtime=runtime), \
+                    patch.object(delivery, "verify") as verify, patch.object(delivery, "replace_bytes") as write:
+                with self.assertRaisesRegex(ValueError, "must not overlap"):
+                    delivery.apply_delivery(package, runtime, self.root)
+                with self.assertRaisesRegex(ValueError, "must not overlap"):
+                    delivery.apply_verified(self.manifest, package, runtime)
+                verify.assert_not_called()
+                write.assert_not_called()
+
+    def test_missing_merged_tool_has_readable_cli_error_without_traceback(self):
+        failure = delivery.subprocess.CalledProcessError(128, ["git", "show"], stderr=b"fatal: path does not exist")
+        args = ["p0_migrated_scene_delivery.py", "--install", "--delivery", str(self.package),
+                "--runtime-root", str(self.runtime), "--repo", str(self.root)]
+        errors = io.StringIO()
+        with patch.object(delivery.sys, "argv", args), \
+                patch.object(delivery, "verify", return_value={"source_gate": {"tools/missing.py": "0" * 64}}), \
+                patch.object(delivery.subprocess, "run", side_effect=failure), contextlib.redirect_stderr(errors):
+            result = delivery.main()
+        self.assertEqual(result, 1)
+        self.assertIn("Cannot read merged P0 tool origin/main:tools/missing.py", errors.getvalue())
+        self.assertIn("fetch origin and merge", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
 
 
 class ArchivedDeliveryTests(unittest.TestCase):
