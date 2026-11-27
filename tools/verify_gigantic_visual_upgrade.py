@@ -15,6 +15,22 @@ from tools.port_ps3_gigantic_scene import KEY, isolated_output, verify
 from tools.port_ps3_quest_scene import load, sha
 
 
+def verify_battle_nameplate(image) -> dict:
+    """Read decoded pixels: fixed name slot visible, animated portrait empty."""
+    if image.mode != "RGBA" or image.size != (1024, 1024):
+        raise ValueError("battle nameplate must be 1024x1024 RGBA")
+    alpha = image.getchannel("A")
+    box = alpha.getbbox()
+    if box is None or not (0 <= box[0] < box[2] <= 512 and 0 <= box[1] < box[3] <= 128):
+        raise ValueError("battle nameplate must occupy only the fixed 512x128 slot")
+    for region in ((0, 128, 1024, 1024), (512, 0, 1024, 1024), (0, 302, 1024, 1022)):
+        pixels = image.crop(region)
+        if pixels.getchannel("A").getextrema()[1] != 0 or any(pixels.tobytes()):
+            raise ValueError("battle nameplate unused/portrait region must be transparent RGBA zero")
+    return dict(size=list(image.size), slot=[0, 0, 512, 128], bounds=list(box),
+                outside_alpha_max=0, outside_rgba_zero=True)
+
+
 def audit(spec: dict) -> dict:
     s={k:Path(v) for k,v in spec.items()}
     scene_proof=json.loads((s["scene_dir"]/"manifest.json").read_bytes())
@@ -41,6 +57,9 @@ def audit(spec: dict) -> dict:
                 raise ValueError("audit native/fallback mode differs")
             path=s[directory]/rel
             checks[rel]=verify_media(path,record,s["pc_builtins"])
+            if record["mode"]=="battle":
+                sf,=load(path,7).files.values()
+                checks[rel]["nameplate"]=verify_battle_nameplate(sf.objects[10].read().image.convert("RGBA"))
             if record["mode"]=="battle" and record["backdrop_mode"]=="native_plane":
                 sf,=load(path,7).files.values()
                 if sf.objects[6].get_raw_data()!=donor.objects[70].get_raw_data():

@@ -73,8 +73,14 @@ class QuestBattleFormation(PlayerServices):
             tactic_slot = "0" if kind == "defense" else str(slot)
             tactic_id = str(deck.get("tactics", {}).get(tactic_slot, "empty"))
             if tactic_id != "empty":
-                if player.get("tactics", {}).get(tactic_id, {}).get("amount", 0) <= 0:
-                    if kind != "defense":
+                tactics = player.get("tactics", {})
+                amount = tactics.get(tactic_id, {}).get("amount", 0)
+                # PC keeps exhausted quest assignments. Skip only a real,
+                # zero-stock entry for this battle; preserve the saved deck.
+                exhausted_quest = (kind == "quest" and tactic_id in tactics
+                                   and tactics[tactic_id].get("amount") == 0)
+                if amount <= 0:
+                    if kind != "defense" and not exhausted_quest:
                         raise ValueError("no stub response: selected tactic is not owned")
                 else:
                     fighter.tactics = self.definition("tactics", tactic_id)
