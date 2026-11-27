@@ -254,10 +254,16 @@ class CharacterEvolutionTests(unittest.TestCase):
 
     def test_evolved_card_can_strengthen_normally_using_grade_two_cost(self):
         self.assertEqual(self.call()["result"], "succeeded")
-        status, result = self.registry.dispatch("deck/powerUpCharacter",
-            dict(baseId=80, materialIds=[91], itemId="empty"), self.session)
+        # This regression checks ordinary growth after evolution; the compact
+        # fixture covers its level path. Great/super ranks use full-table tests.
+        with patch("app.business.growth_rules.randbelow", return_value=0) as draw:
+            status, result = self.registry.dispatch("deck/powerUpCharacter",
+                dict(baseId=80, materialIds=[91], itemId="empty"), self.session)
+        draw.assert_called_once_with(100)
         self.assertEqual(status, 200)
+        self.assertTrue(result["succeeded"], result)
         self.assertNotIn("errorReason", result)
+        self.assertEqual(result["powerUpRank"], 1.0)
         self.assertEqual(result["usedResources"], {"gold": 342.0})
         self.assertEqual((result["characterData"]["grade"], result["characterData"]["level"],
                           result["characterData"]["exp"]), (2.0, 2.0, 372.0))

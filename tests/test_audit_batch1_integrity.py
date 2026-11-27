@@ -200,7 +200,7 @@ class PlaceholderIntegrityTest(unittest.TestCase):
                 self.assertIn(api, placeholders.BLOCKED_WRITES)
                 self.assertEqual((params, session), before)
 
-    def test_nonlocal_real_build_registry_keeps_all_eight_writes_blocked(self):
+    def test_nonlocal_real_registry_mounts_growth_and_keeps_remaining_writes_blocked(self):
         # "cloud" is a registration-only fixture; any DB access fails this test.
         with patch.dict("os.environ", {"ONI_ENVIRONMENT": "cloud", "ONI_INSTANCE_ID": "audit-registry-fixture",
                                        "ONI_BUILD_ID": "audit-fixture"}), \
@@ -208,6 +208,11 @@ class PlaceholderIntegrityTest(unittest.TestCase):
             registry = build_registry()
             for api in DANGEROUS_WRITES:
                 with self.subTest(api=api):
+                    if api in {"deck/setSkillSlot", "deck/setSkillcoins", "deck/gradeUpEquip"}:
+                        # Item45 replaces these placeholders with owned-state
+                        # services. Inspect registration only; do not touch SQL.
+                        self.assertEqual(registry._handlers[api].__module__, "app.business.gameplay")
+                        continue
                     self.assertEqual(registry._handlers[api].__module__, "app.business.placeholders")
                     status, body = registry.dispatch(api, {}, {"playerId": "audit-memory"})
                     self.assertEqual(status, 200)

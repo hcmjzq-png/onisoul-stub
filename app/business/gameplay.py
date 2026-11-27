@@ -40,6 +40,8 @@ from app.business.character_evolution import CharacterEvolution
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
 from app.business.equip_powerup import EquipPowerUp
+from app.business.equip_evolution import EquipEvolution
+from app.business.skill_refresh import SkillRefresh
 from app.business.ordinary_lottery import OrdinaryLottery
 from app.business.travel_trade import TravelTrade, TradeLockError, validate_travel_locks
 from app.business.daily_missions import DailyMissions
@@ -200,6 +202,8 @@ class GameplayService:
         }))
         CharacterPowerUp(self).register(registry)
         CharacterEvolution(self).register(registry)
+        EquipEvolution(self).register(registry)
+        SkillRefresh(self).register(registry)
         CharacterInheritance(self).register(registry)
         CharacterItems(self).register(registry)
         EquipPowerUp(self).register(registry)

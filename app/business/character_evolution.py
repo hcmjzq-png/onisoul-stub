@@ -14,6 +14,7 @@ from app.business.character_powerup import CharacterPowerUp
 from app.business.character_skill_policy import CharacterSkillPolicy
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
+from app.business.growth_rules import auxiliary
 
 API = "deck/gradeUpCharacter"
 
@@ -51,10 +52,9 @@ class CharacterEvolution(CharacterPowerUp):
 
     def evolve(self, player: dict, params: dict) -> dict:
         self.require_player(player)
-        if set(params) - {"token", "baseId", "materialId", "itemId"}:
+        if set(params) - {"token", "baseId", "materialId", "itemId", "operationId"}:
             raise ValueError("进化请求包含未知字段。")
-        if params.get("itemId") != "empty":
-            raise ValueError("辅助道具进化尚未接入，请先取消辅助道具。")
+        items, bonus = auxiliary(self, player, params.get("itemId"), "gradeup")
         base, material = character_id(params.get("baseId")), character_id(params.get("materialId"))
         if base == material:
             raise ValueError("主卡不能作为自己的进化材料。")
@@ -83,6 +83,8 @@ class CharacterEvolution(CharacterPowerUp):
         wild = 65536 - integer(food.get("characterCode")) < 10
         if target["baseId"] != owned[material]["baseId"] and not wild:
             raise ValueError("进化材料须为同种武将或万能进化祭品。")
+        if wild:
+            food_grade = integer(65536 - integer(food.get("characterCode")) + 1, 1, 10)
         for key in ("grade_up_cost_coef", "grade_up_success_coef"):
             if (self.table("eventCoef").get(key) or {}).get("value") != 1:
                 raise ValueError("活动进化倍率尚未接入，当前只支持普通进化。")
@@ -90,6 +92,7 @@ class CharacterEvolution(CharacterPowerUp):
         odds = integer(row.get(f"gradeMin{food_grade}"), 0, 100)
         if integer(row.get(f"gradeMax{food_grade}"), 0, 100) != odds:
             raise ValueError("no stub response: variable evolution odds require verified rules")
+        odds = min(100, odds + bonus)
         cost = integer(row.get("cost"))
         balance = integer(player["resources"]["gold"].get("amount"))
         if balance < cost:
@@ -112,6 +115,8 @@ class CharacterEvolution(CharacterPowerUp):
         del owned[material]
         owned[base] = upgraded
         player["resources"]["gold"]["amount"] = balance - cost
+        if items:
+            player.setdefault("items", {}).update(items)
         player[CHARACTER_DEBUG_HIGH_WATER] = high
         player.setdefault("counters", {})["characterCount"] = len(owned)
         return {"result": "succeeded" if succeeded else "failed", "usedId": float(material),

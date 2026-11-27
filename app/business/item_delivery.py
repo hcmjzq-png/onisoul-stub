@@ -144,9 +144,9 @@ class ItemDelivery(PlayerServices):
                     raise ValueError("character statistics are missing")
                 card = self.service._new_character(base, row)
             elif kind == "equip":
-                from app.business.local_equip_debug import LocalEquipDebug
+                from app.business.equip_generation import EquipGeneration
 
-                card = LocalEquipDebug(self.service).blueprint(base, {}, {})
+                card = EquipGeneration(self.service).create(base, row)
             else:
                 card = {"instanceId": int(key), "buildingTypeId": base, "level": 1, "exp": 0,
                         "x": 0, "y": 0, "deployedMapKey": "none", "status": "none",

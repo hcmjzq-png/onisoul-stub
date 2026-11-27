@@ -18,7 +18,11 @@ class InboxDeliveryTests(unittest.TestCase):
         self.codes={"character":"item01_9999901","equip":"item16_9999901","tactics":"item03_9999901",
                     "draft":"item04_9999901","jewel":"item08_9999901","artifact":"item09_9999901"}
         base=next(iter(self.h.service.catalog.load("character")))
-        self.tables={"equip":{"equip":{"atkMin":1,"defMin":2,"intMin":3}},
+        self.tables={"equip":{"equip":{"equipCode":401,"rarity":1,
+                     "atkMin":1,"atkMax":1,"defMin":2,"defMax":2,"intMin":3,"intMax":3}},
+                     "equipSkill":{"eskill1_01001_01":{"id":"eskill1_01001_01","type":"battle",
+                         "rarity":1,"inheritGrade":1,"inheritClass":["all"],"inheritConditions":[],"desc":"desc"}},
+                     "equipSkillMessage.json":{"desc":{"tw":"自身的攻击上升10%。"}},
                      "equipGrade":{"1":{"levelCap":1}},"equipLevel":{"1_1":{"exp":0}},
                      "tactics":{"tactic":{}},"draft":{"draft":{}},"defines":{"soul_limit":{"value":60000}}}
         for kind,code in self.codes.items():

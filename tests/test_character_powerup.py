@@ -7,6 +7,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from app import state
 from app.business.character_powerup import API
@@ -69,7 +70,8 @@ class CharacterPowerUpTests(unittest.TestCase):
     def call(self, materials=None, **changes):
         params = dict(baseId=80, materialIds=[90] if materials is None else materials, itemId="empty")
         params.update(changes)
-        status, result = self.registry.dispatch(API, params, self.session)
+        with patch("app.business.growth_rules.randbelow", return_value=0):
+            status, result = self.registry.dispatch(API, params, self.session)
         self.assertEqual(status, 200, result)
         return result
 
