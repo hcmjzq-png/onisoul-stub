@@ -592,6 +592,24 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 
 奖励权重、none独立百分比、数量闭区间、按国家列等概率抽样及两倍HP过量伤害阈值均是明确版本化的本服策略，不能标为原服实测规则；原表值不改动。
 
+## 物语第3.1步：领内巡检五话50章（2026-11-27，服务端候选）
+
+本节将第2.1/2.2步的普通巡检范围扩大至 `questId=1, chapterId=1..5, areaId=1..10`。
+沿用既有响应形状，没有新增顶层字段；部署及原PC验收仍待后续独立批次。
+
+| 字段／行为 | 来源 | 本轮接线 |
+| --- | --- | --- |
+| getChapterData.areaN、getQuestCompleteFlags.quest_1_0001.chapterN、getQuestRewardOpenFlags.chapterN | bundle（字段／类型）；待验证（本服资格策略） | 第3–5话返回原表15格及四收集槽；按全部前置章的可信通关记录解锁，永久整话收据投影领奖标记 |
+| rewardInfo/bonusInfo、result.payment/bonus、reward.area/chapter | bundle（原表引用与字段）；待验证（沿用本服抽样／战斗策略） | 后30章复用付费探索、胜败/过量伤害奖励列、永久四格收集、首通/重通与每话10章大奖；不修改原表，不虚构宝箱/障碍事件 |
+| reward.quest、toInbox.quest | bundle（QuestRewardMenu既有quest奖励层及原表池）；待验证（本服一次性资格与转投策略） | 全部五话50章可信完成后按 `quest_1_index[1_1].questReward=reward03_01_0001` 发一次；`1_5.questReward` 原值为空，不改表补值；同组B仍沿用既有抽选一项策略，不擅自全发 |
+| storyRewardIssuancesV1[quest:1]、storyQuestMvpV1.questReward | 待验证（本服内部存档） | 与首通、每run重通、整话各自防重；事务失败全回滚，重试／重通保留收据；episodeRewards/questReward不保存瞬时replay标记 |
+| storyQuestClearTimes | 待验证（owner确认的本服累计规则） | 沿用已合入的真实结算run去重投影，后30章与复刷都累计，六档原表阈值1/5/10/15/20/30不变 |
+
+缺少独立敌攻防仍沿用版本化 `enemy` 待验证配置，不以推荐值冒充原怪物数值。
+原表HP、名称、事件、概率和奖励数量均保留；对白为 `author_completed`。
+客户端 `chapterId<=2` 门禁、30章剧本分派及媒体编包另行处理，未开放京都篇。
+验证与待编包清单见[本轮记录](analysis/story-stage31-patrol35-20261127.md)。
+
 ## 物语第2.4-A步：鬼物语教学十格（2026-11-26）
 
 范围与验证边界见[教学后端记录](analysis/story-stage24a-20261126.md)。仅明确

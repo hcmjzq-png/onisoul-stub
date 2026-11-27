@@ -1,4 +1,4 @@
-"""Trusted twenty-area story ledger; legacy/debug projections confer no authority."""
+"""Trusted patrol story ledger; legacy/debug projections confer no authority."""
 from __future__ import annotations
 
 from collections import Counter
@@ -33,7 +33,7 @@ SCOPE = dict(type="story", quest=1, chapter=1, area=1)
 READS = frozenset({"openQuest", "getQuestProgress", "getChapterData", "getQuestCompleteFlags",
                    "getQuestRewardOpenFlags", "getQuestEncount", "getQuestBossPunish"})
 ALIASES = dict(exploring="in_progress", pending="pending_battle", lost="defeated", won="won_unclaimed", claimed="completed")
-POLICY_VERSION = "story-quest-stage22-v1"
+POLICY_VERSION = "story-quest-stage31-v1"
 
 
 class StoryQuest(PlayerServices):
@@ -182,9 +182,14 @@ class StoryQuest(PlayerServices):
         run["status"] = ({v: k for k, v in ALIASES.items()}.get(status, status)
                          if run.get("schemaVersion") == 1 else status)
 
-    @staticmethod
-    def location(params: dict) -> tuple[int, int]:
-        return integer(params.get("chapterId"), 1, 2), integer(params.get("areaId"), 1, 10)
+    def chapter(self, value: Any) -> int:
+        chapter = integer(value, 1, 5)
+        if chapter not in self.config["scope"].get("chapters", [1, 2]):
+            raise ValueError("story chapter is outside enabled scope")
+        return chapter
+
+    def location(self, params: dict) -> tuple[int, int]:
+        return self.chapter(params.get("chapterId")), integer(params.get("areaId"), 1, 10)
 
     @staticmethod
     def position(run: dict | None = None) -> dict:
@@ -232,7 +237,7 @@ class StoryQuest(PlayerServices):
             result["story"] = dict(last=position, current=dict(position))
             return result
         if name == "getChapterData":
-            chapter = integer(params.get("chapterId"), 1, 2)
+            chapter = self.chapter(params.get("chapterId"))
             result = {}
             for area in range(1, 11):
                 layout = self.policy.layout(chapter, area)
@@ -255,7 +260,7 @@ class StoryQuest(PlayerServices):
         if name == "getQuestCompleteFlags":
             result = {key: deepcopy(value["completeFlags"]) for key, value in
                       player.get("adventureV1", {}).get("quests", {}).items() if "completeFlags" in value}
-            result[QUEST] = {f"chapter{c}": float(c <= 2 and all(self.cleared(player, c, a)
+            result[QUEST] = {f"chapter{c}": float(c in self.config["scope"].get("chapters", [1, 2]) and all(self.cleared(player, c, a)
                 for a in range(1, 11))) for c in range(1, 6)}
             return result
         if name == "getQuestRewardOpenFlags":
@@ -599,7 +604,20 @@ class StoryQuest(PlayerServices):
             source_id = self.table("quest_1_index")[f"1_{chapter}"]["chapterReward"]
             receipt = rewards.issue(player, source_id, f"chapter:1:{chapter}", run["rewardSeed"], now)
             add(receipt, "chapter")
+            receipt.pop("replay", None)
             player[KEY].setdefault("episodeRewards", {})[str(chapter)] = deepcopy(receipt)
+        # The original questReward belongs to the entire five-episode patrol.
+        # Require every trusted area, including the first twenty; neither a
+        # terminal victory nor UI/debug flags are sufficient. The permanent
+        # issuance also makes retries, old-save backfills and repeat runs safe.
+        if all(c in self.config["scope"]["chapters"] and self.cleared(player, c, a)
+               for c in range(1, 6) for a in range(1, 11)):
+            # questReward is populated on the arc's FIRST index row only.
+            source_id = self.table("quest_1_index")["1_1"]["questReward"]
+            receipt = rewards.issue(player, source_id, "quest:1", run["rewardSeed"], now)
+            add(receipt, "quest")
+            receipt.pop("replay", None)
+            player[KEY]["questReward"] = deepcopy(receipt)
         saved, run = player[KEY], player[KEY]["runs"][run_id]
         was_completed = self.status(run) == "completed"
         self.set_status(run, "completed")
