@@ -788,7 +788,7 @@ class StoryMvpTests(StoryHarness):
 class StoryCombatPolicyTests(unittest.TestCase):
     def test_configuration_marks_missing_stats_and_preserves_original_monster(self):
         policy = StoryQuest(SimpleNamespace(load_state=lambda pid: {})).config
-        self.assertEqual(policy["scope"]["chapters"], [1, 2])
+        self.assertEqual(policy["scope"]["chapters"], [1, 2, 3, 4, 5])
         self.assertTrue(all(v["source"].startswith("待验证") for v in policy["enemy"].values()))
         monster = StoryCatalog().load("monster_story_1")["q_boss_0001_01"]
         self.assertEqual(monster["maxHp"], 2700)
