@@ -1,0 +1,22 @@
+[
+  {
+    "m_Name": "GlowCompose",
+    "m_Script": "Shader \"Hidden/GlowCompose\" {\nProperties {\n _Color (\"Glow Amount\", Color) = (1,1,1,1)\n _MainTex (\"\", 2D) = \"white\" {}\n}\nSubShader { Pass {} }SubShader { \n Pass {\n  ZTest Always\n  ZWrite Off\n  Cull Off\n  Fog { Mode Off }\n  Blend One One\n  SetTexture [_MainTex] { ConstantColor [_Color] combine constant * texture double }\n }\n}\nFallback Off\n}",
+    "m_PathName": ""
+  },
+  {
+    "m_Name": "GlowEffectDownsample",
+    "m_Script": "Shader \"Hidden/Glow Downsample\" {\nProperties {\n _Color (\"Color\", Color) = (1,1,1,0)\n _MainTex (\"\", 2D) = \"white\" {}\n}\nSubShader { Pass {} }SubShader { \n Pass {\n  ZTest Always\n  ZWrite Off\n  Cull Off\n  Fog { Mode Off }\nProgram \"vp\" {\n}\n  SetTexture [_MainTex] { ConstantColor (0,0,0,0.25) combine texture * constant alpha }\n  SetTexture [_MainTex] { ConstantColor (0,0,0,0.25) combine texture * constant + previous }\n  SetTexture [_MainTex] { ConstantColor (0,0,0,0.25) combine texture * constant + previous }\n  SetTexture [_MainTex] { ConstantColor (0,0,0,0.25) combine texture * constant + previous }\n  SetTexture [_MainTex] { ConstantColor [_Color] combine previous * constant, previous alpha + constant alpha }\n  SetTexture [_MainTex] { ConstantColor (0,0,0,0) combine previous * previous alpha, constant alpha }\n }\n}\nFallback Off\n}",
+    "m_PathName": ""
+  },
+  {
+    "m_Name": "MotionBlur",
+    "m_Script": "Shader \"Hidden/MotionBlur\" {\nProperties {\n _MainTex (\"Base (RGB)\", 2D) = \"white\" {}\n _AccumOrig (\"AccumOrig\", Float) = 0.65\n}\nSubShader { Pass {} }SubShader { \n Pass {\n  ZTest Always\n  ZWrite Off\n  Cull Off\n  Fog { Mode Off }\n  Blend SrcAlpha OneMinusSrcAlpha\n  ColorMask RGB\n  SetTexture [_MainTex] { ConstantColor (0,0,0,[_AccumOrig]) combine texture, constant alpha }\n }\n Pass {\n  ZTest Always\n  ZWrite Off\n  Cull Off\n  Fog { Mode Off }\n  ColorMask A\n  SetTexture [_MainTex] { combine texture }\n }\n}\nFallback Off\n}",
+    "m_PathName": ""
+  },
+  {
+    "m_Name": "GlowConeTap",
+    "m_Script": "Shader \"Hidden/GlowConeTap\" {\nProperties {\n _Color (\"Color\", Color) = (1,1,1,0)\n _MainTex (\"\", 2D) = \"white\" {}\n}\nSubShader { Pass {} }SubShader { \n Pass {\n  ZTest Always\n  ZWrite Off\n  Cull Off\n  Fog { Mode Off }\n  SetTexture [_MainTex] { ConstantColor [_Color] combine texture * constant alpha }\n  SetTexture [_MainTex] { ConstantColor [_Color] combine texture * constant + previous }\n  SetTexture [_MainTex] { ConstantColor [_Color] combine texture * constant + previous }\n  SetTexture [_MainTex] { ConstantColor [_Color] combine texture * constant + previous }\n }\n}\nFallback Off\n}",
+    "m_PathName": ""
+  }
+]
