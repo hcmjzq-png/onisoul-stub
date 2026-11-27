@@ -89,6 +89,13 @@ def verify_scripts(assets, directory, source=None):
         commands = {n.get("id") for n in root.iter("call")}
         require({"quest_playItemGainDemo", "quest_playItemGainResult", "quest_stepNext",
                  "quest_processQuestResult", "quest_localStopAuto"} <= commands, "S22 runtime calls missing")
+        require({"explore_init", "gained", "mob", "mob_auto", "raid_found"} <= labels.keys(), "presentation entries missing")
+        steps = list(root.findall(".//call[@id='quest_stepNext']"))
+        require(len(steps) == 1 and [v.text for v in steps[0].find("value_list")] == ["exploreBG", "nextBG"] and
+                all(v.tag == "var" for v in steps[0].find("value_list")), "native transition needs real uint handles")
+        require({"quest_getNextBGImageName", "game_playBGM", "quest_getBGMName", "quest_playGetCharacterVoice",
+                 "quest_localSetBattlePresentation", "quest_setActiveRaidBossButton", "quest_playRaidBossVoice",
+                 "quest_getRaidBossMessage", "isAutoSkipAll"} <= commands, "native presentation calls missing")
         for choice in chapter["choice_points"]:
             begin = labels[choice["id"]]
             end = next(i for i in range(begin+1, len(seq)) if seq[i].tag == "goto")
@@ -112,6 +119,7 @@ def verify_scripts(assets, directory, source=None):
     require(sum(r["messages"] for r in records) == 428, "message coverage mismatch")
     return dict(bundles=20, messages=428, xml_and_stringtables_readable=True, placeholders=0,
                 zero_mp_modes=60, enabled_branches=5, disabled_branches_omitted=10,
+                presentation_bundles=20, zero_handle_steps=0,
                 continue_only_choices=2, battle_annotations_not_emitted=39,
                 chapter_seven_ending=True, files=records)
 
@@ -158,6 +166,35 @@ def verify_visuals(assets, directory, visual):
     require(counts == Counter(cch=22, qbg=25, tinted=13, tint_aliases=1), "visual category/tint coverage mismatch")
     return dict(bundles=47, cch=22, qbg=25, tinted=13, baked_tints=12, equivalent_tint_aliases=1, preserved=11,
                 visible=47, logical_names_and_md5_paths=47, exact_source_tint_pixels=47)
+
+
+def verify_presentation(directory):
+    """Verify the exact review file allowlist without loading optional libraries."""
+    manifest = json.loads((directory/"presentation-manifest.json").read_bytes())
+    from tools.sync_story_combo import safe_relative
+    require(manifest["schema"] == "story-presentation-delivery-v1" and manifest["issues"] == [], "presentation gate incomplete")
+    names = [r["file"] for r in manifest["files"]]
+    require(len(names) == len(set(names)), "duplicate presentation target")
+    for row in manifest["files"]:
+        require(safe_relative(row["file"]) and safe_relative(row["staged_file"]), "unsafe presentation path")
+        path = directory/row["staged_file"]
+        require(path.resolve().is_relative_to(directory.resolve()), "presentation source escapes review")
+        require(path.stat().st_size == row["bytes"] and hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"], "presentation bytes changed")
+    require(manifest["scripts"]["messages"] == 428 and manifest["scripts"]["zero_mp_modes"] == 60 and
+            manifest["scripts"]["zero_handle_steps"] == 0, "presentation script gate incomplete")
+    require("eff1_100006_01" in manifest["quest_assets"]["proof"]["prefabs"], "transition prefab absent")
+    require(len(manifest["bgm"]) == 10 and all(
+        (r["source_status"] == "audio_fallback" and r["restored_original"] is False) or
+        (r["source_status"] in {"original", "repacked_original"} and r["restored_original"] is True and
+         r["source_clip"] == r["requested_clip"]) for r in manifest["bgm"]), "music provenance incomplete")
+    require(manifest["sounds"]["footstep_clips"] == 12 and manifest["characters"] and
+            all(r["source_status"] in {"repacked_original", "visual_fallback"} and r["evidence"]["real_image"]
+                for r in manifest["characters"]), "portrait/sound coverage incomplete")
+    require(all(r["source_status"] != "visual_fallback" or "COMPAT" in r.get("fallback_label", "")
+                for r in manifest["characters"]), "fallback portrait label absent")
+    require(manifest["client_il"]["issues"] == [] and manifest["client_il"]["authoritative_report_hooks"] >= 1,
+            "client IL preservation/report gate incomplete")
+    return manifest
 
 
 def main():

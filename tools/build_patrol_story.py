@@ -13,9 +13,7 @@ from tempfile import NamedTemporaryFile
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.build_country_fix import pack_app, replace_entry
 from tools.build_navigator_compat import rebuild
-from tools.oni_il import parse_unity_web_data
 from tools.port_building_bundle import read_tree
 from tools.port_legacy_media import pack_pc, repack_serialized
 from tools.repair_unityweb_lzma import layout
@@ -133,11 +131,11 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 call("quest_setValidButtons", boolean(False)), call("fadein", value("float", "0.2")),
                 assign("recovery", call("quest_getPunishScriptName")),
                 branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_pending"), "battle"),
-                branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_explore"), "explore"),
+                branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_explore"), "explore_init"),
                 branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_completed"), "finished"),
                 branch("eq", var("recovery"), string(name), "post"),
                 branch("ge", call("quest_localCurrentStep"), integer(max_step), "resume"),
-                branch("gt", call("quest_localCurrentStep"), integer(0), "explore")])
+                branch("gt", call("quest_localCurrentStep"), integer(0), "explore_init")])
     parts = chapter.get("pages", chapter.get("sequence"))
     if "pages" in chapter:
         fights = [i for i, row in enumerate(parts) if row["render_mode"] == "battle_annotation"]
@@ -272,15 +270,25 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
 
     emitter = emit_pages if "pages" in chapter else emit
     pre_state, pre_bg = emitter(parts[:fight], "pre")
-    seq.extend([ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
+    # These handles belong to exploration, never to an intentional-black story page.
+    seq.extend([ET.Element("label", id="explore_init"),
+                assign("exploreBG", call("loadObject", string("layer3"), call("quest_getNextBGImageName"))),
+                assign("exploreAvatar", call("loadChara", string("player"), call("quest_getMyAvatorName"))),
+                call("waitLoad"), call("setVisible", var("exploreBG"), boolean(True)),
+                call("setVisible", var("exploreAvatar"), boolean(True)),
+                call("game_playBGM", call("quest_getBGMName"), value("float", "0.5")),
+                ET.Element("label", id="explore"), call("setVisibleMessage", boolean(False)),
                 call("quest_setVisibleStatus", boolean(True)), call("quest_setValidButtons", boolean(True)),
                 ET.Element("label", id="wait_step"), call("quest_QuestButtonWait"),
                 branch("eq", call("quest_localCanStep"), integer(0), "no_points"),
                 call("quest_setValidButtons", boolean(False)),
-                call("quest_stepNext", integer(0), integer(0)),
+                assign("nextBG", call("loadObject", string("layer3"), call("quest_getNextBGImageName"))),
+                call("waitLoad"), call("quest_stepNext", var("exploreBG"), var("nextBG")),
+                call("removeObject", var("exploreBG")), assign("exploreBG", var("nextBG")),
                 # stepNext updates target/eventId but does not execute the
                 # yielded original script inside Script.Interpreter's call.
-                branch("eq", call("quest_getLastEventId"), integer(6), "battle"),
+                branch("eq", call("quest_getLastEventId"), integer(3), "gained"),
+                branch("eq", call("quest_getLastEventId"), integer(6), "mob"),
                 branch("eq", call("quest_getLastEventId"), integer(7), "battle"),
                 branch("eq", call("quest_getLastEventId"), integer(8), "raid_found"),
                 call("quest_playItemGainDemo"), jump("explore"),
@@ -289,11 +297,42 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 # then return to the real input wait with navigation enabled.
                 ET.Element("label", id="no_points"), assign("autoStopped", call("quest_localStopAuto")),
                 call("quest_checkQuestActionPoint"), jump("wait_step"),
+                ET.Element("label", id="gained"),
+                assign("gained", call("loadChara", string("target"), call("quest_getTargetCharacterName"))),
+                call("waitLoad"), call("setVisible", var("gained"), boolean(True)),
+                call("playEffect", var("gained"), var("SlideInR"), value("float", "0.3")),
+                call("waitEffectEnd", var("gained")),
+                call("quest_setMessageName", call("quest_getTargetName")),
+                call("quest_setVisibleMessageName", boolean(True)), call("quest_playGetCharacterVoice"),
+                # Local generic prompt, not a recovered original recruitment line.
+                call("setSelectTitle", string("本服通用获将提示：已结识新武将，奖励将显示在右侧收集栏。")),
+                call("addSelectCommand", string("收下奖励，继续探索")), call("showSelectCommandSkip", integer(0)),
+                call("setSelectTitle", string("")), call("clearMessage"),
+                call("quest_setVisibleMessageName", boolean(False)), call("quest_playItemGainDemo"),
+                call("removeObject", var("gained")), jump("explore"),
+                ET.Element("label", id="mob"),
+                branch("eq", call("isAutoSkipAll"), boolean(True), "mob_auto"),
+                assign("autoStopped", call("quest_localStopAuto")),
+                call("setSelectTitle", string("遭遇杂兵，请选择战斗演出")),
+                call("addSelectCommand", string("直接获得战斗结果")),
+                call("addSelectCommand", string("看战斗动画")),
+                assign("battleChoice", call("showSelectCommand")), jump("mob_present"),
+                ET.Element("label", id="mob_auto"), assign("battleChoice", integer(0)),
+                ET.Element("label", id="mob_present"), call("setSelectTitle", string("")),
+                assign("battlePresentation", call("quest_localSetBattlePresentation", var("battleChoice"))), jump("battle_launch"),
                 ET.Element("label", id="raid_found"), assign("autoStopped", call("quest_localStopAuto")),
-                call("quest_transitionRaidBossList"),
+                # Safe for an empty rewardInfo; native code consumes it exactly once.
+                call("quest_playItemGainDemo"), call("quest_setActiveRaidBossButton"), call("quest_playRaidBossVoice"),
+                call("setSelectTitle", call("quest_getRaidBossMessage")),
+                call("addSelectCommand", string("前往恶鬼罗刹列表讨伐")),
+                call("addSelectCommand", string("稍后再打，继续探索")),
+                assign("raidChoice", call("showSelectCommand")), call("setSelectTitle", string("")),
+                branch("ne", var("raidChoice"), integer(0), "explore"), call("quest_transitionRaidBossList"),
+                jump("explore"),
                 ET.Element("label", id="resume"),
                 branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
-                ET.Element("label", id="battle"), assign("autoStopped", call("quest_localStopAuto")), call("quest_transitionBattle"),
+                ET.Element("label", id="battle"), assign("autoStopped", call("quest_localStopAuto")),
+                ET.Element("label", id="battle_launch"), call("quest_transitionBattle"),
                 ET.Element("label", id="post")])
     emitter(parts[post:], "post", pre_state, pre_bg)
     # Both are native IEnumerator calls: the script VM waits for settlement,
@@ -441,6 +480,7 @@ def main():
         # Preserve template lookup suffix while rebinding the exported object name.
         blob, proof = rebuild(template,{name:image});target.write_bytes(blob)
         replacements.append({"name":name,"placeholder":name not in art,"source":str(art.get(name,"")),"proof":proof})
+    from tools.build_country_fix import pack_app, replace_entry
     app_path = "patrol-first-two/app.unity3d" if source.get("runtime_integrated") else "web/client/app.unity3d"
     app = (a.assets/app_path).read_bytes()
     offset,_,_ = layout(app); raw = lzma.decompress(app[offset:],format=lzma.FORMAT_ALONE)
