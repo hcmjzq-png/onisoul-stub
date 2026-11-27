@@ -120,6 +120,11 @@ class RaidScenario:
                     expected["levels"] = deepcopy(transition["levels"])
             else:
                 encounter.update(hp=defender["hp"], index=self.raid.advance_index(expected))
+            if hasattr(self.raid, "append_log"):
+                self.raid.append_log(expected, self.raid.result_log(feed))
+            for operation, intent in actual.get("operations", {}).items():
+                if intent == [player["entity"]["playerId"], int(key), receipt["deckIndex"]]:
+                    expected.setdefault("operations", {})[operation] = deepcopy(intent)
             expected["receipts"][key] = receipt
         if actual != expected:
             raise ValueError("这只恶鬼已被其他操作更改，暂时无法安全恢复。")
