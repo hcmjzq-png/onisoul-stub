@@ -1,0 +1,76 @@
+"""Independent offline readback report for scene, atlases, native planes and items."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from tools.build_gigantic_compat_media import TARGETS, verify_media
+from tools.build_gigantic_reward_icons import TARGETS as ITEMS, verify_icon
+from tools.gigantic_visual_art import names_from_table
+from tools.port_building_bundle import read_tree
+from tools.port_ps3_gigantic_scene import KEY, isolated_output, verify
+from tools.port_ps3_quest_scene import load, sha
+
+
+def audit(spec: dict) -> dict:
+    s={k:Path(v) for k,v in spec.items()}
+    scene_proof=json.loads((s["scene_dir"]/"manifest.json").read_bytes())
+    scene=verify(s["scene_dir"]/(KEY+".unity3d"),scene_proof,s["pc_global"],s["pc_app"],
+                 s["pc_builtins"],s["ps3_scene_dir"]/(KEY+".unity3d"),s["pc_default_resources"])
+    donor,=load(s["pc_template"],7).files.values()
+    native_transform=read_tree(donor.objects[4684])[0]
+    media={}
+    names=names_from_table(s["monster_message"])
+    for directory in ("media_dir","empty_dir"):
+        proof=json.loads((s[directory]/"manifest.json").read_bytes())
+        expected=set(TARGETS.values()) if directory=="media_dir" else {v for (mode,_),v in TARGETS.items() if mode=="battle"}
+        if set(proof["bundles"])!=expected:
+            raise ValueError("audit media delivery inventory differs")
+        checks={}
+        for rel,record in proof["bundles"].items():
+            if record["lettering"]["text"]!=names[record["boss"]]:
+                raise ValueError("nameplate spelling differs from actual monsterMessage")
+            if record["backdrop_mode"]!=("native_plane" if directory=="media_dir" else "empty_root"):
+                raise ValueError("audit native/fallback mode differs")
+            path=s[directory]/rel
+            checks[rel]=verify_media(path,record,s["pc_builtins"])
+            if record["mode"]=="battle" and record["backdrop_mode"]=="native_plane":
+                sf,=load(path,7).files.values()
+                if sf.objects[6].get_raw_data()!=donor.objects[70].get_raw_data():
+                    raise ValueError("Plane001 bytes differ from actual vsBattleAssets donor")
+                transform=read_tree(sf.objects[3])[0]
+                for key in ("m_LocalPosition","m_LocalRotation","m_LocalScale"):
+                    if transform[key]!=native_transform[key]:
+                        raise ValueError("Plane001 transform differs from actual donor")
+                checks[rel]["native_mesh_transform_donor_exact"]=True
+            source=s[f"painting_{record['boss']:03}"]
+            if sha(source.read_bytes())!=record["painting"]["sha256"]:
+                raise ValueError("approved painting input changed")
+        media[directory]=checks
+    icons_proof=json.loads((s["icons_dir"]/"manifest.json").read_bytes())
+    icons={logical:verify_icon(s["icons_dir"]/(digest+".unity3d"),icons_proof["bundles"][logical])
+           for logical,digest in ITEMS.items()}
+    return dict(schema="gigantic-visual-upgrade-audit-v1",scene=scene,media=media,icons=icons,
+                runtime_modified=False,client_verified=False,
+                remaining="owner single-variable native_plane enter/exit vsBattle acceptance after merge")
+
+
+def main() -> None:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--spec",type=Path,required=True,help="private explicit read-only inputs/delivery paths JSON")
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    spec=json.loads(args.spec.read_bytes())
+    isolated_output(args.out,[args.spec,*[Path(p) for k,p in spec.items() if k != "audit_report"]])
+    result=audit(spec)
+    with args.out.open("x",encoding="utf8") as output:
+        output.write(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
+    print(json.dumps(dict(scene_objects=result["scene"]["objects"],media_bundles=sum(len(v) for v in result["media"].values()),item_bundles=3,
+                         local_battle_shaders=0,dangling_pptrs=0,client_verified=False)))
+
+
+if __name__=="__main__":
+    main()

@@ -80,23 +80,10 @@ class GiganticScenePort(LotteryScenePort):
             return value, self.builtin.get(obj.class_id) or obj.get_typetree_nodes()
         value, schema = super().native_object(obj, dropped)
         convert_color32(value, obj.get_typetree_nodes(), obj.assets_file.header.endian, "<")
-        # PS3's unused empty legacy TextMesh pulls Arial (10100..10103),
-        # which WebPlayer unity_web_old does not ship. Keep the GO/component,
-        # disable its empty renderer and remove only those unused font refs.
-        font_ids = {10100, 10101, 10102, 10103}
-        if obj.type.name == "TextMesh":
-            if value["m_Text"] != "":
-                raise ValueError("expected unused empty legacy TextMesh")
-            value["m_Font"] = dict(m_FileID=0, m_PathID=0)
-        elif obj.type.name == "MeshRenderer" and any(
-                r["m_FileID"] and r["m_PathID"] == 10100 for r in ptrs(value)):
-            value["m_Enabled"] = False
-            value["m_Materials"] = []
-        elif obj.type.name == "PreloadData":
-            for key, rows in value.items():
-                if isinstance(rows, list):
-                    value[key] = [r for r in rows if not (isinstance(r, dict)
-                                  and r.get("m_FileID") and r.get("m_PathID") in font_ids)]
+        # lastChainUser starts empty but setUp() writes its gold material color
+        # before starting the chain countdown. Arial/Font Material are supplied
+        # by unity default resources (10102/10100), not unity_web_old.
+        # Preserve the original font, renderer and PreloadData references.
         return value, schema
 
     def build(self, source: Path):
@@ -157,7 +144,7 @@ class GiganticScenePort(LotteryScenePort):
                           objects=records, menu_counts=dict(actual), scripts=dict(bindings),
                           compatibility_notes=["SpriteText.endlineWhiteSpace removed: absent in 2014 PC",
                               "AsyncLoadSprite filled from 2014 PC defaults",
-                              "Empty TextMesh has no PC Arial dependency; its renderer disabled; all menu GameObjects preserved"],
+                              "lastChainUser preserves native Arial/Font Material and enabled renderer"],
                           reuse_only=["raidBossAssets", "vsBattleAssets"],
                           audio={"mm_16": "audio_fallback", "mm_17": "audio_fallback"})
 
@@ -221,7 +208,8 @@ def compare_source(source: Path, files) -> dict:
     return dict(meshes=meshes, vertices=vertices, rgba_byte_comparisons=colors, original_textures=textures)
 
 
-def verify(scene: Path, manifest: dict, pc_global: Path, pc_app: Path, pc_builtins: Path, source: Path) -> dict:
+def verify(scene: Path, manifest: dict, pc_global: Path, pc_app: Path, pc_builtins: Path, source: Path,
+           pc_default_resources: Path | None = None) -> dict:
     """Separate readback gate: native metadata, all PPtrs, scripts and hashes."""
     import UnityPy
     from tools.audit_p0_migrated_scenes import managed_signature_issues
@@ -234,7 +222,12 @@ def verify(scene: Path, manifest: dict, pc_global: Path, pc_app: Path, pc_builti
     files = load(scene, 7).files
     globals_ = load(pc_global, 7).files
     owners = {f.name.casefold(): f for f in [*files.values(), *globals_.values()]}
-    builtin = {o.path_id: o for o in UnityPy.load(pc_builtins.read_bytes()).objects}
+    pc_default_resources = pc_default_resources or pc_builtins.with_name("unity default resources")
+    if "pc_default_resources" in manifest["inputs"] and sha(pc_default_resources.read_bytes()) != manifest["inputs"]["pc_default_resources"]["sha256"]:
+        raise ValueError("PC donor checksum differs: pc_default_resources")
+    builtin = {o.path_id: o for path in (pc_builtins, pc_default_resources)
+               for o in UnityPy.load(path.read_bytes()).objects}
+    chain_user = verify_chain_user(files[MAIN], builtin)
     scripts = {script_key(read_tree(o)[0]) for o in UnityPy.load(pc_app.read_bytes()).objects
                if o.type.name == "MonoScript"}
     scripts.update(script_key(read_tree(o)[0]) for f in globals_.values()
@@ -291,7 +284,27 @@ def verify(scene: Path, manifest: dict, pc_global: Path, pc_app: Path, pc_builti
     source_proof = compare_source(source, files)
     return dict(objects=len(seen), menu_counts=dict(counts), pptrs=pointers, source_comparison=source_proof,
                 native_typetrees=True, pc_scripts=True, local_shader_count=shaders,
-                pc_global_shader_path=True, engine_verified=False)
+                pc_global_shader_path=True, last_chain_user=chain_user, engine_verified=False)
+
+
+def verify_chain_user(sf, builtin: dict) -> dict:
+    """Reject the specific setUp() NRE regression, independent of object hashes."""
+    go = read_tree(sf.objects[63])[0]
+    if go["m_Name"] != "lastChainUser":
+        raise ValueError("GO 63 is not lastChainUser")
+    components = {sf.objects[c["second"]["m_PathID"]].type.name:
+                  read_tree(sf.objects[c["second"]["m_PathID"]])[0] for c in go["m_Component"]}
+    font, renderer = components["TextMesh"]["m_Font"], components["MeshRenderer"]
+    material = renderer["m_Materials"]
+    if not renderer["m_Enabled"] or len(material) != 1:
+        raise ValueError("lastChainUser has no enabled Font Material")
+    for ref, pid, kind in ((font, 10102, "Font"), (material[0], 10100, "Material")):
+        fid = ref["m_FileID"]
+        if (ref["m_PathID"] != pid or not 1 <= fid <= len(sf.externals)
+                or sf.externals[fid - 1].path.casefold() != "library/unity default resources"
+                or pid not in builtin or builtin[pid].type.name != kind):
+            raise ValueError("lastChainUser native font/material reference differs")
+    return dict(game_object=63, enabled=True, font=font, material=material[0], references_resolved=True)
 
 
 def main():
@@ -301,12 +314,14 @@ def main():
     for name in ("ps3-scene-dir", "ps3-layout", "pc-layout", "pc-quest", "pc-global", "pc-app", "pc-builtins", "out"):
         build.add_argument("--" + name, type=Path, required=True)
     build.add_argument("--pc-shader-bundle", type=Path, action="append", default=[])
+    build.add_argument("--pc-default-resources", type=Path)
     check = sub.add_parser("verify")
     for name in ("scene", "manifest", "pc-global", "pc-app", "pc-builtins", "source"):
         check.add_argument("--" + name, type=Path, required=True)
+    check.add_argument("--pc-default-resources", type=Path)
     args = parser.parse_args()
     if args.command == "verify":
-        result = verify(args.scene, json.loads(args.manifest.read_bytes()), args.pc_global, args.pc_app, args.pc_builtins, args.source)
+        result = verify(args.scene, json.loads(args.manifest.read_bytes()), args.pc_global, args.pc_app, args.pc_builtins, args.source, args.pc_default_resources)
     else:
         inputs = [v for v in vars(args).values() if isinstance(v, Path) and v != args.out] + args.pc_shader_bundle
         isolated_output(args.out, inputs)
@@ -318,7 +333,7 @@ def main():
         args.out.mkdir(parents=True)
         scene = args.out / (KEY + ".unity3d")
         scene.write_bytes(data)
-        result = verify(scene, manifest, args.pc_global, args.pc_app, args.pc_builtins, args.ps3_scene_dir / (KEY + ".unity3d"))
+        result = verify(scene, manifest, args.pc_global, args.pc_app, args.pc_builtins, args.ps3_scene_dir / (KEY + ".unity3d"), args.pc_default_resources)
         manifest["verification"] = result
         (args.out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(json.dumps(result, ensure_ascii=False))

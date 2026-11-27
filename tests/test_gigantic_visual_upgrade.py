@@ -1,0 +1,242 @@
+"""Dedicated visual regression gates. Real paths are opt-in and read-only."""
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import struct
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+HAS_TOOLS=all(importlib.util.find_spec(name) for name in ("UnityPy","PIL"))
+
+
+@unittest.skipUnless(HAS_TOOLS,"optional offline UnityPy and Pillow required")
+class AtlasTests(unittest.TestCase):
+    def atlas(self):
+        from PIL import Image,ImageDraw
+        from tools.gigantic_visual_art import menu_atlas
+        plate=Image.new("RGBA",(1280,128))
+        ImageDraw.Draw(plate).rectangle((400,10,880,110),fill="white")
+        return menu_atlas(Image.new("RGBA",(1280,720),(20,40,60,255)),plate)
+
+    def test_exact_atlas_regions_and_ezgui_screen_alignment(self):
+        from tools.gigantic_visual_art import verify_atlas,PLATE_BOX
+        atlas=self.atlas()
+        proof=verify_atlas(atlas)
+        self.assertEqual(proof["size"],[2048,1024])
+        self.assertEqual(atlas.crop(PLATE_BOX).size,(1280,128))
+        # GO79 center(+384,-152), texture2048x1024 -> screen top-left(0,0).
+        self.assertEqual((640+384-2048/2,360+152-1024/2),(0,0))
+        # GO27 world Y269 -> pixel Y91; 128px plate occupies y27..155.
+        self.assertEqual(360-269-128/2,27)
+
+    def test_transparent_bleed_and_opaque_background_regressions(self):
+        from tools.gigantic_visual_art import verify_atlas
+        for point,color in (((0,720),(0,0,0,1)),((1280,0),(7,0,0,0)),
+                            ((0,856),(1,0,0,0)),((100,100),(1,2,3,254)),
+                            ((2,730),(1,0,0,0))):
+            with self.subTest(point=point):
+                atlas=self.atlas()
+                atlas.putpixel(point,color)
+                with self.assertRaises(ValueError):verify_atlas(atlas)
+
+    def test_single_storage_flip_has_asymmetric_corner_oracle(self):
+        from PIL import Image
+        from tools.build_gigantic_scene_media import MediaBuilder
+        builder=MediaBuilder.__new__(MediaBuilder)
+        builder.template=lambda kind:{}
+        image=Image.new("RGBA",(2,2))
+        image.putdata([(255,0,0,255),(0,255,0,255),(0,0,255,255),(255,255,0,255)])
+        texture=builder.texture("corners",image)
+        self.assertEqual(texture["image data"],bytes([0,0,255,255,255,255,0,255,255,0,0,255,0,255,0,255]))
+        self.assertEqual(texture["m_TextureFormat"],4)
+        self.assertFalse(texture["m_MipMap"])
+
+    def test_actual_table_spelling_is_preserved(self):
+        from tools.gigantic_visual_art import names_from_table
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"monsterMessage.json"
+            table={f"MONSTER_MSG_NAME_2_{i:05}_01":{"tw":name} for i,name in ((1,"大玄武教经"),(2,"大菩仁"))}
+            path.write_text(json.dumps({"message":table}),encoding="utf8")
+            self.assertEqual(names_from_table(path),{1:"大玄武教经",2:"大菩仁"})
+
+    def test_painting_composition_keeps_alpha_and_does_not_modify_source(self):
+        from PIL import Image
+        from tools.gigantic_visual_art import compose_background
+        source=Image.new("RGBA",(160,90),(150,60,20,255))
+        before=source.tobytes()
+        for boss in (1,2):
+            result=compose_background(source,boss)
+            self.assertEqual(result.size,(1280,720))
+            self.assertEqual(result.getchannel("A").getextrema(),(255,255))
+        self.assertEqual(source.tobytes(),before)
+
+
+@unittest.skipUnless(HAS_TOOLS,"optional offline tooling required")
+class ReferenceTests(unittest.TestCase):
+    def test_root_closure_includes_builtin_but_texture_exports_are_isolated(self):
+        from tools.build_gigantic_compat_media import export_preloads
+        p=lambda fid,pid:dict(m_FileID=fid,m_PathID=pid)
+        trees={2:{"transform":p(0,3),"material":p(0,7)},3:{"owner":p(0,2)},
+               7:{"shader":p(1,7),"texture":p(0,8)},8:{},10:{},11:{}}
+        exported={"eff_test":2,"MONSTER_MSG":10,"result":11}
+        preload,container=export_preloads(trees,exported,{(1,7)})
+        slices={name:preload[r["preloadIndex"]:r["preloadIndex"]+r["preloadSize"]]for name,r in container}
+        self.assertEqual(slices["monster_msg"],[p(0,10)])
+        self.assertEqual(slices["result"],[p(0,11)])
+        self.assertEqual(set((r["m_FileID"],r["m_PathID"])for r in slices["eff_test"]),
+                         {(0,2),(0,3),(0,7),(0,8),(1,7)})
+        for allowed in (set(),{(1,30)}):
+            with self.assertRaisesRegex(ValueError,"external PPtr"):export_preloads(trees,exported,allowed)
+        del trees[8]
+        with self.assertRaisesRegex(ValueError,"local PPtr"):export_preloads(trees,exported,{(1,7)})
+
+    def test_native_uv_rejects_horizontal_mirror_and_wrong_facing_transform(self):
+        from tools.build_gigantic_compat_media import plane_uv_oracle
+        vertices=[(640,0,-360,0,-1,0,0,0),(-640,0,-360,0,-1,0,1,0),
+                  (640,0,360,0,-1,0,0,1),(-640,0,360,0,-1,0,1,1)]
+        mesh={"m_VertexData":{"m_VertexCount":4,"m_Streams[0]":{"stride":32},
+                              "m_DataSize":b"".join(struct.pack("<8f",*v)for v in vertices)}}
+        transform=dict(m_LocalPosition=dict(x=0.,y=0.,z=-1000.),m_LocalScale=dict(x=1.,y=1.,z=1.),
+                       m_LocalRotation=dict(x=-.7071068,y=0.,z=0.,w=.7071068))
+        self.assertFalse(plane_uv_oracle(mesh,transform)["horizontal_flip"])
+        mirrored=deepcopy(mesh)
+        mirrored["m_VertexData"]["m_DataSize"]=b"".join(struct.pack("<8f",*v[:6],1-v[6],v[7])for v in vertices)
+        with self.assertRaisesRegex(ValueError,"UV bytes"):plane_uv_oracle(mirrored,transform)
+        transform["m_LocalRotation"]["x"]=.7071068
+        with self.assertRaisesRegex(ValueError,"transform"):plane_uv_oracle(mesh,transform)
+
+    def test_chain_user_has_enabled_material_and_native_font(self):
+        from tools.port_ps3_gigantic_scene import verify_chain_user
+        p=lambda pid:dict(m_FileID=3,m_PathID=pid)
+        trees={63:{"m_Name":"lastChainUser","m_Component":[{"second":{"m_PathID":64}},{"second":{"m_PathID":65}}]},
+               64:{"m_Font":p(10102)},65:{"m_Enabled":True,"m_Materials":[p(10100)]}}
+        sf=SimpleNamespace(objects={pid:SimpleNamespace(type=SimpleNamespace(name=kind),path_id=pid)
+            for pid,kind in ((63,"GameObject"),(64,"TextMesh"),(65,"MeshRenderer"))},
+            externals=[None,None,SimpleNamespace(path="library/unity default resources")])
+        builtin={pid:SimpleNamespace(type=SimpleNamespace(name=kind))for pid,kind in ((10102,"Font"),(10100,"Material"))}
+        with patch("tools.port_ps3_gigantic_scene.read_tree",side_effect=lambda obj:(trees[obj.path_id],None)):
+            self.assertTrue(verify_chain_user(sf,builtin)["enabled"])
+            for field,value in (("m_Enabled",False),("m_Materials",[])):
+                original=trees[65][field]
+                trees[65][field]=value
+                with self.assertRaises(ValueError):verify_chain_user(sf,builtin)
+                trees[65][field]=original
+            trees[64]["m_Font"]=dict(m_FileID=0,m_PathID=0)
+            with self.assertRaises(ValueError):verify_chain_user(sf,builtin)
+
+
+@unittest.skipUnless(HAS_TOOLS,"optional offline tooling required")
+class ItemTests(unittest.TestCase):
+    def test_logged_hashes_and_object_suffixes_are_separate(self):
+        from tools.build_gigantic_reward_icons import TARGETS,asset_hash
+        for logical,digest in TARGETS.items():self.assertEqual(asset_hash(logical),digest)
+        self.assertEqual(asset_hash("item07_0080001_01"),"72a60d730ef8c97ff104557c4dcd57ea")
+        self.assertNotEqual(asset_hash("item07_0080001_01"),TARGETS["item07_0080001"])
+
+    def test_soul_recolor_preserves_original_alpha_and_gold_frame(self):
+        from PIL import Image
+        from tools.build_gigantic_reward_icons import dark_soul
+        original=Image.new("RGBA",(128,256),(220,170,30,190))
+        original.putpixel((60,70),(180,30,240,255))
+        result=dark_soul(original,True)
+        self.assertEqual(result.getchannel("A").tobytes(),original.getchannel("A").tobytes())
+        self.assertEqual(result.getpixel((0,0)),original.getpixel((0,0)))
+        self.assertLess(max(result.getpixel((60,70))[:3]),max(original.getpixel((60,70))[:3]))
+
+    def test_missing_log_evidence_cannot_be_silently_accepted(self):
+        from tools.build_gigantic_reward_icons import log_evidence,TARGETS
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"player.log"
+            path.write_text("\n".join("ERROR: retry Failed downloading http://example.invalid/assets/item/"+h+".unity3d"for h in TARGETS.values()),encoding="utf8")
+            self.assertEqual(set(log_evidence([path])),set(TARGETS))
+            path.write_text("empty",encoding="utf8")
+            with self.assertRaisesRegex(ValueError,"all three"):log_evidence([path])
+
+
+@unittest.skipUnless(HAS_TOOLS and os.environ.get("ONI_GIGANTIC_VISUAL_SPEC"),"explicit private real-input spec required")
+class RealInputTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spec=json.loads(Path(os.environ["ONI_GIGANTIC_VISUAL_SPEC"]).read_bytes())
+
+    def test_full_independent_readback_report(self):
+        report=json.loads(Path(self.spec["audit_report"]).read_bytes())
+        self.assertEqual(report["scene"]["objects"],373)
+        self.assertTrue(report["scene"]["last_chain_user"]["enabled"])
+        self.assertEqual(len(report["icons"]),3)
+        for row in report["media"]["media_dir"].values():
+            self.assertEqual(row["dangling_pptrs"],0)
+            self.assertEqual(row["local_shaders"],0)
+
+    def test_key_screenshot_is_pixel_exact_and_item_typetrees_are_native(self):
+        from PIL import Image
+        import UnityPy
+        from tools.build_gigantic_reward_icons import TARGETS,asset_hash
+        spec={k:Path(v)for k,v in self.spec.items()}
+        source=Image.open(spec["key_png"]).convert("RGBA")
+        path=spec["icons_dir"]/(TARGETS["item07_0080001"]+".unity3d")
+        env=UnityPy.load(path.read_bytes())
+        got=env.container["item07_0080001_01"].read().image.convert("RGBA")
+        self.assertEqual(got.tobytes(),source.tobytes())
+        proof=json.loads((spec["icons_dir"]/"manifest.json").read_bytes())
+        for logical,record in proof["bundles"].items():
+            donor=spec["bundles"]/"item"/(asset_hash(record["template_name"])+".unity3d")
+            before={o.path_id:o for o in UnityPy.load(donor.read_bytes()).objects}
+            after={o.path_id:o for o in UnityPy.load((spec["icons_dir"]/(TARGETS[logical]+".unity3d")).read_bytes()).objects}
+            for pid,obj in before.items():
+                a,b=obj.get_typetree_nodes(),after[pid].get_typetree_nodes()
+                fields=lambda ns:[(n.m_Type,n.m_Name,n.m_Level,n.m_ByteSize,n.m_MetaFlag,n.m_Version)for n in ns]
+                self.assertEqual(fields(a),fields(b))
+
+    def test_fallback_preserves_nameplate_and_result_texture_bytes(self):
+        native=json.loads((Path(self.spec["media_dir"])/"manifest.json").read_bytes())["bundles"]
+        empty=json.loads((Path(self.spec["empty_dir"])/"manifest.json").read_bytes())["bundles"]
+        for rel,record in empty.items():
+            rows=lambda p:{r["path_id"]:r["sha256"]for r in p["objects"]}
+            a,b=rows(native[rel]),rows(record)
+            self.assertEqual([a[10],a[11]],[b[10],b[11]])
+
+    def test_readback_rejects_rehashed_unsafe_battle_packages(self):
+        from tools.build_gigantic_compat_media import verify_media
+        from tools.port_ps3_quest_scene import load,pack,serialize,sha
+        from tools.port_ps3_lottery_scene import encode
+        from tools.port_building_bundle import read_tree
+        directory=Path(self.spec["media_dir"])
+        rel="giganticBack/341c53b47ac6e0eceb33fb8ccb1c1d2d.unity3d"
+        template=directory/rel
+        original=json.loads((directory/"manifest.json").read_bytes())["bundles"][rel]
+        sf,=load(template,7).files.values()
+        def corrupt_material(trees):trees[5]["m_Materials"]=[]
+        def corrupt_shader(trees):trees[7]["m_Shader"]["m_PathID"]=30
+        def corrupt_preloads(trees):
+            for _,entry in trees[1]["m_Container"]:entry.update(preloadIndex=0,preloadSize=len(trees[1]["m_PreloadTable"]))
+        def corrupt_mesh(trees):
+            data=bytearray(trees[6]["m_VertexData"]["m_DataSize"])
+            for index in range(4):
+                value,=struct.unpack_from("<f",data,index*32+24)
+                struct.pack_into("<f",data,index*32+24,1-value)
+            trees[6]["m_VertexData"]["m_DataSize"]=bytes(data)
+        for corrupt in (corrupt_material,corrupt_shader,corrupt_preloads,corrupt_mesh):
+            with self.subTest(corruption=corrupt.__name__), tempfile.TemporaryDirectory() as temp:
+                trees={pid:read_tree(o)[0]for pid,o in sf.objects.items()}
+                corrupt(trees)
+                rows=[(pid,o.class_id,o.class_id,o.get_typetree_nodes(),encode(trees[pid],o.get_typetree_nodes()))for pid,o in sf.objects.items()]
+                serialized=serialize(rows,sf.externals)
+                blob=pack({"CustomAssetBundle-"+hashlib.md5(serialized).hexdigest():serialized},template.read_bytes())
+                proof=deepcopy(original)
+                proof["sha256"]=sha(blob)
+                proof["objects"]=[dict(path_id=pid,sha256=sha(raw))for pid,_,_,_,raw in rows]
+                proof["mesh_sha256"]=next(r["sha256"]for r in proof["objects"]if r["path_id"]==6)
+                path=Path(temp)/template.name
+                path.write_bytes(blob)
+                with self.assertRaises(ValueError):verify_media(path,proof,Path(self.spec["pc_builtins"]))
+
+
+if __name__=="__main__":unittest.main()
