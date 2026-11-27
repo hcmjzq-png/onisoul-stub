@@ -2,6 +2,7 @@
 // Patched shell stays offline; original Qt DLLs/data/config are reused read-only.
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -19,6 +20,8 @@ public static class OniSoulWindow
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
     [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int size; public Rect monitor, work; public uint flags; }
     [DllImport("user32.dll", CharSet=CharSet.Auto)] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    delegate bool MonitorEnum(IntPtr monitor,IntPtr dc,IntPtr rect,IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc,IntPtr clip,MonitorEnum callback,IntPtr data);
     const int Style = -16, Decoration = 0x00c00000 | 0x00040000 | 0x00800000;
     public static bool IsGameViewport(int width,int height,int targetWidth,int targetHeight) { return width>=targetWidth-64 && height>=targetHeight-96; }
     public static int BorderlessStyle(int style) { return style & ~Decoration; }
@@ -26,6 +29,24 @@ public static class OniSoulWindow
     public static int Center(int start,int end,int extent) {
         if(extent>end-start) throw new ArgumentException("Window does not fit physical work area");
         return start+(end-start-extent)/2;
+    }
+    public static int SelectMonitor(int[] widths,int[] heights,int fallback) {
+        if(widths.Length!=heights.Length || widths.Length==0) throw new ArgumentException("No physical monitors");
+        if(fallback<0 || fallback>=widths.Length) fallback=0;
+        if(widths[fallback]==1920 && heights[fallback]==1080) return fallback;
+        for(int i=0;i<widths.Length;i++) if(widths[i]==1920 && heights[i]==1080) return i;
+        return fallback;
+    }
+    static MonitorInfo TargetMonitor(IntPtr window) {
+        var rows=new List<MonitorInfo>();int fallback=0;IntPtr nearest=MonitorFromWindow(window,2);
+        MonitorEnum visit=delegate(IntPtr handle,IntPtr dc,IntPtr rect,IntPtr data) {
+            var info=new MonitorInfo();info.size=Marshal.SizeOf(typeof(MonitorInfo));
+            if(GetMonitorInfo(handle,ref info)){if(handle==nearest) fallback=rows.Count;rows.Add(info);}return true;
+        };
+        if(!EnumDisplayMonitors(IntPtr.Zero,IntPtr.Zero,visit,IntPtr.Zero) || rows.Count==0) throw new InvalidOperationException("Cannot query physical monitors");
+        var widths=new int[rows.Count];var heights=new int[rows.Count];
+        for(int i=0;i<rows.Count;i++){widths[i]=rows[i].monitor.right-rows[i].monitor.left;heights[i]=rows[i].monitor.bottom-rows[i].monitor.top;}
+        return rows[SelectMonitor(widths,heights,fallback)];
     }
     public static int Main(string[] args)
     {
@@ -48,8 +69,7 @@ public static class OniSoulWindow
                     process.Refresh(); var window=process.MainWindowHandle; Rect client;
                     // Do not turn the smaller login page into the game window.
                     if(window!=IntPtr.Zero && GetClientRect(window,out client) && IsGameViewport(client.right,client.bottom,width,height) && !applied) {
-                        var monitor=new MonitorInfo(); monitor.size=Marshal.SizeOf(typeof(MonitorInfo));
-                        if(!GetMonitorInfo(MonitorFromWindow(window,2),ref monitor)) throw new InvalidOperationException("Cannot query physical monitor");
+                        var monitor=TargetMonitor(window);
                         if(mode=="borderless1080") {
                             if(monitor.monitor.right-monitor.monitor.left!=width || monitor.monitor.bottom-monitor.monitor.top!=height) throw new InvalidOperationException("borderless1080 requires a physical 1920x1080 monitor");
                             SetWindowLong(window,Style,BorderlessStyle(GetWindowLong(window,Style)));

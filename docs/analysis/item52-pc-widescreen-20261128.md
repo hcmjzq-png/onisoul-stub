@@ -50,7 +50,7 @@ python -m tools.check_widescreen_web --orca '<orca-cli>' --output '<new-offline-
 
 Qt 原件 SHA256 为 `dfa87c6b89ee78048e8c498069e2af61a2686be628ba6ef00a7a64a2b39cb744`。仅接受这一底片；检查全部已知指令前像，修正大屏分支 QSize、QRect **端点**、WebView 的 x=-7 与 viewport。旧按任务栏工作区尺寸判断的分支会令 1080P 回落 960×563，三个模式改为使用指定游戏尺寸。其他代码、导入、图标和原版依赖清单保留；新增只读 `.oni52` 节放 DPI Manifest 并更新 PE checksum。
 
-原 manifest 无 DPI Awareness；当前机器读到 96 DPI（100%）。新 manifest 同时声明 `true/pm` 和 `PerMonitorV2,PerMonitor`，包装器读取物理显示器/工作区并在自己的 DPI aware 上下文设置窗口，无置顶、无主动聚焦。125%/150% 的真实显示设置切换未执行，留待合并后本地显示验收，不能把 manifest 验证冒充实机测量。
+原 manifest 无 DPI Awareness；以独立 Per-Monitor aware 只读进程查询，实际为 3440×1440 主屏和 1920×1080 副屏，两屏均 96 DPI（100%），与“仅按1080P主屏放置”假设不同。包装器自动优先选择物理1920×1080屏，900P/720P窗口也在该屏工作区居中，避免 Qt 初始坐标落在主屏后被误判不支持。新 manifest 同时声明 `true/pm` 和 `PerMonitorV2,PerMonitor`，无置顶、无主动聚焦；原生只读探针已实际执行生产包装器的显示器选择函数，选中1920×1080副屏，未创建窗口或游戏进程。探针源码为 `tests/fixtures/window_monitor_probe.cs`，可与 `pc_window_launcher.cs` 用 `/main:MonitorProbe` 编译。125%/150% 的真实显示设置切换未执行，留待合并后本地显示验收，不能把 manifest 验证冒充实机测量。
 
 合并并获得本地同步任务后，从离线输出显式启动（本轮没有执行）：
 
@@ -66,6 +66,8 @@ Qt 原件 SHA256 为 `dfa87c6b89ee78048e8c498069e2af61a2686be628ba6ef00a7a64a2b3
 ## 验证与边界
 
 机器可读的摘要在 [同名 JSON](item52-pc-widescreen-20261128.json)。本轮验证包括真实 helper 的多场景/多尺寸行为夹具、原版 Mono JIT、主包逐项比较、Cecil 引用与原字段/原方法检查、全程序集 IL 解码、三尺寸浏览器实排、PE 独立解析及 Windows 资源加载器读取 Manifest。
+
+最终全量 `unittest`：**2313 项，0 失败，124 项按既有外部资源/环境条件跳过**，426.732 秒。本轮专属9项包含真实JS、运行时helper、Qt三模式字节验证、环境标题/缓存、显示器/窗口几何；另外修正四个旧测试文件的过期接线/鉴权断言、教学夹具时钟和战斗重放信封时间戳比较，不修改业务实现。协议契约402端点、392条边、111批次，0问题；防泄露扫描记录见同名JSON。
 
 `PoliticMapCamera.execute` 所在原类型的静态初始化器调用 Unity Quaternion internal call，脱离引擎时不能安全单独 JIT；它的新增 prefix 经 Cecil/结构检查，实际 `Map` helper 经原版 Mono JIT。没有靠启动 Unity 引擎绕过本轮禁启动约束。
 

@@ -11,7 +11,10 @@ public static class LauncherTest {
         Check(OniSoulWindow.Center(0,1920,1616)==152);
         Check(OniSoulWindow.Center(0,1040,939)==50);
         Check(OniSoulWindow.Center(-1920,0,1920)==-1920);
+        Check(OniSoulWindow.SelectMonitor(new[]{3440,1920},new[]{1440,1080},0)==1);
+        Check(OniSoulWindow.SelectMonitor(new[]{1920,1920},new[]{1080,1080},1)==1);
+        Check(OniSoulWindow.SelectMonitor(new[]{3440},new[]{1440},0)==0);
         bool rejected=false;try{OniSoulWindow.Center(0,1040,1119);}catch(ArgumentException){rejected=true;}Check(rejected);
-        Console.WriteLine("launcher: 10 geometry/style assertions; no GUI/window/child process started");return 0;
+        Console.WriteLine("launcher: 13 monitor/geometry/style assertions; no GUI/window/child process started");return 0;
     }
 }

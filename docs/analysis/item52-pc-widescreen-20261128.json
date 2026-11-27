@@ -1,5 +1,11 @@
 {
   "schema": 1,
+  "public_config_scan": {
+    "tracked_files_checked": 1550,
+    "findings": 0,
+    "staged_batches_findings": 0,
+    "git_history_scanned": false
+  },
   "base_commit": "e9466c9",
   "unity": {
     "source": {
@@ -97,6 +103,15 @@
       "warnings": []
     }
   },
+  "shell_launcher_sha256": "5a7c03e3b1332574eaf92bb8533c3ac5249af12b3f30441c2ab543d6c2f8c3e2",
+  "native_monitor_selection_probe": {
+    "left": 3440,
+    "top": 340,
+    "width": 1920,
+    "height": 1080,
+    "game_started": false,
+    "window_created": false
+  },
   "web": [
     {
       "width": 1920,
@@ -141,6 +156,48 @@
   "dpi": {
     "original_manifest_awareness": false,
     "observed_system_dpi": 96,
+    "physical_monitor_probe": {
+      "process_awareness": 2,
+      "set_process_result": 0,
+      "effective_monitor_dpi": [
+        96,
+        96
+      ],
+      "scale_percent": 100.0,
+      "physical_screen": [
+        3440,
+        1440
+      ],
+      "system_display_settings_changed": false,
+      "monitors": [
+        {
+          "primary": false,
+          "rect": [
+            3440,
+            340,
+            5360,
+            1420
+          ],
+          "dpi": [
+            96,
+            96
+          ]
+        },
+        {
+          "primary": true,
+          "rect": [
+            0,
+            0,
+            3440,
+            1440
+          ],
+          "dpi": [
+            96,
+            96
+          ]
+        }
+      ]
+    },
     "live_125_150_percent_test": "pending after merge/local rollout"
   },
   "contract": {
@@ -188,6 +245,13 @@
     },
     "byte_identical": true
   },
-  "final_unittest": "pending",
+  "final_unittest": {
+    "returncode": 0,
+    "seconds": 429.929,
+    "summary": [
+      "Ran 2313 tests in 426.732s",
+      "OK (skipped=124)"
+    ]
+  },
   "deployment": "pending PM cross-model review and owner merge; local rollout checklist in accompanying markdown"
 }
