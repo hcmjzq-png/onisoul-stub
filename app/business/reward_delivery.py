@@ -6,12 +6,40 @@ from copy import deepcopy
 from app.business.item_delivery import ItemDelivery, InventoryFull
 from app.business.player_services import integer
 from app.business.production_inventory import RESOURCES, SOULS, PLAYER_EXP
+from app.business.gigantic_reward_tables import original_table
+from app.tables import MissingTableError, UnknownTableError, TableError
 
 REWARD_CATEGORIES = frozenset({"character", "equip", "tactics", "draft", "ticket",
                                "consumable", "jewel", "artifact"})
 
 
 class RewardDelivery(ItemDelivery):
+    def table(self, name: str) -> dict:
+        # Original ranking dependencies are a small audited fallback, also used
+        # when claiming the resulting inbox parcel. Existing tables win.
+        support = original_table(name)
+        try:
+            rows = self.service.catalog.load(name)
+        except (KeyError, MissingTableError, UnknownTableError):
+            if not support:
+                raise ValueError("stub has no assets: required reward table " + name)
+            rows = {}
+        except TableError as exc:
+            raise ValueError("invalid installed reward table: " + name) from exc
+        return {**support, **rows}
+
+    def definition(self, code: str) -> dict:
+        # Four original ranking prizes are retired in BOTH original/installed
+        # item01. Reward-only allowlist, never enable them in shops or alter raw
+        # table values; inbox redemption must follow the same route.
+        retired = {"item01_0203901": "chara1_02039_01", "item01_0204001": "chara1_02040_01",
+                   "item01_0204501": "chara1_02045_01", "item01_0204601": "chara1_02046_01"}
+        if code in retired:
+            row = self.table("item01").get(code, {})
+            if row.get("category") == "character" and row.get("parameterId") == retired[code]:
+                return row
+        return super().definition(code)
+
     def validate(self, rewards: dict) -> dict[str, int]:
         if not isinstance(rewards, dict) or not rewards:
             raise ValueError("nonempty reward quantities required")
@@ -20,6 +48,8 @@ class RewardDelivery(ItemDelivery):
                       "draft": "draft", "consumable": "potion"}
         for code, value in rewards.items():
             amount = integer(value, 1)
+            if code in SOULS:
+                integer(self.table("defines")["soul_limit"]["value"], 1)
             if code not in {*RESOURCES, *SOULS, PLAYER_EXP}:
                 row = self.definition(code)
                 kind = row["category"]

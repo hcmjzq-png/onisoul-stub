@@ -165,3 +165,36 @@ def atomic_players(player_ids: tuple[str, ...]) -> Iterator[dict[str, dict[str, 
     """Adapter for SocialServices.AtomicPlayers; same players table/CAS as save()."""
     with atomic(player_ids=player_ids) as unit:
         yield unit.players
+
+
+@contextmanager
+def snapshot(*, player_ids: tuple[str, ...] = (),
+             shared_keys: tuple[SharedKey, ...] = ()) -> Iterator[UnitOfWork]:
+    """Consistent SELECT-only snapshot; no absent-key reservation or writes.
+
+    Used by giant raid GETs. The explicit repeatable-read transaction prevents
+    mixing a pre-settlement player with a post-settlement event, even on servers
+    whose default isolation is READ COMMITTED. Mutating the returned drafts
+    cannot write anything: this adapter has no serialization/UPDATE path.
+    """
+    pids, keys = _keys(player_ids, shared_keys)
+    unit = UnitOfWork({}, {})
+    with db.connection() as con, con.cursor() as cur:
+        cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        cur.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
+        for pid in pids:
+            cur.execute("SELECT player_id, state_json FROM players WHERE player_id = %s", (pid,))
+            row = cur.fetchone()
+            if row is None or row["player_id"] != pid:
+                raise ValueError("no stub response: missing player " + pid)
+            unit.players[pid] = decode_state(row["state_json"], pid)
+        for key in keys:
+            cur.execute("SELECT state_json, revision FROM shared_records "
+                        "WHERE namespace = %s AND record_key = %s", key)
+            row = cur.fetchone()
+            raw = row["state_json"] if row else None
+            value = json.loads(raw) if isinstance(raw, (str, bytes)) else raw
+            if value is not None and (not isinstance(value, dict) or revision(value) != row["revision"]):
+                raise ValueError("invalid shared record revision/schema")
+            unit.records[key] = value
+        yield unit

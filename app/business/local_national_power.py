@@ -11,6 +11,12 @@ from app.business import response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.player_services import PlayerServices, integer
 from app.business.rankings_aggregation import building_kokudaka, ranked
+from app.business.rankings_aggregation import gigantic_gain_context
+
+
+def gigantic_country_gain(event_store: dict, country: str, now: int) -> list[dict]:
+    """Read-only national-state integration seam; pending until a base/period is verified."""
+    return gigantic_gain_context(event_store, country, now)
 
 ADD = "debug/dedicate"
 RESET = "debug/resetDedication"

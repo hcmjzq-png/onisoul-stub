@@ -24,6 +24,7 @@ from app.business.combat_rules import Fighter, SkillBattleMode
 from app.business.collection_rewards import CollectionServices
 from app.business.gigantic_schedule import GiganticSchedule, Window, event_window, event_order
 from app.business import gigantic_eligibility
+from app.business.gigantic_reward_tables import freeze_tables, gain_percent, original_table
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
@@ -51,9 +52,15 @@ class GiganticRaids(RaidBattles, VsFormation):
     combat_mode = SkillBattleMode.GIGANTIC_RAID_BOSS
 
     def __init__(self, service: Any, *, clock: Callable[[], float]=time,
-                 atomic: Callable[..., Any] | None=None, schedule: GiganticSchedule | None=None) -> None:
+                 atomic: Callable[..., Any] | None=None, schedule: GiganticSchedule | None=None,
+                 snapshot: Callable[..., Any] | None=None) -> None:
         super().__init__(service, clock=clock, atomic=atomic)
         self.schedule = schedule or GiganticSchedule()
+        self.snapshot = snapshot or (atomic if atomic is not None else state.snapshot)
+
+    def settle_due(self, event_id: str | None = None, *, atomic=None) -> dict:
+        from app.business.gigantic_settlement import GiganticSettlement
+        return GiganticSettlement(self, atomic=atomic).run(event_id)
 
     def register(self, registry: Any) -> None:
         for api, action, selector in (
@@ -84,22 +91,31 @@ class GiganticRaids(RaidBattles, VsFormation):
     def actor_ledger(player: dict) -> dict:
         return player.setdefault(LEDGER, {"events":{}, "operations":{}})
 
+    @staticmethod
+    def actor_view(player: dict) -> dict:
+        return player.get(LEDGER, {"events": {}, "operations": {}})
+
     def call_giant(self, api: str, action: Callable, params: dict, session: dict | None) -> dict:
         actor = self.service._player_id(session)
         if not actor:
             return self.service._failure(api,"authentication required")
         try:
+            target = getattr(action, "func", action)
+            readonly = getattr(target, "__name__", "") in {
+                "statuses", "information", "battle_result", "progress", "ranking", "event_result"}
             lock = getattr(self.service,"_lock_for",lambda _:nullcontext())(actor)
-            with lock, self.atomic(player_ids=(actor,), shared_keys=(KEY,)) as unit:
-                player = unit.players[actor]
-                player.update(self.service._prepare_state(player,actor))
+            with lock, (self.snapshot if readonly else self.atomic)(player_ids=(actor,), shared_keys=(KEY,)) as unit:
+                player = deepcopy(unit.players[actor]) if readonly else unit.players[actor]
+                if not readonly:
+                    player.update(self.service._prepare_state(player,actor))
                 if not player.get("entity",{}).get("created"):
                     raise ValueError("player creation required")
                 now = int(self.clock())
-                store = unit.records[KEY] or {"_revision":0,"events":{}}
+                store = (deepcopy(unit.records[KEY]) if readonly else unit.records[KEY]) or {"_revision":0,"events":{}}
                 result = action(player,params,store=store,now=now)
-                unit.records[KEY] = store
-                sync_action_point_timers(player, now=now)
+                if not readonly:
+                    unit.records[KEY] = store
+                    sync_action_point_timers(player, now=now)
             return response_shapes.success(api,result)
         except (ValueError,state.StateConflictError) as exc:
             return self.service._failure(api,str(exc))
@@ -121,12 +137,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         w = self.current_window(store, now)
         if not w:
             return {}
-        if (w.status(now) == "open" and now < w.end-10 and "missions" in player
-                and callable(getattr(self.service, "_unlock_bits", None))):
-            bits = self.service._unlock_bits(player)
-            if gigantic_eligibility.compatible(player, bits):
-                gigantic_eligibility.awaken(player, event_id=w.id, now=now, derived_bits=bits)
-        mine = self.actor_ledger(player)["events"].get(w.id)
+        mine = self.actor_view(player)["events"].get(w.id)
         if w.status(now)!="open" and not mine:
             return {}
         return {"giganticRaidBoss":dict(status=w.status(now), isEntry=bool(mine),
@@ -139,6 +150,7 @@ class GiganticRaids(RaidBattles, VsFormation):
             event = store["events"][w.id] = dict(id=w.id,start=w.start,end=w.end,close=w.close,
                 resultClose=w.result_close,definition=row,policy=POLICY,
                 chainTTL=integer(self.definition("defines","gigantic_chain_expire_time")["value"],1),countries={})
+            event["rewardTables"] = freeze_tables()
             store["sequence"] = store.get("sequence", 0) + 1
             event.update(sequence=store["sequence"], source=w.source)
         return event
@@ -164,7 +176,7 @@ class GiganticRaids(RaidBattles, VsFormation):
 
     def context(self, player: dict, params: dict, store: dict, now: int, *, historical: bool=False) -> tuple[Window, dict, dict, dict, dict]:
         w = self.window(params,now,store,historical=historical)
-        mine = self.actor_ledger(player)["events"].get(w.id)
+        mine = self.actor_view(player)["events"].get(w.id)
         if not mine:
             raise ValueError("gigantic enrollment required")
         event = self.event(store,w)
@@ -181,7 +193,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         remaining = max(0,boss["chainUntil"]-now)
         row = event["definition"]
         costs = row["cost"] if member["attacks"] else row["firstCost"]
-        ranked = self.ranked(event,"contribution")
+        ranked = self.ranked(event,"contribution",country=mine["country"])
         rank = next((r["rank"] for r in ranked if r["playerId"]==player["entity"]["playerId"]),-1)
         counts = sorted(integer(r["count"],1) for r in self.table("giganticLuckyCount").values())
         maximum = self.scaled(row,"Hp",boss["phase"])
@@ -214,7 +226,7 @@ class GiganticRaids(RaidBattles, VsFormation):
     def receipt(self, player: dict, kind: str, params: dict) -> tuple[str, str, dict | None]:
         operation = operation_id(params.get("operationId"))
         signature = self.signature(kind,params)
-        saved = self.actor_ledger(player)["operations"].get(operation)
+        saved = self.actor_view(player)["operations"].get(operation)
         if saved:
             if saved.get("undone") or saved["signature"]!=signature:
                 raise ValueError("gigantic operation conflict or undone")
@@ -281,7 +293,7 @@ class GiganticRaids(RaidBattles, VsFormation):
                 return rows
             except (OSError, KeyError, TypeError, ValueError) as exc:
                 raise ValueError("invalid gigantic reward table: " + name) from exc
-        return {}
+        return original_table(name)
 
     def participation_tier(self, phase: int) -> dict | None:
         # PC accessor: lower inclusive, upper exclusive; -1 is unbounded.
@@ -390,9 +402,13 @@ class GiganticRaids(RaidBattles, VsFormation):
         bonus = integer(lucky["contributePoint"]) if lucky else 0
         extra, extra_deferred = self.extra_rewards(player, period=w.id, phase=boss["phase"],
             chain=chain, lucky=lucky, operation=operation, damage=damage, now=now)
+        from app.business.gigantic_battle_rewards import grant_basic
+        basic, basic_deferred = grant_basic(self, player, event, row, difficulty, operation, now)
         rewards = {PURPLE_SOUL:souls} if souls else {}
         deferred = grant_or_parcel(self.service,player,rewards,issuance_id="gigantic:"+operation,
             authority="gigantic",reference=w.id,created_time=now) if rewards else {}
+        rewards = dict(Counter(rewards) + Counter(basic))
+        deferred = dict(Counter(deferred) + Counter(basic_deferred))
         # Delivery can replace the actor dict; reacquire ledger references.
         mine = self.actor_ledger(player)["events"][w.id]
         player["actionPoints"]["battlePoint"]["point"]-=cost
@@ -406,7 +422,7 @@ class GiganticRaids(RaidBattles, VsFormation):
             member["phases"].append(boss["phase"])
         boss.update(hp=remaining,chain=chain,chainUntil=now+event["chainTTL"])
         if lucky and lucky.get("isRecord", 1):
-            boss["lucky"].append(dict(username=member["username"],count=chain))
+            boss["lucky"].append(dict(username=member["username"],count=chain,phase=boss["phase"],operationId=operation))
         killed = remaining==0
         phase = boss["phase"]
         if killed and phase<row["phase"]:
@@ -440,7 +456,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         if not operation:
             _,_,_,member,_ = self.context(player,params,store,now)
             operation = member["lastBattle"]
-        saved = self.actor_ledger(player)["operations"].get(operation)
+        saved = self.actor_view(player)["operations"].get(operation)
         if not saved or saved.get("undone") or "additionalResult" not in saved["result"]:
             raise ValueError("committed gigantic battle required")
         return deepcopy(saved["result"]["additionalResult"])
@@ -473,7 +489,15 @@ class GiganticRaids(RaidBattles, VsFormation):
         if progress["status"]!="complete":
             raise ValueError("gigantic trophy target not met")
         rule = self.trophy_rules()[progress["level"]-1]
-        definition = deepcopy(self.definition("reward06_trophy",rule["clearReward"]))
+        rewards = self.target_reward(rule, mine["country"])
+        result = grant_trophy(self.service,player,rule,scope="giganticRaidBoss",period=w.id,now=now,rewards=rewards)
+        mine = self.actor_ledger(player)["events"][w.id]
+        mine["claims"][rule["id"]]=deepcopy(result)
+        self.remember(player,operation,signature,result,w.id)
+        return trophy_result(player,result,self.progress_for(mine))
+
+    def target_reward(self, rule: dict, country: str, *, random_number=None, definition: dict | None=None) -> dict:
+        definition = deepcopy(self.definition("reward06_trophy",rule["clearReward"]) if definition is None else definition)
         # Installed first-tier row has min=2/max=1 for this potion. Scoped
         # compatibility policy uses the displayed minimum, preserving raw data.
         if (rule["clearReward"]=="reward06_giganticRaidBossPoint_001"
@@ -481,23 +505,22 @@ class GiganticRaids(RaidBattles, VsFormation):
                 and (definition.get("count2min"),definition.get("count2max"))==(2,1)):
             definition["count2max"]=2
         # Earned historical rights keep their enrollment country after migration.
-        rewards = CollectionServices(self.service).reward(rule["clearReward"],mine["country"],
+        resolver = CollectionServices(self.service, **({"random_number": random_number} if random_number else {}))
+        return resolver.reward(rule["clearReward"],country,
             table="reward06_trophy",definition=definition)
-        result = grant_trophy(self.service,player,rule,scope="giganticRaidBoss",period=w.id,now=now,rewards=rewards)
-        mine = self.actor_ledger(player)["events"][w.id]
-        mine["claims"][rule["id"]]=deepcopy(result)
-        self.remember(player,operation,signature,result,w.id)
-        return trophy_result(player,result,self.progress_for(mine))
 
     @staticmethod
-    def ranked(event: dict, field: str, countries: bool=False) -> list[dict]:
+    def ranked(event: dict, field: str, countries: bool=False, *, country: str | None=None) -> list[dict]:
         rows = []
-        for country,boss in event["countries"].items():
+        for nation,boss in event.get("settlement", event)["countries"].items():
+            if not countries and country is not None and nation != country:
+                continue
             if countries:
-                rows.append(dict(country=country,score=sum(m[field] for m in boss["members"].values())))
+                rows.append(dict(country=nation,countryId=nation,score=sum(m[field] for m in boss["members"].values()
+                    if m.get("attacks",0)>0 and m.get("damage",0)>0)))
             else:
-                rows.extend(dict(playerId=pid,username=m["username"],country=country,score=m[field])
-                            for pid,m in boss["members"].items())
+                rows.extend(dict(playerId=pid,username=m["username"],country=nation,score=m[field])
+                            for pid,m in boss["members"].items() if m.get("attacks",0)>0 and m.get("damage",0)>0)
         rows = [r for r in rows if r["score"]>0]
         rows.sort(key=lambda r:(-r["score"],r.get("playerId",r["country"])))
         previous,rank = None,0
@@ -520,12 +543,18 @@ class GiganticRaids(RaidBattles, VsFormation):
             event = previous
         countries = "Countries" in api
         score = "maxDamage" if "MaxDamage" in api else "contribution"
-        rows = self.ranked(event,score,countries)
+        country = str(player["entity"]["country"])
+        scope = event.get("settlement", event).get("countries", {})
+        country = next((c for c,b in scope.items() if player["entity"]["playerId"] in b["members"]), country)
+        rows = self.ranked(event,score,countries,country=country)
         field = "country" if countries else "playerId"
-        me = str(player["entity"]["country"]) if countries else player["entity"]["playerId"]
+        me = country if countries else player["entity"]["playerId"]
         mine = next((deepcopy(r) for r in rows if r[field]==me),dict(rank=-1))
         if "Brief" in api:
-            last = next((r["rank"] for r in self.ranked(previous,score,countries) if r[field]==me),-1)
+            prior_country = next((c for c,b in previous.get("countries", {}).items()
+                if player["entity"]["playerId"] in b["members"]), country)
+            last_me = prior_country if countries else me
+            last = next((r["rank"] for r in self.ranked(previous,score,countries,country=prior_country) if r[field]==last_me),-1)
             return {"brief":dict(mine,lastRank=last)}
         start = integer(params.get("startIndex",0),0)
         end = integer(params.get("endIndex",params.get("stopIndex",start+9)),start,start+99)
@@ -539,25 +568,37 @@ class GiganticRaids(RaidBattles, VsFormation):
             current = self.current_window(store, now)
             eligible = [e for identity,e in store["events"].items() if e["close"]<=now
                         and (not current or identity != current.id)
-                        and identity in self.actor_ledger(player)["events"]]
+                        and identity in self.actor_view(player)["events"]]
             if not eligible:
                 raise ValueError("no previous gigantic participation")
             event = max(eligible,key=event_order)
             w = event_window(event)
-            mine = self.actor_ledger(player)["events"][w.id]
+            mine = self.actor_view(player)["events"][w.id]
             boss = event["countries"][mine["country"]]
         else:
             w,event,boss,_,mine = self.context(player,params,store,now,historical=True)
         if now<w.close:
             raise ValueError("gigantic result not yet available")
         def summary(field: str) -> dict:
-            rows=self.ranked(event,field)
+            rows=self.ranked(event,field,country=mine["country"])
             convert=lambda r:dict(rank=r.get("rank",-1),name=r.get("username",""),value=r.get("score",0))
             return dict(top=convert(rows[0]) if rows else convert({}),
                 self=convert(next((r for r in rows if r["playerId"]==player["entity"]["playerId"]),{})))
         country_rows=self.ranked(event,"contribution",True)
         country_rank=next((r["rank"] for r in country_rows if r["country"]==mine["country"]),-1)
+        lucky = event.get("settlement", event)["countries"][mine["country"]]["lucky"]
+        # PC requires numeric chain keys and string names. Repeated counts keep
+        # every winner, phase-labelled; structured records preserve exact order.
+        lucky_map = {}
+        for row in lucky:
+            same = [r for r in lucky if r["count"] == row["count"]]
+            lucky_map[str(row["count"])] = row["username"] if len(same)==1 else " / ".join(
+                ("phase " + str(r["phase"]) + ": " if "phase" in r else "") + r["username"] for r in same)
+        gain = event.get("settlement", {}).get("nationalPowerGains", {}).get(mine["country"])
         return dict(schedule=dict(open=float(w.start),end=float(w.end)),country=mine["country"],
             punishPoint=mine["points"],countryRank=country_rank,
-            gainRatio=100 if country_rank>0 else 0,damage=summary("maxDamage"),contribute=summary("contribution"),
-            luckyCountList={str(r["count"]):r["username"] for r in boss["lucky"]})
+            gainRatio=gain_percent(event,country_rank),damage=summary("maxDamage"),contribute=summary("contribution"),
+            luckyCountList=lucky_map,luckyRecords=deepcopy(lucky),
+            nationalPowerGain=deepcopy(gain) if gain else dict(
+                status="noRank" if "settlement" in event else "unsettled",active=False),
+            settlement=deepcopy(mine.get("settlementReceipts", {})))

@@ -158,6 +158,9 @@ class AuditGiganticTests(TestCase):
     def test_missing_pool_retains_reference_then_auto_settles_without_changing_old_result(self):
         f = self.f
         pool = f.tables.pop("reward15_gigantic")
+        # Explicit empty overlay simulates a missing pool now that originals
+        # are bundled as the offline fallback.
+        f.tables["reward15_gigantic"] = {}
         f.enter()
         original = f.attack()
         self.assertEqual(original["additionalResult"]["reward"], {})

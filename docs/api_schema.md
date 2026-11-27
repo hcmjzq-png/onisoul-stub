@@ -1,5 +1,20 @@
 # 本批服务端字段来源与边界
 
+## 2026-11-27 巨恶第二步-B（工作分支，未部署）
+
+| 接口／字段或行为 | 来源 | 范围及限制 |
+| --- | --- | --- |
+| 个人贡献／最大伤害 `brief/myRecord/rankers` 本国范围，国家行 `countryId`（保留country） | bundle（2014 PC Region.Prefecture／国家行消费者）；待验证（本服并列资格规则） | 报名本国、正伤害且已攻击；竞赛并列1,1,3，各得同档全奖。请求country不授权跨国个人榜。 |
+| 结果 `gainRatio` | bundle（47行国力原表、PC结果消费者） | 30／25／20／15／10／5／3，非奖励倍数；未接实际国力基数，不能称已生效。 |
+| 结果 `nationalPowerGain.{eventId,countryId,rank,gainPercent,eligibleFrom,validFrom,validUntil,active,status,reason}` | 待验证（本服国家权益读模型） | 持久国家／场次记录，当前pendingIntegration、active=false、有效期null；未冻结为unsettled，无名次结算后noRank。国力函数接口同源，不改变供纳、国力或奖品数值。 |
+| 结果 `luckyCountList` 及新增 `luckyRecords[].phase/count/username/operationId` | bundle（数值字符串→姓名）；待验证（跨阶段显示／结构扩展） | 同次数拼接所有姓名及已知阶段，避免覆盖；旧行不猜phase。原HTML实机待验。 |
+| 结果 `settlement` 收据映射；内部 `rewardTables/settlement/settlementReceipts/basicRewards` | 待验证（本服扩展／存档） | 奖励表版本、报名国家、名次冻结；贡献／最大伤害／未领目标／pending独立收据。grant_or_parcel、库存和收据同事务，GET不触发结算。 |
+| `settle_due(event_id)`、LocalGiganticSchedule开／关／切／恢复排期后的委托 | 待验证（后台服务命令，非新增玩家RPC） | 关场控制提交后立即结算；同一控制重放可安全重试。自然排期需后台显式调用，未新增定时进程。 |
+| `result.payment/toInbox` 中原reward15_01 A组黑魂；未决非A槽 | bundle（原行／数量／权重）；待验证（本服分组算法、独立概率／随机池） | 简单100、普通300／200权重1:4、困难1000；三种非A引用全部保留pending，不伪造随机池或独立槽概率。 |
+| 状态／排行／结果等GET只读；资格仅报名命令提交 | 待验证（本服存储／准入时点） | snapshot只读一致性事务，无角色准备、计时同步、空记录插入或暗中发奖；仍按真实主城权限校验报名。 |
+
+来源、事务规则及未恢复部分见[第二步-B记录](analysis/gigantic-step2b-settlement-20261127.md)。下方早期记录保留当时状态，本节为本分支现行覆盖。
+
 ## 2026-11-27 巨恶第一步（工作分支，未部署）
 
 | 接口／字段或行为 | 来源 | 范围及限制 |
