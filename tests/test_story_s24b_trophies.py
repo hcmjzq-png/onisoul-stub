@@ -24,6 +24,7 @@ from app.business.story_completion_facts import (
 from app.business.story_quest import StoryQuest
 from app.main import build_registry
 from app.tables import TableCatalog
+from tests.test_story_playtest_a_fixes import PlaytestAHarness
 from tools.gameplay_smoke import MemorySessions, MemoryState
 
 CATEGORY = "storyQuestClearTimes"
@@ -113,11 +114,54 @@ class StoryCompletionProjectionTest(unittest.TestCase):
             STORY_LEDGER: dict(schemaVersion=999, runs={"independent": None})}), 1)
 
 
+class StoryS24BReplayProgressTest(PlaytestAHarness):
+    def test_consecutive_replays_count_each_settled_run_once_after_step_reset(self):
+        # Minimal progress-only fixture; production tier/reward evidence is
+        # checked separately by the explicitly enabled original-table suite.
+        self.catalog.rows["trophy_setting"] = {
+            CATEGORY: dict(id=CATEGORY, maxLevel=6, access="mypage"),
+            "randomQuestClearTimes": dict(id="randomQuestClearTimes", maxLevel=0, access="mypage"),
+        }
+        self.catalog.rows["mypage_trophy"] = {
+            f"{CATEGORY}_{index:03}": dict(id=f"{CATEGORY}_{index:03}", category=CATEGORY, clearAmount=amount)
+            for index, amount in enumerate(THRESHOLDS, 1)
+        }
+        self.update(self.service._apply_limits)
+        run_ids, first_clear = set(), None
+        for count in range(1, 6):
+            for _ in range(14):
+                self.paid()
+            self.paid(7)
+            self.assertEqual(story_quest_clear_times(self.saved()), count - 1)
+            self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
+            self.assertEqual(story_quest_clear_times(self.saved()), count - 1)
+            run_id = self.story.current(self.saved())["runId"]
+            self.assertNotIn(run_id, run_ids)
+            run_ids.add(run_id)
+            self.okay(self.query("checkCompleteQuestEx"))
+            settled = self.saved()
+            self.assertEqual(story_quest_clear_times(settled), count)
+            self.assertEqual(AccountProgressTrophies(self.service).score(settled, CATEGORY), count)
+            first_clear = first_clear or deepcopy(settled[STORY_LEDGER]["firstClear"])
+            self.assertEqual(settled[STORY_LEDGER]["firstClear"], first_clear)
+            self.okay(self.query("checkCompleteQuestEx"))
+            self.relogin()
+            self.assertEqual(self.okay(self.query("getChapterData"))["area1"]["step"], 0)
+            self.assertEqual(self.okay(self.query("getQuestProgress"))["story"]["current"]["step"], 0)
+            progress = self.okay(self.query("trophy/getTrophyProgress", dict(access="mypage")))
+            self.assertEqual(progress[CATEGORY]["status"], "complete")
+            self.assertNotIn("randomQuestClearTimes", progress)
+            self.assertEqual({fact["runId"] for fact in area_clear_facts(self.saved())}, run_ids)
+            self.assertEqual(episode_facts(self.saved(), 1, 1), [])
+            self.assertEqual(_measure(self.saved(), {}, {}, "storyQuestClear", "1", "1", "1", "po_mission_00304"), 0)
+            self.assertEqual(self.saved(), settled)
+
+
 class StoryS24BProductionTrophiesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = os.environ.get("ONI_STORY_S24B_TABLE_DIR")
-        if not root:
+        if not root or not Path(root).is_dir():
             raise unittest.SkipTest("set ONI_STORY_S24B_TABLE_DIR for existing read-only PC tables")
         cls.catalog = TableCatalog(Path(root))
 

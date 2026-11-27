@@ -98,8 +98,9 @@ def area_clear_facts(player: dict) -> list[dict]:
     """Project committed area/run identities without modifying historical saves.
 
     The original PC distinguishes area and episode completion, but does not
-    contain the server's trophy formula. Counting settled area runs (including
-    replays) is an explicit compatibility policy, pending original-server proof.
+    contain the server's trophy formula. The owner has formally confirmed this
+    server's rule: count each settled area run once, including replays. The
+    original server source is unavailable; this is not a recovered formula.
     Tutorial/episode facts never become area counts or vice versa.
 
     Stage 1/2.1 receipts and Stage 2.2 events are already emitted by validated

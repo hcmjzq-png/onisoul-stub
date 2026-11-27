@@ -1,8 +1,8 @@
 # 第2.4-B步：物语六档成就与可信通关只读投影
 
-基线 `origin/main 30a37f440cee4e7d9818cf24be30b754ae905c33`，已含 PR #134/#135/#136。对应系统台账 S03.5、S08；本次受并行文件边界约束，仅在此记录验收，不改系统总台账或并行 Item 21 文件。
+初次交付基线 `origin/main 30a37f440cee4e7d9818cf24be30b754ae905c33`，已含 PR #134/#135/#136；2026-11-27 收尾无冲突合入最新 `origin/main 5f9e5ebd33f4413dccfdf0dd971d094dd2b67f12`，已含 PR #137 的复刷第15步修复。对应系统台账 S03.5、S08；本次受并行文件边界约束，仅在此记录验收，不改 `docs/api_schema.md`、系统总台账或并行 Item 21 文件。
 
-六档 `mypage/storyQuestClearTimes` 已接原表进度与奖励。**原表及反编译PC只证明档位、文案、通信结构和章／话区别，不能确证原服务端累计单位；本服采用“普通物语每章每轮正常结算计一次（含重通）”，该计数口径仍标待验证。** 不把此项兼容实现描述成找回原服务端公式。
+六档 `mypage/storyQuestClearTimes` 已接原表进度与奖励。**原版服务端源码缺失，原服务端公式未考出；主人已正式拍板采用“每章每轮正常结算计1次（含复刷）”的本服规则。** 原表及反编译PC只证明档位、文案、通信结构和章／话区别；正式确认的是本服计数规则，不把它描述成找回原服务端公式。六档仍为1／5／10／15／20／30次，各送1名原版武将。
 
 ## 原PC表预检：bundle证据
 
@@ -55,7 +55,7 @@ QuestScriptCommand         39c8a0a662ad34428c23d1dbb9544817836292154af28ab66adda
 PoliticMissionConditionOne d2cedf3cc4238b31f62de974a419580fb727dea30eb1cd9818d47c90e3ef18b0
 ```
 
-**新发现的分歧／未证实项**：要求“以原表＋客户端确凿确认累计单位”超出了这些材料实际包含的信息；客户端接受服务端资格，原服务端代码／抓包不在本次材料中。当前选择每章每轮结算次数是本服兼容规则，非bundle已证事实；未来若取得原服证据，集中修改 `story_quest_clear_times` 投影即可，旧完成账本不损失，也不需要修改 `story_quest.py`。本次没有以“首通章数”代替“次数”，没有以“整话首次完成数”替代每章每轮。
+**证据边界与正式决定**：要求“以原表＋客户端确凿确认累计单位”超出了这些材料实际包含的信息；客户端接受服务端资格，原服务端代码／抓包不在本次材料中。每章每轮正常结算计1次（含复刷）已由主人正式确认为本服规则，非bundle已证原版公式；未来若取得原服证据，集中修改 `story_quest_clear_times` 投影即可，旧完成账本不损失，也不需要修改 `story_quest.py`。本次没有以“首通章数”代替“次数”，没有以“整话首次完成数”替代每章每轮。
 
 ## 可信账本与老档投影
 
@@ -73,7 +73,7 @@ PoliticMissionConditionOne d2cedf3cc4238b31f62de974a419580fb727dea30eb1cd9818d47
 
 新增 `FACT_SOURCES.storyQuestClearTimes`，五类原直接计数来源原样保留；原表缺该类别的旧最小测试表仍按原支持范围返回。`trophy/getTrophyProgress(access=mypage)` 增加原 `level/status/window` 形状的类别行，`trophy/completeTrophy` 使用同一纯聚合计数校验资格，顺序推进六档，最终lock。
 
-没有新增响应字段。`level/status/window/rewards/characters/equips/toInBox` 沿用已证bundle字段；`tierId/operationId/inventoryStatus` 沿用既有客户端兼容扩展。新增内部投影元数据、run去重和累计口径属于本服设计／待验证，不冒充原线协议。
+没有新增响应字段。`level/status/window/rewards/characters/equips/toInBox` 沿用已证bundle字段；`tierId/operationId/inventoryStatus` 沿用既有客户端兼容扩展。新增内部投影元数据、run去重属于本服设计，累计口径为主人正式确认的本服规则，不冒充原线协议或原版服务端公式。
 
 复用现有单角色锁、复制后修改及单次CAS保存：奖励、trophyClaims和trophyOperationsV1同笔入库；容量不足整包转投到唯一发行身份的收件箱包裹。相同操作重试返回冻结奖品＋当前进度／绝对库存，换意图拒绝；不同操作并发只有一个可领取同档。没有改任何发奖／转投公共实现，也没有为物语另建一套领奖事务。
 
@@ -99,8 +99,18 @@ python -m unittest tests.test_story_s24b_trophies -v
 
 `python tools/contract_check.py`：402端点、392调用边、111批次、0 issues，退出码0。`python tools/check_public_config.py`：1321文件、0 findings；`--staged`：本批4文件、0 findings，均退出码0。本批无公开主机、凭据、个人配置或游戏资源二进制入库。暂存差异逐文件核查且 `git diff --check` 无问题。
 
+## 2026-11-27 正式规则收尾
+
+上述1615项与原表30轮记录是初次交付的历史验收，本轮不访问本地测试服目录、MySQL或云端，也不重复原PC／原表验收。新增便携用例复用 PR #137 的内存事务和 `build_registry` 夹具，同章连续完成5轮：每轮走15步探索、真实战斗、正常结算；待战斗／已胜未结算不计次，正常结算各加1，同轮结算重放不重复计次。每轮重建StoryQuest与registry接线模拟重登，读取章数据及物语进度均返回step=0，下一轮能从第1步开始。
+
+五轮中runId均唯一，累计投影从1递增到5，首通收据始终保留；重复读取和结算重放均不改存档。幻梦maxLevel=0仍不暴露进度，单章复刷不产生整话事实、不满足 `po_mission_00304`。原6项便携测试继续覆盖Stage1／2.1旧收据、首通补欠、多源去重、污染隔离和只读无损承接；新用例的最小进度表仅作夹具，不替代上面的原表证据。
+
+PR自身测试文件无硬编码盘符或原表默认路径；仅显式设置 `ONI_STORY_S24B_TABLE_DIR` 才启用原表类，未设置或目录不存在时 `SkipTest`。全量运行时将main既有两组审计测试的 `ONI_AUDIT_TABLE_DIR`／`ONI_TABLE_DIR` 显式指向本工作树内不存在的目录，并关闭三个MySQL opt-in开关，避免触发其既有本机默认目录；不改这些与 PR #142 重叠的测试文件。相对main的4个文件与 PR #142、#149 无文件交集。
+
+本轮最终 `python -m unittest discover -s tests`：1793项，1706通过、87条件跳过、0 failures／0 errors（229.785秒，退出码0），包含新增连续复刷用例及原6项便携投影测试。原表类本轮跳过，历史原表验收未重跑；既有ResourceWarning及故障注入日志不计为测试失败。`contract_check.py`：402端点、392调用边、111批次、0 issues；公开配置全量1347文件、0 findings；提交前暂存3文件、0 findings，`git diff --check` 及暂存差异检查均通过。本轮仅正式确认规则注释、补复刷回归和更新本报告，不改变核心计次逻辑。
+
 ## 交付与后续接口
 
 只改 `app/business/story_completion_facts.py`、`app/business/account_progress_trophies.py`，新增本独立报告与 `tests/test_story_s24b_trophies.py`；不改 `app/main.py`、`mission_validation.py` 或任何并行Item21文件。
 
-本轮可回包接口：`trophy/getTrophyProgress`、`trophy/completeTrophy` 的物语类别。接下来应在独立任务核实原服累计单位、并按全部章正常结算接入普通整话事实生产者；不把本次六档开放宣称为所有物语任务完成。原PC客户端待批次回归；本PR未部署、未合并。
+本轮可回包接口：`trophy/getTrophyProgress`、`trophy/completeTrophy` 的物语类别。下一接口闭环是按全部章正常结算接入普通整话事实生产者；原版公式证据缺失继续诚实保留，但不阻挡已正式确认的本服计次规则。原PC客户端待批次回归；本PR未部署、未合并。
