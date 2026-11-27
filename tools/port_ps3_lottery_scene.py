@@ -24,7 +24,6 @@ PS3_FONT = "customassetbundle-db42fdbc951a99140bc2753a0415c848"
 PS3_SHADER = "customassetbundle-93d24dff681cc6d47bffb82416c85b83"
 PS3_PRIZE_GUIDE = {"LotIndivisualBase", "LotListWindowBase", "LotListWindowPageIndivisual", "LotListWindowPages"}
 POST_PROCESS = {"GlowCompose", "GlowEffectDownsample", "GlowConeTap", "MotionBlur"}
-STRUCTURED_MENUS = {"onikuji", "onikujiMaster"}
 
 
 def shader_blocks(script: str, keyword: str) -> list[tuple[int, int]]:
@@ -183,7 +182,14 @@ class LotteryScenePort:
             value["booster_btn_g"] = {"m_FileID": 0, "m_PathID": 0}
         elif source != dest:
             raise ValueError(f"unexpected PC component layout: {name}")
-        return value, native or managed_schema(self.head, dest, self.to_layout, pc=name in STRUCTURED_MENUS)
+        # Reading PS3 bytes and writing PC TypeTrees have separate conventions.
+        # Every synthesized destination schema needs native PC labels/flags,
+        # including scripts absent from the PC reference (GlowEffect, prizes).
+        output = native or managed_schema(self.head, dest, self.to_layout, pc=True)
+        # The shared schema helper leaves Rect's label unchanged; keep the
+        # correction local so the battle port can evolve independently.
+        output = [node(n, m_Type="Rectf") if n.m_Type == "Rect" else n for n in output]
+        return value, output
 
     def native_object(self, obj, dropped: set[int]) -> tuple:
         from PIL import Image

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import struct
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -11,6 +12,8 @@ from unittest.mock import patch
 
 from tools import build_gacha_skillplates as plates
 from tools import manage_gacha_delivery as manager
+from tools import port_ps3_lottery_scene as lottery_port
+from tools.verify_gacha_scene import native_managed_types, original_color_fields, verify_delivery
 from tools.port_ps3_lottery_scene import (
     POST_PROCESS, particle_colors_to_pc, post_process_shader, shader_blocks, validate_post_process_shader,
 )
@@ -71,6 +74,73 @@ class PostProcessTests(unittest.TestCase):
         self.assertEqual(value["seed"], 0x746AE5FF)
         self.assertEqual(value["color"], {"r": .1, "g": .2, "b": .3, "a": .4})
         self.assertEqual(value["time"], 65535)
+
+    def test_every_synthesized_destination_schema_uses_pc_labels(self):
+        for name in ("GlowEffect", "OnikujiResultPrizeObj", "OtherComponent"):
+            converter = lottery_port.LotteryScenePort.__new__(lottery_port.LotteryScenePort)
+            converter.head, converter.native = [], {}
+            converter.from_layout = converter.to_layout = {name: []}
+            source = [SimpleNamespace(m_Type="Color")]
+            destination = [SimpleNamespace(m_Type="ColorRGBA", m_MetaFlag=0x200800),
+                           SimpleNamespace(m_Type="Rect", m_MetaFlag=0x200800)]
+            with self.subTest(name=name), patch.object(lottery_port, "managed_schema", side_effect=[source, destination]) as schema, patch.object(lottery_port, "read_managed", return_value={"color": "original"}), patch.object(lottery_port, "node", side_effect=lambda n, **changes: SimpleNamespace(**(vars(n) | changes))):
+                value, output = converter.managed(None, name)
+                self.assertEqual(value, {"color": "original"})
+                self.assertIs(output[0], destination[0])
+                self.assertEqual((output[1].m_Type, output[1].m_MetaFlag), ("Rectf", 0x200800))
+                self.assertEqual(schema.call_args_list[0].kwargs, {})
+                self.assertEqual(schema.call_args_list[1].kwargs, {"pc": True})
+
+
+class ManagedTypeTreeTests(unittest.TestCase):
+    def setUp(self):
+        self.nodes = [SimpleNamespace(m_Type="ColorRGBA", m_Name="color", m_ByteSize=16,
+                                     m_MetaFlag=0x200800, m_TypeFlags=0, m_Version=1)]
+        self.scene = {("scene", pid): SimpleNamespace(type=SimpleNamespace(name="MonoBehaviour"),
+                        get_typetree_nodes=lambda: self.nodes) for pid in range(247)}
+
+    def test_independent_scan_checks_all_objects_and_pc_color_flags(self):
+        proof = native_managed_types(self.scene)
+        self.assertEqual(proof["mono_behaviours"], 247)
+        self.assertEqual(proof["non_native_labels"], 0)
+        self.assertEqual(proof["native_labels"], {"ColorRGBA": 247})
+        for label in ("Color", "Vector2", "Vector3", "Rect"):
+            self.nodes[0].m_Type = label
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "non-native PC managed label"):
+                native_managed_types(self.scene)
+        self.nodes[0].m_Type = "ColorRGBA"
+        self.nodes[0].m_MetaFlag = 0
+        with self.assertRaisesRegex(ValueError, "flags/layout differ"):
+            native_managed_types(self.scene)
+        self.scene.pop(("scene", 246))
+        with self.assertRaisesRegex(ValueError, "all 247"):
+            native_managed_types(self.scene)
+
+    def test_both_colors_match_original_raw_float32_and_reject_zeroed_values(self):
+        before, after = {}, {}
+        for pid, script, name, field, offset, rgba in (
+                (3911, 490, "GlowEffect", "glowTint", 36, (.09, .09, .09, 0.0)),
+                (4007, 502, "OnikujiResultPrizeObj", "rareColor_", 56, (1.0, .560784, .207843, 1.0))):
+            raw = bytearray(80)
+            struct.pack_into(">ii", raw, 12, 0, script)
+            struct.pack_into(">4f", raw, offset, *rgba)
+            source = struct.unpack_from(">4f", raw, offset)
+            before["scene", pid] = SimpleNamespace(type=SimpleNamespace(name="MonoBehaviour"),
+                                                   get_raw_data=lambda raw=raw: bytes(raw))
+            before["scene", script] = SimpleNamespace(tree={"m_ClassName": name})
+            tree = {field: dict(zip("rgba", source))}
+            after["scene", pid] = SimpleNamespace(read_typetree=lambda tree=tree: tree)
+        with patch("tools.verify_gacha_scene.read_tree", side_effect=lambda obj: (obj.tree, 0)):
+            proof = original_color_fields(before, after)
+            self.assertEqual({row["path_id"] for row in proof}, {3911, 4007})
+            for row in proof:
+                self.assertEqual(row["source_rgba"], row["pc_rgba"])
+                color = after["scene", row["path_id"]].read_typetree()[row["field"]]
+                original = color.copy()
+                color.update(dict.fromkeys("rgba", 0.0))
+                with self.subTest(field=row["field"]), self.assertRaisesRegex(ValueError, "differs from original PS3"):
+                    original_color_fields(before, after)
+                color.update(original)
 
 
 class SkillPlanningTests(unittest.TestCase):
@@ -146,6 +216,46 @@ class SkillStructureTests(unittest.TestCase):
 
 
 class InstallationTests(unittest.TestCase):
+    def test_existing_new_plate_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            delivery, target, receipt = root/"delivery", root/"target", root/"receipt/receipt.json"
+            plate, scene = "bundles/skillplate/new.unity3d", "bundles/scene/scene.unity3d"
+            delivery.mkdir()
+            for relative, data in ((plate, b"already present"), (scene, b"previous")):
+                path = target/relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            manifest = dict(skillplates=[dict(path=plate, install=True, sha256=plates.sha(b"replacement"))],
+                scene=dict(path=scene, install=True, sha256=plates.sha(b"new scene"), previous_sha256=plates.sha(b"previous")))
+            (delivery/plates.MANIFEST).write_text(json.dumps(manifest), "utf-8")
+            with patch.object(manager, "validate_delivery"), patch.object(manager, "verify_delivery"), patch.object(manager, "publish") as publish:
+                with self.assertRaisesRegex(ValueError, "refusing to overwrite existing plate"):
+                    manager.install(delivery, target, receipt)
+                publish.assert_not_called()
+            self.assertEqual((target/plate).read_bytes(), b"already present")
+            self.assertEqual((target/scene).read_bytes(), b"previous")
+            self.assertFalse(receipt.parent.exists())
+
+    def test_missing_scene_has_a_clear_error_before_any_install_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            delivery, target, receipt = root/"delivery", root/"target", root/"receipt/receipt.json"
+            delivery.mkdir()
+            for manifest in ({"skillplates": []}, {"skillplates": [], "scene": None}):
+                (delivery/plates.MANIFEST).write_text(json.dumps(manifest), "utf-8")
+                with self.subTest(manifest=manifest):
+                    with self.assertRaisesRegex(ValueError, "scene delivery is missing"):
+                        manager.install(delivery, target, receipt)
+                    with self.assertRaisesRegex(ValueError, "scene delivery is missing"):
+                        verify_delivery(delivery)
+            manifest["scene"] = {"path": "bundles/scene/4e70b111df605cff46bdd3d6f775c150.unity3d"}
+            (delivery/plates.MANIFEST).write_text(json.dumps(manifest), "utf-8")
+            with self.assertRaisesRegex(ValueError, "scene bundle is missing"):
+                verify_delivery(delivery)
+            self.assertFalse(target.exists())
+            self.assertFalse(receipt.parent.exists())
+
     def test_guarded_install_roundtrip_and_changed_file_refusal(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -199,6 +309,9 @@ class RealOfflineDeliveryTests(unittest.TestCase):
         result = verify_delivery(self.root)
         self.assertEqual(result["textures"], 87)
         self.assertEqual(result["shaders"], 4)
+        self.assertEqual(result["mono_behaviours"], 247)
+        self.assertEqual(result["non_native_labels"], 0)
+        self.assertEqual(result["original_colors"], 2)
         self.assertEqual(result["findings"], 0)
 
 

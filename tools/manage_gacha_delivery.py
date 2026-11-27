@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.build_gacha_skillplates import MANIFEST, sha, validate_delivery
-from tools.verify_gacha_scene import verify_delivery
+from tools.verify_gacha_scene import scene_record, verify_delivery
 
 
 def target_path(root: Path, relative: str) -> Path:
@@ -48,6 +48,8 @@ def publish(path: Path, blob: bytes, replace: bool) -> None:
 
 
 def install(delivery: Path, target: Path, receipt: Path) -> dict:
+    manifest = json.loads((delivery / MANIFEST).read_text("utf-8"))
+    scene = scene_record(manifest)
     validate_delivery(delivery)
     verify_delivery(delivery)
     if receipt.exists() or receipt.parent.exists():
@@ -55,8 +57,7 @@ def install(delivery: Path, target: Path, receipt: Path) -> dict:
     for protected in (delivery, target):
         if receipt.parent.resolve().is_relative_to(protected.resolve()) or protected.resolve().is_relative_to(receipt.parent.resolve()):
             raise ValueError("receipt must be outside delivery and target")
-    manifest = json.loads((delivery / MANIFEST).read_text("utf-8"))
-    rows = [r for r in manifest["skillplates"] if r["install"]] + [manifest["scene"]]
+    rows = [r for r in manifest["skillplates"] if r["install"]] + [scene]
     state = dict(schema_version=1, target=str(target.resolve()), status="installing", files=[])
     # Preflight every path and original before any target write.
     for index, row in enumerate(rows):
