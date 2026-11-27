@@ -26,8 +26,8 @@ S01	auth/login	dedicated_handler	app.business.gameplay	guarded	专用处理器�
 S01	auth/refreshToken	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/registerName	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S08	battle/captchaVsBattle	explicit_failure	app.business.placeholders	placeholder_battle_captchaVsBattle	缺少 challenge validation and battle admission
-S08	battle/executeBattle	dedicated_handler	app.business.story_quest	route	普通恶鬼、VS、大合战与story/1/1/1真实owned遭遇；其他模式委派，第一章原PC待回归
-S08	battle/getRaidBossDetail	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
+S08	battle/executeBattle	dedicated_handler	app.business.story_tutorial	route	普通恶鬼/VS/大合战、前两话20章及教学十格；战报技能1/2/3、玩家技能数与全队攻击峰值已修；恶鬼/大合战击破即停；客户端待批次回归
+S08	battle/getRaidBossDetail	dedicated_handler	app.business.raid_battles	call	真实首领状态；家宝按jewelReward查reward02_battle合法item08，99引用中97池含家宝；均匀分布为本服策略
 S08	battle/getRaidBossEntries	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRaidBossLogs	dedicated_handler	app.business.raid_battles	call	专用处理器；支持范围和验收见功能台账
 S08	battle/getRivals2	dedicated_handler	app.business.normal_vs	handler	普通VS按原邻国表匹配真人；本地不足3补模拟CPU，其他环境关闭CPU
@@ -46,7 +46,7 @@ S11	common/getBriefOfNationalPower	contract_default	app.business.placeholders	pl
 S06	common/getCharacters	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	common/getEquips	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S11	common/getEventStatuses	dedicated_handler	app.business.gigantic_raids	handler	本服定时大合战排期／参战状态；其他活动未恢复
-S11	common/getLoginStampSheet	dedicated_handler	app.business.gameplay	guarded	本服每月14格签到计划与已存收据；不是原服活动恢复
+S11	common/getLoginStampSheet	dedicated_handler	app.business.gameplay	guarded	本服每月14格计划及已存收据；stampCount为bundle double；查询仅token，不发奖
 S01	common/getPlayerCogid	dedicated_handler	app.business.gameplay	guarded	本服会话身份兼容；不是原 COG 平台接入
 S02	common/getPlayerEntity	dedicated_handler	app.business.gameplay	guarded	受限消费点仅返回 playerId；不是完整玩家快照
 S02	common/getPlayerParams	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
@@ -61,7 +61,7 @@ S03	common/increasePlayerLevel	dedicated_handler	app.business.gameplay	guarded	�
 S01	common/periodicInquiry	dedicated_handler	app.business.periodic	handler	专用处理器；支持范围和验收见功能台账
 S09	common/recordChat	contract_default	app.business.placeholders	placeholder_common_recordChat	仅契约默认回包；未实现玩法
 S03	common/solvePlayerLevelCap	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S11	common/stampLoginSheet	dedicated_handler	app.business.gameplay	guarded	本服日界线、每日一次、奖励与收据同笔保存；自动签到资源截上限
+S11	common/stampLoginSheet	dedicated_handler	app.business.gameplay	guarded	本服月签到；资源直发至maxAmount、精确超额入箱；可选身份同日同计划512条FIFO重放，无身份同日仍失败，客户端待批次回归
 S09	community/bbs/closeBbs	contract_default	app.business.placeholders	placeholder_community_bbs_closeBbs	仅契约默认回包；未实现玩法
 S09	community/bbs/closeThread	contract_default	app.business.placeholders	placeholder_community_bbs_closeThread	仅契约默认回包；未实现玩法
 S09	community/bbs/createBbs	contract_default	app.business.placeholders	placeholder_community_bbs_createBbs	仅契约默认回包；未实现玩法
@@ -126,8 +126,8 @@ S06	deck/getDecks	dedicated_handler	app.business.gameplay	guarded	专用处理�
 S06	deck/getFormation	contract_default	app.business.placeholders	placeholder_deck_getFormation	仅契约默认回包；未实现玩法
 S06	deck/getProtectedCharacterIds	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/getProtectedEquipIds	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S06	deck/gradeUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通进化原表费用/概率、成功/失败消耗和已有技能解锁；无随机觉醒池/辅助道具/转生，重置细则待验证
-S06	deck/gradeUpEquip	contract_default	app.business.placeholders	placeholder_deck_gradeUpEquip	仅契约默认回包；未实现玩法
+S06	deck/gradeUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通进化原费用/概率；已有技能跨门槛解锁，老空槽成功跨G2/G4/G6按真实刷新池补槽；均匀选技为本服策略，客户端待批次回归
+S06	deck/gradeUpEquip	explicit_failure	app.business.placeholders	placeholder_deck_gradeUpEquip	缺少 武具进化尚未开放，未消耗武具或资源
 S06	deck/inheritCharacterSkill	dedicated_handler	app.business.gameplay	guarded	普通对应槽技能继承、原表资格/费用/概率；成功技能回1级，点数生产细节为本服规则
 S06	deck/powerUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通武将强化成功链；费用/材料/成长同次保存；随机成功与活动未接入，原服属性算法待验证
 S06	deck/powerUpEquip	dedicated_handler	app.business.gameplay	guarded	普通武具强化费用/经验/材料/库存同次保存；rank1，三围曲线为本服策略，原服公式待验证
@@ -136,11 +136,11 @@ S06	deck/sellEquips	dedicated_handler	app.business.gameplay	guarded	专用处理
 S06	deck/sellTactics	contract_default	app.business.placeholders	placeholder_deck_sellTactics	仅契约默认回包；未实现玩法
 S06	deck/setCharacterProtect	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/setCharacterVoice	contract_default	app.business.placeholders	placeholder_deck_setCharacterVoice	仅契约默认回包；未实现玩法
-S06	deck/setDecks	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S06	deck/setDecks	dedicated_handler	app.business.gameplay	guarded	保存拒绝同编队重复武具/空人槽挂装；生产与旅交易读旧非法武具时忽略且不改档，智略不重复加Add
 S06	deck/setEquipProtect	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/setFormation	contract_default	app.business.placeholders	placeholder_deck_setFormation	仅契约默认回包；未实现玩法
-S06	deck/setSkillSlot	contract_default	app.business.placeholders	placeholder_deck_setSkillSlot	仅契约默认回包；未实现玩法
-S06	deck/setSkillcoins	contract_default	app.business.placeholders	placeholder_deck_setSkillcoins	仅契约默认回包；未实现玩法
+S06	deck/setSkillSlot	explicit_failure	app.business.placeholders	placeholder_deck_setSkillSlot	缺少 技能刷新尚未开放，未扣除技能币或点券
+S06	deck/setSkillcoins	explicit_failure	app.business.placeholders	placeholder_deck_setSkillcoins	缺少 技能币兑换尚未开放，未消耗武将
 S06	deck/transferStoreCharacters	contract_default	app.business.placeholders	placeholder_deck_transferStoreCharacters	仅契约默认回包；未实现玩法
 S03	depletionmission/drawDepletionItem	contract_default	app.business.placeholders	placeholder_depletionmission_drawDepletionItem	仅契约默认回包；未实现玩法
 S03	depletionmission/exchangeDepletionPoint	contract_default	app.business.placeholders	placeholder_depletionmission_exchangeDepletionPoint	仅契约默认回包；未实现玩法
@@ -163,8 +163,8 @@ S09	friend/task/accelerateFriendProduceTask	dedicated_handler	app.business.frien
 S09	friend/task/completeFriendTasks	dedicated_handler	app.business.friend_production	call_friend	同事务给双方完整同额奖励、消耗一轮且续产；分配/日次数属兼容策略
 S09	friend/updateFriendData	dedicated_handler	app.business.social_services	read	专用处理器；支持范围和验收见功能台账
 S09	friend/visitFriendMap	dedicated_handler	app.business.friend_production	call_friend	原小姓与奖励菜单字段；不虚构访问赠礼
-S08	giganticRaidBoss/entryGiganticRaidBoss	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
-S08	giganticRaidBoss/getGiganticRaidBossBattleResult	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
+S08	giganticRaidBoss/entryGiganticRaidBoss	dedicated_handler	app.business.gigantic_raids	call_giant	正常报名校验任务派生unlockGiganticRaidBoss与困难20级；无权限模型仅为内部最小夹具边界
+S08	giganticRaidBoss/getGiganticRaidBossBattleResult	dedicated_handler	app.business.gigantic_raids	call_giant	已提交操作的additionalResult只读重放；真实幸运/每阶段参与独立reward/toInbox，缺池pending不在查询发奖
 S08	giganticRaidBoss/getGiganticRaidBossEventResult	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
 S08	giganticRaidBoss/getGiganticRaidBossInformation	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
 S09	inbox/getParcels	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
@@ -186,11 +186,11 @@ S11	plugin/buyPluginTime	contract_default	app.business.placeholders	placeholder_
 S11	plugin/getPluginData	dedicated_handler	app.business.gameplay	guarded	已存设置/时长可读；不生产挂机权益
 S11	plugin/getPluginLog	dedicated_handler	app.business.gameplay	guarded	诊断日志；不是战果或奖励账本
 S11	plugin/setPluginData	contract_default	app.business.placeholders	placeholder_plugin_setPluginData	仅契约默认回包；未实现玩法
-S06	politic/boosterPack/buy	contract_default	app.business.placeholders	placeholder_politic_boosterPack_buy	仅契约默认回包；未实现玩法
-S06	politic/boosterPack/buyWithItem	contract_default	app.business.placeholders	placeholder_politic_boosterPack_buyWithItem	仅契约默认回包；未实现玩法
+S06	politic/boosterPack/buy	explicit_failure	app.business.placeholders	placeholder_politic_boosterPack_buy	缺少 卡包购买尚未开放，未扣除点券
+S06	politic/boosterPack/buyWithItem	explicit_failure	app.business.placeholders	placeholder_politic_boosterPack_buyWithItem	缺少 道具卡包购买尚未开放，未消耗道具
 S06	politic/boosterPack/getRemains	contract_default	app.business.placeholders	placeholder_politic_boosterPack_getRemains	仅契约默认回包；未实现玩法
-S04	politic/building/conflateBuilding	dedicated_handler	app.business.gameplay	guarded	主城 488 条品级关系；原最大等级/材料资格，新实例重置采用兼容策略
-S04	politic/building/deployBuilding	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S04	politic/building/conflateBuilding	dedicated_handler	app.business.gameplay	guarded	主城488条品级关系及原材料门槛；可选operationId共享512条FIFO，材料/药剂/新实例/收据同次CAS，重置为本服策略
+S04	politic/building/deployBuilding	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
 S04	politic/building/getBuildCounts	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S04	politic/building/getBuildingFabrics	contract_default	app.business.placeholders	placeholder_politic_building_getBuildingFabrics	仅契约默认回包；未实现玩法
 S04	politic/building/getBuildingLevels	contract_default	app.business.placeholders	placeholder_politic_building_getBuildingLevels	仅契约默认回包；未实现玩法
@@ -198,10 +198,10 @@ S04	politic/building/getBuildings	contract_default	app.business.placeholders	pla
 S04	politic/building/getDrafts	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S05	politic/building/getHarvestCounts	contract_default	app.business.placeholders	placeholder_politic_building_getHarvestCounts	仅契约默认回包；未实现玩法
 S05	politic/building/getProductsByBuilding	dedicated_handler	app.business.gameplay	guarded	配方查询与开工共享门槛；田地、伐木所和炼铁所的 15 分钟基础配方提前开放
-S04	politic/building/levelUpBuilding	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/building/levelUpBuildingCollectively	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/building/levelUpBuildings	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/building/putInBuildings	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S04	politic/building/levelUpBuilding	dedicated_handler	app.business.gameplay	guarded	三种升级按原费用/经验/内政点；可选operationId共享主城512条FIFO与完整原回包，可选expectedLevel，客户端待批次回归
+S04	politic/building/levelUpBuildingCollectively	dedicated_handler	app.business.gameplay	guarded	三种升级按原费用/经验/内政点；可选operationId共享主城512条FIFO与完整原回包，可选expectedLevel，客户端待批次回归
+S04	politic/building/levelUpBuildings	dedicated_handler	app.business.gameplay	guarded	三种升级按原费用/经验/内政点；可选operationId共享主城512条FIFO与完整原回包，可选expectedLevel，客户端待批次回归
+S04	politic/building/putInBuildings	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
 S04	politic/building/raiseBuildingEventOfBattle	contract_default	app.business.placeholders	placeholder_politic_building_raiseBuildingEventOfBattle	仅契约默认回包；未实现玩法
 S04	politic/building/resolveBuildingEvent	contract_default	app.business.placeholders	placeholder_politic_building_resolveBuildingEvent	仅契约默认回包；未实现玩法
 S03	politic/edict/changeState	contract_default	app.business.placeholders	placeholder_politic_edict_changeState	仅契约默认回包；未实现玩法
@@ -209,29 +209,29 @@ S03	politic/edict/getMissionsInProgress	contract_default	app.business.placeholde
 S03	politic/edict/raiseMission	contract_default	app.business.placeholders	placeholder_politic_edict_raiseMission	仅契约默认回包；未实现玩法
 S03	politic/edict/setWorkingValue	contract_default	app.business.placeholders	placeholder_politic_edict_setWorkingValue	仅契约默认回包；未实现玩法
 S07	politic/errantry/call3	dedicated_handler	app.business.gameplay	guarded	未到期按journeyId中止；本服不退款/不发奖，收据防重；原服中止规则待验证
-S07	politic/errantry/getStatus3	dedicated_handler	app.business.gameplay	guarded	持久旅次、编队智略、到期时间；兼容入口另读原表选项，不写旅次或免费补点
+S07	politic/errantry/getStatus3	dedicated_handler	app.business.gameplay	guarded	六路线持久旅次/到期与编队智略；人物和合格武具只计一次已含Add总值，旧非法武具忽略不改档
 S07	politic/errantry/receive3	dedicated_handler	app.business.gameplay	guarded	到期和journeyId校验、冻结结果整批入库与收据；满仓保留待领；可连续出发
-S07	politic/errantry/send3	dedicated_handler	app.business.gameplay	guarded	普通主城六路线原表费用/时长/门槛；可信内政队与合格武具智略，本服抽样；操作收据与出发同次CAS
+S07	politic/errantry/send3	dedicated_handler	app.business.gameplay	guarded	六路线原费用/时长/门槛；可信编队/合格武具智略不重复加Add，本服抽样；出发与收据同次CAS
 S05	politic/fixMapProduct	contract_default	app.business.placeholders	placeholder_politic_fixMapProduct	仅契约默认回包；未实现玩法
 S11	politic/kokugi/addPoint	contract_default	app.business.placeholders	placeholder_politic_kokugi_addPoint	仅契约默认回包；未实现玩法
 S11	politic/kokugi/develop	contract_default	app.business.placeholders	placeholder_politic_kokugi_develop	仅契约默认回包；未实现玩法
 S11	politic/kokugi/getStatus	contract_default	app.business.placeholders	placeholder_politic_kokugi_getStatus	仅契约默认回包；未实现玩法
 S06	politic/lottery/getSouls	dedicated_handler	app.business.gameplay	guarded	读取已存七色魂余额；正常抽签见 ordinary-lottery-20261125.md
-S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	原表权重、扣魂和原子发奖；兼容客户端每次点击operationId防重，旧无nonce请求拒绝；初始技能/特殊规则仍缺
+S06	politic/lottery/lot	dedicated_handler	app.business.gameplay	guarded	原池扣魂发奖；三槽G2/G4/G6真实技能ID均匀兜底为本服策略；2048条FIFO内重放，旧无nonce拒绝，原服固有技/概率待验证
 S04	politic/map/cleanup	contract_default	app.business.placeholders	placeholder_politic_map_cleanup	仅契约默认回包；未实现玩法
 S04	politic/map/getBackgrounds	contract_default	app.business.placeholders	placeholder_politic_map_getBackgrounds	仅契约默认回包；未实现玩法
 S04	politic/map/getMap	contract_default	app.business.placeholders	placeholder_politic_map_getMap	仅契约默认回包；未实现玩法
 S04	politic/map/getMapData	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/map/relocateEnded	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S04	politic/map/relocateEnded	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
 S04	politic/map/setBackground	contract_default	app.business.placeholders	placeholder_politic_map_setBackground	仅契约默认回包；未实现玩法
 S04	politic/map/setMapName	contract_default	app.business.placeholders	placeholder_politic_map_setMapName	仅契约默认回包；未实现玩法
 S04	politic/map/setMapName2	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/map/switchMap	contract_default	app.business.placeholders	placeholder_politic_map_switchMap	仅契约默认回包；未实现玩法
+S04	politic/map/switchMap	explicit_failure	app.business.placeholders	placeholder_politic_map_switchMap	缺少 地图切换尚未开放，当前地图未改变
 S03	politic/mission/changeState	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S03	politic/mission/getMissionsInProgress	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S03	politic/mission/getStatesFromAllMissions	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S03	politic/mission/setWorkingValue	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S06	politic/mypage/claimReward	contract_default	app.business.placeholders	placeholder_politic_mypage_claimReward	仅契约默认回包；未实现玩法
+S06	politic/mypage/claimReward	explicit_failure	app.business.placeholders	placeholder_politic_mypage_claimReward	缺少 九宫格领奖尚未开放，未发放或消耗奖励资格
 S11	politic/mypage/getArtifactSeries	contract_default	app.business.placeholders	placeholder_politic_mypage_getArtifactSeries	仅契约默认回包；未实现玩法
 S11	politic/mypage/getArtifactSeriesReward	contract_default	app.business.placeholders	placeholder_politic_mypage_getArtifactSeriesReward	仅契约默认回包；未实现玩法
 S11	politic/mypage/getCharacterCollection	contract_default	app.business.placeholders	placeholder_politic_mypage_getCharacterCollection	仅契约默认回包；未实现玩法
@@ -247,7 +247,7 @@ S06	politic/mypage/getNineGridInfo	contract_default	app.business.placeholders	pl
 S02	politic/mypage/getPlayerProfile	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S11	politic/mypage/getPlayerRecords	contract_default	app.business.placeholders	placeholder_politic_mypage_getPlayerRecords	仅契约默认回包；未实现玩法
 S11	politic/mypage/migrate	contract_default	app.business.placeholders	placeholder_politic_mypage_migrate	仅契约默认回包；未实现玩法
-S06	politic/mypage/playNineGridGacha	contract_default	app.business.placeholders	placeholder_politic_mypage_playNineGridGacha	仅契约默认回包；未实现玩法
+S06	politic/mypage/playNineGridGacha	explicit_failure	app.business.placeholders	placeholder_politic_mypage_playNineGridGacha	缺少 九宫格抽取尚未开放，未扣除资源
 S02	politic/mypage/setSelfIntroduction	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S03	politic/mypage/takeLesson	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S11	politic/mypage/useEventcode	contract_default	app.business.placeholders	placeholder_politic_mypage_useEventcode	仅契约默认回包；未实现玩法
@@ -261,21 +261,21 @@ S07	politic/shop/getShopItemsCredit	contract_default	app.business.placeholders	p
 S07	politic/shop/getShopItemsFromNationalPower	contract_default	app.business.placeholders	placeholder_politic_shop_getShopItemsFromNationalPower	仅契约默认回包；未实现玩法
 S04	politic/shop/sellBuildings	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	politic/support_item/getPotions	dedicated_handler	app.business.gameplay	guarded	仅查询药品；使用药品另计
-S06	politic/support_item/useDopingItem	dedicated_handler	app.business.gameplay	guarded	原20种能力石整批使用；角色总值/Add和道具同次保存；超上限整批拒绝，无请求操作身份
-S06	politic/support_item/useDopingRemoveItem	dedicated_handler	app.business.gameplay	guarded	原拆除铃清除Add并按原预览返单属性石；非整除拒绝，无请求操作身份
+S06	politic/support_item/useDopingItem	dedicated_handler	app.business.gameplay	guarded	原20种能力石整批使用；可选operationId与宝珠共享512条FIFO，无身份仍逐次消耗；超上限整批拒绝，客户端待批次回归
+S06	politic/support_item/useDopingRemoveItem	dedicated_handler	app.business.gameplay	guarded	原拆除铃清除Add并按预览返单属性石；非整除拒绝，不在本批显式身份收据范围
 S06	politic/support_item/usePotions	dedicated_handler	app.business.gameplay	guarded	单瓶中回复药或全回复药；同次保存点数和扣瓶结果
-S06	politic/support_item/useSkillPotion	dedicated_handler	app.business.gameplay	guarded	原技能宝珠、下一等级经验列及演进链；支持原PC全数/大批使用，跨阶结算细节待验证
-S05	politic/task/accelerateProduceTask	dedicated_handler	app.business.gameplay	guarded	自己生产按原加速表扣朱魂币、更新 dueTime；不提前发奖
+S06	politic/support_item/useSkillPotion	dedicated_handler	app.business.gameplay	guarded	原宝珠/成长链与1起字符串slot，支持全数；可选operationId与能力石共享512条FIFO，无身份仍逐次消耗
+S05	politic/task/accelerateProduceTask	dedicated_handler	app.business.gameplay	guarded	原加速表扣费更新dueTime；显式512条FIFO，旧无身份120秒滑动防重，同体新点击不可区分；客户端待批次回归
 S05	politic/task/cancelTasks	dedicated_handler	app.business.gameplay	guarded	手动/固定生产取消，无退款；自动计时通过收纳停止
 S04	politic/task/completeTasks	dedicated_handler	app.business.gameplay	guarded	主城全部配方收获、特殊入账、自动续产及有限耐久；抽选/道路/技能叠加有明确兼容策略
 S04	politic/task/getTasksInCurrentMap	contract_default	app.business.placeholders	placeholder_politic_task_getTasksInCurrentMap	仅契约默认回包；未实现玩法
-S04	politic/task/progressBuildTask	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/task/submitBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/task/submitBuildTask	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S04	politic/task/submitBulkBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S04	politic/task/progressBuildTask	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
+S04	politic/task/submitBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
+S04	politic/task/submitBuildTask	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
+S04	politic/task/submitBulkBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
 S05	politic/task/submitBulkProduceTasks	dedicated_handler	app.business.gameplay	guarded	已支持资源配方的一键开工；逐栋扣费、整批提交
 S05	politic/task/submitProduceTask	dedicated_handler	app.business.gameplay	guarded	手动入口按建筑/配方校验；任务 5 的 10 秒田地配方仅可成功收获一次
-S04	politic/task/submitSerialBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S04	politic/task/submitSerialBuildAndComplete	dedicated_handler	app.business.gameplay	guarded	登记主城写RPC可选operationId，共享512条成功FIFO；费用/状态/完整原回包同次CAS，无身份仍按原协议，客户端待批次回归
 S04	politic/task/submitSerialBuildTask	contract_default	app.business.placeholders	placeholder_politic_task_submitSerialBuildTask	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/call	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_call	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/getFleet	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_getFleet	仅契约默认回包；未实现玩法
@@ -284,28 +284,28 @@ S07	politic/waterborneTrade/getStatus	contract_default	app.business.placeholders
 S07	politic/waterborneTrade/receive	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_receive	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/send	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_send	仅契约默认回包；未实现玩法
 S07	politic/waterborneTrade/sendWithFriends	contract_default	app.business.placeholders	placeholder_politic_waterborneTrade_sendWithFriends	仅契约默认回包；未实现玩法
-S08	quest/checkCompleteQuestEx	dedicated_handler	app.business.story_quest	route	第一章真实胜利+15付费步发A/B/C：两武将及5000金钱；满仓转投/永久防重，D/none未发
+S08	quest/checkCompleteQuestEx	dedicated_handler	app.business.story_tutorial	route	前两话首通/补欠/重通/整话及教学奖励；永久账本与满仓转投，第三话以后及整篇未开放
 S08	quest/checkEmergencyQuest	contract_default	app.business.placeholders	placeholder_quest_checkEmergencyQuest	仅契约默认回包；未实现玩法
 S08	quest/clearObstacle	explicit_failure	app.business.placeholders	placeholder_quest_clearObstacle	缺少 authorized obstacle producer and settlement
-S08	quest/executeQuestEx	dedicated_handler	app.business.story_quest	route	仅story/1/1/1真实扣MP、15步/恶鬼发现/稳定操作收据同事务；其余巡检不改
+S08	quest/executeQuestEx	dedicated_handler	app.business.story_tutorial	route	前两话20章及教学十格真实付费/收据；恶鬼提醒持久绑定目标，避开事件3/6/7，物品2格保留奖励并可同格提醒
 S08	quest/executeQuestEx2	explicit_failure	app.business.placeholders	placeholder_quest_executeQuestEx2	缺少 verified caller and stable logical step identity
-S08	quest/getAutoStep	contract_default	app.business.placeholders	placeholder_quest_getAutoStep	仅契约默认回包；未实现玩法
-S08	quest/getChapterData	dedicated_handler	app.business.story_quest	route	第一话area1真实步数/首通；其他区域旧巡检投影，不置整话完成
-S08	quest/getQuestBossPunish	dedicated_handler	app.business.story_quest	route	第一章已存run对应巡检兼容脚本；只读不发奖，原文未恢复
-S08	quest/getQuestCompleteFlags	dedicated_handler	app.business.story_quest	route	第一章不标整话/整篇完成；旧巡检其余旗标保留，无发奖资格
-S08	quest/getQuestEncount	dedicated_handler	app.business.story_quest	route	第一章owned待战/待领奖只读恢复；其余巡检委派，无查询生成
+S08	quest/getAutoStep	dedicated_handler	app.business.story_tutorial	route	本服只读能力扩展；原PC按钮以executeQuestEx逐步扣点，不在查询里推进
+S08	quest/getChapterData	dedicated_handler	app.business.story_tutorial	route	前两话20章及教学十格只读投影；复刷返回当前run真实步数，历史complete与永久收集保留
+S08	quest/getQuestBossPunish	dedicated_handler	app.business.story_tutorial	route	前两话run恢复脚本；已领可付费重刷；只读不发奖，原文未恢复
+S08	quest/getQuestCompleteFlags	dedicated_handler	app.business.story_tutorial	route	前两话每话十章及教学真实完成事实；第3-5话仅内容前置包未开放
+S08	quest/getQuestEncount	dedicated_handler	app.business.story_tutorial	route	前两话owned待战及教学优先恢复；不创建遭遇；当前目标通知支持跨章重登与稳定身份重放
 S08	quest/getQuestEncountWorks	contract_default	app.business.placeholders	placeholder_quest_getQuestEncountWorks	仅契约默认回包；未实现玩法
-S08	quest/getQuestProgress	dedicated_handler	app.business.story_quest	route	第一章真实run及旧巡检/教学进度只读投影；不创建参与记录
-S08	quest/getQuestRewardOpenFlags	dedicated_handler	app.business.story_quest	route	第一章未完成整话，话奖励仍关闭；不创建奖励记录
+S08	quest/getQuestProgress	dedicated_handler	app.business.story_tutorial	route	真实run与教学只读恢复；已完成章新run从0付费重刷，不在查询创建run
+S08	quest/getQuestRewardOpenFlags	dedicated_handler	app.business.story_tutorial	route	前两话整话奖励永久已发账本投影bool；只读不发奖
 S08	quest/getRandomQuestRanking	contract_default	app.business.placeholders	placeholder_quest_getRandomQuestRanking	仅契约默认回包；未实现玩法
-S08	quest/openQuest	dedicated_handler	app.business.local_quest_menu	open_closed_mode	正常unlockQuest资格、story/1/1/1只读入口；已登录event/event2/event3/random/random2菜单探测返回关闭态空映射，不读写存档；其余委派
+S08	quest/openQuest	dedicated_handler	app.business.local_quest_menu	open_closed_mode	unlockQuest资格、前两话20章及原教学边界；五类活动/随机菜单关闭态，不读写存档；第3-5话未开放
 S08	quest/openTreasureBox	explicit_failure	app.business.placeholders	placeholder_quest_openTreasureBox	缺少 owned treasure encounter and verified reward selection
 S08	quest/useSoulToStep	explicit_failure	app.business.placeholders	placeholder_quest_useSoulToStep	缺少 verified soul cost and stable logical step identity
-S11	ranking/getBriefOfBattle	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfBattle	仅契约默认回包；未实现玩法
-S11	ranking/getBriefOfBattleDaily	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfBattleDaily	仅契约默认回包；未实现玩法
+S11	ranking/getBriefOfBattle	dedicated_handler	app.business.normal_vs	call	同源普通VS本国个人周战绩积分榜；brief.score/rank/lastRank，不混恶鬼积分；客户端待批次回归
+S11	ranking/getBriefOfBattleDaily	dedicated_handler	app.business.normal_vs	call	同源普通VS本国个人日战绩积分榜；未入榜rank=-1/score=0；客户端待批次回归
 S11	ranking/getBriefOfBrawn	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfBrawn	仅契约默认回包；未实现玩法
 S11	ranking/getBriefOfCountriesInGiganticRaidBoss	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
-S11	ranking/getBriefOfCountryBattle	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfCountryBattle	仅契约默认回包；未实现玩法
+S11	ranking/getBriefOfCountryBattle	dedicated_handler	app.business.normal_vs	call	同源普通VS国家当天胜率；timestamp为UTC +0000格式，无国家上期快照lastRank=-1
 S11	ranking/getBriefOfDedication	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfDedication	仅契约默认回包；未实现玩法
 S11	ranking/getBriefOfDedicationMonthly	contract_default	app.business.placeholders	placeholder_ranking_getBriefOfDedicationMonthly	仅契约默认回包；未实现玩法
 S11	ranking/getBriefOfGiganticRaidBoss	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账

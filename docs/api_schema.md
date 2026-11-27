@@ -1,5 +1,33 @@
 # 本批服务端字段来源与边界
 
+## 2026-11-27 第一波合并后的现行契约
+
+代码基线：main `5f9e5ebd33f4413dccfdf0dd971d094dd2b67f12`，含PR #137/#139/#140/#141/#143/#144/#145/#146/#147/#148。未找到生成本Markdown的脚本；本节按现行handler及各批字段证据手工核对，路由快照另由export_system_status.py生成。以下bundle均为原客户端消费／原表证据，不把本轮文档核对写成客户端动态实测；新增行为均为**客户端待批次回归**，未部署。下文逐日记录保留各批证据，涉及旧实现的结论以本节为准。
+
+| 接口／字段或行为 | 来源 | 当前范围及限制 |
+| --- | --- | --- |
+| `politic/lottery/lot.characters.<序号>.skills.0/1/2.{id,learning,level,exp,visible}` | bundle（字段及门槛消费）；待验证（生成策略） | 新G1卡从真实skillRefreshG2/G4/G6选三槽，learning=2/4/6；SERVER_COMPAT_SKILL_POLICY为均匀、去重及保守继承资格过滤，不是原服固有技／概率。初始level=1、exp=0、visible=true为本服策略；旧测试目录未声明刷新表时可保留空槽。 |
+| `deck/gradeUpCharacter.learningSkills`、`characterData.skills` | bundle（DeckConflate_Evo／CharacterStatus）；待验证（补槽策略） | 已有预设按保存门槛解锁；老空技卡仅在成功跨G2/G4/G6时补该门槛空槽并返回觉醒映射，失败不补、不覆盖旧技能，不生成未知G8池。 |
+| `ordinaryLotteryReceiptsV1/ordinaryLotteryReceiptOrderV1` | 待验证（本服内部存档，不进wire） | 2048条显式FIFO取代满额硬停；窗口内同ID同意图精确重放，冲突拒绝、失败不淘汰；旧无nonce抽签仍拒绝，淘汰身份无无限期保护。 |
+| 恶鬼／VS／大合战 `information.<side>.characters.<战位>.skills.1/2/3` | bundle（BattleLogManager.Character） | 战报键为1起，库存仍为0/1/2，解算仍按库存数字槽排序；只在投影时转换，不二次移动物语槽。恶鬼武具三围及原生eskill已接，未知条件／未支持效果不发动；恶鬼／大合战保持击破即停。 |
+| `result.record.skillCount.value/update`、`maxAttack.value/update` | bundle（BattleResultManager）；待验证（统计计算口径） | 三模式取本场玩家阵营实际技能发动数及玩家全队攻击总和峰值，包含已支持武具；不把敌方技能计入，不用单卡峰值。 |
+| 恶鬼 `result` 中既有家宝奖励映射 | bundle（raidBoss.jewelReward→reward02_battle→item08）；待验证（分布） | 99个非空引用全部存在，97池含合法家宝，2池仅item16；另5池混item04。只从启用category=jewel的合法条目去重均匀抽取，空／缺／无家宝池不造替代品，原服精确掉率仍待验证。 |
+| `ranking/getBriefOfBattle`、`getBriefOfBattleDaily`、`getBriefOfCountryBattle` 的 `brief.score/rank/lastRank`、国家根 `timestamp` | bundle（mypageRankingWindow） | 同源详细周／日积分榜和国家当天胜率榜；国家时间严格为yyyy-MM-ddTHH:mm:ss+0000。无国家历史快照时lastRank=-1；未入个人榜rank=-1、score=0。不凭HTML奖励消费者补造unit/ranksize/isCurrent。 |
+| 主城12条登记写RPC请求 `operationId`；三种升级可选 `expectedLevel` | 待验证（本服兼容请求扩展） | 覆盖建造／施工、三种升级、进化、道路、移动／收纳／部署，完整名单见[主城专项](analysis/audit-batch3-city-replay-20261127.md)。32位小写hex身份绑定API及除token／operationId外全部参数；expectedLevel在批量／连续升级逐建筑检查。无身份仍按原协议逐次执行，不外推到出售等其他入口。 |
+| `cityWriteOperationsV1.{order,receipts}` | 待验证（本服内部存档） | 共用512条成功FIFO，费用／状态／完整原成功回包同次CAS保存；重放不执行动作、不保存、不刷新年龄。内部api/intent/response/responseDigest不进wire，保留数字根道路回包与原now；512是条数上限，非字节上限。 |
+| `politic/task/accelerateProduceTask` 请求 `operationId/expectedDueTime`，内部 `productionAccelerationReceiptsV1` | 待验证（本服兼容请求／存档） | 显式身份512条FIFO，换token可重放；旧PC无身份按任务代次和目标时间采用120秒滑动防重，完全同体新点击仍可能被当作重发。超窗／已淘汰ID无永久保证，内部收据不进wire。 |
+| `politic/support_item/useDopingItem/useSkillPotion` 请求 `operationId`，内部 `itemUseOperationsV1` | 待验证（本服兼容请求／存档） | 两入口共用512条FIFO，意图绑定API及业务参数／JSON类型，重放完整成功响应且不保存、不再扣道具或成长。原PC无身份仍允许合法同参连续使用；拆除铃未纳入新增收据；兼容客户端须在HTTP重试前生成一次身份。 |
+| `common/stampLoginSheet` 请求 `operationId`；`accountProgress.loginStampOperationsV1` | 待验证（本服兼容请求／存档） | 独立512条FIFO；同日同ID同计划重放原成功，其他ID／无ID同日仍失败，旧ID跨日或计划冲突拒绝。getLoginStampSheet仍只允许token，既有stampCount保持bundle double。 |
+| 月签到既有 `loginSheet/stampCount/nextStampDate` 及满仓交付 | bundle（字段／消费）；待验证（溢流策略） | 月计划cap路径按maxAmount直发，精确超额经既有收件箱转投；盖章、库存、包裹及可选收据同次保存。响应不新增toInbox，loginSheet仍给完整奖额；注入计划reject语义和指纹不变，不写成原服活动恢复。 |
+| 大合战报名／新出击资格；`additionalResult.chain/chainBonus/chainId/bonusContributePoint/contributePoint/punishPoint/reward/toInbox` | bundle（任务解锁位、Addition消费者、原奖励表）；待验证（结算时点／映射策略） | 真实任务权限校验unlockGiganticRaidBoss，困难20级；幸运命中用数值字符串索引0投影次数／原幸运行ID／贡献点，物品独立放reward/toInbox，不重复payment。参与奖为每活动每阶段首次有伤害攻击发一次的本服策略，原服时点待验证。 |
+| `giganticRaidsV1.events[event].extraRewards`、`ONISOUL_GIGANTIC_REWARD_TABLE` | 待验证（内部存档／加载配置，非HTTP字段） | 114行reward15原池已找回，65个参与与8个去重幸运引用核对；未由本轮安装。缺池保留pending，补池后同活动下一次新出击兑现，旧操作重放／查询不发奖；reward15_01基础池及独立排行／期末奖未接。 |
+| 八条危险写占位的既有 `succeeded=false/errorReason` | bundle（错误消费者）；待验证（关闭策略） | 技能刷新／技能币／武具进化／地图切换／两种卡包／九宫格抽取及领奖明确拒绝且不扣费。local-test现有LocalPaidBooster可覆盖buy，其他七条不因此开放。 |
+| `quest/getChapterData` 当前run步数；步进 `eventInfo.eventType/rewardInfo/bonusInfo/toInbox/encountInfo` | bundle（字段）；待验证（通知调度策略） | 复刷投影实际进度，保留历史complete；恶鬼通知持久绑定当前目标，获将3／道路战6／Boss7保留事件并顺延，物品2格保留完整奖励且可发eventType=8。稳定身份重放／跨章恢复不重复生成目标。 |
+
+逐项来源、代码和验证边界见[第一波同步记录](project-status/wave1-sync-20261127.md)。#139／#146只提供待安装视听交付；#148的30章配置是author_completed前置内容，未扩大正常RPC开放范围，也未新增响应字段。
+
+## 既有批次字段证据
+
 2026-11-26 主线回归纠正：`common/getLoginStampSheet`／`common/stampLoginSheet` 的 `stampCount` 为 **bundle** 的 `double`，`UserStatus.addLoginBounus` 与 `LoginBounusMenu.setup` 均先按 double 读取再转 int；`key_types.tsv` 的 `LoginBounusMenu.setup@0x1F3343` 同样记录 `System.Double`。旧 `api_contract.tsv` 把最终计数转换误记为 wire 的 int，本轮纠正两条契约，成功回包保留已实现的 `loginSheet:Hashtable`、`nextStampDate:string` 及 double 计数。鉴权／重复领取失败仍只报错误，不补空奖励字段。`inbox/resolveParcels.inventoryStatus` 为本服兼容扩展：旧档缺少行动点时回空 map，原 `UserStatus.updateActionPoint` 逐项更新，空表不会清零或补发点数；资源、实体与奖励收据保持原值／既有事务规则。[本轮验收](project-status/main-regression-20261126.md)。
 
 2026-11-25 普通武具强化：`deck/powerUpEquip` 的 `usedIds/usedResources.gold/addExp/addLevel/addParams/powerUpRank/equipData` 为 **bundle**，原消费者是 `DeckEquip_Conflate`，不把主件字段误写为 `characterData`。原 `equipLevel` 费用／材料点／经验和品阶上限已接；`growRate` 数值来自原表，但百分比曲线、取整及满级余经验处理为 **待验证／本服策略**。内部 `equipStrengtheningV1` 及编号上界不进响应。[字段、算法边界和原PC验收](analysis/equip-powerup.md)。
@@ -477,7 +505,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | `common/getEventStatuses.giganticRaidBoss.status/isEntry/endTime/closeTime/resultCloseTime` | bundle | 原生GiganticRaidBossDataCache和PoliticEventGiganticRaidBossButton；PC已验图标出现、结果期、到期隐藏和下场自动出现。 |
 | 战况`monsterId/phase/chain/chainTimeLeft/hp/damage/needPoint/attackList`及`punishPoint/contributePoint/contributeRank/nextLuckyCount/newestLuckyPlayer/giganticRaidBossPoint` | 待验证（原活动场景实测） | 已读原bundle消费代码giganticRaidBossStatus／Info／Logs：hp是满血，damage是阶段累计受伤；日志行playerName/damage/chain/time/punish。本批兼容面板及正常RPC读回已验，原完整场景尚未恢复，包／映射待验证。 |
 | 出击`battleInformation.battleType/requestPhase/buildingId/difficulty`；战斗`giganticResult.chain/damage/phase/winner` | bundle | WebApiClient.executeBattleGiganticRaidBoss、BattleLogManager.GiganticResult；两次PC原生战斗／战果已验。 |
-| 附加战果`chain/contributePoint/punishPoint/chainBonus/chainId/bonusContributePoint/reward/toInbox` | bundle | BattleLogManager.Result.Addition；普通奖励只放result.payment。专属额外奖池未接，不能把普通奖励重复填进reward。 |
+| 附加战果`chain/contributePoint/punishPoint/chainBonus/chainId/bonusContributePoint/reward/toInbox` | bundle／待验证 | BattleLogManager.Result.Addition；#145已接原幸运／参与池和独立额外物品，参与时点为本服策略。普通奖励仍只放result.payment，不重复填reward；缺池pending与基础池未接边界见页首现行契约。 |
 | 期末`schedule.open/end`、`country/punishPoint/countryRank/gainRatio/damage.top/self/contribute.top/self/luckyCountList`；榜条目`rank/name/value` | 待验证（原HTML页实测） | GiganticRaidBossResultRenderer静态证据；幸运列表为次数字符串→姓名。本批正常接口及兼容摘要通过，未声称原HTML页完整展示已验。 |
 | 排行`brief.rank/score/lastRank`、`entries/myRecord/rankers`及条目`playerId/username/country/score/rank` | 待验证（原HTML页实测） | 沿用专属排行外形；PC兼容贡献榜及当前／历史正常读回已验。只有正贡献／伤害入榜，活动间歇仍能读取最近场次。 |
 | 九档`giganticRaidBossPoint.level/status`、领取`rewards/toInbox/progress/characters/equips` | bundle／待验证 | 原trophy表及reward06；九档实际发奖用例、PC首档6武将／魂／药品入库及读回通过。操作身份、当前进度重放及实例ID投影为本服实现。 |
