@@ -42,6 +42,20 @@ class FakeConnection:
 
 
 class StateRevisionTest(unittest.TestCase):
+    def test_read_version_is_a_small_validated_durable_probe(self):
+        con = FakeConnection({"revision": "4", "updated_at": 123.5})
+        with patch.object(player_state.db, "connection", return_value=con):
+            self.assertEqual(player_state.read_version("p"), (4, 123.5))
+        sql, params = con.cursor_obj.queries[0]
+        self.assertIn("JSON_EXTRACT", sql)
+        self.assertNotIn("SELECT state_json", sql)
+        self.assertNotIn("FOR UPDATE", sql)
+        self.assertEqual(params, ("p",))
+        for revision in ("true", '"3"', "null", "-1", "1.5"):
+            con = FakeConnection({"revision": revision, "updated_at": 123.5})
+            with patch.object(player_state.db, "connection", return_value=con):
+                with self.assertRaises(ValueError): player_state.read_version("p")
+
     def test_missing_row_cannot_resurrect_a_stale_snapshot(self):
         with patch.object(player_state.db, "connection", return_value=FakeConnection(None)):
             with self.assertRaises(player_state.StateConflictError):

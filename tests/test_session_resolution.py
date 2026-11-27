@@ -35,11 +35,40 @@ class SessionResolutionTest(unittest.TestCase):
         body = sessions.resolve("test-token")
         self.assertEqual(body["playerId"], "local")
         self.assertEqual(body["expiresAt"], 100 + sessions.SESSION_TTL)
-        self.assertIn("FOR UPDATE", self.queries[0][0])
+        self.assertNotIn("FOR UPDATE", self.queries[0][0])
+        self.assertIn("FOR UPDATE", self.queries[1][0])
         self.assertIn("expires_at > %s", self.queries[0][0])
         self.assertEqual(self.queries[0][1], ("test-token",100))
         self.assertFalse(any("DELETE" in query for query,_ in self.queries))
-        self.assertEqual(len(self.queries),3)
+        self.assertEqual(len(self.queries),4)
+
+    def test_recent_activity_is_read_only_but_revocation_and_expiry_are_never_cached(self):
+        self.row.update(last_seen=95, expires_at=100 + sessions.SESSION_TTL)
+        body = sessions.resolve("test-token")
+        self.assertEqual(body["lastSeen"], 95)
+        self.assertEqual(body["expiresAt"], self.row["expires_at"])
+        self.assertEqual(len(self.queries), 1)
+        self.assertNotIn("FOR UPDATE", self.queries[0][0])
+        self.row = None
+        self.assertIsNone(sessions.resolve("test-token"))
+
+    def test_revoke_between_read_and_touch_cannot_resurrect_a_session(self):
+        with patch.object(self, "fetchone", side_effect=[self.row, None]):
+            self.assertIsNone(sessions.resolve("test-token"))
+        self.assertEqual(len(self.queries), 2)
+
+    def test_simultaneous_touch_rechecks_latest_account_and_does_not_extend_twice(self):
+        newer = dict(self.row, account_key="new-account", last_seen=100, expires_at=500)
+        with patch.object(self, "fetchone", side_effect=[self.row, newer]):
+            body = sessions.resolve("test-token")
+        self.assertEqual(body["accountKey"], "new-account")
+        self.assertEqual(body["expiresAt"], 500)
+        self.assertEqual(len(self.queries), 2)
+
+    def test_near_expiry_is_renewed_even_with_recent_last_seen(self):
+        self.row.update(last_seen=99, expires_at=101)
+        self.assertEqual(sessions.resolve("test-token")["expiresAt"], 100 + sessions.SESSION_TTL)
+        self.assertEqual(len(self.queries), 4)
 
     def test_read_only_and_missing_or_expired_session_do_not_update(self):
         self.assertIsNotNone(sessions.resolve("test-token",touch=False))

@@ -1,0 +1,110 @@
+{
+  "baseline": "e9466c977da829cb47bcfef6ecb2520dee13d9d3",
+  "python": "3.15.0",
+  "fixture_bytes": 2155350,
+  "cold_first_getDecks": {
+    "median_ms": 234.4928,
+    "n": 1,
+    "min_ms": 234.4928,
+    "max_ms": 234.4928
+  },
+  "getters": {
+    "deck/getDecks": {
+      "before": {
+        "median_ms": 144.1347,
+        "n": 15,
+        "min_ms": 125.6693,
+        "max_ms": 214.2783
+      },
+      "after": {
+        "median_ms": 0.1646,
+        "n": 15,
+        "min_ms": 0.1571,
+        "max_ms": 0.428
+      },
+      "speedup": 875.67
+    },
+    "deck/getCharacterStoreInfo": {
+      "before": {
+        "median_ms": 277.1625,
+        "n": 15,
+        "min_ms": 212.7929,
+        "max_ms": 357.177
+      },
+      "after": {
+        "median_ms": 0.181,
+        "n": 15,
+        "min_ms": 0.1741,
+        "max_ms": 0.354
+      },
+      "speedup": 1531.28
+    },
+    "deck/getProtectedCharacterIds": {
+      "before": {
+        "median_ms": 279.1149,
+        "n": 15,
+        "min_ms": 212.189,
+        "max_ms": 299.5835
+      },
+      "after": {
+        "median_ms": 0.1118,
+        "n": 15,
+        "min_ms": 0.103,
+        "max_ms": 0.2594
+      },
+      "speedup": 2496.56
+    },
+    "common/getCharacters": {
+      "before": {
+        "median_ms": 136.4461,
+        "n": 15,
+        "min_ms": 126.4835,
+        "max_ms": 189.2199
+      },
+      "after": {
+        "median_ms": 0.7941,
+        "n": 15,
+        "min_ms": 0.7731,
+        "max_ms": 1.2025
+      },
+      "speedup": 171.82
+    },
+    "politic/mission/getStatesFromAllMissions": {
+      "before": {
+        "median_ms": 130.8214,
+        "n": 15,
+        "min_ms": 122.7951,
+        "max_ms": 192.6435
+      },
+      "after": {
+        "median_ms": 0.2134,
+        "n": 15,
+        "min_ms": 0.1749,
+        "max_ms": 0.5191
+      },
+      "speedup": 613.03
+    }
+  },
+  "presentation_124": {
+    "before": {
+      "median_ms": 24.4051,
+      "n": 15,
+      "min_ms": 22.5212,
+      "max_ms": 26.8576
+    },
+    "after": {
+      "median_ms": 1.1175,
+      "n": 15,
+      "min_ms": 1.0317,
+      "max_ms": 1.8624
+    }
+  },
+  "old_full_loads": 80,
+  "new_full_loads": 1,
+  "old_writes": 0,
+  "new_writes": 0,
+  "wire_equal": true,
+  "history_unchanged": true,
+  "limits": "Synthetic offline CPU/JSON workload; version probe is in memory. No MySQL/network/client timing.",
+  "fixture_characters": 182
+}

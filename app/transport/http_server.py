@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import sys
 from datetime import timezone
@@ -122,6 +123,7 @@ def _static_response(
     source = None
     length = resource.length
     last_modified = resource.last_modified
+    etag = None
     if resource.path is not None:
         try:
             source = open(resource.path, "rb")
@@ -132,11 +134,19 @@ def _static_response(
             return False
         length = stat.st_size
         last_modified = stat.st_mtime
+        etag = '"' + hashlib.sha256(repr((resource.cache_key, stat.st_mtime_ns,
+            stat.st_ctime_ns, stat.st_ino, length)).encode()).hexdigest()[:32] + '"'
 
     try:
-        if _not_modified(handler.headers.get("If-Modified-Since", ""), last_modified):
+        match = handler.headers.get("If-None-Match")
+        unchanged = (etag is not None and any(tag.strip().removeprefix("W/") in (etag, "*")
+                     for tag in match.split(","))) if match is not None else _not_modified(
+                         handler.headers.get("If-Modified-Since", ""), last_modified)
+        if unchanged:
             handler.send_response(304)
             handler.send_header("Cache-Control", resource.cache_control)
+            if etag is not None:
+                handler.send_header("ETag", etag)
             if last_modified is not None:
                 handler.send_header("Last-Modified", formatdate(last_modified, usegmt=True))
             handler.send_header("Connection", "close")
@@ -163,6 +173,8 @@ def _static_response(
         handler.send_header("Content-Length", str(response_length))
         handler.send_header("Accept-Ranges", "bytes")
         handler.send_header("Cache-Control", resource.cache_control)
+        if etag is not None:
+            handler.send_header("ETag", etag)
         if last_modified is not None:
             handler.send_header("Last-Modified", formatdate(last_modified, usegmt=True))
         if status == 206:

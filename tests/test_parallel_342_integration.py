@@ -28,13 +28,15 @@ MOUNTED = {
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
     "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
+    # Current main mounts the bounded random-quest encounter-works projection.
+    "quest/getQuestEncountWorks",
 }
 HELD = {
     "politic/map/getBackgrounds", "politic/map/setBackground", "deck/transferStoreCharacters",
     "strategy/isAlive", "ranking/getRankersInKokudaka", "ranking/getBriefOfKokudaka",
     "common/getRevisions", "plugin/setPluginData",
     # Round 2 components still need producers, migration or runtime tables.
-    "quest/getQuestEncountWorks", "quest/clearObstacle", "deck/sellTactics",
+    "quest/clearObstacle", "deck/sellTactics",
     "politic/shop/getBackgroundItems", "politic/shop/buyBackgroundItem",
     "politic/shop/getShopItemsFromNationalPower", "politic/shop/buyShopItemFromNationalPower",
     "siege/getPairings",
@@ -129,7 +131,8 @@ class ParallelIntegrationTest(unittest.TestCase):
     def test_authentication_identity_and_soul_root_types(self):
         before = self.saved()
         for api in MOUNTED:
-            params = (dict(questType="story", questId=1, chapterId=1, areaId=1)
+            params = (dict(questType="random" if api == "quest/getQuestEncountWorks" else "story",
+                           questId=1, chapterId=1, areaId=1)
                       if api.startswith("quest/") else {})
             result = self.registry.dispatch(api, params, None)[1]
             if api in {"friend/cancelFriendOffer", "friend/dissolutionFriend",

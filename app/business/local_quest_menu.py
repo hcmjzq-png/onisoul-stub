@@ -67,7 +67,7 @@ class LocalQuestMenu(AdventureEvents):
                    params: dict, session: dict | None) -> dict:
         if api != PROGRESS and params.get("questType") != "story":
             return fallback(params, session)
-        found = self.service._session_player(api, session)
+        found = self.service._session_player(api, session, read_only=True)
         if isinstance(found, dict):
             return found
         _, player, _ = found

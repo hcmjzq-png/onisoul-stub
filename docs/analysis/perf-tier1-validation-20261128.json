@@ -1,0 +1,47 @@
+{
+  "baseline": "e9466c977da829cb47bcfef6ecb2520dee13d9d3",
+  "unittest": {
+    "ran": 2329,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 126,
+    "seconds": 463.772
+  },
+  "post_suite_focused": {
+    "representative_182_character_reads": {
+      "ran": 9,
+      "failures": 0
+    },
+    "presentation_and_windows_junction": {
+      "ran": 23,
+      "failures": 0,
+      "skipped": 5
+    }
+  },
+  "table_catalog": {
+    "declared": 710,
+    "valid_existing": 708,
+    "missing": [
+      "combo.json",
+      "strategy_battlefield.json"
+    ],
+    "invalid": []
+  },
+  "protocol_contract": {
+    "endpoints": 402,
+    "edges": 392,
+    "scenes": 5,
+    "batches": 111,
+    "response_keys": 1167,
+    "issues": 0
+  },
+  "public_config_full": {
+    "tracked_files": 1534,
+    "findings": 0
+  },
+  "github_actions_workflows": 0,
+  "client_regression": "pending after merge/deployment",
+  "runtime_modified": false,
+  "mysql_data_modified": false,
+  "cloud_accessed": false
+}

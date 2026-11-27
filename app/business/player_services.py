@@ -13,6 +13,7 @@ from typing import Any
 from app.business import response_shapes
 from app.business.decks import character_id, character_wire
 from app.business.shop_availability import shop_item_is_open
+from app.business.read_snapshots import READ_APIS
 from app.tables import TableError
 
 RECOVERY_POTION_IDS = frozenset(f"potion{number:07d}" for number in range(101, 109))
@@ -62,23 +63,35 @@ class PlayerServices:
             raise ValueError(f"stub has no assets: required table {name}") from exc
 
     def call(self, api: str, action: Any, params: dict, session: dict | None) -> dict:
-        found = self.service._session_player(api, session)
+        read_only = api in READ_APIS and self._read_action(action)
+        found = self.service._session_player(api, session, read_only=read_only)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
-        before = copy.deepcopy(player)
+        before = None if read_only else copy.deepcopy(player)
         try:
             payload = action(player, params)
             if (api in {"politic/building/putInBuildings", "politic/building/deployBuilding",
                         "politic/building/levelUpBuilding", "politic/building/levelUpBuildings",
                         "politic/building/levelUpBuildingCollectively", "politic/building/conflateBuilding"}
-                    and player.get("buildings") != before.get("buildings")):
+                    and not read_only and player.get("buildings") != before.get("buildings")):
                 payload["kokudaka"] = float(self.service._refresh_kokudaka(player))
         except ValueError as exc:
             return self.service._failure(api, str(exc))
-        if dirty or player != before:
+        if dirty or (not read_only and player != before):
             self.service._save(player, player_id)
         return response_shapes.success(api, copy.deepcopy(payload))
+
+    @staticmethod
+    def _read_action(action: Any) -> bool:
+        while isinstance(action, partial):
+            action = action.func
+        action = getattr(action, "__func__", action)
+        # Bind purity to the implementation, not merely its RPC name: inherited
+        # candidates (e.g. retired PatrolStory) may initialize ledgers in GETs.
+        return any(action is candidate for candidate in (PlayerServices.inventory, PlayerServices.protected,
+            PlayerServices.storage_info, PlayerServices.deck_bonus, PlayerServices.profile,
+            PlayerServices.lesson_states, PlayerServices.potions, PlayerServices.shop_items))
 
     @staticmethod
     def inventory(player: dict, params: dict, *, name: str) -> dict:

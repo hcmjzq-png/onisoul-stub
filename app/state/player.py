@@ -74,6 +74,23 @@ def load(player_id: str = DEFAULT_PLAYER_ID) -> dict[str, Any]:
     return decode_state(row["state_json"], pid)
 
 
+def read_version(player_id: str) -> tuple[int, Any] | None:
+    """Small durable probe; no JSON transfer/decode and no cached authorization.
+
+    updated_at also detects supported maintenance replacements of a save. The
+    JSON revision remains authoritative for ordinary CAS and multi-player writes.
+    """
+    with db.connection() as con, con.cursor() as cur:
+        cur.execute("SELECT JSON_EXTRACT(state_json, '$._revision') AS revision, updated_at "
+                    "FROM players WHERE player_id = %s", (player_id,))
+        row = cur.fetchone()
+    if row is None:
+        return None
+    raw = row["revision"]
+    value = json.loads(raw) if isinstance(raw, (str, bytes)) else raw
+    return revision({"_revision": 0 if raw is None else value}), row["updated_at"]
+
+
 def player_ids() -> tuple[str, ...]:
     """Discover persisted opponents; callers recheck eligibility under row locks."""
     with db.connection() as con, con.cursor() as cur:

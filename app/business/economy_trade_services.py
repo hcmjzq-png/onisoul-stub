@@ -71,16 +71,17 @@ class EconomyTradeServices(PlayerServices):
             registry.register(api, self.service._guard(api, partial(self.call_trade, api, action)))
 
     def call_trade(self, api: str, action: Any, params: dict, session: dict | None) -> dict:
-        found = self.service._session_player(api, session)
+        read_only = api == "politic/errantry/getStatus3"
+        found = self.service._session_player(api, session, read_only=read_only)
         if isinstance(found, dict):
             return found
         player_id, loaded, _ = found
-        player = copy.deepcopy(loaded)
+        player = loaded if read_only else copy.deepcopy(loaded)
         try:
             if player["entity"].get("created") is not True:
                 raise ValueError("created player required")
             payload = action(player, params)
-            if player != loaded:
+            if not read_only and player != loaded:
                 self.service._save(player, player_id)
             return response_shapes.success(api, copy.deepcopy(payload))
         except ValueError as exc:

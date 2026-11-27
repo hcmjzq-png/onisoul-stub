@@ -16,6 +16,7 @@ DEFAULT_PLAYER_ID = "1"
 DEFAULT_ACCOUNT_KEY = "default"
 DEFAULT_TOKEN = "stub-token-0001"
 SESSION_TTL = 12 * 60 * 60
+TOUCH_INTERVAL = 30  # Activity writes only; authorization is always read from SQL.
 
 
 def _account_key(value: str) -> str:
@@ -80,7 +81,7 @@ def issue(account_key: str, token: str | None = None) -> dict[str, Any]:
 
 
 def resolve(token: str | None, *, touch: bool = True) -> dict[str, Any] | None:
-    """按 token 解析会话；过期返回 None。touch=True 时刷新 last_seen 与过期时间。"""
+    """每次从 SQL 校验 token/过期；touch=True 按 30 秒窗口刷新活跃及续期。"""
     token = str(token or "").strip()
     if not token:
         return None
@@ -98,21 +99,30 @@ def _resolve_once(token: str, *, touch: bool) -> dict[str, Any] | None:
     now = time.time()
     with db.connection() as con:
         with con.cursor() as cur:
-            # Only lock this session before updating it. The previous global
-            # expiry DELETE + shared read converted simultaneous logins into
-            # conflicting lock upgrades. list_sessions owns expiry cleanup.
+            # Always query durable expiry/revocation; no token authorization cache.
             cur.execute(
                 """
                 SELECT token, account_key, player_id, created_at, last_seen, expires_at
                   FROM sessions
                  WHERE token = %s AND expires_at > %s
-                """ + (" FOR UPDATE" if touch else ""),
+                """,
                 (token, now),
             )
             row = cur.fetchone()
             if row is None:
                 return None
-            if touch:
+            touched = False
+            if touch and (now - row["last_seen"] >= TOUCH_INTERVAL
+                          or row["expires_at"] - now <= TOUCH_INTERVAL):
+                # Recheck with a CURRENT locking read: another request may have
+                # refreshed, revoked or reassigned the token since the first read.
+                cur.execute("SELECT token, account_key, player_id, created_at, last_seen, expires_at "
+                            "FROM sessions WHERE token = %s AND expires_at > %s FOR UPDATE", (token, now))
+                row = cur.fetchone()
+                if row is None:
+                    return None
+            if touch and (now - row["last_seen"] >= TOUCH_INTERVAL
+                          or row["expires_at"] - now <= TOUCH_INTERVAL):
                 cur.execute(
                     "UPDATE sessions SET last_seen=%s, expires_at=%s WHERE token=%s",
                     (now, now + SESSION_TTL, token),
@@ -121,13 +131,14 @@ def _resolve_once(token: str, *, touch: bool) -> dict[str, Any] | None:
                     "UPDATE accounts SET last_seen=%s WHERE account_key=%s",
                     (now, row["account_key"]),
                 )
+                touched = True
     return {
         "token": row["token"],
         "accountKey": row["account_key"],
         "playerId": row["player_id"],
         "createdAt": row["created_at"],
-        "lastSeen": now if touch else row["last_seen"],
-        "expiresAt": now + SESSION_TTL if touch else row["expires_at"],
+        "lastSeen": now if touched else row["last_seen"],
+        "expiresAt": now + SESSION_TTL if touched else row["expires_at"],
     }
 
 

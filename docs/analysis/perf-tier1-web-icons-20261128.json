@@ -1,0 +1,52 @@
+{
+  "schema": "tier1-inbox-icons-v1",
+  "mounted": false,
+  "source": "InboxReader.convertHtmlParameter -> ItemsTableAccessor.getWebIconPath -> CRC32",
+  "files": [
+    {
+      "target": "web/client/assets/item/7892c1f5/69d62372.png",
+      "icon": "item01_0002046",
+      "items": [
+        "item01_0204601"
+      ],
+      "status": "missing_bundle",
+      "source": "item/6526781d2b29f4ce30349cee7cadd051.unity3d"
+    },
+    {
+      "target": "web/client/assets/item/7b602930/3ba69d0e.png",
+      "icon": "item11_0001601",
+      "items": [
+        "item11_0001601"
+      ],
+      "status": "staged",
+      "source": "item/11f0354b4bd5c7271806eb1d1010d699.unity3d",
+      "texture": "item11_0001601_01",
+      "source_sha256": "ffec691deab2adc6901b4bf3e7848e8f3043c476acf1604ea061fcaecd8e34c3",
+      "png_sha256": "35c9f1c5a047146b056107fa5634ff165794b7bc095ed05f809ac8437a76cd99",
+      "pixel_sha256": "5f7e30796a8d94a8ea781c4c15348d8d7736b67ffaf0ccd5b7ec9df0001f84f9",
+      "size": [
+        64,
+        64
+      ],
+      "provenance": "existing_bundle_texture; original-disc provenance not independently asserted"
+    },
+    {
+      "target": "web/client/assets/item/91f164c0/4cbd7cae.png",
+      "icon": "item01_0002040",
+      "items": [
+        "item01_0204001"
+      ],
+      "status": "staged",
+      "source": "item/980e7f109a0dff2a44468afe9da13285.unity3d",
+      "texture": "item01_0002040_01",
+      "source_sha256": "6c6c664eb4a8f4fc1a8c192a33c138013b263eb2d234cd842f6936238e2ccef5",
+      "png_sha256": "c42272a97515295539090ea4d0b57641c3724069e69b41e9dc66300cf28003df",
+      "pixel_sha256": "98a00384de7ff58b4d9edea14aef58e13209a62aac573a6429d373cee7b9d184",
+      "size": [
+        64,
+        64
+      ],
+      "provenance": "existing_bundle_texture; original-disc provenance not independently asserted"
+    }
+  ]
+}

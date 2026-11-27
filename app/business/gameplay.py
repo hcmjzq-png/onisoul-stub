@@ -30,6 +30,7 @@ from app.business.mission_chain import (
 )
 from app.business.registry import Registry
 from app.business.player_services import PlayerServices, integer
+from app.business.read_snapshots import READ_APIS, ReadDict, ReadSnapshots
 from app.business.progression import ProgressionServices, level_cap
 from app.business.city_services import CityServices
 from app.business.city_kokudaka import KokudakaError, main_city_kokudaka
@@ -136,6 +137,7 @@ class GameplayService:
         self,
         *,
         catalog: TableCatalog | None = None,
+        read_version: Callable[[str], Any] | None = None,
         load_state: StateLoader | None = None,
         save_state: StateSaver | None = None,
         session_store: Any | None = None,
@@ -147,6 +149,7 @@ class GameplayService:
         self.missions = MissionChain(self.catalog)
         self._locks: dict[str, threading.RLock] = {}
         self._locks_guard = threading.Lock()
+        self._reads = ReadSnapshots(read_version or (state.read_version if load_state is None else None))
 
     def register(self, registry: Registry) -> Registry:
         handlers = {
@@ -233,6 +236,8 @@ class GameplayService:
             if not player_id:
                 return handler(params, session)
             with self._lock_for(player_id):
+                if api not in READ_APIS:
+                    self._reads.invalidate(player_id)
                 try:
                     return handler(params, session)
                 except state.StateConflictError:
@@ -306,6 +311,28 @@ class GameplayService:
         merged = self._prepare_state(raw, player_id)
         return merged, merged != raw
 
+    def _read_state(self, player_id: str, *, prepare: bool = True) -> tuple[dict, bool]:
+        from app.business.action_points import ACTION_POINT_KEYS, RECOVER_INTERVAL
+
+        def valid(player: dict) -> bool:
+            if not prepare or not player.get("entity", {}).get("created"):
+                return True
+            now = int(_now())
+            for key in ACTION_POINT_KEYS:
+                box = player["actionPoints"][key]
+                if box["point"] < box["maxPoint"]:
+                    stamp = box.get("confirmTime", 0)
+                    if not stamp or now >= stamp + RECOVER_INTERVAL:
+                        return False
+                elif box.get("confirmTime"):
+                    return False
+            return True
+
+        with self._lock_for(player_id):
+            return self._reads.read(player_id, "prepared" if prepare else "raw",
+                lambda: self._load(player_id) if prepare else (self.load_state(player_id), False),
+                valid=valid, signature=getattr(self.catalog, "read_signature", None) if prepare else None)
+
     @cached_property
     def _local_card_skills(self) -> LocalCardSkills | None:
         if (environment.identity().get("environment") == "local-test"
@@ -362,6 +389,7 @@ class GameplayService:
         return self.production_batch.call(api, self.production_batch.start, params, session)
 
     def _save(self, player: dict[str, Any], player_id: str) -> None:
+        self._reads.invalidate(player_id)
         validate_travel_locks(player)
         self._refresh_kokudaka(player)
         if player.get("entity", {}).get("created"):
@@ -805,12 +833,12 @@ class GameplayService:
         return self._success("auth/registerName", {"succeeded": True})
 
     def _session_player(
-        self, api: str, session: dict[str, Any] | None
+        self, api: str, session: dict[str, Any] | None, *, read_only: bool = False
     ) -> tuple[str, dict[str, Any], bool] | dict[str, Any]:
         player_id = self._player_id(session)
         if not player_id:
             return self._failure(api, "authentication required")
-        player, dirty = self._load(player_id)
+        player, dirty = (self._read_state(player_id) if read_only else self._load(player_id))
         return player_id, player, dirty
 
     @staticmethod
@@ -869,7 +897,7 @@ class GameplayService:
     def get_avatar_characters(
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
-        found = self._session_player("deck/getAvatarCharacters", session)
+        found = self._session_player("deck/getAvatarCharacters", session, read_only=True)
         if isinstance(found, dict):
             return found
         _player_id, player, dirty = found
@@ -888,7 +916,7 @@ class GameplayService:
         return response_shapes.success("deck/getAvatarCharacters", result)
 
     def get_characters(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
-        found = self._session_player("common/getCharacters", session)
+        found = self._session_player("common/getCharacters", session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
@@ -898,7 +926,7 @@ class GameplayService:
 
     def get_select_characters(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
         api = "common/getSelectCharacters"
-        found = self._session_player(api, session)
+        found = self._session_player(api, session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
@@ -925,7 +953,7 @@ class GameplayService:
 
     def get_decks(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
         api = "deck/getDecks"
-        found = self._session_player(api, session)
+        found = self._session_player(api, session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
@@ -961,7 +989,7 @@ class GameplayService:
     def get_mission_states(
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
-        found = self._session_player("politic/mission/getStatesFromAllMissions", session)
+        found = self._session_player("politic/mission/getStatesFromAllMissions", session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
@@ -971,9 +999,11 @@ class GameplayService:
             return self._failure("politic/mission/getStatesFromAllMissions", str(exc))
         states = dict(self.missions.baseline_states())
         states.update({str(key): str(value) for key, value in player["missions"].items()})
-        player["missions"] = states
-        unlock_bits = self._unlock_bits(player)
+        unlock_bits = self._unlock_bits({**player, "missions": states})
         if dirty or player.get("unlockBits") != unlock_bits:
+            # Cached views are immutable; the rare repair uses the original write path.
+            player = _deep(player)
+            player["missions"] = states
             player["unlockBits"] = unlock_bits
             self._save(player, player_id)
         return self._success("politic/mission/getStatesFromAllMissions", {"states": states})
@@ -1009,7 +1039,7 @@ class GameplayService:
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
         found = self._session_player(
-            "politic/mission/getMissionsInProgress", session
+            "politic/mission/getMissionsInProgress", session, read_only=True
         )
         if isinstance(found, dict):
             return found
@@ -1376,7 +1406,7 @@ class GameplayService:
     def get_drafts(
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
-        found = self._session_player("politic/building/getDrafts", session)
+        found = self._session_player("politic/building/getDrafts", session, read_only=True)
         if isinstance(found, dict):
             return found
         _player_id, player, dirty = found
@@ -1391,7 +1421,7 @@ class GameplayService:
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
         found = self._session_player(
-            "politic/building/getBuildCounts", session
+            "politic/building/getBuildCounts", session, read_only=True
         )
         if isinstance(found, dict):
             return found
@@ -1433,10 +1463,16 @@ class GameplayService:
     def get_map_data(
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
-        found = self._session_player("politic/map/getMapData", session)
+        found = self._session_player("politic/map/getMapData", session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
+        if isinstance(player, ReadDict):
+            # restore() can initialize automatic timers. Isolate exactly its
+            # mutable subtrees plus _save's AP timers; immutable history remains
+            # intact and is fully serialized if restoration actually writes.
+            player = {**player, **{key: _deep(player[key]) for key in (
+                "buildings", "produce", AutomaticProduction.PLAN_KEY, "actionPoints") if key in player}}
         try:
             dirty = self.automatic_production.restore(player) or dirty
         except ValueError as exc:
