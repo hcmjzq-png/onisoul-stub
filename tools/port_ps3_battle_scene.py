@@ -46,6 +46,68 @@ VERTICES = {11: ((0, 32),), 13: ((0, 12), (16, 24)),
             15: ((0, 24), (28, 36)), 31: ((0, 24), (28, 44))}
 
 
+def packed_colors(value, nodes):
+    """Yield typed Color32 integer paths, never float Color or arbitrary rgba keys.
+
+    Unity 3.5 calls its packed Color32 node ColorRGBA (size 4); float Color
+    has the same type name but size 16. Follow the source type tree, including
+    arrays/maps, rather than guessing from names in a ParticleSystem dict.
+    """
+    def parse(index):
+        parent = nodes[index]
+        children = []
+        index += 1
+        while index < len(nodes) and nodes[index].m_Level > parent.m_Level:
+            child, index = parse(index)
+            children.append(child)
+        return (parent, children), index
+
+    def walk(data, schema, path):
+        typ, children = schema
+        if typ.m_Type in {"ColorRGBA", "ColorRGBA32"} and typ.m_ByteSize == 4:
+            if (len(children) != 1 or children[0][0].m_Name != "rgba"
+                    or children[0][0].m_Type not in {"UInt32", "unsigned int"}
+                    or children[0][0].m_ByteSize != 4 or children[0][1]):
+                raise ValueError("unverified packed ColorRGBA32 layout")
+            number = data["rgba"]
+            if type(number) is not int or not 0 <= number <= 0xffffffff:
+                raise ValueError("invalid packed ColorRGBA32 integer")
+            yield path + ("rgba",), number
+        elif typ.m_Type == "map":
+            pair = children[0][1][1]
+            for i, row in enumerate(data):
+                for j, child in enumerate(pair[1]):
+                    yield from walk(row[j], child, path + (i, j))
+        elif children and children[0][0].m_Type == "Array" and typ.m_Type != "string":
+            element = children[0][1][1]
+            for i, row in enumerate(data):
+                yield from walk(row, element, path + (i,))
+        elif isinstance(data, dict):
+            for child in children:
+                yield from walk(data[child[0].m_Name], child, path + (child[0].m_Name,))
+
+    if nodes:
+        schema, end = parse(0)
+        if end != len(nodes):
+            raise ValueError("multiple type tree roots")
+        yield from walk(value, schema, ())
+
+
+def convert_color32(value, nodes, source_endian=">", target_endian="<"):
+    """Preserve RGBA byte semantics when serializing packed colors on PC."""
+    if source_endian not in {">", "<"} or target_endian not in {">", "<"}:
+        raise ValueError("invalid color byte order")
+    changed = 0
+    for path, number in packed_colors(value, nodes):
+        converted, = struct.unpack(target_endian + "I", struct.pack(source_endian + "I", number))
+        parent = value
+        for key in path[:-1]:
+            parent = parent[key]
+        parent[path[-1]] = converted
+        changed += converted != number
+    return changed
+
+
 def read_layout(path):
     layouts = json.loads(path.read_bytes())
     for name, fields in layouts.items():
@@ -347,6 +409,12 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                     type_id = used.setdefault(identity, -(len(used) + 1))
                 else:
                     value = read_tree(obj)[0]
+                    # Packed RGBA bytes are not a numeric UInt32: a normal
+                    # endian write reverses their channels and turns alpha
+                    # fades into opaque cyan/black. Only typed Color32 leaves
+                    # need this correction; floats, seeds and vertex buffers
+                    # retain their existing conversion paths.
+                    convert_color32(value, obj.get_typetree_nodes(), sf.header.endian, "<")
                     schema = builtin.get(obj.class_id)
                     if schema is None:
                         fallback_types.add(kind)
