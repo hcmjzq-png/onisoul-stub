@@ -40,6 +40,11 @@ class TutorialHarness(unittest.TestCase):
     def setUp(self):
         self.states, self.sessions, self.lock = MemoryState(), MemorySessions(), threading.RLock()
         self.now, self.fail_commit, self.operation = 1_800_000_000, False, 0
+        # Mission/action-point guards and tutorial steps share one fixture clock;
+        # retry assertions must not race a wall-clock confirmTime update.
+        game_clock = patch("app.business.gameplay._now", side_effect=lambda: float(self.now))
+        game_clock.start()
+        self.addCleanup(game_clock.stop)
         self.catalog = self.catalog_factory()
         self.service = GameplayService(catalog=self.catalog, load_state=self.states.load,
             save_state=self.states.save, session_store=self.sessions)
