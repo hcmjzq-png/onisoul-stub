@@ -7,14 +7,79 @@ from __future__ import annotations
 
 import copy
 from functools import partial
+import hashlib
+import json
 import math
 import re
 import struct
 from typing import Any
 
+from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
 from app.business.production_availability import recipe_available
+from app.business.rpc_identity import operation_id
 from app.business.shop_availability import remember_shop_unlocks
+
+CITY_OPERATIONS = "cityWriteOperationsV1"
+CITY_OPERATION_LIMIT = 512
+CITY_WRITES = frozenset({
+    "politic/map/relocateEnded", "politic/building/putInBuildings",
+    "politic/building/deployBuilding", "politic/building/levelUpBuilding",
+    "politic/building/levelUpBuildings", "politic/building/levelUpBuildingCollectively",
+    "politic/building/conflateBuilding", "politic/task/submitBulkBuildAndComplete",
+    "politic/task/submitSerialBuildAndComplete", "politic/task/submitBuildTask",
+    "politic/task/submitBuildAndComplete", "politic/task/progressBuildTask",
+})
+BUILD_TASK_APIS = frozenset({"politic/task/submitBuildTask", "politic/task/submitBuildAndComplete",
+                             "politic/task/progressBuildTask"})
+KOKUDAKA_APIS = frozenset({"politic/building/putInBuildings", "politic/building/deployBuilding",
+                          "politic/building/levelUpBuilding", "politic/building/levelUpBuildings",
+                          "politic/building/levelUpBuildingCollectively", "politic/building/conflateBuilding",
+                          "politic/task/submitBuildTask", "politic/task/submitBuildAndComplete"})
+
+
+def _digest(value: Any) -> str:
+    try:
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=True, allow_nan=False).encode("ascii")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("no stub response: invalid city operation snapshot") from exc
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def city_receipts(player: dict) -> dict:
+    """Internal bounded ledger; an absent legacy ledger is the only default.
+
+    Keep an explicit order: JSON object key order is not a storage guarantee.
+    Validate the whole window before any write, including legacy requests.
+    Response digests detect damaged snapshots, not malicious database edits.
+    """
+    if CITY_OPERATIONS not in player:
+        return {"order": [], "receipts": {}}
+    ledger = player[CITY_OPERATIONS]
+    invalid = "no stub response: invalid city operation receipts"
+    if not isinstance(ledger, dict) or set(ledger) != {"order", "receipts"}:
+        raise ValueError(invalid)
+    order, receipts = ledger["order"], ledger["receipts"]
+    if (not isinstance(order, list) or not isinstance(receipts, dict)
+            or len(order) > CITY_OPERATION_LIMIT or any(not isinstance(key, str) for key in order)
+            or len(set(order)) != len(order) or set(order) != set(receipts)):
+        raise ValueError(invalid)
+    for key, receipt in receipts.items():
+        operation_id(key)
+        if (not isinstance(receipt, dict) or set(receipt) != {"api", "intent", "response", "responseDigest"}
+                or not isinstance(receipt["api"], str) or receipt["api"] not in CITY_WRITES
+                or not isinstance(receipt["intent"], str)
+                or re.fullmatch(r"[0-9a-f]{64}", receipt["intent"]) is None):
+            raise ValueError(invalid)
+        response = receipt["response"]
+        if (not isinstance(response, dict) or not isinstance(response.get("now"), (int, float))
+                or isinstance(response["now"], bool) or not math.isfinite(response["now"])
+                or (receipt["api"] != "politic/task/submitSerialBuildAndComplete"
+                    and response.get("succeeded") is not True)
+                or receipt["responseDigest"] != _digest(response)):
+            raise ValueError(invalid)
+    return ledger
 
 
 def building_id(value: Any) -> str:
@@ -51,9 +116,82 @@ class CityServices(PlayerServices):
             "politic/building/levelUpBuildingCollectively": partial(self.upgrade, mode="collective"),
             "politic/task/submitBulkBuildAndComplete": partial(self.build_roads, serial=False),
             "politic/task/submitSerialBuildAndComplete": partial(self.build_roads, serial=True),
+            # Override the legacy self-saving handlers at registration only: all
+            # registered city writes now stage their receipt and fee in one CAS.
+            "politic/task/submitBuildTask": partial(self.submit_build, completed=False),
+            "politic/task/submitBuildAndComplete": partial(self.submit_build, completed=True),
+            "politic/task/progressBuildTask": self.progress_build,
         }
         for api, action in actions.items():
             registry.register(api, self.service._guard(api, partial(self.call, api, action)))
+
+    def call(self, api: str, action: Any, params: dict, session: dict | None) -> dict:
+        if api not in CITY_WRITES:
+            return super().call(api, action, params, session)
+        found = self.service._session_player(api, session)
+        if isinstance(found, dict):
+            return found
+        player_id, player, dirty = found
+        try:
+            ledger = city_receipts(player)
+            op = operation_id(params["operationId"]) if "operationId" in params else None
+            intent = _digest({"api": api, "params": {k: v for k, v in params.items()
+                                                     if k not in {"token", "operationId"}}}) if op else None
+            if op in ledger["receipts"]:
+                receipt = ledger["receipts"][op]
+                if receipt["api"] != api or receipt["intent"] != intent:
+                    raise ValueError("operationId already used for a different city intent")
+                # Ignore even normalization/recovery dirtiness on replay. Do not
+                # run actions, refresh derived fields, reorder FIFO, or save.
+                return copy.deepcopy(receipt["response"])
+            draft = copy.deepcopy(player)
+            payload = action(draft, params)
+            if api in KOKUDAKA_APIS and draft.get("buildings") != player.get("buildings"):
+                payload["kokudaka"] = float(self.service._refresh_kokudaka(draft))
+            response = (self.service._success(api, copy.deepcopy(payload)) if api in BUILD_TASK_APIS
+                        else response_shapes.success(api, copy.deepcopy(payload)))
+            if op:
+                ledger = copy.deepcopy(ledger)
+                if len(ledger["order"]) == CITY_OPERATION_LIMIT:
+                    del ledger["receipts"][ledger["order"].pop(0)]
+                ledger["order"].append(op)
+                ledger["receipts"][op] = {"api": api, "intent": intent,
+                                           "response": copy.deepcopy(response), "responseDigest": _digest(response)}
+                draft[CITY_OPERATIONS] = ledger
+        except ValueError as exc:
+            return self.service._failure(api, str(exc))
+        if dirty or draft != player:
+            self.service._save(draft, player_id)
+        return response
+
+    def submit_build(self, player: dict, params: dict, *, completed: bool) -> dict:
+        # Reuse the existing request parser, including legacy JSON/map coords.
+        from app.business.gameplay import _coord
+
+        position = _coord(params.get("originCoord"))
+        if position is None:
+            raise ValueError("originCoord is required")
+        record = self.service._build_from_draft(player, str(params.get("draftId") or ""),
+                                                position, completed=completed)
+        if record is None:
+            raise ValueError("draft, coordinates, or resources are invalid")
+        key = str(record["instanceId"])
+        return {"buildingId": key, "building": copy.deepcopy(record),
+                "buildingCount": float(len(player["buildings"])),
+                "autoProducings": {key: copy.deepcopy(player["produce"][key])} if key in player["produce"] else {}}
+
+    def progress_build(self, player: dict, params: dict) -> dict:
+        key, record, _ = self.owned(player, params.get("buildingId"))
+        if record.get("status") != "building" or key in player["produce"]:
+            raise ValueError("building is not under construction on the current map")
+        remaining = integer(record.get("remainedClickCount"), 1)
+        points = player["actionPoints"]["politicPoint"]
+        if integer(points.get("point")) < 1:
+            raise ValueError("insufficient politic points for construction")
+        points["point"] -= 1
+        record["remainedClickCount"] = remaining - 1
+        return {"buildings": {key: copy.deepcopy(record)}, "autoProducings": {},
+                "producings": {}, "remainedClickCount": remaining - 1}
 
     def products(self, player: dict, params: dict) -> dict:
         """Return the recipes currently available to start."""
@@ -220,6 +358,10 @@ class CityServices(PlayerServices):
                 self.idle(player, key, record)
             count = integer(count, 1, len(levels))
             level, exp = integer(record.get("level"), 1), integer(record.get("exp"))
+            # Optional compatible-client precondition; absent on original PC.
+            # Batch/collective requests apply this baseline to every target.
+            if "expectedLevel" in params and integer(params["expectedLevel"], 1) != level:
+                raise ValueError("building level changed; reload before upgrading")
             grade = integer(row.get("grade"), 1)
             prefix = row.get("levelUpTypeId")
             if not isinstance(prefix, str):
