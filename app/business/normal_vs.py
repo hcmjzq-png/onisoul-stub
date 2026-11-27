@@ -66,6 +66,10 @@ class NormalVs(VsFormation):
                                      ("ranking/getDailyRankersInBattle", True, False),
                                      ("ranking/getRankingOfCountriesInBattle", False, True)):
             registry.register(api, partial(self.call, api, partial(self.ranking, daily=daily, national=national)))
+        for api, daily, national in (("ranking/getBriefOfBattle", False, False),
+                                     ("ranking/getBriefOfBattleDaily", True, False),
+                                     ("ranking/getBriefOfCountryBattle", False, True)):
+            registry.register(api, partial(self.call, api, partial(self.brief, daily=daily, national=national)))
 
     def delegate(self, api: str, action: Callable, selector: Callable, previous: Callable) -> Callable:
         def handler(params: dict, session: dict | None) -> dict:
@@ -294,6 +298,17 @@ class NormalVs(VsFormation):
         return dict(entries=len(ranked), myRecord=deepcopy(mine),
                     rankers={str(i): r for i, r in enumerate(ranked[start:end + 1])})
 
+    def brief(self, player: dict, params: dict, *, rows: dict, daily: bool, national: bool, **_: Any) -> dict:
+        query = dict(term="current", startIndex=0, endIndex=0)
+        current = self.ranking(player, query, rows=rows, daily=daily, national=national)
+        previous = self.ranking(player, dict(query, term="last"), rows=rows, daily=daily, national=national)
+        mine = current["myRecord"]
+        # bundle: mypageRankingWindow.makeBriefInfo / makeVsAllInfo; getDate
+        # requires this exact UTC spelling (no Z, no colon in +0000).
+        timestamp = datetime.fromtimestamp(self.clock(), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+        return dict(timestamp=timestamp, brief=dict(score=mine.get("score", 0), rank=mine["rank"],
+                    lastRank=previous["myRecord"]["rank"]))
+
     def country_records(self, player: dict, params: dict, *, rows: dict, **_: Any) -> dict:
         totals = {code: dict(countryId=code, won=0, lost=0) for code in self.table("country_setting")}
         now = int(self.clock())
@@ -495,7 +510,9 @@ class NormalVs(VsFormation):
         return dict(log=dict(time=str(int(self.clock())), isBot=False, attackerId=a["playerId"], attackerName=a["username"],
             attackerCountryId=a["country"], defenderId=d["playerId"], defenderName=d["username"], defenderCountryId=d["country"],
             winner=winner, decision=decisions), information=info, process=combat.process,
-            result=dict(payment={}, bonus={}, record={"skillCount": dict(value=combat.skill_count, update=False)}, skill={}))
+            result=dict(payment={}, bonus={}, record={
+                "skillCount": dict(value=combat.skill_counts["attacker"], update=False),
+                "maxAttack": dict(value=combat.max_attack, update=False)}, skill={}))
 
     def logs(self, player: dict, params: dict, **_: Any) -> dict:
         force = params.get("force")
