@@ -15,9 +15,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.build_gacha_skillplates import MANIFEST, sha, validate_delivery
 from tools.verify_gacha_scene import scene_record, verify_delivery
+from tools.skillplate_calligraphy import protect_original
 
 
 def target_path(root: Path, relative: str) -> Path:
+    protect_original(relative)
     parts = PurePosixPath(relative)
     if parts.is_absolute() or ".." in parts.parts or "\\" in relative or ":" in relative:
         raise ValueError("unsafe delivery path")
@@ -34,6 +36,7 @@ def write_receipt(path: Path, data: dict) -> None:
 
 
 def publish(path: Path, blob: bytes, replace: bool) -> None:
+    protect_original(str(path))
     temporary = path.with_name(path.name+".gacha-new")
     with temporary.open("xb") as stream:
         stream.write(blob)
