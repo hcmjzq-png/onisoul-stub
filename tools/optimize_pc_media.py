@@ -65,13 +65,15 @@ def tree_equal(a, b) -> bool:
 
 def json_write(path: Path, value: dict) -> None:
     data = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name+".", suffix=".tmp", delete=False) as stream:
-        temporary = Path(stream.name)
-        stream.write(data)
+    temporary = None
     try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name+".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
         temporary.replace(path)
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def write_candidate(path: Path, data: bytes) -> None:
@@ -517,7 +519,7 @@ def build(args: argparse.Namespace) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     command = ffmpeg_path(args.ffmpeg) if args.kind == "bgm" else None
     import importlib.metadata
-    settings = dict(kind=args.kind, groups=args.group or list(GROUPS), includes=sorted(args.include),
+    settings = dict(kind=args.kind, groups=args.group or list(GROUPS), includes=sorted(relative(v) for v in args.include),
                     limit=args.limit, mode=args.mode, bitrate=args.bitrate, compression=args.compression,
                     min_psnr=args.min_psnr, max_alpha=args.max_alpha, policy=POLICY,
                     dither_strength=args.dither_strength,

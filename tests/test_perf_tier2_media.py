@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from tools import optimize_pc_media as media
 from tools import legacy_pc_container as container
+from tools import report_pc_media as report
 from tools.build_ost_bgm_bundles import wav_bytes
 from tests.test_ost_bgm_bundles import synthetic_template, tone, encoder
 
@@ -103,6 +104,63 @@ class MediaPolicyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     media.inside(root, path)
 
+    def test_json_write_failure_cleans_temp_and_preserves_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root/"manifest.json"
+            original = b'{"original": true}\n'
+            path.write_bytes(original)
+            create_file = tempfile.NamedTemporaryFile
+
+            def fail_write(_data):
+                raise OSError("synthetic disk full")
+
+            def failing_file(*args, **kwargs):
+                stream = create_file(*args, **kwargs)
+                stream.write = fail_write
+                return stream
+
+            with patch.object(media.tempfile, "NamedTemporaryFile", side_effect=failing_file):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    media.json_write(path, {"replacement": True})
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(root.iterdir()), [path])
+
+    def test_synthetic_report_manifest_override_metrics_and_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root/"source", root/"report"
+            source.mkdir()
+            texture = dict(name="synthetic", width=16, height=16, skip=None, before_bytes=1024,
+                           after_bytes=256, metrics=dict(composite_psnr_db=40, alpha_edge_max_error=2,
+                                                       transparent_alpha_leaks=0))
+            entry = dict(kind="textures", relative="chara/synthetic.unity3d",
+                         path="candidates/chara/synthetic.unity3d", rollback="rollback/original.unity3d",
+                         source_sha256="a"*64, sha256="b"*64, source_bytes=500, bytes=200,
+                         verification=dict(textures=[texture]), samples=[])
+            directories = [root/"first", root/"reviewed"]
+            for directory, candidate_bytes, digest in zip(directories, (200, 180), ("b"*64, "c"*64)):
+                directory.mkdir()
+                manifest = dict(source_root=str(source), settings=dict(kind="textures"), skipped=[],
+                                files=[entry | dict(bytes=candidate_bytes, sha256=digest)])
+                (directory/media.MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+            summary = report.summarize(directories, output)
+            stats = summary["textures"]["groups"]["chara"]
+            self.assertEqual(stats["candidates"], 1)
+            self.assertEqual((stats["total_directory_bytes_before"], stats["total_directory_bytes_after"]), (500, 180))
+            self.assertEqual((stats["rgba_bytes_before"], stats["bc3_bytes_after"]), (1024, 256))
+            self.assertEqual(summary["qa"], [dict(group="chara", bundle=entry["relative"], name="synthetic",
+                                                 width=16, height=16, **texture["metrics"])])
+            self.assertEqual(json.loads((output/"summary.json").read_text(encoding="utf-8")), summary)
+            selection = json.loads((output/"selection.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(selection["files"]), 1)
+            selected = selection["files"][0]
+            self.assertEqual(selected["sha256"], "c"*64)
+            self.assertEqual((output/selected["candidate"]).resolve(), directories[1]/entry["path"])
+            self.assertEqual((output/selected["rollback"]).resolve(), directories[1]/entry["rollback"])
+            self.assertFalse(selection["installed"])
+            self.assertIn("Native WebPlayer", (output/"index.html").read_text(encoding="utf-8"))
+
 
 @unittest.skipUnless(HAS_MEDIA, "optional offline media dependencies")
 class MediaBundleTests(unittest.TestCase):
@@ -176,6 +234,26 @@ class MediaBundleTests(unittest.TestCase):
             backup.write_bytes(b"tampered")
             with self.assertRaisesRegex(ValueError, "SHA256"):
                 media.verify(args.output)
+
+    def test_dot_include_normalized_for_verify_restore_and_incremental(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/"source"
+            path = source/"painting/synthetic.unity3d"
+            path.parent.mkdir(parents=True)
+            blob = texture_bundle()
+            path.write_bytes(blob)
+            args = media.parser().parse_args(["build", "--kind", "textures", "--bundles", str(source),
+                "--output", str(root/"review"), "--group", "chara", "--samples-per-group", "0",
+                "--include", "./painting/synthetic.unity3d"])
+            self.assertEqual(media.build(args)["candidates"], 1)
+            manifest = json.loads((args.output/media.MANIFEST).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["settings"]["includes"], ["painting/synthetic.unity3d"])
+            self.assertEqual(media.verify(args.output, source)["verified"], 1)
+            self.assertEqual(media.restore(args.output, root/"restored", source)["rollback_exported"], 1)
+            self.assertEqual((root/"restored/painting/synthetic.unity3d").read_bytes(), blob)
+            args.include = ["painting/synthetic.unity3d"]
+            self.assertEqual(media.build(args)["candidates"], 1)
 
     @unittest.skipUnless(encoder(), "FFmpeg unavailable")
     def test_bgm_full_duration_dual_containers_and_lossless(self):
