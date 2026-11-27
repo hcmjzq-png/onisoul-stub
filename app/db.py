@@ -14,6 +14,20 @@ from typing import Iterator
 from app import config, paths
 
 _active_connection: ContextVar[bool] = ContextVar("oni_database_transaction", default=False)
+DEFAULT_POOL_SIZE = 16
+MAX_POOL_SIZE = 128
+
+
+class ConnectionPoolTimeout(TimeoutError):
+    """No connection lease was obtained; no SQL in this transaction was run."""
+
+
+def _configured_pool_size() -> int:
+    try:
+        size = int(os.environ.get("ONI_DB_POOL_SIZE", str(DEFAULT_POOL_SIZE)))
+    except (ValueError, TypeError):
+        return DEFAULT_POOL_SIZE
+    return size if 1 <= size <= MAX_POOL_SIZE else DEFAULT_POOL_SIZE
 
 
 class ConnectionPool:
@@ -51,7 +65,7 @@ class ConnectionPool:
                         break
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
-                        raise TimeoutError("database connection pool exhausted")
+                        raise ConnectionPoolTimeout("database connection pool exhausted")
                     self.condition.wait(remaining)
                     continue
             try:
@@ -60,7 +74,7 @@ class ConnectionPool:
             except Exception:
                 self.discard(con)
                 if time.monotonic() >= deadline:
-                    raise TimeoutError("database connection pool reconnect timed out")
+                    raise ConnectionPoolTimeout("database connection pool reconnect timed out")
         try:
             return factory()
         except BaseException:
@@ -89,7 +103,7 @@ class ConnectionPool:
             self.condition.notify_all()
 
 
-_pool = ConnectionPool(maximum=int(os.environ.get("ONI_DB_POOL_SIZE", "16")))
+_pool = ConnectionPool(maximum=_configured_pool_size())
 
 
 def duplicate_player_name(exc: BaseException) -> bool:

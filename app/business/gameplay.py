@@ -731,6 +731,8 @@ class GameplayService:
             resolved = (
                 session if session is not None else self.session_store.resolve(token)
             )
+        except db.ConnectionPoolTimeout:
+            raise
         except Exception:
             resolved = None
         if resolved is None:
@@ -759,6 +761,8 @@ class GameplayService:
             resolved = (
                 session if session is not None else self.session_store.resolve(token)
             )
+        except db.ConnectionPoolTimeout:
+            raise
         except Exception:
             resolved = None
         if resolved is None:
@@ -865,11 +869,14 @@ class GameplayService:
     def get_player_params(
         self, params: dict[str, Any], session: dict[str, Any] | None
     ) -> dict[str, Any]:
-        found = self._session_player("common/getPlayerParams", session)
+        found = self._session_player("common/getPlayerParams", session, read_only=True)
         if isinstance(found, dict):
             return found
         player_id, player, dirty = found
-        self._apply_limits(player)
+        # The cached preparation already applied limits. Do not mutate the
+        # immutable view; retain the legacy call for independent mutable loads.
+        if not isinstance(player, ReadDict):
+            self._apply_limits(player)
         navigator = player.get("navigator") or {}
         active = {
             "id": str(navigator.get("id") or ""),

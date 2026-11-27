@@ -8,7 +8,7 @@ from unittest.mock import patch
 from app.business.gameplay import GameplayService
 from app.business.player_services import PlayerServices
 from app.business.registry import Registry
-from app.business.read_snapshots import ReadSnapshots
+from app.business.read_snapshots import READ_APIS, ReadSnapshots
 from app.tables import TableCatalog
 from tests.tier1_fixture import JsonStore, large_history
 
@@ -68,6 +68,44 @@ class ReadSnapshotTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             view["lessonsDone"].append("forged")
         self.assertTrue(self.dispatch("deck/getDecks")["attack"]["0"]["ids"])
+
+    def test_audited_identity_and_hud_queries_keep_the_same_scene_snapshot(self):
+        apis = ("deck/getDecks", "common/getPlayerParams", "common/getPlayerEntity",
+                "common/getPlayerCogid", "deck/getCharacterStoreInfo", "common/getCharacters",
+                "politic/mission/getStatesFromAllMissions")
+        with patch("time.time", return_value=1795804800), patch(
+                "app.business.read_snapshots.time.monotonic", return_value=10):
+            reference = self.new_service(False).register(Registry())
+            expected = {api: reference.dispatch(api, {}, self.session)[1] for api in apis}
+            self.dispatch("common/getPlayerParams")
+            view, _ = self.service._read_state("p")
+            before, reads, writes = self.store.raw, self.store.reads, self.store.writes
+            for _ in range(2):
+                for api in apis:
+                    self.assertEqual(self.dispatch(api), expected[api], api)
+                    self.assertIs(self.service._read_state("p")[0], view, api)
+            self.assertEqual(self.store.reads, reads)
+            self.assertEqual(self.store.writes, writes)
+            self.assertEqual(self.store.raw, before)
+
+    def test_hud_recovery_still_commits_once_and_writer_gets_stay_out_of_allowlist(self):
+        now = 1795804800
+        with patch("time.time", return_value=now):
+            player = self.store.load("p")
+            player["actionPoints"]["missionPoint"].update(point=0, confirmTime=now - 120.0)
+            self.store.save(player, "p")
+            writes = self.store.writes
+            self.assertEqual(self.dispatch("common/getPlayerParams")["actionPoints"]["missionPoint"]["point"], 1)
+            self.dispatch("common/getPlayerParams")
+            self.assertEqual(self.store.writes, writes + 1)
+        for api in ("common/stampLoginSheet", "common/getLoginStampSheet", "trophy/getTrophyProgress",
+                    "common/increasePlayerLevel", "common/solvePlayerLevelCap", "deck/setDecks"):
+            with self.subTest(api=api):
+                self.assertNotIn(api, READ_APIS)
+                self.service._read_state("p")
+                self.assertTrue(self.service._reads.entries)
+                self.service._guard(api, lambda params, session: {})({}, self.session)
+                self.assertFalse(self.service._reads.entries)
 
     def test_peer_commit_invalidates_without_local_guard_and_preserves_history(self):
         self.dispatch("deck/getProtectedCharacterIds")

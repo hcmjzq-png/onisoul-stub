@@ -105,3 +105,10 @@ InboxReader.cs 的 rewards 路径由 ItemsTableAccessor.getWebIconPath 生成：
 - 客户端待批次回归；本轮禁止部署，PR 不自行合并，跨模型评审由协调者安排。
 
 回滚：回退本分支提交可恢复旧服务端读取/连接/缓存行为；两张 PNG 是独立未安装交付，部署时按 manifest 删除即可撤回。没有数据库 schema 或数据迁移，也没有新增持久业务状态。
+
+## DeepSeek 评审后的 P2 收口
+
+- 媒体测试按 `find_spec("PIL")` / `find_spec("UnityPy")` 决定跳过，并将 Pillow 导入移到测试体。模拟任一依赖缺失且禁止该模块导入时，模块可正常加载、CRC 路径测试仍可运行、媒体用例正常跳过；没有另建 venv 或安装依赖。
+- 池获取/重连等待超时改为专用 `ConnectionPoolTimeout`；业务分发、会话解析以及直接 gameLogin/refreshToken 均保留其类型并返回可重试 503 与 `Retry-After: 1`，不误报无效 token，也不携带 fatal 的 errorReason。未知 TimeoutError/提交结果未知保持原处理，不透明重试。`ONI_DB_POOL_SIZE` 只接受 1–128；非法、空串、非正数或过大值回退默认 16。
+- 新增白名单仅三个已核实实现：`common/getPlayerParams`（准备后 HUD/限制值/只读签到日期投影）、`common/getPlayerEntity`（角色 ID）、`common/getPlayerCogid`（会话 ID 投影）。前两者显式复用准备态快照，后者不读存档；缓存命中时 HUD 跳过已经执行过的 limits 原地赋值。dirty 迁移/恢复继续保存并失效。`getServerTime`/keepAlive 原本就不走 `_guard`，不需要新增白名单；签到、成就及任何可能初始化/修复 ledger 的 GET 未加入。
+- **相关 unittest 97 项，0 失败/错误**：媒体缺依赖模拟、池耗尽/重连超时、环境变量回退、会话/业务/直接登录 503、未知超时不误重试、连续 HUD/身份/编成查询同快照、自然恢复一次及原有相关业务回归通过。按任务要求未重复 463 秒全量测试；契约与最终防泄露检查在本次提交前执行，未部署或合并 PR。

@@ -32,6 +32,10 @@ def level_cap(player: dict, levels: dict, missions: dict, limit: int) -> int:
 
 
 class ProgressionServices(PlayerServices):
+    @staticmethod
+    def _read_action(action: Any) -> bool:
+        return action is ProgressionServices.player_entity or PlayerServices._read_action(action)
+
     def register(self, registry: Any) -> None:
         for api, action in {
             "politic/mypage/takeLesson": self.take_lesson,

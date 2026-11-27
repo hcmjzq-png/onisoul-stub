@@ -20,7 +20,7 @@ from email.utils import formatdate, parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from app import auth, sessions, environment
+from app import auth, db, sessions, environment
 from app.business.registry import Registry
 from app.protocol import envelope
 from app.protocol.legacy_msgpack import NativeMsgpackResponse, pack as pack_msgpack
@@ -46,6 +46,8 @@ def _json_response(
     # serves stale configuration across client restarts without contacting us.
     handler.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
     handler.send_header("Pragma", "no-cache")
+    if status == 503 and body.get("retryable") is True:
+        handler.send_header("Retry-After", "1")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Connection", "close")
     handler.end_headers()
@@ -332,6 +334,9 @@ def make_handler(
             token = str(params.get("token") or "").strip()
             try:
                 session = sessions.resolve(token) if token else None
+            except db.ConnectionPoolTimeout:
+                _json_response(self, 503, envelope.retryable_unavailable(), head_only=head_only)
+                return
             except Exception as exc:
                 print(
                     f"[stub][auth] 会话解析失败 {api}: {type(exc).__name__}; code={exc.args[0] if exc.args and isinstance(exc.args[0], int) else 'unknown'}",

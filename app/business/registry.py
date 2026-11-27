@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from app.protocol import envelope
+from app import db
 
 Handler = Callable[[dict[str, Any], dict[str, Any] | None], dict[str, Any]]
 
@@ -55,5 +56,7 @@ class Registry:
             return 200, body
         except NotImplementedError as exc:
             return 501, envelope.error(envelope.ERR_INTERNAL, str(exc) or "未实现")
+        except db.ConnectionPoolTimeout:
+            return 503, envelope.retryable_unavailable()
         except Exception as exc:  # 业务异常不带崩 HTTP 服务
             return 500, envelope.error(envelope.ERR_INTERNAL, type(exc).__name__)

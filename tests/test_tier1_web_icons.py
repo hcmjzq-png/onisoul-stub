@@ -1,13 +1,12 @@
 """Native CRC32 identity, exact texture selection and no synthetic missing icons."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
-
-from PIL import Image
 
 from app.transport.static import StaticFiles
 from tools.build_tier1_web_icons import build, web_path
@@ -19,7 +18,11 @@ class WebIconTest(unittest.TestCase):
         self.assertEqual(web_path("item01_0002040"), "91f164c0/4cbd7cae")
         self.assertEqual(web_path("item01_0002046"), "7892c1f5/69d62372")
 
+    @unittest.skipUnless(importlib.util.find_spec("PIL") and importlib.util.find_spec("UnityPy"),
+                         "optional Pillow/UnityPy media dependencies are not installed")
     def test_existing_texture_is_exported_losslessly_and_served_at_exact_native_path(self):
+        from PIL import Image
+
         with TemporaryDirectory() as temp:
             root = Path(temp)
             tables, bundles = root / "tables", root / "bundles"
@@ -44,6 +47,30 @@ class WebIconTest(unittest.TestCase):
             self.assertEqual(len(list(output.rglob("*.png"))), 1)
             with self.assertRaisesRegex(ValueError, "new offline"):
                 build(tables, bundles, output)
+
+    def test_missing_optional_dependencies_skip_media_case_without_eager_imports(self):
+        import builtins
+
+        source = Path(__file__).read_text(encoding="utf-8")
+        real_find, real_import = importlib.util.find_spec, builtins.__import__
+        for missing in ("PIL", "UnityPy"):
+            with self.subTest(missing=missing):
+                def find(name, *args, **kwargs):
+                    return None if name == missing else real_find(name, *args, **kwargs)
+                def guarded_import(name, *args, **kwargs):
+                    if name.split(".")[0] == missing:
+                        raise AssertionError("optional dependency imported before skip")
+                    return real_import(name, *args, **kwargs)
+                module = ModuleType("media_dependency_probe")
+                module.__file__ = __file__
+                with patch("importlib.util.find_spec", side_effect=find), patch(
+                        "builtins.__import__", side_effect=guarded_import):
+                    exec(compile(source, __file__, "exec"), module.__dict__)
+                    result = unittest.TestResult()
+                    module.WebIconTest("test_existing_texture_is_exported_losslessly_and_served_at_exact_native_path").run(result)
+                self.assertEqual(result.errors, [])
+                self.assertEqual(result.failures, [])
+                self.assertEqual(len(result.skipped), 1)
 
 
 if __name__ == "__main__": unittest.main()

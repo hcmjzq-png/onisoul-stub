@@ -15,6 +15,9 @@ READ_APIS = frozenset({
     "deck/getAvatarCharacters", "deck/getCharactersInStore",
     "common/getCharacters", "common/getSelectCharacters", "common/getEquips",
     "common/getTactics", "common/getEventStatuses", "common/getShopsale",
+    # Audited HUD projection (prepared limits + read-only stamp date) and
+    # identity-only projections. Actual migration/recovery still evicts in _save.
+    "common/getPlayerParams", "common/getPlayerEntity", "common/getPlayerCogid",
     "politic/mission/getStatesFromAllMissions", "politic/mission/getMissionsInProgress",
     "politic/map/getMapData", "politic/building/getBuildCounts", "politic/building/getDrafts",
     "politic/mypage/getPlayerProfile", "politic/mypage/getLessonStates",

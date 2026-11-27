@@ -644,3 +644,10 @@ v2或已识别legacy教学存档分流，token型progress/encount/auto查询允�
 | getQuestEncount.story，getQuestBossPunish.script | bundle（既有字段）；story.encountId为待验证本服兼容扩展 | 待战查询额外回权威double encountId；execute在当前step或无expectedStep时恢复完整战前eventInfo.encountInfo，不扣点、不重随机、不重放途中奖。已胜待领／已通关返回原表endScriptId；探索中script为none，非待战encount仍无story |
 | adventureV1.storyLifecycle.schemaVersion=2，storyCompletionFactsV1，sourceTable，nativeReplay | 待验证，本服内部存档 | 旧前五格先原严格校验再承接，不补发途中奖／旧战斗奖；十笔支付、两笔owned胜利与真实奖励收据形成tutorial_q0完成事实；reset保留v2及已识别legacy 0..5前缀，不计普通成就；配置policyVersion必须与生产者常量一致 |
 | 主城storyQuestClear谓词 | bundle（语义），待验证（可信事实存储） | any映射quest0，level为话号，target仅校验数字；与普通completeFlags共用整话判定：已有可信episode事实，或同quest／chapter的1..10不同area均有可信结算凭证；正常整话结算及合法任务finished／closed事务内幂等记ordinary_story／unit=episode，旧档无需重刷；含该谓词的旧缓存组重新测量，教学事实不冒充普通物语，任务奖励仍走missionRewards。内部areaRunIds仅记十章结算身份，不新增响应字段、不计入六档复刷累计 |
+
+## Tier 1 连接池过载响应（PR #177 评审补充）
+
+| 字段／行为 | 来源 | 说明 |
+| --- | --- | --- |
+| HTTP 503 的 error=SERVICE_UNAVAILABLE、recoverable=true、retryable=true、retryAfter=1 | 待验证：本服兼容扩展 | 仅明确的 ConnectionPoolTimeout（事务尚未取得连接）映射到此响应；不含 errorReason，不把服务过载当作 token 失效。正常业务响应形状不变；普通 TimeoutError/未知事务结果不声明可重试，也不自动重放任何写操作 |
+| Retry-After: 1 | 待验证：本服 HTTP 过载策略 | 与上述可重试 503 一起返回；业务查询、会话解析及直接登录/续票解析的池耗尽采用同一策略，实际客户端体验仍待合并后批次回归 |
