@@ -643,6 +643,24 @@ class StoryMvpTests(StoryHarness):
             discover.assert_not_called()
         self.assertEqual(self.saved(), before)
 
+    def test_exhausted_quest_tactic_allows_story_battle_without_consumption_or_deck_write(self):
+        code = "card_fixture_exhausted_story"
+        self.catalog.rows["tactics"] = {code: dict(id=code, timing="battle", ratio=100,
+            conditionType="normal", sign="none", multiple=True, battleType=[4],
+            effect1Target="self", effect1Action="paramUpRatio", effect1ValueA="attack", effect1ValueB=10)}
+        def equip(player):
+            deck = player["decks"]["quest"]["0"]
+            slot = next(slot for slot, card in deck["ids"].items() if card != "empty")
+            deck["tactics"] = {slot: code}
+            player.setdefault("tactics", {})[code] = dict(amount=0)
+        self.update(equip)
+        self.advance()
+        before = self.saved()
+        feed = self.okay(self.battle())
+        self.assertNotIn(code, feed["information"]["battle"]["usedTactics"]["attacker"].values())
+        self.assertEqual(self.saved()["tactics"][code]["amount"], 0)
+        self.assertEqual(self.saved()["decks"], before["decks"])
+
     def test_single_tactic_in_two_slots_rolls_back_entire_battle(self):
         code = "card_fixture_story"
         self.catalog.rows["tactics"] = {code: dict(id=code, timing="battle", ratio=100,
