@@ -65,6 +65,15 @@ class LocalGiganticSchedule:
                                              resultClose=w.result_close)))
 
     def execute(self, command: dict, *, operator: str) -> dict:
+        result = self._execute(command, operator=operator)
+        # Close/switch first commits its immutable control receipt. Settlement
+        # then locks one actor + event at a time; a failure is visible and the
+        # SAME end command retries settlement after replaying that receipt.
+        # Also recovers naturally closed/history events before a fresh start.
+        self.raids.settle_due(atomic=self.atomic)
+        return result
+
+    def _execute(self, command: dict, *, operator: str) -> dict:
         self.validate_target()
         operation = operation_id(command.get("operationId"))
         action = command.get("action")

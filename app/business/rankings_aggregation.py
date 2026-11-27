@@ -311,6 +311,12 @@ def national_context_data(ledger: dict, country: str, now: int) -> tuple[str, in
     return f"{ledger['realm']}:{period.key}", power
 
 
+def gigantic_gain_context(event_store: dict, country: str, now: int) -> list[dict]:
+    """Separate giant-country entitlements; gold-only power is NOT multiplied."""
+    from app.business.gigantic_settlement import country_gains
+    return country_gains(event_store, country, now)
+
+
 Transition = Callable[[dict, dict], tuple[dict, dict, dict]]
 
 

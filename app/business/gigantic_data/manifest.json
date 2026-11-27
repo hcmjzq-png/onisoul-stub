@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "file": "reward08_ranking_current.json",
+      "sha256": "41f52c3fcf035862d0f31b0f20aacf234963a4087d323f3b451b2c13a0966428",
+      "source": "OT/reward08_ranking_current.json",
+      "mode": "byte-identical"
+    },
+    {
+      "file": "reward08_ranking_next.json",
+      "sha256": "385a6195236f45840ff0907f59a4a51e2becc7b3f88e67bbd61d0f7dee632a83",
+      "source": "OT/reward08_ranking_next.json",
+      "mode": "byte-identical"
+    },
+    {
+      "file": "giganticRaidBossCountryRank.json",
+      "sha256": "5bc2203d4e2e592cbee7016ce94729b0ca68b39c9df605cdf2b5624f6173bdf5",
+      "source": "OT/giganticRaidBossCountryRank.json",
+      "mode": "byte-identical"
+    },
+    {
+      "file": "reward15_gigantic.json",
+      "sha256": "b9de2dcb9f8829629a81366a356f0d11106df58615d8a05bed865bc9390779f7",
+      "source": "OT/reward15_gigantic.json",
+      "mode": "byte-identical"
+    },
+    {
+      "file": "ranking_support.json",
+      "sha256": "acf84fdc77bb733f0c4c24c3e5adc4e4a5a4091c417c13c8a77de61e528b1c5c",
+      "source": "OT exact row subsets",
+      "mode": "row-identical",
+      "sourceFiles": {
+        "ranking_reward.json": "fa914115257ff02ecd81d6b80037b2b4f0217e410d248cadf34f81ff14ebc4c5",
+        "item01.json": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+        "item03.json": "f1b7a947a5268bb6afc4b3179eb705c88a5d5ef410d3f5c9c0b22989c85cd15f",
+        "character.json": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+        "tactics.json": "4b3d489d969b4d03200fb047a244afe1304395cbe56e99439a69a95723726556",
+        "defines.json": "0be7285cebd38958b5f154d330c10d7420421a6ddedcf5d06c50ad4967445560"
+      }
+    }
+  ]
+}

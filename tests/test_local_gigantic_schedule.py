@@ -28,6 +28,10 @@ class LocalScheduleTests(TestCase):
         self.f.now = 500  # deliberately outside either configured schedule slot
         self.controller = LocalGiganticSchedule(self.f.giant, instance="local-test-instance",
             atomic=self.f.atomic, clock=lambda: self.f.now)
+        # This suite's tiny combat service has no inventory/target definitions.
+        # Real end/switch + settlement is exercised in test_gigantic_settlement.
+        self.addCleanup(patch.stopall)
+        patch.object(self.f.giant, "settle_due", return_value={}).start()
         self.serial = 0
 
     def command(self, action, **kw):
@@ -95,7 +99,11 @@ class LocalScheduleTests(TestCase):
         self.f.call(self.f.giant.statuses)
         self.assertFalse(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
         event = self.control("start")["eventId"]
+        before = deepcopy((self.f.rows, self.f.records))
         self.f.call(self.f.giant.statuses)
+        self.assertEqual((self.f.rows, self.f.records), before)
+        self.assertFalse(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
+        self.f.enter()  # eligibility is committed only by the admission command
         self.assertTrue(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
         self.assertEqual(self.f.rows["alice"][LEDGER]["eligibility"][event]["source"], "server-compatibility")
         self.f.rows["alice"]["missions"]["13"] = "L"
