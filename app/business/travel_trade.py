@@ -10,10 +10,10 @@ from copy import deepcopy
 from functools import partial
 from secrets import randbelow, token_hex
 
-from app.business.decks import equipped_cards
 from app.business.economy_trade_services import EconomyTradeServices
 from app.business.item_delivery import ItemDelivery
 from app.business.player_services import integer
+from app.business.production_modifiers import ProductionModifiers
 from app.business.rpc_identity import operation_id
 from app.business.reward_delivery import grant_or_parcel
 
@@ -70,18 +70,13 @@ class TravelTrade(EconomyTradeServices):
 
     def deck_view(self, player: dict) -> dict:
         members = self.deck(player, allow_empty=True)
-        deck = player.get("decks", {}).get("politic", {}).get("0", {})
-        slots = deck.get("equip", {})
-        equipment = equipped_cards(player, deck, self.table("equip") if isinstance(slots, dict)
-                                   and any(v != "empty" for v in slots.values()) else {})
+        stats = ProductionModifiers(self.service).intelligence(player)
         result = {}
         for slot, key in members.items():
             card = player["characters"][key]
-            base = integer(card.get("int"))
+            base, added = stats[slot]
             # PoliticDeckTableAccessor adds these wire fields. Stored int already
             # includes doping; only legal equipment belongs in this projection's Add.
-            added = integer(equipment.get(slot, {}).get("int", 0))
-            integer(base + added)
             result[slot] = {"int": base, "intAdd": added, "baseId": card["baseId"],
                             "grade": integer(card.get("grade"), 1), "voice": card["voice"]}
         return {"politicDeck": result,

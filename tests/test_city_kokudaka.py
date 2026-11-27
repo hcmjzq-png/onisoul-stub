@@ -84,5 +84,64 @@ class CityKokudakaTest(unittest.TestCase):
                 main_city_kokudaka(player, rows)
 
 
+class KokudakaBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = {"castle": {"grade": 1, "kokudakaMin": 10, "kokudakaMax": 100},
+                     "farm": {"grade": 2, "kokudakaMin": 5, "kokudakaMax": 43},
+                     "road": {"grade": 1, "kokudakaMin": 0, "kokudakaMax": 0}}
+
+    @staticmethod
+    def record(code="castle", level=1, status="none", map_key="map001"):
+        return {"buildingTypeId": code, "level": level, "status": status, "deployedMapKey": map_key}
+
+    def test_empty_city_and_zero_value_roads_ignore_cached_score(self):
+        self.assertEqual(main_city_kokudaka({}, self.rows), 0)
+        self.assertEqual(main_city_kokudaka({"buildings": {}, "kokudaka": 9999}, self.rows), 0)
+        self.assertEqual(main_city_kokudaka({"buildings": {"1": self.record("road")}}, self.rows), 0)
+
+    def test_multitype_max_levels_and_intermediate_float32_interpolation(self):
+        player = {"buildings": {"1": self.record(level=10), "2": self.record("farm", 20),
+                                "3": self.record("road", 10), "4": self.record(level=5)}}
+        before = copy.deepcopy(player)
+        self.assertEqual(main_city_kokudaka(player, self.rows), 100 + 43 + 0 + 50)
+        self.assertEqual(player, before)
+
+    def test_only_installed_completed_main_city_buildings_count_in_each_supported_state(self):
+        for status in ("none", "waiting", "producing", "dead"):
+            records = {"1": self.record(status=status),
+                       "2": self.record(status="building"),
+                       "3": self.record(map_key="none"), "4": self.record(map_key="map002")}
+            with self.subTest(status=status):
+                self.assertEqual(main_city_kokudaka({"buildings": records}, self.rows), 10)
+
+    def test_invalid_coordinates_cannot_crash_or_change_geometry_independent_base_score(self):
+        for coordinate in (None, True, "invalid", -100, 1.5, float("nan"), [], {}):
+            record = self.record()
+            record.update(x=coordinate, y=coordinate)
+            with self.subTest(coordinate=coordinate):
+                self.assertEqual(main_city_kokudaka({"buildings": {"1": record}}, self.rows), 10)
+                self.assertIs(record["x"], coordinate)
+
+    def test_malformed_collection_record_reference_and_catalogue_raise_domain_errors(self):
+        for records in (None, [], {"1": None}, {"1": []},
+                        {"1": self.record(code=[])}, {"1": self.record(code="unknown")},
+                        {"1": self.record(status="unexpected")}):
+            with self.subTest(records=records), self.assertRaises(KokudakaError):
+                main_city_kokudaka({"buildings": records}, self.rows)
+        with self.assertRaises(KokudakaError):
+            main_city_kokudaka({}, None)
+
+    def test_invalid_bounds_grade_levels_and_sum_overflow_never_silently_zero(self):
+        for field, value in (("grade", True), ("grade", 0), ("kokudakaMin", -1),
+                             ("kokudakaMin", 101), ("kokudakaMax", float("inf"))):
+            rows = copy.deepcopy(self.rows)
+            rows["castle"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(KokudakaError):
+                main_city_kokudaka({"buildings": {"1": self.record()}}, rows)
+        rows = {"castle": {"grade": 1, "kokudakaMin": 1500000000, "kokudakaMax": 1500000000}}
+        with self.assertRaises(KokudakaError):
+            main_city_kokudaka({"buildings": {"1": self.record(), "2": self.record()}}, rows)
+
+
 if __name__ == "__main__":
     unittest.main()

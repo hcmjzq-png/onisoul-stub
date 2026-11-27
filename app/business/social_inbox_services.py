@@ -161,6 +161,12 @@ class SocialInboxServices(PlayerServices):
         return {"parcels": parcels, "totalCount": float(len(ids))}
 
     def resolve(self, player: dict, params: dict) -> dict:
+        """Stage per-parcel grants under the caller's player lock and one CAS.
+
+        RewardDelivery grants on a draft: a failed later item leaves the whole
+        parcel pending. Rewards and permanent tombstones commit together via
+        PlayerServices.call; direct callers must provide the same transaction.
+        """
         ledger = copy.deepcopy(self.ledger(player))
         requests = params.get("responses")
         if (not isinstance(requests, dict) or len(requests) > self.BATCH_LIMIT

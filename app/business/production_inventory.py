@@ -12,6 +12,18 @@ SOULS = {"item11_0001101": "purple", "item11_0001201": "red", "item11_0001301": 
          "item11_0001701": "white"}
 
 
+class HarvestCapacityError(ValueError):
+    """Only inventory capacity may retain a ready production in a partial batch."""
+
+
+def harvest_capacity_error(error: ValueError) -> bool:
+    # The mounted tutorial/restaurant engine still raises these exact legacy
+    # messages before calling grant(). Do not swallow any other validation error.
+    return isinstance(error, HarvestCapacityError) or str(error) in {
+        f"{resource} capacity is insufficient for harvest" for resource in RESOURCES.values()
+    }
+
+
 class ProductionInventory(CityServices):
     def route(self, code: str) -> tuple[str, str]:
         if code in RESOURCES:
@@ -48,9 +60,10 @@ class ProductionInventory(CityServices):
             kind, key = self.route(code)
             if kind == "resource":
                 box = player["resources"][key]
-                total = integer(integer(box.get("amount")) + amount)
+                total = integer(box.get("amount")) + amount
                 if amount and total > integer(box.get("maxAmount")):
-                    raise ValueError(f"{key} capacity is insufficient for harvest")
+                    raise HarvestCapacityError(f"{key} capacity is insufficient for harvest")
+                total = integer(total)
             elif kind == "experience":
                 total = integer(integer(player["entity"].get("exp")) + amount)
             elif kind == "tactics":
@@ -62,9 +75,10 @@ class ProductionInventory(CityServices):
             # Aggregate aliased item IDs before mutation, rather than losing a
             # second reward that resolves to the same original inventory key.
             if (kind, key) in updates:
-                total = integer(updates[(kind, key)] + amount)
+                total = updates[(kind, key)] + amount
                 if kind == "resource" and amount and total > integer(player["resources"][key]["maxAmount"]):
-                    raise ValueError(f"{key} capacity is insufficient for harvest")
+                    raise HarvestCapacityError(f"{key} capacity is insufficient for harvest")
+                total = integer(total)
             updates[(kind, key)] = total
         for (kind, key), total in updates.items():
             if kind == "resource":
