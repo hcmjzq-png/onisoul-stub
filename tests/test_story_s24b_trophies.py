@@ -25,6 +25,7 @@ from app.business.story_quest import StoryQuest
 from app.main import build_registry
 from app.tables import TableCatalog
 from tests.test_story_playtest_a_fixes import PlaytestAHarness
+from tests.test_audit_batch1_errors_missions import assert_failure
 from tools.gameplay_smoke import MemorySessions, MemoryState
 
 CATEGORY = "storyQuestClearTimes"
@@ -201,6 +202,12 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.assertIsNot(result.get("succeeded"), False, result)
         return result
 
+    def refused(self, result, code="business_rejected"):
+        assert_failure(self, result)
+        self.assertIs(result.get("recoverable"), True, result)
+        self.assertEqual(result["errorCode"], code, result)
+        return result["message"]
+
     def saved(self):
         return self.states.load(self.pid)
 
@@ -229,13 +236,13 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.assertEqual(tuple(row["clearAmount"] for row in rows), THRESHOLDS)
         self.assertEqual([trophies.reward(row) for row in rows], [{item: 1} for item in ITEMS])
         before = self.saved()
-        self.assertIn("errorReason", self.call("trophy/completeTrophy", access="mypage",
+        self.refused(self.call("trophy/completeTrophy", access="mypage",
             category="randomQuestClearTimes", tierId="randomQuestClearTimes_001", operationId="a"*32))
         self.assertEqual(self.saved(), before)
 
     def test_actual_thirty_settled_runs_unlock_all_six_awards_without_episode_mission(self):
         self.assertEqual(self.progress()[CATEGORY], dict(level=1., status="accept", window=0.))
-        self.assertIn("errorReason", self.claim(count=30, status="complete"))
+        self.refused(self.claim(count=30, status="complete"))
         player = self.saved()
         player["missions"]["12"] = "A"
         player["actionPoints"]["missionPoint"].update(point=5000, maxPoint=5000, confirmTime=0)
@@ -270,7 +277,7 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
                 claims.append(result)
                 after = self.saved()
                 self.okay(self.claim(tier))
-                self.assertIn("errorReason", self.claim(tier, operation="f"*31+str(tier)))
+                self.refused(self.claim(tier, operation="f"*31+str(tier)))
                 self.assertEqual(self.saved(), after)
             else:
                 self.assertEqual(row["status"], "accept")
@@ -309,7 +316,7 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.progress()  # Allow existing generic player normalization before snapshot.
         before = self.saved()
         self.assertEqual(self.progress()[CATEGORY]["status"], "accept")
-        self.assertIn("errorReason", self.claim(count=999, status="complete"))
+        self.refused(self.claim(count=999, status="complete"))
         self.assertEqual(self.saved(), before)
 
     def test_real_episode_mission_rpc_rechecks_cached_flags_after_thirty_area_clears(self):
@@ -324,7 +331,7 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.progress()
         before = self.saved()
         result = self.call("politic/mission/changeState", missionIds=["po_mission_00304"], states=["finished"])
-        self.assertIn("not satisfied", result["errorReason"])
+        self.assertIn("not satisfied", self.refused(result))
         self.assertEqual(self.saved(), before)
         self.assertEqual(self.progress()[CATEGORY]["status"], "complete")
 
@@ -338,7 +345,7 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         op = next(iter(player["accountProgress"]["trophyOperationsV1"]))
         before = self.saved()
         self.okay(self.claim(operation=op))
-        self.assertIn("errorReason", self.claim(2, operation=op))
+        self.refused(self.claim(2, operation=op))
         self.assertEqual(self.saved(), before)
 
     def test_cas_failure_rolls_back_and_two_services_have_only_one_commit(self):
@@ -346,7 +353,7 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.progress()
         before = self.saved()
         with patch.object(self.service, "_save", side_effect=state.StateConflictError("injected conflict")):
-            self.assertIn("errorReason", self.claim())
+            self.refused(self.claim(), code="state_conflict")
         self.assertEqual(self.saved(), before)
         rows = {self.pid: dict(deepcopy(before), _revision=0)}
         lock, gate = threading.Lock(), threading.Barrier(2)
