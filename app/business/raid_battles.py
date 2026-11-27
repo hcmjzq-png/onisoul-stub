@@ -25,7 +25,9 @@ from app.business.adventure_services import mapping
 from app.business.collection_rewards import CollectionServices
 from app.business.combat_rules import Combat, Fighter, POSITIONS, SkillBattleMode
 from app.business.decks import character_id
-from app.business.item_delivery import ItemDelivery
+from app.business.raid_settlement import (archive_key, archive_receipts, operation_digest,
+                                         read_rankings)
+from app.business.reward_delivery import grant_or_parcel
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import QuestBattleFormation
@@ -53,6 +55,10 @@ class RaidStateChanged(ValueError):
     def __init__(self, message: str, **payload: Any) -> None:
         super().__init__(message)
         self.payload = payload
+
+
+class _RaidLockExpansion(Exception):
+    """Rollback the preflight transaction and acquire the full participant set."""
 
 
 class RaidCombat(Combat):
@@ -96,6 +102,7 @@ class RaidBattles(QuestBattleFormation):
     def __init__(self, service: Any, *, clock: Callable[[], float] = time, atomic: Callable[..., Any] | None = None) -> None:
         super().__init__(service)
         self.clock, self.atomic = clock, atomic or state.atomic
+        self.ranking_reader = read_rankings
 
     def formation(self, player: dict, kind: str = "quest", index: int = 0,
                   side: str = "attacker") -> tuple[list[Fighter], dict]:
@@ -150,7 +157,8 @@ class RaidBattles(QuestBattleFormation):
             reads_friends = action in (self.entries, self.rescue, self.logs)
             friends = set(state.load(actor).get("friends", {})) if reads_friends else set()
             ids = tuple(sorted({actor, owner} | friends))
-            with self.available_rows(actor, owner, friends) as unit:
+            with self.available_rows(actor, owner, friends, participants=action == self.execute,
+                                     participant_index=entry.get("index")) as unit:
                 player = unit.players[actor]
                 prepared = self.service._prepare_state(player, actor)
                 player.clear()
@@ -182,7 +190,8 @@ class RaidBattles(QuestBattleFormation):
             return self.service._failure(api, str(exc))
 
     @contextmanager
-    def available_rows(self, actor: str, owner: str, friends: set[str]) -> Iterator[Any]:
+    def available_rows(self, actor: str, owner: str, friends: set[str], *, participants: bool = False,
+                       participant_index: int | None = None) -> Iterator[Any]:
         """Skip vanished optional friends; required identities still fail closed.
 
         The storage adapter refuses missing rows before yielding. Retry only
@@ -190,20 +199,34 @@ class RaidBattles(QuestBattleFormation):
         never swallow action errors, corrupt saves or a COMMIT failure.
         """
         optional = set(friends) - {actor, owner}
+        required = {actor, owner}
         while True:
             entered = False
             try:
-                with self.atomic(player_ids=tuple(sorted({actor, owner} | optional)),
-                                 shared_keys=(RANK_KEY,)) as unit:
+                keys = (RANK_KEY, archive_key(actor)) if participants else (RANK_KEY,)
+                with self.atomic(player_ids=tuple(sorted(required | optional)), shared_keys=keys) as unit:
+                    if participants:
+                        ledger = unit.players[owner].get("localRaidV1", {})
+                        encounters = list(ledger.get("encounters", {}).values())
+                        if isinstance(ledger.get("current"), dict):
+                            encounters.append(ledger["current"])
+                        needed = {pid for current in encounters if current.get("index") == participant_index
+                                  for pid, p in current.get("participants", {}).items()
+                                  if p.get("attackCount", 0) > 0 and p.get("totalDamage", 0) > 0}
+                        if not needed <= unit.players.keys():
+                            required |= needed
+                            raise _RaidLockExpansion()
                     entered = True
                     yield unit
                 return
+            except _RaidLockExpansion:
+                continue
             except ValueError as exc:
                 prefix = "no stub response: missing player "
                 if entered or not str(exc).startswith(prefix):
                     raise
                 missing = str(exc)[len(prefix):]
-                if missing in optional:
+                if missing in optional and missing not in required:
                     optional.remove(missing)
                     continue
                 if missing in (actor, owner):
@@ -285,6 +308,7 @@ class RaidBattles(QuestBattleFormation):
         hp = self.scaled(row, "Hp", level)
         ledger["encounters"][boss] = dict(index=self.advance_index(ledger), level=level,
             hp=hp, maxHp=hp, limitDate=int(self.clock()) + integer(row["limitTime"], 1))
+        ledger["encounters"][boss]["encounterId"] = f"{player['entity']['playerId']}:{boss}:{ledger['encounters'][boss]['index']}"
         ledger["activeBoss"] = boss
         self.append_log(ledger, dict(date=float(int(self.clock())), action="Encount",
             **{"from": {"name": player["entity"]["username"]}, "to": {"name": row["name"]}}))
@@ -454,8 +478,10 @@ class RaidBattles(QuestBattleFormation):
         operations = ledger.get("operations", {})
         if operation in operations and operations[operation] != intent:
             raise ValueError("raid operationId was reused for a different entry")
-        if operation is not None and operation not in operations and len(operations) >= 10000:
-            raise ValueError("raid operation history is full")
+        archived = (ranks or {}).get(archive_key(actor)) or {}
+        old_intent = archived.get("operations", {}).get(operation_digest(operation)) if operation else None
+        if old_intent is not None and old_intent != intent:
+            raise ValueError("raid operationId was reused for a different entry")
         previous = ledger["receipts"].get(key)
         if previous:
             if previous["deckIndex"] != deck_index:
@@ -463,8 +489,6 @@ class RaidBattles(QuestBattleFormation):
             if operation is not None:
                 ledger.setdefault("operations", {})[operation] = intent
             return deepcopy(previous["feed"])
-        if len(ledger["receipts"]) >= 10000:
-            raise ValueError("raid receipt history is full")
         boss, current = self.find(owner, index)
         if owner_id != actor and not current.get("rescue"):
             raise RaidPermissionError("owner has not requested rescue")
@@ -485,6 +509,7 @@ class RaidBattles(QuestBattleFormation):
         won = remaining == 0
         outcome, role = ("punish" if won else "lose"), ("Owner" if actor == owner_id else "Friend")
         level = current.get("level", 1)
+        encounter_id = current.setdefault("encounterId", f"{owner_id}:{boss}:{index}")
         def award(field: str) -> int:
             low, high = row[outcome + field]
             value = self.level_value(row, low, high, level, "payment")
@@ -494,9 +519,10 @@ class RaidBattles(QuestBattleFormation):
         jewel = self.jewel_drop(row, level, role, rng) if won else None
         if jewel:
             rewards[jewel] = rewards.get(jewel, 0) + 1
-        # grant replaces the player's dict: reacquire every mutable reference.
-        if rewards:
-            ItemDelivery(self.service).grant(player, rewards)
+        # Delivery replaces the player's dict: reacquire mutable references.
+        to_inbox = grant_or_parcel(self.service, player, rewards,
+            issuance_id=f"{encounter_id}:{actor}:attack:{index}", authority="raid-attack",
+            reference=encounter_id, created_time=now) if rewards else {}
         ledger = self.ledger(player)
         if actor == owner_id:
             owner = player
@@ -515,6 +541,10 @@ class RaidBattles(QuestBattleFormation):
             defeated = owner_ledger.setdefault("defeated", {})
             defeated[boss] = integer(defeated.get(boss, 0) + 1)
             owner_ledger.setdefault("levels", {})[boss] = self.next_level(row, level, won=True)
+            self.participant_awards(owner, boss, row, actor, rows or {actor: player}, ranks, now)
+            # Direct delivery replaces entire saves, including the owner ledger.
+            ledger, owner_ledger = self.ledger(player), self.ledger(owner)
+            current = owner_ledger["encounters"][boss]
         feed["result"].update(point=score, payment=rewards)
         records = ledger.setdefault("records", {})
         records["totalWin"] = records.get("totalWin", 0) + int(won)
@@ -537,8 +567,62 @@ class RaidBattles(QuestBattleFormation):
         self.append_log(ledger, self.result_log(feed))
         if operation is not None:
             ledger.setdefault("operations", {})[operation] = intent
-        ledger["receipts"][key] = {"deckIndex": deck_index, "feed": deepcopy(feed), "transition": transition}
+        ledger["receipts"][key] = {"deckIndex": deck_index, "feed": deepcopy(feed), "transition": transition,
+            "owner": owner_id, "entryIndex": index, "encounterId": encounter_id,
+            "limitDate": current["limitDate"], "settlementVersion": 1,
+            "toInbox": to_inbox, "settled": won, **({"closedAt": now} if won else {})}
+        if ranks is not None and archive_key(actor) in ranks:
+            archived.setdefault("_revision", 0)
+            archive_receipts(ledger, archived, now)
+            if archived.get("count"):
+                ranks[archive_key(actor)] = archived
         return deepcopy(feed)
+
+    def participant_awards(self, owner: dict, boss: str, row: dict, killer: str,
+                           rows: dict, ranks: dict | None, now: int) -> None:
+        """Local Fix policy: finder + positive-damage contributors, once each.
+
+        The last hit's existing punish award includes its participation share;
+        never add a second Fix award to it. Former friends still earned theirs.
+        The encounter receipts commit with HP, ALL inventories and rank scores.
+        """
+        current = self.ledger(owner)["encounters"][boss]
+        owner_id, encounter_id = owner["entity"]["playerId"], current["encounterId"]
+        recipients = {owner_id} | {pid for pid, p in current.get("participants", {}).items()
+            if p.get("attackCount", 0) > 0 and p.get("totalDamage", 0) > 0}
+        level = current.get("level", 1)
+        for pid in sorted(recipients):
+            awards = self.ledger(owner)["encounters"][boss].setdefault("participantAwards", {})
+            if pid in awards:
+                continue
+            if pid not in rows:
+                raise ValueError("raid participant is unavailable; retry settlement")
+            player = rows[pid]
+            identity = f"{encounter_id}:{pid}:participantAward"
+            if pid == killer:
+                receipt = {"issuanceId": identity, "includedInAttack": True}
+            else:
+                role = "Owner" if pid == owner_id else "Friend"
+                def amount(field: str) -> int:
+                    # Missing evidence in old/minimal tables means a zero placeholder.
+                    bounds = row.get("punish" + field + "Fix")
+                    if bounds is None:
+                        return 0
+                    ratio = Decimal(str(row["punish" + field + "Fix" + role + "Ratio"]))
+                    return integer(int(self.level_value(row, *bounds, level, "payment") * ratio))
+                point, souls = amount("Point"), amount("Soul")
+                rewards = {PURPLE_SOUL: souls} if souls else {}
+                inbox = grant_or_parcel(self.service, player, rewards, issuance_id=identity,
+                    authority="raid-participant", reference=encounter_id, created_time=now) if rewards else {}
+                self.rollover(player)
+                player["raidBossPoint"] = integer(player.get("raidBossPoint", 0) + point)
+                if ranks is not None and point:
+                    self.record_score(player, point, now, ranks)
+                receipt = dict(issuanceId=identity, point=point, rewards=rewards, toInbox=inbox)
+            self.ledger(owner)["encounters"][boss].setdefault("participantAwards", {})[pid] = receipt
+            for old in self.ledger(player)["receipts"].values():
+                if old.get("encounterId") == encounter_id:
+                    old.update(settled=True, closedAt=now)
 
     def jewel_drop(self, row: dict, level: int, role: str, rng: Random) -> str | None:
         if not row.get("jewelRatioBase"):
@@ -664,24 +748,24 @@ class RaidBattles(QuestBattleFormation):
         if not actor:
             return self.service._failure(api, "authentication required")
         try:
-            with self.atomic(player_ids=(actor,), shared_keys=(RANK_KEY,)) as unit:
-                player = unit.players[actor]
-                self.ledger(player)
-                self.rollover(player)
-                options = dict(daily=daily, national=national, country=player["entity"]["country"])
-                if brief:
-                    mine = self.mine_rank(player, unit.records, **options)
-                    mine["lastRank"] = self.mine_rank(player, unit.records, last=True, **options)["rank"]
-                    payload = {"brief": mine}
-                else:
-                    if params.get("term") not in ("current", "last"):
-                        raise ValueError("term must be current or last")
-                    options["last"] = params["term"] == "last"
-                    start = integer(params.get("startIndex"), 0)
-                    end = integer(params.get("stopIndex" if national else "endIndex"), start, start + 99)
-                    rows = self.rank_rows(unit.records, int(self.clock()), **options)
-                    payload = dict(entries=len(rows), myRecord=self.mine_rank(player, unit.records, **options),
-                        rankers={str(i): row for i, row in enumerate(rows[start:end + 1])})
+            player = state.load(actor)
+            if not player.get("entity", {}).get("created"):
+                raise ValueError("created player required")
+            ranks = {RANK_KEY: self.ranking_reader()}
+            options = dict(daily=daily, national=national, country=player["entity"]["country"])
+            if brief:
+                mine = self.mine_rank(player, ranks, **options)
+                mine["lastRank"] = self.mine_rank(player, ranks, last=True, **options)["rank"]
+                payload = {"brief": mine}
+            else:
+                if params.get("term") not in ("current", "last"):
+                    raise ValueError("term must be current or last")
+                options["last"] = params["term"] == "last"
+                start = integer(params.get("startIndex"), 0)
+                end = integer(params.get("stopIndex" if national else "endIndex"), start, start + 99)
+                rows = self.rank_rows(ranks, int(self.clock()), **options)
+                payload = dict(entries=len(rows), myRecord=self.mine_rank(player, ranks, **options),
+                    rankers={str(i): row for i, row in enumerate(rows[start:end + 1])})
             return response_shapes.success(api, payload)
         except (ValueError, state.StateConflictError) as exc:
             return self.service._failure(api, str(exc))

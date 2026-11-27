@@ -72,7 +72,7 @@ class RaidGameplayTests(TestCase):
     @contextmanager
     def atomic(self, *, player_ids, shared_keys):
         unit = SimpleNamespace(players={pid: deepcopy(self.rows[pid]) for pid in player_ids},
-                               records={key: deepcopy(self.records[key]) for key in shared_keys})
+                               records={key: deepcopy(self.records.get(key)) for key in shared_keys})
         yield unit
         self.rows.update(unit.players)
         self.records.update(unit.records)
@@ -176,7 +176,7 @@ class RaidGameplayTests(TestCase):
 
     def test_failed_grant_rolls_back_hp_debit_and_all_records(self):
         before = deepcopy((self.rows, self.records))
-        with patch("app.business.raid_battles.ItemDelivery.grant", side_effect=ValueError("capacity")):
+        with patch("app.business.reward_delivery.RewardDelivery.grant", side_effect=ValueError("invalid reward")):
             self.assertIn("errorReason", self.call(self.raid.execute, request("owner", 1)))
         self.assertEqual((self.rows, self.records), before)
 

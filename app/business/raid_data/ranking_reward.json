@@ -1,0 +1,346 @@
+{
+  "raidBoss_personal_1": {
+    "id": "raidBoss_personal_1",
+    "category": "raidBoss_personal",
+    "low": 1,
+    "high": 1,
+    "reward": "reward08_04_00001",
+    "rankingId": ""
+  },
+  "raidBoss_personal_2": {
+    "id": "raidBoss_personal_2",
+    "category": "raidBoss_personal",
+    "low": 2,
+    "high": 2,
+    "reward": "reward08_04_00002",
+    "rankingId": ""
+  },
+  "raidBoss_personal_3": {
+    "id": "raidBoss_personal_3",
+    "category": "raidBoss_personal",
+    "low": 3,
+    "high": 3,
+    "reward": "reward08_04_00003",
+    "rankingId": ""
+  },
+  "raidBoss_personal_4": {
+    "id": "raidBoss_personal_4",
+    "category": "raidBoss_personal",
+    "low": 4,
+    "high": 10,
+    "reward": "reward08_04_00004",
+    "rankingId": ""
+  },
+  "raidBoss_personal_5": {
+    "id": "raidBoss_personal_5",
+    "category": "raidBoss_personal",
+    "low": 11,
+    "high": 20,
+    "reward": "reward08_04_00005",
+    "rankingId": ""
+  },
+  "raidBoss_personal_6": {
+    "id": "raidBoss_personal_6",
+    "category": "raidBoss_personal",
+    "low": 21,
+    "high": 50,
+    "reward": "reward08_04_00006",
+    "rankingId": ""
+  },
+  "raidBoss_personal_7": {
+    "id": "raidBoss_personal_7",
+    "category": "raidBoss_personal",
+    "low": 51,
+    "high": 100,
+    "reward": "reward08_04_00007",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_1": {
+    "id": "raidBoss_personal_daily_1",
+    "category": "raidBoss_personal_daily",
+    "low": 1,
+    "high": 1,
+    "reward": "reward08_05_00001",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_2": {
+    "id": "raidBoss_personal_daily_2",
+    "category": "raidBoss_personal_daily",
+    "low": 2,
+    "high": 2,
+    "reward": "reward08_05_00002",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_3": {
+    "id": "raidBoss_personal_daily_3",
+    "category": "raidBoss_personal_daily",
+    "low": 3,
+    "high": 3,
+    "reward": "reward08_05_00003",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_4": {
+    "id": "raidBoss_personal_daily_4",
+    "category": "raidBoss_personal_daily",
+    "low": 4,
+    "high": 10,
+    "reward": "reward08_05_00004",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_5": {
+    "id": "raidBoss_personal_daily_5",
+    "category": "raidBoss_personal_daily",
+    "low": 11,
+    "high": 20,
+    "reward": "reward08_05_00005",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_6": {
+    "id": "raidBoss_personal_daily_6",
+    "category": "raidBoss_personal_daily",
+    "low": 21,
+    "high": 50,
+    "reward": "reward08_05_00006",
+    "rankingId": ""
+  },
+  "raidBoss_personal_daily_7": {
+    "id": "raidBoss_personal_daily_7",
+    "category": "raidBoss_personal_daily",
+    "low": 51,
+    "high": 100,
+    "reward": "reward08_05_00007",
+    "rankingId": ""
+  },
+  "raidBoss_national_1": {
+    "id": "raidBoss_national_1",
+    "category": "raidBoss_national",
+    "low": 1,
+    "high": 1,
+    "reward": "reward08_38_00001",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_2": {
+    "id": "raidBoss_national_2",
+    "category": "raidBoss_national",
+    "low": 2,
+    "high": 2,
+    "reward": "reward08_38_00002",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_3": {
+    "id": "raidBoss_national_3",
+    "category": "raidBoss_national",
+    "low": 3,
+    "high": 3,
+    "reward": "reward08_38_00003",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_4": {
+    "id": "raidBoss_national_4",
+    "category": "raidBoss_national",
+    "low": 4,
+    "high": 10,
+    "reward": "reward08_38_00004",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_5": {
+    "id": "raidBoss_national_5",
+    "category": "raidBoss_national",
+    "low": 11,
+    "high": 50,
+    "reward": "reward08_38_00005",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_6": {
+    "id": "raidBoss_national_6",
+    "category": "raidBoss_national",
+    "low": 51,
+    "high": 100,
+    "reward": "reward08_38_00006",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_7": {
+    "id": "raidBoss_national_7",
+    "category": "raidBoss_national",
+    "low": 101,
+    "high": 200,
+    "reward": "reward08_38_00007",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_8": {
+    "id": "raidBoss_national_8",
+    "category": "raidBoss_national",
+    "low": 201,
+    "high": 500,
+    "reward": "reward08_38_00008",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_9": {
+    "id": "raidBoss_national_9",
+    "category": "raidBoss_national",
+    "low": 501,
+    "high": 1000,
+    "reward": "reward08_38_00009",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_10": {
+    "id": "raidBoss_national_10",
+    "category": "raidBoss_national",
+    "low": 1001,
+    "high": 2000,
+    "reward": "reward08_38_00010",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_11": {
+    "id": "raidBoss_national_11",
+    "category": "raidBoss_national",
+    "low": 2001,
+    "high": 3000,
+    "reward": "reward08_38_00011",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_12": {
+    "id": "raidBoss_national_12",
+    "category": "raidBoss_national",
+    "low": 3001,
+    "high": 5000,
+    "reward": "reward08_38_00012",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_13": {
+    "id": "raidBoss_national_13",
+    "category": "raidBoss_national",
+    "low": 5001,
+    "high": 10000,
+    "reward": "reward08_38_00013",
+    "rankingId": "RANKING_050001"
+  },
+  "raidBoss_national_14": {
+    "id": "raidBoss_national_14",
+    "category": "raidBoss_national",
+    "low": 1,
+    "high": 1,
+    "reward": "reward08_39_00001",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_15": {
+    "id": "raidBoss_national_15",
+    "category": "raidBoss_national",
+    "low": 2,
+    "high": 2,
+    "reward": "reward08_39_00002",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_16": {
+    "id": "raidBoss_national_16",
+    "category": "raidBoss_national",
+    "low": 3,
+    "high": 3,
+    "reward": "reward08_39_00003",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_17": {
+    "id": "raidBoss_national_17",
+    "category": "raidBoss_national",
+    "low": 4,
+    "high": 10,
+    "reward": "reward08_39_00004",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_18": {
+    "id": "raidBoss_national_18",
+    "category": "raidBoss_national",
+    "low": 11,
+    "high": 50,
+    "reward": "reward08_39_00005",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_19": {
+    "id": "raidBoss_national_19",
+    "category": "raidBoss_national",
+    "low": 51,
+    "high": 100,
+    "reward": "reward08_39_00006",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_20": {
+    "id": "raidBoss_national_20",
+    "category": "raidBoss_national",
+    "low": 101,
+    "high": 200,
+    "reward": "reward08_39_00007",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_21": {
+    "id": "raidBoss_national_21",
+    "category": "raidBoss_national",
+    "low": 201,
+    "high": 500,
+    "reward": "reward08_39_00008",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_22": {
+    "id": "raidBoss_national_22",
+    "category": "raidBoss_national",
+    "low": 501,
+    "high": 1000,
+    "reward": "reward08_39_00009",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_23": {
+    "id": "raidBoss_national_23",
+    "category": "raidBoss_national",
+    "low": 1001,
+    "high": 2000,
+    "reward": "reward08_39_00010",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_24": {
+    "id": "raidBoss_national_24",
+    "category": "raidBoss_national",
+    "low": 2001,
+    "high": 3000,
+    "reward": "reward08_39_00011",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_25": {
+    "id": "raidBoss_national_25",
+    "category": "raidBoss_national",
+    "low": 3001,
+    "high": 5000,
+    "reward": "reward08_39_00012",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBoss_national_26": {
+    "id": "raidBoss_national_26",
+    "category": "raidBoss_national",
+    "low": 5001,
+    "high": 10000,
+    "reward": "reward08_39_00013",
+    "rankingId": "RANKING_050002"
+  },
+  "raidBossNationalCountry_1": {
+    "id": "raidBossNationalCountry_1",
+    "category": "raidBossNationalCountry",
+    "low": 1,
+    "high": 1,
+    "reward": "reward08_99_00001",
+    "rankingId": ""
+  },
+  "raidBossNationalCountry_2": {
+    "id": "raidBossNationalCountry_2",
+    "category": "raidBossNationalCountry",
+    "low": 2,
+    "high": 2,
+    "reward": "reward08_99_00002",
+    "rankingId": ""
+  },
+  "raidBossNationalCountry_3": {
+    "id": "raidBossNationalCountry_3",
+    "category": "raidBossNationalCountry",
+    "low": 3,
+    "high": 3,
+    "reward": "reward08_99_00003",
+    "rankingId": ""
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "draft2000770": {
+    "id": "draft2000770",
+    "name": "ITEM_MSG_04_0200770_NAME",
+    "desc": "限定生产绿魂",
+    "buildType": "building200_770_01_01_1_1",
+    "isConsume": true,
+    "progressCount": 0,
+    "immediateBuild": false,
+    "continueBuild": false,
+    "initialAmount": 0
+  }
+}
