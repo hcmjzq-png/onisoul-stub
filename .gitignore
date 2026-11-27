@@ -31,6 +31,10 @@ assets/pc/web/client/reward/*
 assets/pc/web/client/raid/*
 !assets/pc/web/client/raid/*.css
 !assets/pc/web/client/raid/*.js
+# Authored 2014 BrowserProxy-compatible gigantic event result page.
+!assets/pc/web/client/giganticRaidBossResult/
+assets/pc/web/client/giganticRaidBossResult/*
+!assets/pc/web/client/giganticRaidBossResult/giganticRaidBossResult.html
 
 # Python
 __pycache__/
