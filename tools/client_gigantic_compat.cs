@@ -155,7 +155,18 @@ public class OniGiganticCompat : MonoBehaviour
     {
         busy=false;Hashtable body=value as Hashtable;
         if(body==null) { message="Missing giant response";return; }
-        if(body.ContainsKey("errorReason")) { message=Convert.ToString(body["errorReason"]);return; }
+        // Nonfatal server envelopes deliberately omit errorReason (the native
+        // GameRestarter treats its presence as fatal). Never follow a rejected
+        // enrollment with an information call or reuse a stale successful UI.
+        if(body.ContainsKey("errorReason") || (body.ContainsKey("succeeded") && !Convert.ToBoolean(body["succeeded"]))
+            || (body.ContainsKey("recoverable") && Convert.ToBoolean(body["recoverable"])))
+        {
+            message=Convert.ToString(body["message"]);
+            if(String.IsNullOrEmpty(message))message=Convert.ToString(body["errorReason"]);
+            if(String.IsNullOrEmpty(message))message="大合战操作未完成，请刷新后重试。";
+            info=null;return;
+        }
+        if(body.ContainsKey("warning")) { message=Convert.ToString(body["warning"]);return; }
         if(body.ContainsKey("inventoryStatus"))RefreshStatus();
         if(pendingApi=="giganticRaidBoss/entryGiganticRaidBoss")
         { Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable());return; }

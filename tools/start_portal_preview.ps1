@@ -1,6 +1,7 @@
 ﻿param(
     [ValidateRange(1024, 65535)][int]$Port = 18100,
     [switch]$LocalParcels,
+    [switch]$LocalGigantic,
     [switch]$NoBrowser
 )
 $ErrorActionPreference = 'Stop'
@@ -29,17 +30,21 @@ if ($taskResponded -and -not $taskReady) { throw '目标端口不是本机预览
 if ($taskResponded -and ([bool]$taskConfig.local_parcels -ne [bool]$LocalParcels)) {
     throw '该端口的本机后台已在运行，发包开关与本次启动参数不同。'
 }
+if ($taskResponded -and ([bool]$taskConfig.local_gigantic -ne [bool]$LocalGigantic)) {
+    throw '该端口的本机后台已在运行，巨恶热控开关与本次启动参数不同。'
+}
 if (-not $taskReady) {
     $taskLogs = Join-Path $taskRoot 'logs'
     New-Item -ItemType Directory -Force -Path $taskLogs | Out-Null
     $taskArguments = @('-m', 'portal.server', '--preview', '--host', '127.0.0.1', '--port', "$Port")
     if ($LocalParcels) { $taskArguments += '--local-parcels' }
+    if ($LocalGigantic) { $taskArguments += '--local-gigantic' }
     $taskProcess = Start-Process -FilePath $taskPython -ArgumentList $taskArguments -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $taskLogs "portal-preview-$Port.out.log") -RedirectStandardError (Join-Path $taskLogs "portal-preview-$Port.err.log")
     for ($taskAttempt = 0; $taskAttempt -lt 30; $taskAttempt++) {
         if ($taskProcess.HasExited) { throw "预览启动失败，请查看 logs/portal-preview-$Port.err.log。" }
         try {
             $taskConfig = Invoke-RestMethod -Uri ($taskUrl + 'portal-api/public/config') -TimeoutSec 1
-            if ($taskConfig.preview -and ([bool]$taskConfig.local_parcels -eq [bool]$LocalParcels)) { $taskReady = $true; break }
+            if ($taskConfig.preview -and ([bool]$taskConfig.local_parcels -eq [bool]$LocalParcels) -and ([bool]$taskConfig.local_gigantic -eq [bool]$LocalGigantic)) { $taskReady = $true; break }
         } catch {}
         Start-Sleep -Milliseconds 200
     }
@@ -49,4 +54,5 @@ if (-not $taskReady) {
 Write-Host "官网: $taskUrl"
 Write-Host "后台: $($taskUrl)admin  (点击“进入本地预览”)"
 if ($LocalParcels) { Write-Host "包裹发放: $($taskUrl)admin/parcels" }
-if (-not $NoBrowser) { Start-Process ($taskUrl + $(if ($LocalParcels) { 'admin/parcels' })) }
+if ($LocalGigantic) { Write-Host "巨恶热控: $($taskUrl)admin/gigantic" }
+if (-not $NoBrowser) { Start-Process ($taskUrl + $(if ($LocalGigantic) { 'admin/gigantic' } elseif ($LocalParcels) { 'admin/parcels' })) }

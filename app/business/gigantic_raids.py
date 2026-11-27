@@ -22,7 +22,8 @@ from app.business import response_shapes
 from app.business.action_points import sync_action_point_timers
 from app.business.combat_rules import Fighter, SkillBattleMode
 from app.business.collection_rewards import CollectionServices
-from app.business.gigantic_schedule import GiganticSchedule, Window
+from app.business.gigantic_schedule import GiganticSchedule, Window, event_window, event_order
+from app.business import gigantic_eligibility
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
@@ -103,16 +104,28 @@ class GiganticRaids(RaidBattles, VsFormation):
         except (ValueError,state.StateConflictError) as exc:
             return self.service._failure(api,str(exc))
 
-    def window(self, params: dict, now: int) -> Window:
-        window = self.schedule.current(now)
+    def current_window(self, store: dict, now: int) -> Window | None:
+        return self.schedule.current_window(store, now)
+
+    def window(self, params: dict, now: int, store: dict, *, historical: bool=False) -> Window:
+        if historical and params.get("eventId"):
+            event = store["events"].get(str(params["eventId"]))
+            if event and now >= event.get("close", now+1):
+                return event_window(event)
+        window = self.current_window(store, now)
         if not window or (params.get("eventId") is not None and str(params["eventId"])!=window.id):
             raise ValueError("gigantic activity unavailable or changed; refresh")
         return window
 
     def statuses(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
-        w = self.schedule.current(now)
+        w = self.current_window(store, now)
         if not w:
             return {}
+        if (w.status(now) == "open" and now < w.end-10 and "missions" in player
+                and callable(getattr(self.service, "_unlock_bits", None))):
+            bits = self.service._unlock_bits(player)
+            if gigantic_eligibility.compatible(player, bits):
+                gigantic_eligibility.awaken(player, event_id=w.id, now=now, derived_bits=bits)
         mine = self.actor_ledger(player)["events"].get(w.id)
         if w.status(now)!="open" and not mine:
             return {}
@@ -126,13 +139,15 @@ class GiganticRaids(RaidBattles, VsFormation):
             event = store["events"][w.id] = dict(id=w.id,start=w.start,end=w.end,close=w.close,
                 resultClose=w.result_close,definition=row,policy=POLICY,
                 chainTTL=integer(self.definition("defines","gigantic_chain_expire_time")["value"],1),countries={})
+            store["sequence"] = store.get("sequence", 0) + 1
+            event.update(sequence=store["sequence"], source=w.source)
         return event
 
     def enter(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
-        self.require_unlocked(player)
-        w = self.window(params,now)
+        w = self.window(params,now,store)
         if now>=w.end-10:
             raise ValueError("gigantic admission closed")
+        self.require_unlocked(player, window=w, now=now, awaken=True)
         country = str(player["entity"]["country"])
         previous = self.actor_ledger(player)["events"].get(w.id)
         if previous and previous["country"]!=country:
@@ -147,19 +162,20 @@ class GiganticRaids(RaidBattles, VsFormation):
         self.actor_ledger(player)["events"].setdefault(w.id,dict(country=country,claims={},points=0))
         return {"eventId":w.id}
 
-    def context(self, player: dict, params: dict, store: dict, now: int) -> tuple[Window, dict, dict, dict, dict]:
-        w = self.window(params,now)
+    def context(self, player: dict, params: dict, store: dict, now: int, *, historical: bool=False) -> tuple[Window, dict, dict, dict, dict]:
+        w = self.window(params,now,store,historical=historical)
         mine = self.actor_ledger(player)["events"].get(w.id)
         if not mine:
             raise ValueError("gigantic enrollment required")
         event = self.event(store,w)
-        if not event or mine["country"]!=str(player["entity"]["country"]):
+        if not event or (mine["country"]!=str(player["entity"]["country"])
+                         and not (historical and now>=w.close)):
             raise ValueError("gigantic enrollment country changed")
         boss = event["countries"][mine["country"]]
         return w,event,boss,boss["members"][player["entity"]["playerId"]],mine
 
     def information(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
-        w,event,boss,member,mine = self.context(player,params,store,now)
+        w,event,boss,member,mine = self.context(player,params,store,now,historical=True)
         if params.get("buildingTypeId") not in (None,"","none"):
             raise ValueError("no stub response: gigantic cannon rules not implemented")
         remaining = max(0,boss["chainUntil"]-now)
@@ -208,11 +224,20 @@ class GiganticRaids(RaidBattles, VsFormation):
     def remember(self, player: dict, operation: str, signature: str, result: dict, period: str) -> None:
         self.actor_ledger(player)["operations"][operation] = dict(signature=signature,result=deepcopy(result),eventId=period)
 
-    def require_unlocked(self, player: dict) -> None:
+    def require_unlocked(self, player: dict, *, window: Window | None=None,
+                         now: int=0, awaken: bool=False) -> None:
         # Real accounts derive this permission from mission states. An absent
         # permission model is the historical minimal-fixture compatibility edge.
         if "missions" in player and callable(getattr(self.service, "_unlock_bits", None)):
-            unlocked = bool(self.service._unlock_bits(player) & UNLOCK_BITS["unlockGiganticRaidBoss"])
+            bits = self.service._unlock_bits(player)
+            unlocked = bool(bits & UNLOCK_BITS["unlockGiganticRaidBoss"])
+            if not unlocked and window and gigantic_eligibility.compatible(player, bits):
+                proof = self.actor_ledger(player).get("eligibility", {}).get(window.id)
+                if awaken and window.status(now) == "open":
+                    proof = gigantic_eligibility.awaken(player, event_id=window.id, now=now, derived_bits=bits)
+                unlocked = bool(proof and proof.get("policy") == gigantic_eligibility.POLICY
+                    and proof.get("playerId") == player["entity"]["playerId"]
+                    and proof.get("eventId") == window.id)
         elif "unlockBits" in player:
             unlocked = bool(integer(player["unlockBits"]) & UNLOCK_BITS["unlockGiganticRaidBoss"])
         elif isinstance(player.get("unlocks"), dict):
@@ -324,9 +349,9 @@ class GiganticRaids(RaidBattles, VsFormation):
         if saved is not None:
             saved["inventoryStatus"] = inventory_status(player)
             return saved
-        self.require_unlocked(player)
         info = params.get("battleInformation",{})
         w,event,boss,member,mine = self.context(player,info,store,now)
+        self.require_unlocked(player, window=w, now=now)
         if not info.get("eventId"):
             raise ValueError("gigantic attack requires eventId")
         if now>=w.end-10 or not boss["hp"]:
@@ -431,17 +456,17 @@ class GiganticRaids(RaidBattles, VsFormation):
         return {"giganticRaidBossPoint":dict(level=len(rules),status="lock")}
 
     def progress(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
-        return self.progress_for(self.context(player,params,store,now)[4])
+        return self.progress_for(self.context(player,params,store,now,historical=True)[4])
 
     def claim_target(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
         operation,signature,saved = self.receipt(player,"target",params)
         if saved is not None:
-            w = self.schedule.current(now)
+            w = self.current_window(store, now)
             mine = self.actor_ledger(player)["events"].get(w.id if w else "", {"claims":{},"points":0})
             return trophy_result(player,saved,self.progress_for(mine))
         if params.get("category")!="giganticRaidBossPoint":
             raise ValueError("invalid gigantic trophy category")
-        w,_,_,_,mine = self.context(player,params,store,now)
+        w,_,_,_,mine = self.context(player,params,store,now,historical=True)
         if params.get("eventId")!=w.id:
             raise ValueError("gigantic claim requires eventId")
         progress = self.progress_for(mine)["giganticRaidBossPoint"]
@@ -455,7 +480,8 @@ class GiganticRaids(RaidBattles, VsFormation):
                 and definition.get("itemId2")=="item07_0040003"
                 and (definition.get("count2min"),definition.get("count2max"))==(2,1)):
             definition["count2max"]=2
-        rewards = CollectionServices(self.service).reward(rule["clearReward"],player["entity"]["country"],
+        # Earned historical rights keep their enrollment country after migration.
+        rewards = CollectionServices(self.service).reward(rule["clearReward"],mine["country"],
             table="reward06_trophy",definition=definition)
         result = grant_trophy(self.service,player,rule,scope="giganticRaidBoss",period=w.id,now=now,rewards=rewards)
         mine = self.actor_ledger(player)["events"][w.id]
@@ -482,12 +508,12 @@ class GiganticRaids(RaidBattles, VsFormation):
         return rows
 
     def ranking(self, player: dict, params: dict, *, store: dict, now: int, api: str) -> dict:
-        w = self.schedule.current(now)
+        w = self.current_window(store, now)
         opened = [e for e in store["events"].values() if e["start"]<=now]
-        event = (self.event(store,w) if w else max(opened,key=lambda e:e["start"],default=None)) or {"countries":{}}
-        cutoff = w.start if w else event.get("start",now+1)
-        past = [e for e in opened if e["start"]<cutoff]
-        previous = max(past,key=lambda e:e["start"],default={"countries":{}})
+        event = (self.event(store,w) if w else max(opened,key=event_order,default=None)) or {"countries":{}}
+        cutoff = event_order(event) if "start" in event else (w.start if w else now+1, 2**53)
+        past = [e for e in opened if event_order(e)<cutoff and (not w or e["id"] != w.id)]
+        previous = max(past,key=event_order,default={"countries":{}})
         if params.get("term","current") not in ("current","last"):
             raise ValueError("term must be current or last")
         if params.get("term")=="last":
@@ -510,18 +536,18 @@ class GiganticRaids(RaidBattles, VsFormation):
         if term not in ("current","last"):
             raise ValueError("term must be current or last")
         if term=="last":
-            current = self.schedule.current(now)
-            cutoff = current.start if current else now
-            eligible = [e for identity,e in store["events"].items() if e["end"]<=cutoff
+            current = self.current_window(store, now)
+            eligible = [e for identity,e in store["events"].items() if e["close"]<=now
+                        and (not current or identity != current.id)
                         and identity in self.actor_ledger(player)["events"]]
             if not eligible:
                 raise ValueError("no previous gigantic participation")
-            event = max(eligible,key=lambda e:e["start"])
-            w = Window(event["start"],event["end"],event["close"],event["resultClose"],event["definition"]["id"])
+            event = max(eligible,key=event_order)
+            w = event_window(event)
             mine = self.actor_ledger(player)["events"][w.id]
             boss = event["countries"][mine["country"]]
         else:
-            w,event,boss,_,mine = self.context(player,params,store,now)
+            w,event,boss,_,mine = self.context(player,params,store,now,historical=True)
         if now<w.close:
             raise ValueError("gigantic result not yet available")
         def summary(field: str) -> dict:

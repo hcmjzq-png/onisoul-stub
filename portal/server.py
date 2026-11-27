@@ -24,6 +24,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from portal.parcel_admin import CloudParcelAdmin, LocalParcelAdmin
+from portal.gigantic_admin import LocalGiganticAdmin
 from portal.store import ContentStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,12 +80,15 @@ class PortalConfig:
     allowed_hosts: tuple[str, ...] = ("localhost", "127.0.0.1", "[::1]")
     local_parcels: bool = False
     parcel_cloud_instance: str = ""
+    local_gigantic: bool = False
 
     @classmethod
-    def environment(cls, *, preview: bool, local_parcels: bool = False) -> "PortalConfig":
+    def environment(cls, *, preview: bool, local_parcels: bool = False,
+                    local_gigantic: bool = False) -> "PortalConfig":
         return cls(
             preview=preview,
             local_parcels=local_parcels,
+            local_gigantic=local_gigantic,
             parcel_cloud_instance=os.getenv("ONI_PORTAL_PARCEL_CLOUD_INSTANCE", "") if not preview else "",
             content_path=Path(os.getenv("ONI_PORTAL_CONTENT_DB", str(ROOT / "data" / "portal" /
                               ("preview.sqlite3" if preview else "content.sqlite3")))),
@@ -123,6 +127,15 @@ class ParcelConfirmation(BaseModel):
     previewId: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
 
 
+class GiganticCommand(BaseModel):
+    model_config = {"extra": "forbid"}
+    action: Literal["start", "end", "switch", "clear"]
+    operationId: str = Field(pattern=r"^[0-9a-f]{32}$")
+    expectedEventId: str | None = Field(max_length=80)
+    boss: str | None = Field(default=None, max_length=80)
+    durationSeconds: int = Field(default=1800, strict=True, ge=11, le=86400)
+
+
 def direct_loopback(request: Request) -> bool:
     try:
         return bool(
@@ -139,6 +152,10 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     cfg = cfg or PortalConfig.environment(preview=False)
     if cfg.local_parcels and not cfg.preview:
         raise RuntimeError("发包面板仅供本机预览模式使用")
+    if cfg.local_gigantic and not cfg.preview:
+        raise RuntimeError("巨恶热控仅供本机 local-test 预览模式使用")
+    if cfg.local_gigantic and os.getenv("ONI_ENVIRONMENT", "") not in ("", "local-test"):
+        raise RuntimeError("非 local-test 环境不注册巨恶管理入口")
     if cfg.parcel_cloud_instance and (cfg.preview or not re.fullmatch(r"[A-Za-z0-9_.-]{8,80}", cfg.parcel_cloud_instance)):
         raise RuntimeError("云端发包需要有效的正式服实例 ID")
     if not cfg.preview and not re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", cfg.admin_hash):
@@ -150,6 +167,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
         parcels = LocalParcelAdmin.from_profile()
     elif cfg.parcel_cloud_instance:
         parcels = CloudParcelAdmin(cfg.parcel_cloud_instance)
+    gigantic = LocalGiganticAdmin.from_profile() if cfg.local_gigantic else None
     from portal.metrics import Telemetry, player_page
 
     store = ContentStore(cfg.content_path, preview=cfg.preview)
@@ -219,6 +237,7 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     @app.get("/portal-api/public/config")
     def public_config():
         return {"preview": cfg.preview, "local_parcels": cfg.local_parcels,
+                "local_gigantic": gigantic is not None,
                 "cloud_parcels": bool(cfg.parcel_cloud_instance),
                 "download_url": os.getenv("ONI_PORTAL_DOWNLOAD_URL", "")}
 
@@ -329,6 +348,28 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
             except Exception:
                 raise HTTPException(503, "暂未确认发放结果，可重试同一份预览") from None
 
+    if gigantic is not None:
+        def gigantic_session(request: Request):
+            if not direct_loopback(request):
+                raise HTTPException(403, "请从本机回环地址访问巨恶热控")
+            return authenticated(request)
+
+        @app.get("/portal-api/admin/gigantic")
+        def gigantic_status(session=Depends(gigantic_session)):
+            try:
+                return gigantic.read()
+            except Exception:
+                raise HTTPException(503, "本地测试服身份或数据库不可用，未读取场次") from None
+
+        @app.post("/portal-api/admin/gigantic")
+        def gigantic_control(body: GiganticCommand, session=Depends(gigantic_session)):
+            try:
+                return gigantic.execute(body.model_dump(), session["username"])
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from None
+            except Exception:
+                raise HTTPException(503, "未确认操作结果，请保留操作编号重试") from None
+
     @app.get("/portal-api/admin/announcements")
     def admin_news(page: int = Query(1, ge=1, le=10_000), session=Depends(authenticated)):
         return store.list(page=page, size=20)
@@ -358,6 +399,8 @@ def create_app(cfg: PortalConfig | None = None) -> FastAPI:
     admin_paths = {"admin", "admin/", "admin/login", "admin/announcements", "admin/players", "admin/services"}
     if parcels is not None:
         admin_paths.add("admin/parcels")
+    if gigantic is not None:
+        admin_paths.add("admin/gigantic")
 
     @app.get("/{path:path}")
     def frontend(path: str):
@@ -382,6 +425,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", action="store_true", help="Local-only preview login; separate content database")
     parser.add_argument("--local-parcels", action="store_true", help="Enable local test parcel issuance")
+    parser.add_argument("--local-gigantic", action="store_true", help="Enable local-test giant schedule control")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18100)
     parser.add_argument("--hash-password", action="store_true")
@@ -396,8 +440,11 @@ def main() -> None:
         parser.error("--preview can only bind to loopback")
     if args.local_parcels and not args.preview:
         parser.error("--local-parcels requires --preview")
+    if args.local_gigantic and (not args.preview or args.host not in {"127.0.0.1", "::1", "localhost"}):
+        parser.error("--local-gigantic requires --preview and loopback binding")
     import uvicorn
-    uvicorn.run(create_app(PortalConfig.environment(preview=args.preview, local_parcels=args.local_parcels)), host=args.host,
+    uvicorn.run(create_app(PortalConfig.environment(preview=args.preview, local_parcels=args.local_parcels,
+                                                  local_gigantic=args.local_gigantic)), host=args.host,
                 port=args.port, workers=1, proxy_headers=False, access_log=False,
                 limit_concurrency=24, backlog=32)
 

@@ -30,6 +30,14 @@ cd ../..
 初始公告明确标注“预览公告”。正式模式使用另一个内容库 `content.sqlite3`，默认空公告。
 SQLite 只存网站内容，不需要增加数据库常驻进程；游戏账号、角色、会话仍留在现有 MySQL。
 
+### 本地测试服巨恶热控（未部署）
+
+前端构建后，已有本地测试服健康可达时，用 `python -m portal.server --preview --local-gigantic` 或
+`powershell -File tools/start_portal_preview.ps1 -LocalGigantic -NoBrowser` 显式启用，登录管理员访问 `/admin/gigantic`。
+这个开关只启动Portal，不能启动／重启游戏服。支持一键30分钟场、大玄武教经／大菩仁、切换、立即进入结果期和恢复自动排期，显示场次来源与倒计时。
+所有控制走正常巨恶引擎，复用发包目标门禁，另校验local-test／instance、直接回环、管理员、同源和CSRF；云端正式Portal不注册写接口。
+详见[资格、收据、历史权益及验证边界](analysis/gigantic-step1-20261127.md)，原PC与Portal视觉操作待合并安装后批次回归。
+
 ### 本地测试服发包
 
 已构建前端后，双击 `tools/start_local_parcels.cmd`。它启动已有配置的本地测试服和发包后台，就绪后用默认浏览器打开 `http://127.0.0.1:18100/admin/parcels`。点击「进入本地预览」建立本机管理会话。后台从已配置的本地游戏服务端加载发包代码，并在发放前核对现有 Stub 的本地实例身份。

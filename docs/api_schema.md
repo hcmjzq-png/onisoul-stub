@@ -1,5 +1,19 @@
 # 本批服务端字段来源与边界
 
+## 2026-11-27 巨恶第一步（工作分支，未部署）
+
+| 接口／字段或行为 | 来源 | 范围及限制 |
+| --- | --- | --- |
+| 真实missions派生的建设／收获／编队／物语／巨恶位 | bundle（原表）；待验证（本服资格策略） | 任务503为disable；完成主城四项权限且活动开放时服务端首次唤醒，资格收据投影巨恶位。客户端unlockBits不作为权限来源，不改原任务／奖励表。 |
+| `giganticRaidsV1.eligibility[eventId].{playerId,eventId,policy,source,awakenedAt,derivedBits,missionStates}` | 待验证（本服内部收据，非wire） | 与活动探测／报名同事务，来源server-compatibility，永久保留审计；任务权限不满足时收据不能单独授权。 |
+| Portal配置 `local_gigantic`；`GET /portal-api/admin/gigantic` 的 `now/source/status/eventId/boss/start/end/close/resultClose/remaining/tableVersion/override` | 待验证（本服管理协议） | source为schedule/local-test，status为idle/open/pause/close；时间Unix秒，无场时身份与时间null、remaining=0；tableVersion为冻结的首领整表SHA256。仅local-test、直接回环及管理员会话。 |
+| 同路径POST请求 `action/operationId/expectedEventId/boss/durationSeconds` 与响应追加 `action/operationId` | 待验证（本服管理协议） | start/end/switch/clear；32位hex操作ID与完整意图、管理员、实例绑定，expectedEventId必传（无场null）；默认1800秒，phase=-1拒绝；同源＋CSRF；非本地正式模式无写路由。 |
+| shared `localControl/localScheduleOperations`、event的 `sequence/source/tableVersion/createdBy/sealed` | 待验证（内部控制记录，非玩家wire） | 与原正常出击共享事务；封存原时段、操作者、操作身份，历史不覆盖，收据与权益本轮不淘汰；全部奖池版本冻结留后续结算步骤。 |
+| 历史场显式 `eventId` 的战况／目标进度／领取／结果 | 待验证（本服兼容扩展） | 本人旧报名权益在显示窗口后仍可读／领已达目标，新出击仍只认当前场；没有暗中补发pending或期末奖。 |
+| COMPAT `OnReply` 的 `succeeded=false/recoverable/message/errorReason/warning` | bundle（既有信封键）／待验证（兼容UI行为） | 可恢复失败显示message、停止成功跳转、清旧战况；6种真实C#回调测试通过；客户端待批次回归。 |
+
+来源、规则分歧和脱敏金样见[巨恶第一步记录](analysis/gigantic-step1-20261127.md)。
+
 ## 2026-11-27 恶鬼履历与过期恢复（R10／R08）
 
 基于 main `4a9ce6c`；服务端定向回归及原 C# 消费代码离线执行通过，**客户端待批次回归，未部署**。逐行证据、排序／保留／防重口径见[本轮记录](analysis/raid-logs-recovery-20261127.md)。
