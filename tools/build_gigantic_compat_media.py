@@ -24,6 +24,20 @@ from tools.gigantic_visual_art import (
 from tools.skillplate_fonts import font_chain, provenance
 
 
+def battle_nameplate(source):
+    """Fixed Mesh305 samples only the top-left 512x128 of the 1024 atlas."""
+    from PIL import Image
+    box = source.getbbox()
+    if box is None:
+        raise ValueError("empty battle nameplate")
+    small = source.crop(box)
+    if small.width > 512 or small.height > 128:
+        raise ValueError("battle nameplate exceeds fixed 512x128 slot")
+    plate = Image.new("RGBA", (1024, 1024))
+    plate.alpha_composite(small, ((512-small.width)//2, (128-small.height)//2))
+    return plate
+
+
 def export_preloads(trees: dict, exported: dict, external: set[tuple[int, int]]) -> tuple[list, list]:
     """Separate transitive closures; built-in shaders belong only to eff_* roots."""
     preload, container = [], []
@@ -161,10 +175,7 @@ class NativeMediaBuilder(MediaBuilder):
             add(2, "GameObject", go)
             add(3, "Transform", transform)
             plate_name = f"MONSTER_MSG_NAME_2_{boss:05}_01"
-            from PIL import Image
-            plate = Image.new("RGBA", (1024, 1024))
-            small = self.plates[boss].crop(self.plates[boss].getbbox())
-            plate.alpha_composite(small, ((1024-small.width)//2, (1024-small.height)//2))
+            plate = battle_nameplate(self.plates[boss])
             tex(10, plate_name, plate)
             tex(11, "btl_tex_back_GiganticRaidBoss_Result_001_01", self.art.objects[241].read().image.convert("RGBA"))
             exported = {logical: 2, plate_name: 10, "btl_tex_back_GiganticRaidBoss_Result_001_01": 11}

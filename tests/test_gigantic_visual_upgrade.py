@@ -139,6 +139,47 @@ class AtlasTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_TOOLS,"optional offline tooling required")
+class BattleNameplateTests(unittest.TestCase):
+    def test_nameplate_is_centered_in_fixed_slot_with_zero_portrait_pixels(self):
+        from PIL import Image, ImageDraw
+        from tools.build_gigantic_compat_media import battle_nameplate
+        from tools.verify_gigantic_visual_upgrade import verify_battle_nameplate
+        for width in (474, 323):
+            with self.subTest(width=width):
+                source=Image.new("RGBA",(1280,128))
+                ImageDraw.Draw(source).rectangle((100,3,100+width-1,120),fill="white")
+                plate=battle_nameplate(source)
+                left=(512-width)//2
+                self.assertEqual(plate.getchannel("A").getbbox(),(left,5,left+width,123))
+                proof=verify_battle_nameplate(plate)
+                self.assertEqual(proof["outside_alpha_max"],0)
+                for box in ((0,128,1024,1024),(512,0,1024,1024),(0,302,1024,1022)):
+                    self.assertEqual(plate.crop(box).getchannel("A").getextrema()[1],0)
+                    self.assertFalse(any(plate.crop(box).tobytes()))
+                self.assertEqual(plate.crop(plate.getbbox()).tobytes(),source.crop(source.getbbox()).tobytes())
+
+    def test_pixel_gate_rejects_old_centered_empty_and_out_of_slot_pixels(self):
+        from PIL import Image
+        from tools.verify_gigantic_visual_upgrade import verify_battle_nameplate
+        with self.assertRaises(ValueError):
+            verify_battle_nameplate(Image.new("RGBA",(1024,1024)))
+        for point in ((512,0),(0,128),(275,453),(0,302),(1023,1021),(1023,1023)):
+            for color in ((255,255,255,1),(1,2,3,0)):
+                with self.subTest(point=point,color=color):
+                    plate=Image.new("RGBA",(1024,1024))
+                    plate.putpixel((20,20),(255,255,255,255))
+                    plate.putpixel(point,color)
+                    with self.assertRaises(ValueError):verify_battle_nameplate(plate)
+
+    def test_builder_rejects_empty_or_oversized_lettering_instead_of_clipping(self):
+        from PIL import Image
+        from tools.build_gigantic_compat_media import battle_nameplate
+        for size,color in (((1280,128),(0,0,0,0)),((513,118),"white"),((474,129),"white")):
+            with self.subTest(size=size,color=color),self.assertRaises(ValueError):
+                battle_nameplate(Image.new("RGBA",size,color))
+
+
+@unittest.skipUnless(HAS_TOOLS,"optional offline tooling required")
 class ReferenceTests(unittest.TestCase):
     def test_root_closure_includes_builtin_but_texture_exports_are_isolated(self):
         from tools.build_gigantic_compat_media import export_preloads
@@ -281,6 +322,24 @@ class RealInputTests(unittest.TestCase):
             rows=lambda p:{r["path_id"]:r["sha256"]for r in p["objects"]}
             a,b=rows(native[rel]),rows(record)
             self.assertEqual([a[10],a[11]],[b[10],b[11]])
+
+    def test_both_modes_decode_nameplates_only_in_fixed_name_slot(self):
+        from tools.port_ps3_quest_scene import load
+        from tools.verify_gigantic_visual_upgrade import verify_battle_nameplate
+        for directory in ("media_dir","empty_dir"):
+            root=Path(self.spec[directory])
+            manifest=json.loads((root/"manifest.json").read_bytes())
+            for rel,record in manifest["bundles"].items():
+                if record["mode"]!="battle":continue
+                with self.subTest(directory=directory,boss=record["boss"]):
+                    sf,=load(root/rel,7).files.values()
+                    image=sf.objects[10].read().image.convert("RGBA")
+                    proof=verify_battle_nameplate(image)
+                    self.assertTrue(proof["outside_rgba_zero"])
+                    self.assertIsNotNone(image.crop((0,0,512,128)).getchannel("A").getbbox())
+                    for box in ((0,128,1024,1024),(512,0,1024,1024),(0,302,1024,1022)):
+                        self.assertEqual(image.crop(box).getchannel("A").getextrema()[1],0)
+                        self.assertFalse(any(image.crop(box).tobytes()))
 
     def test_readback_rejects_rehashed_unsafe_battle_packages(self):
         from tools.build_gigantic_compat_media import verify_media
