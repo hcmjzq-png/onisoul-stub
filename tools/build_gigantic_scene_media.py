@@ -1,7 +1,7 @@
-"""Build four visible, explicitly generated giant media bundles offline.
+"""Build generated giant menu textures and safe empty battle prefabs offline.
 
 Menu _01 assets are Texture2D (AsyncLoadSprite.load<Texture2D>), battle
-assets are GameObject prefabs plus 1024x1024 name textures. No original
+assets are empty GameObject prefabs plus nameplate and Result textures. No original
 giant model is claimed; shared PS3 scenery is reused with COMPAT labels.
 """
 from __future__ import annotations
@@ -11,7 +11,6 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
-import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -38,6 +37,64 @@ def pointer(pid=0):
 
 def request_name(mode, boss):
     return f"giganticRaidBoss_{boss:05}" if mode == "menu" else f"eff_GiganticRaidBoss_{boss:03}_01"
+
+
+def export_preloads(trees, exported):
+    """Give each export its own local dependency closure, including cycles."""
+    preload, container = [], []
+    for name, pid in sorted(exported.items()):
+        closure, pending = set(), [pid]
+        while pending:
+            current = pending.pop()
+            if current in closure:
+                continue
+            if current not in trees:
+                raise ValueError("media export has an unresolved PPtr")
+            closure.add(current)
+            for ref in ptrs(trees[current]):
+                if ref["m_FileID"]:
+                    raise ValueError("media export has an external PPtr")
+                if ref["m_PathID"]:
+                    pending.append(ref["m_PathID"])
+        container.append((name.lower(), dict(preloadIndex=len(preload), preloadSize=len(closure), asset=pointer(pid))))
+        preload.extend(pointer(dep) for dep in sorted(closure))
+    return preload, container
+
+
+def verify_structure(trees, kinds, logical, exported):
+    """Check loader-facing exports independently of the byte/hash proof."""
+    index = trees[1]
+    preload, container = export_preloads(trees, exported)
+    if (index["m_Name"] != logical or index["m_PreloadTable"] != preload
+            or index["m_Container"] != container):
+        raise ValueError("media export preload closures differ")
+    if logical.startswith("eff_"):
+        boss = next((boss for boss in BOSSES if request_name("battle", boss) == logical), None)
+        if boss is None:
+            raise ValueError("unexpected battle logical name")
+        expected = {logical: 2, f"MONSTER_MSG_NAME_2_{boss:05}_01": 10,
+                    "btl_tex_back_GiganticRaidBoss_Result_001_01": 11}
+        if exported != expected:
+            raise ValueError("battle nameplate/Result exports differ")
+        if kinds != {1: "AssetBundle", 2: "GameObject", 3: "Transform", 10: "Texture2D", 11: "Texture2D"}:
+            raise ValueError("battle must contain only an empty root and two textures; rendering objects forbidden")
+        go, transform = trees[2], trees[3]
+        if (go["m_Name"] != logical or not go["m_IsActive"]
+                or go["m_Component"] != [dict(first=4, second=pointer(3))]
+                or transform["m_GameObject"] != pointer(2) or transform["m_Children"]
+                or transform["m_Father"] != pointer()
+                or transform["m_LocalPosition"] != dict(x=0., y=0., z=-1000.)
+                or transform["m_LocalRotation"] != dict(x=0., y=0., z=0., w=1.)
+                or transform["m_LocalScale"] != dict(x=1., y=1., z=1.)):
+            raise ValueError("battle background is not a valid empty GO+Transform root")
+        for pid, size in ((10, (1024, 1024)), (11, (512, 512))):
+            texture = trees[pid]
+            if (texture["m_Name"] != next(name for name, target in expected.items() if target == pid)
+                    or (texture["m_Width"], texture["m_Height"]) != size
+                    or texture["m_TextureFormat"] != 4 or texture["m_MipMap"]
+                    or texture["m_CompleteImageSize"] != size[0] * size[1] * 4
+                    or len(texture["image data"]) != size[0] * size[1] * 4):
+                raise ValueError("battle nameplate/Result RGBA32 texture differs")
 
 
 def labelled_art(image, boss, font):
@@ -76,7 +133,7 @@ class MediaBuilder:
         self.templates = {}
         for sf in native:
             for obj in sf.objects.values():
-                if obj.type.name in {"AssetBundle", "GameObject", "Transform", "MeshFilter", "MeshRenderer", "Mesh", "Material", "Shader", "Texture2D"}:
+                if obj.type.name in {"AssetBundle", "GameObject", "Transform", "Texture2D"}:
                     self.templates.setdefault(obj.type.name, obj)
         for pid, label in ((408, "btl_tex_back_GiganticRaidBoss_03"),
                            (241, "btl_tex_back_GiganticRaidBoss_Result_001_01")):
@@ -101,12 +158,13 @@ class MediaBuilder:
         logical = request_name(mode, boss)
         if hashlib.md5(logical.encode("utf-16-le")).hexdigest() != Path(TARGETS[mode, boss]).stem:
             raise ValueError("logical request hash differs")
-        rows, pixels = [], {}
+        rows, pixels, trees = [], {}, {}
 
         def add(pid, kind, value):
             donor = self.templates[kind]
             nodes = donor.get_typetree_nodes()
             rows.append((pid, donor.class_id, donor.class_id, nodes, encode(value, nodes)))
+            trees[pid] = value
 
         def tex(pid, name, image):
             add(pid, "Texture2D", self.texture(name, image))
@@ -121,54 +179,14 @@ class MediaBuilder:
         else:
             go = self.template("GameObject")
             go.update(m_Name=logical, m_IsActive=True, m_Layer=0,
-                      m_Component=[dict(first=cls, second=pointer(pid)) for cls, pid in ((4, 3), (33, 4), (23, 5))])
+                      m_Component=[dict(first=4, second=pointer(3))])
             add(2, "GameObject", go)
             transform = self.template("Transform")
-            # Same background depth as the shipped giant result backdrop.
+            # Wave 3's instantiated background was an empty GO+Transform root.
             transform.update(m_GameObject=pointer(2), m_LocalPosition=dict(x=0., y=0., z=-1000.),
                              m_LocalRotation=dict(x=0., y=0., z=0., w=1.),
                              m_LocalScale=dict(x=1., y=1., z=1.), m_Children=[], m_Father=pointer())
             add(3, "Transform", transform)
-            mf = self.template("MeshFilter")
-            mf.update(m_GameObject=pointer(2), m_Mesh=pointer(6))
-            add(4, "MeshFilter", mf)
-            mr = self.template("MeshRenderer")
-            mr.update(m_GameObject=pointer(2), m_Enabled=True, m_CastShadows=False, m_ReceiveShadows=False,
-                      m_Materials=[pointer(7)], m_StaticBatchRoot=pointer(), m_LightProbeAnchor=pointer(),
-                      m_UseLightProbes=False, m_SubsetIndices=[])
-            add(5, "MeshRenderer", mr)
-            mesh = self.template("Mesh")
-            bounds = dict(m_Center=dict(x=0., y=0., z=0.), m_Extent=dict(x=640., y=360., z=.01))
-            mesh.update(m_Name="COMPAT_generated_backdrop", m_MeshCompression=0, m_Skin=[], m_BindPose=[],
-                        m_LocalAABB=bounds, m_IndexBuffer=list(struct.pack("<6H", 0, 1, 2, 0, 2, 3)),
-                        m_SubMeshes=[dict(firstByte=0, indexCount=6, isTriStrip=0, triangleCount=2,
-                                          firstVertex=0, vertexCount=4, localAABB=bounds)])
-            vd = mesh["m_VertexData"]
-            vd.update(m_CurrentChannels=11, m_VertexCount=4)
-            vd["m_Streams[0]"].update(channelMask=11, offset=0, stride=32)
-            for i in range(1, 4):
-                vd[f"m_Streams[{i}]"].update(channelMask=0, offset=0, stride=0)
-            vd["m_DataSize"] = b"".join(struct.pack("<8f", x, y, 0., 0., 0., -1., u, v)
-                for x, y, u, v in ((-640., -360., 0., 0.), (640., -360., 1., 0.),
-                                   (640., 360., 1., 1.), (-640., 360., 0., 1.)))
-            if any(v["m_NumItems"] for v in mesh["m_CompressedMesh"].values()):
-                raise ValueError("expected uncompressed native mesh donor")
-            add(6, "Mesh", mesh)
-            mat = self.template("Material")
-            mat.update(m_Name="COMPAT_generated_material", m_Shader=pointer(8),
-                       m_SavedProperties=dict(m_TexEnvs=[({"name": "_MainTex"}, dict(m_Texture=pointer(9),
-                           m_Scale=dict(x=1., y=1.), m_Offset=dict(x=0., y=0.)))],
-                           m_Floats=[], m_Colors=[({"name": "_Color"}, dict(r=1., g=1., b=1., a=1.))]))
-            add(7, "Material", mat)
-            shader = self.template("Shader")
-            shader.update(m_Name="COMPAT Giant Backdrop", m_Script='Shader "Compat/GiantBackdrop" {\n'
-                'Properties { _MainTex ("Backdrop", 2D) = "white" {} _Color ("Tint", Color) = (1,1,1,1) }\n'
-                'SubShader { Tags { "Queue"="Background" } Pass { Lighting Off Cull Off ZWrite Off '
-                'Blend SrcAlpha OneMinusSrcAlpha Fog { Mode Off } '
-                'SetTexture [_MainTex] { ConstantColor [_Color] combine texture * constant } } }\n}\n',
-                m_Dependencies=[])
-            add(8, "Shader", shader)
-            tex(9, "COMPAT_backdrop_from_Result_001_01", backdrop)
             plate_name = f"MONSTER_MSG_NAME_2_{boss:05}_01"
             tex(10, plate_name, nameplate(boss, self.font))
             # Preserve available result pixels under their actual original name.
@@ -176,10 +194,9 @@ class MediaBuilder:
             tex(11, "btl_tex_back_GiganticRaidBoss_Result_001_01", result)
             exported = {logical: 2, plate_name: 10, "btl_tex_back_GiganticRaidBoss_Result_001_01": 11}
         index = self.template("AssetBundle")
-        preload = [pointer(r[0]) for r in rows]
+        preload, container = export_preloads(trees, exported)
         index.update(m_Name=logical, m_PreloadTable=preload,
-                     m_Container=[(name.lower(), dict(preloadIndex=0, preloadSize=len(preload), asset=pointer(pid)))
-                                  for name, pid in sorted(exported.items())],
+                     m_Container=container,
                      m_MainAsset=dict(preloadIndex=0, preloadSize=0, asset=pointer()),
                      m_ScriptCompatibility=[], m_ClassCompatibility=[])
         add(1, "AssetBundle", index)
@@ -202,9 +219,11 @@ def verify_media(path: Path, proof: dict) -> dict:
     if set(sf.objects) != expected.keys():
         raise ValueError("media object inventory differs")
     counts = Counter()
+    trees, kinds = {}, {}
     for pid, obj in sf.objects.items():
         value = read_tree(obj)[0]
         counts[obj.type.name] += 1
+        trees[pid], kinds[pid] = value, obj.type.name
         if sha(obj.get_raw_data()) != expected[pid]["sha256"]:
             raise ValueError("media object hash differs")
         for ref in ptrs(value):
@@ -215,31 +234,19 @@ def verify_media(path: Path, proof: dict) -> dict:
             tex = proof["textures"][str(pid)] if str(pid) in proof["textures"] else proof["textures"][pid]
             if image.getbbox() is None or sha(image.tobytes()) != tex["pixel_sha256"] or list(image.size) != tex["size"]:
                 raise ValueError("media texture is empty or pixels differ")
-            if pid == (9 if proof["logical_name"].startswith("eff_") else 2) and image.size != (1280, 720):
+            if value["m_Name"] != tex["name"]:
+                raise ValueError("media texture name differs")
+            if not proof["logical_name"].startswith("eff_") and image.size != (1280, 720):
                 raise ValueError("compat backdrop must be a full 1280x720 image")
-        elif obj.type.name == "Shader":
-            if any(token not in value["m_Script"] for token in (
-                    "SetTexture [_MainTex]", "ZWrite Off", "Cull Off", "Lighting Off", "Blend SrcAlpha OneMinusSrcAlpha")) or any(
-                    token in value["m_Script"] for token in ("sce_", "Program", "CGPROGRAM")):
-                raise ValueError("media shader is not PC fixed-function")
     index = read_tree(sf.objects[1])[0]
     actual = {n: e["asset"]["m_PathID"] for n, e in index["m_Container"]}
     if actual != {n.lower(): pid for n, pid in proof["exports"].items()}:
         raise ValueError("requested container exports missing")
-    if proof["logical_name"].startswith("eff_"):
-        if counts["MeshRenderer"] != 1 or counts["Mesh"] != 1:
-            raise ValueError("battle background has no visible geometry")
-        mesh = read_tree(sf.objects[6])[0]
-        if mesh["m_VertexData"]["m_VertexCount"] != 4 or len(mesh["m_IndexBuffer"]) != 12:
-            raise ValueError("battle background is an empty shell")
-        if not read_tree(sf.objects[5])[0]["m_Enabled"] or not read_tree(sf.objects[2])[0]["m_IsActive"]:
-            raise ValueError("battle background renderer is disabled")
-        if (read_tree(sf.objects[4])[0]["m_Mesh"] != pointer(6)
-                or read_tree(sf.objects[5])[0]["m_Materials"] != [pointer(7)]
-                or read_tree(sf.objects[7])[0]["m_Shader"] != pointer(8)
-                or read_tree(sf.objects[7])[0]["m_SavedProperties"]["m_TexEnvs"][0][1]["m_Texture"] != pointer(9)):
-            raise ValueError("battle visible geometry/material/texture chain is broken")
-    return dict(objects=len(sf.objects), types=dict(counts), nonempty_pixels=True, pptrs_resolved=True)
+    if hashlib.md5(proof["logical_name"].encode("utf-16-le")).hexdigest() != path.stem:
+        raise ValueError("logical request hash differs")
+    verify_structure(trees, kinds, proof["logical_name"], proof["exports"])
+    return dict(objects=len(sf.objects), types=dict(counts), nonempty_pixels=True,
+                pptrs_resolved=True, export_preloads_exact=True)
 
 
 def main():

@@ -1,5 +1,28 @@
 # S10 / S12 巨恶第二步 A：菜单资产与兼容结果页
 
+2026-11-27 修复补记（基线 main `56cfd3d7`）：撤除 #162 战斗 001/002 新增的原生渲染链，
+导出根恢复为纯 GameObject + Transform、无 children。每包仅 5 对象，严格禁止
+MeshFilter / MeshRenderer / Mesh / Material / Shader；保留原逻辑名及 MD5 文件名，
+名牌与 Result 两张 RGBA32 纹理的序列化字节与 #162 逐字节相同。
+三项 export 的 preload 分别是名牌自身 `[10]`、Result 自身 `[11]`、空根闭包 `[2,3]`，
+不再共用整包预载。两个菜单包重建 SHA256 与 #162 完全相同，构建分支未改。
+
+| 修复产物 | 字节 | SHA256 |
+| --- | ---: | --- |
+| 战斗 001 | 74786 | `34cdffdbdb449add156e93f22a56b7fdd36b5de1e9f865ab73b3ea41f1b599bf` |
+| 战斗 002 | 70103 | `6b04720b0284f529a086eea7649cc711b7b60e1b98df8e64f4646f1e3e7fb48d` |
+
+定向离线测试 12/12 通过，包含真实四包校验、空根、零渲染对象、RGBA32 完整性、
+独立 preload 闭包及错误注入；另比较旧新名牌 / Result 原始对象字节和菜单整包字节。
+旧空 001 的 PC 战果返回依据见[既有验收 R-G02](../analysis/gigantic-gameplay-20261126.md)。
+#162 新渲染链是本轮撤回的回归嫌疑项；尚不能断言某个 Shader 字段或 Renderer 析构行为已被实锤。
+本轮客户端待主人重启 WebPlayer 后进行单变量 002 战斗返回验证；待不崩溃且 DeepSeek 评审 PASS 后由主人合并。
+只允许本地精确四文件备份 / 换包与 rootRevision 33→34（tableRevision 25 保持），
+app.unity3d 保持 COMPAT SHA256 `e8ff88b85af80e90a55606b7c014686ec524d544d96eac88dc5d7ac596110fc7`。
+业务、Portal、MySQL、菜单分发及云端均不在本轮修改范围；下文保留 #162 原始交付记录。
+
+## #162 原始交付记录（历史）
+
 2026-11-27，基于 main `4a9ce6c53a10c01fd676e3523c35342a8611766c`。
 本项交付离线构建器、独立校验命令和静态 HTML；尚未安装、部署或通过原 PC 客户端验收。
 复用既有 `raidBossAssets`、PR #157 的 `vsBattleAssets`，没有修改这些包及其构建脚本。
