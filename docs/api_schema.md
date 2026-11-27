@@ -6,11 +6,12 @@
 
 | 接口／字段 | 来源 | 范围及限制 |
 | --- | --- | --- |
-| `battle/getRaidBossLogs.<数字键>.date/action/from.name/to.name` | bundle：mypageRasetsuLog.init、mypageRasetsuItem.update | 裸映射；date 为 Unix 秒、PC 按 double 读取；action 精确为 Encount／ReceiveRescue／Result；from.name 为显示姓名，to.name 为首领消息表键。当前三类均接；不造未读字段。 |
+| `battle/getRaidBossLogs.<数字键>.date/action/from.name/to.name` | bundle：mypageRasetsuLog.init、mypageRasetsuItem.update | 裸映射；date 为 float Unix 秒，JSON 保留小数点以对齐 PC 的 double 拆箱，旧已存整数日志也在读取时归一；action 精确为 Encount／ReceiveRescue／Result；from.name 为显示姓名，to.name 为首领消息表键。 |
 | 战果 `values.damage/punish` | bundle：mypageRasetsu.cs:61–72 | 实际 HP 减少量与是否击破 bool；遭遇／救援省略这两项。 |
 | 履历数字键顺序／保留 | bundle（按数字升序、每页10条）；待验证（本服保留策略） | 最新事件置0，日期倒序／同秒提交逆序，总计保留100条；每遭遇每好友救援去重，解绑任一侧隐藏其请求；独立于不可裁剪的攻击收据。 |
 | 普通恶鬼 `battle/executeBattle.warning` | bundle：BattleLogManager.cs:5293 | 旧entry／已击破／已逃跑／倒计时到期及事务冲突，附 #142 的 succeeded=false/recoverable/errorCode/message（待验证，本服扩展），wire 不含 errorReason；原客户端跳过扣本地BP和战报解析。鉴权不走 warning。 |
 | 旧详情 `now/ownerInfo/playersInfo/raidBossInfo={}` | bundle：RaidBossBattleInfoList.cs:78–104 | 已鉴权旧目标详情利用原 OWNERACCEPT 返回列表；不替换为另一目标。当前已结束目标仍返回真实 status。 |
+| 好友权限拒绝的 `succeeded=false/errorReason/message` | bundle（GameRestarter.isError 的拦截键）；待验证（本服拒绝策略） | 解绑／非好友、未获救援权限的攻击及缺失目标拥有者走 fatal，省略 recoverable/warning，由原过滤器阻断详情／战斗回调，#142 不改写。缺失的可选好友行仅跳过；旧履历迁移中的未知首领／损坏单条收据跳过且保留原收据。 |
 | 可选攻击请求 `operationId`、内部 `localRaidV1.logs/operations`、`rescueRecipients` | 待验证（本服扩展／内部存档） | operationId 16–128位字母数字下划线连字符，绑定 owner／entry／固定双方deck0；同entry先重放原收据、不双扣BP；身份最多10000条且不淘汰。内部字段不进入wire。 |
 
 ## 2026-11-27 第一波合并后的现行契约

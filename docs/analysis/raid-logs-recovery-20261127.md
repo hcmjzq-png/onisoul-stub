@@ -9,7 +9,7 @@
 | 接口／字段 | 来源及精确消费点 | 类型／语义 |
 | --- | --- | --- |
 | `getRaidBossLogs` 根键 | bundle：`mypageRasetsu.cs:142-160` | 裸映射；每个键可被 `int.Parse` 解析，每个值为 Hashtable；不能混入 succeeded/now/warning 等信封键 |
-| `date` | bundle：`mypageRasetsu.cs:37-39`、`mypageRasetsuItem.cs:58` | Unix 秒；PC 先从 double 转 int，再按本地时区格式化 `yyyy/MM/dd HH:mm` |
+| `date` | bundle：`mypageRasetsu.cs:37-39`、`mypageRasetsuItem.cs:58` | float Unix 秒，JSON 带小数点；PC 先从 double 转 int，再按本地时区格式化 `yyyy/MM/dd HH:mm`。旧整数日志在投影时归一 |
 | `action` | bundle：`mypageRasetsuItem.cs:33,38,43` | 大小写精确为 `Encount`、`ReceiveRescue`、`Result`；`SENDRESCUE` 被 resetItems 忽略 |
 | `from.name` | bundle：`mypageRasetsu.cs:45-51` | 玩家显示名称字符串；遭遇为本人，收到救援为请求者，战果为攻击者 |
 | `to.name` | bundle：`mypageRasetsu.cs:53-59`、`mypageRasetsuItem.cs:36,41,48,54` | 首领的消息表键，显示时再次调用 getMessage；不能返回已翻译的名字 |
@@ -28,6 +28,7 @@
 - 去重键为当前遭遇对象＋收件玩家 ID，保存在 `rescueRecipients`。攻击改变 entry.index 不清该标记；重复请求、HTTP 重试以及履历被裁剪后重发均不重复通知。新遭遇和后来新加入的收件人分别通知。
 - `localRaidV1.logs` 保存最多 **100 条混合事件**；线上的数字键从 0 开始，0 为最新，按日期倒序、同秒按提交顺序倒序。保存列表顺序不受 JSON 对象排序影响。上限、顺序和通知去重为本服策略，不冒称原服规则。
 - 首次使用履历账本时，只从旧攻击收据补 Result，不捏造旧遭遇／旧救援日期。旧收据按时间排序，同秒缺少提交序号时按 owner／数值 entry 稳定排序；数据库按字典键排序不再导致 10 排在 2 前面而误选最近记录。
+- 历史迁移逐条跳过未知首领／损坏收据，保留其原收据；不会因一条旧数据阻断新遭遇、发救援或读履历。事务读取遇到缺失的可选好友行时，只在事务尚未 yield 且明确报告 missing player 的情况下排除该行后重试；必需的本人／显式目标缺失仍致命拒绝，不吞动作异常、损坏存档或提交失败。
 - 履历裁剪不删除攻击收据。读日志时重新锁定并检查当前双向好友关系，解除任一侧关系就过滤该请求者的 ReceiveRescue 并重新编号。内部 owner 仅用于鉴权，不进入回包；自己的历史 Result 不含好友身份，仍保留。旧 entries／detail／execute 票据也继续检查双向关系，不能借成功收据绕过解绑。
 - 不新增未读红点，不把原始 ReceiveRescue 的文案擅自改成另一套通知；该 PC 对它与 Encount 使用同一模板。
 
@@ -36,13 +37,25 @@
 - 无该版本 entry、好友抢先推进／击破、目标已确认移除、当前 HP=0、`now >= limitDate` 均在解算／扣点／发奖前拒绝。战斗返回 #142 恢复信封，并附原 PC 能识别的 warning；事务冲突回滚也走该契约。
 - `BattleManager.cs:71-74` 将 warning 切到 WarningPrefab，`BattleWarning.cs:17-21` 点击走原结束按钮，`BattleSkipBtn.cs:60-62` 选择 raidBoss 场景；该场景重新拉 entries。提示文案由原客户端 `BATTLE_VIEWER_MSG_WARNING` 提供，不宣称服务端 warning 字符串会被原 PC 直接显示。
 - 旧详情的恢复响应只给该已鉴权拥有者的 ownerInfo 和空 raidBossInfo，原有 OWNERACCEPT 回调回列表。当前版本的已击破／逃跑详情继续给真实 punish／escape 状态。
-- #142 兼容分发在原 GameRestarter 过滤之后给回调克隆表添加本地 errorReason 别名；原恶鬼 callback 只检查 warning，仍能跳过解析。wire 上不出现 errorReason。该补丁脚本没有改动，原 PC 未安装补丁时也能认 warning。
+- #142 兼容分发在原 GameRestarter 过滤之后给回调克隆表添加本地 errorReason 别名；原恶鬼 callback 只检查 warning，仍能跳过解析。可恢复状态的 wire 上不出现 errorReason。该补丁脚本没有改动，原 PC 未安装补丁时也能认 warning。
+- 好友权限属于安全边界：解除任一侧关系／非好友、未获救援许可的攻击、缺失显式目标拥有者均返回 fatal errorReason，由原 GameRestarter 在详情／战斗回调前阻断；不走 recoverable，也不附 warning。先校验权限再回放收据，不能因曾经成功攻击而绕过解绑。
 - 已提交同 entry 的攻击**先回放原收据**，即使随后 HP 已归零、已过期或已确认移除也不再扣费／发奖／写 Result；鉴权及双向好友校验仍在回放前执行。
 - 可选顶层 `operationId` 为待验证／本服扩展：16–128 位字母、数字、下划线、连字符，绑定角色、owner、entry、双方固定 deck 0；同 ID 换 entry／owner 拒绝，同 entry 的另一 ID 绑定同一收据。失败不占用 ID；旧 PC 无 ID 继续按 entry 防重。
 - operation 身份和旧收据均保留，分别到 10000 条时明确拒绝新身份／新结算；新身份上限对齐既有收据上限，不是新增归档策略。鉴权错误不转成 warning。
 - 恶鬼本地回退辅助器同步重建预期的履历和操作身份，保留“其他操作介入则拒绝撤回”的保护。
 
-## 验证记录
+## 跨模型审阅后的修正验证
+
+初版 `07cf2fca` 的好友权限失败只带 recoverable，原 PC 战斗回调仍会扣本地 BP，详情回调可能对空 ownerInfo 取 Count；#142 只吞异常并不能修复错扣。该 P1 已改为上面的 fatal 路径，保留正常共享进度变更的 warning 恢复。
+
+初版探针把所有数值写成 C# double 字面量，掩盖了 date 的拆箱风险；本次移除该构造，改为实际序列化 handler 回包，再用 .NET JSON reader 解码并区分整数／浮点 token。编译执行的原 mypageRasetsuLog／resetItems、GameRestarter.isError、Akirasetsu callback 及详情 ownerInfo 读取条件不变；同时执行未装／已装 #142 的分发路径。整数 date 负对照确实触发 InvalidCastException；浮点 date 正常，4 类权限拒绝 × 2 种分发均在原过滤器拦截，详情／战斗回调 0 次、本地 BP 0 错扣。
+
+- 设置 `ONISOUL_PC_SOURCE` 后，`unittest discover -s tests -p 'test_raid*.py' -v`：**62 项全部通过、0 跳过**；专属文件共32项，较初版新增6项，包含缺失好友、显式目标缺失仍拒绝、动作异常不被重试、未知旧首领单条跳过及 float 日期真实 JSON 检查。
+- `tools/contract_check.py`：402端点、392边、111批次，0问题；本轮仅改恶鬼生产模块、专属测试及字段／验收文档，未改禁改文件或客户端补丁。
+- 恶鬼回退辅助器 `tests.test_local_raid_debug`：4项通过；公开配置／暂存检查见本轮提交及PR。
+- 本轮不重复无关全量测试，未操作既有服务／客户端／数据库或云端；**客户端待批次回归，未部署**。
+
+## 初版验证记录（历史）
 
 | 验证 | 结果 |
 | --- | --- |

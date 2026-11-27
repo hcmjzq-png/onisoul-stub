@@ -6,6 +6,7 @@ receipts and ranking events commit together under ordered database locks.
 from __future__ import annotations
 
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -14,7 +15,7 @@ from random import Random
 import re
 from secrets import randbits
 from time import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from app import state
 from app.business import response_shapes
@@ -40,6 +41,10 @@ PURPLE_SOUL = "item11_0001101"
 RANK_KEY = ("raid_rankings_v1", "scores")
 TZ = timezone(timedelta(hours=8))
 LOG_LIMIT = 100  # Server retention policy; the PC paginates ten rows at a time.
+
+
+class RaidPermissionError(ValueError):
+    """Stop at the native fatal filter, before any unsafe raid callback."""
 
 
 class RaidStateChanged(ValueError):
@@ -145,7 +150,7 @@ class RaidBattles(QuestBattleFormation):
             reads_friends = action in (self.entries, self.rescue, self.logs)
             friends = set(state.load(actor).get("friends", {})) if reads_friends else set()
             ids = tuple(sorted({actor, owner} | friends))
-            with self.atomic(player_ids=ids, shared_keys=(RANK_KEY,)) as unit:
+            with self.available_rows(actor, owner, friends) as unit:
                 player = unit.players[actor]
                 prepared = self.service._prepare_state(player, actor)
                 player.clear()
@@ -159,6 +164,8 @@ class RaidBattles(QuestBattleFormation):
                 payload = action(player, params, rows=unit.players, ranks=unit.records)
                 sync_action_point_timers(player, int(self.clock()))
             return response_shapes.success(api, deepcopy(payload))
+        except RaidPermissionError as exc:
+            return self.service._failure(api, str(exc), fatal=True)
         except RaidStateChanged as exc:
             payload = dict(exc.payload)
             if action == self.execute:
@@ -173,6 +180,36 @@ class RaidBattles(QuestBattleFormation):
             return self.service._failure(api, str(exc))
         except ValueError as exc:
             return self.service._failure(api, str(exc))
+
+    @contextmanager
+    def available_rows(self, actor: str, owner: str, friends: set[str]) -> Iterator[Any]:
+        """Skip vanished optional friends; required identities still fail closed.
+
+        The storage adapter refuses missing rows before yielding. Retry only
+        that precise pre-yield condition after its transaction has rolled back;
+        never swallow action errors, corrupt saves or a COMMIT failure.
+        """
+        optional = set(friends) - {actor, owner}
+        while True:
+            entered = False
+            try:
+                with self.atomic(player_ids=tuple(sorted({actor, owner} | optional)),
+                                 shared_keys=(RANK_KEY,)) as unit:
+                    entered = True
+                    yield unit
+                return
+            except ValueError as exc:
+                prefix = "no stub response: missing player "
+                if entered or not str(exc).startswith(prefix):
+                    raise
+                missing = str(exc)[len(prefix):]
+                if missing in optional:
+                    optional.remove(missing)
+                    continue
+                if missing in (actor, owner):
+                    raise RaidPermissionError("authentication required" if missing == actor
+                                              else "raid owner is unavailable") from exc
+                raise
 
     @staticmethod
     def ledger(player: dict) -> dict:
@@ -201,7 +238,7 @@ class RaidBattles(QuestBattleFormation):
     def require_friend(actor: dict, owner: dict) -> None:
         a, b = actor["entity"]["playerId"], owner["entity"]["playerId"]
         if not owner["entity"].get("created") or b not in actor.get("friends", {}) or a not in owner.get("friends", {}):
-            raise ValueError("raid rescue requires an accepted bilateral friendship")
+            raise RaidPermissionError("raid rescue requires an accepted bilateral friendship")
 
     @staticmethod
     def status(current: dict, now: int) -> str:
@@ -249,7 +286,7 @@ class RaidBattles(QuestBattleFormation):
         ledger["encounters"][boss] = dict(index=self.advance_index(ledger), level=level,
             hp=hp, maxHp=hp, limitDate=int(self.clock()) + integer(row["limitTime"], 1))
         ledger["activeBoss"] = boss
-        self.append_log(ledger, dict(date=int(self.clock()), action="Encount",
+        self.append_log(ledger, dict(date=float(int(self.clock())), action="Encount",
             **{"from": {"name": player["entity"]["username"]}, "to": {"name": row["name"]}}))
 
     def active(self, player: dict) -> tuple[str, dict] | None:
@@ -272,7 +309,7 @@ class RaidBattles(QuestBattleFormation):
                 self.require_friend(player, friend)
                 friends[pid] = {}
                 if pid not in recipients:
-                    self.append_log(self.ledger(friend), dict(date=int(self.clock()), action="ReceiveRescue",
+                    self.append_log(self.ledger(friend), dict(date=float(int(self.clock())), action="ReceiveRescue",
                         **{"from": {"name": player["entity"]["username"]},
                            "to": {"name": self.definition("raidBoss", active[0])["name"]}}),
                         owner=player["entity"]["playerId"])
@@ -315,7 +352,7 @@ class RaidBattles(QuestBattleFormation):
         entry = mapping(params.get("entry"))
         owner = (rows or {player["entity"]["playerId"]: player}).get(entry.get("owner"))
         if owner is None:
-            raise ValueError("raid owner is unavailable")
+            raise RaidPermissionError("raid owner is unavailable")
         try:
             boss, current = self.find(owner, self.index(owner, entry))
         except RaidStateChanged as exc:
@@ -330,7 +367,7 @@ class RaidBattles(QuestBattleFormation):
 
     def result_log(self, feed: dict) -> dict:
         log, defender = feed["log"], feed["information"]["defender"]
-        return {"date": int(log["time"]), "action": "Result",
+        return {"date": float(log["time"]), "action": "Result",
             "from": {"name": log["attackerName"]},
             "to": {"name": self.definition("raidBoss", log["defenderId"])["name"]},
             "values": {"damage": defender["initHp"] - defender["hp"]},
@@ -342,11 +379,16 @@ class RaidBattles(QuestBattleFormation):
             # encounter/rescue dates for pre-journal saves.
             # Storage sorts object keys, so receipt insertion order is not a
             # timeline. For legacy same-second ties use owner/numeric entry.
-            receipts = sorted(ledger["receipts"].items(), key=lambda pair: (
-                int(pair[1]["feed"]["log"]["time"]), pair[0].rpartition(":")[0],
-                int(pair[0].rpartition(":")[2])))
-            ledger["logs"] = [{"payload": self.result_log(r["feed"])}
-                              for _, r in receipts[-LOG_LIMIT:]]
+            receipts = []
+            for key, receipt in ledger["receipts"].items():
+                try:
+                    payload = self.result_log(receipt["feed"])
+                    receipts.append((payload["date"], key.rpartition(":")[0],
+                                     int(key.rpartition(":")[2]), payload))
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    continue  # One retired boss / malformed old receipt cannot block new play.
+            receipts.sort(key=lambda row: row[:3])
+            ledger["logs"] = [{"payload": row[3]} for row in receipts[-LOG_LIMIT:]]
         return ledger["logs"]
 
     def append_log(self, ledger: dict, payload: dict, *, owner: str | None = None) -> None:
@@ -365,7 +407,9 @@ class RaidBattles(QuestBattleFormation):
                         or not friend.get("entity", {}).get("created")
                         or player["entity"]["playerId"] not in friend.get("friends", {})):
                     continue
-            visible.append((event["payload"]["date"], order, event["payload"]))
+            payload = deepcopy(event["payload"])
+            payload["date"] = float(payload["date"])  # Also normalize journals saved before this fix.
+            visible.append((payload["date"], order, payload))
         # PC sorts numeric root keys ascending, not by date. Key 0 is newest;
         # commit order breaks same-second ties. Internal owner never reaches wire.
         visible.sort(key=lambda row: (row[0], row[1]), reverse=True)
@@ -397,7 +441,7 @@ class RaidBattles(QuestBattleFormation):
         actor, owner_id = player["entity"]["playerId"], entry.get("owner")
         owner = (rows or {actor: player}).get(owner_id)
         if owner is None:
-            raise ValueError("raid owner is unavailable")
+            raise RaidPermissionError("raid owner is unavailable")
         if owner_id != actor:
             self.require_friend(player, owner)
         index, ledger = self.index(owner, entry), self.ledger(player)
@@ -423,7 +467,7 @@ class RaidBattles(QuestBattleFormation):
             raise ValueError("raid receipt history is full")
         boss, current = self.find(owner, index)
         if owner_id != actor and not current.get("rescue"):
-            raise ValueError("owner has not requested rescue")
+            raise RaidPermissionError("owner has not requested rescue")
         now = int(self.clock())
         status = self.status(current, now)
         if status != "alive":
