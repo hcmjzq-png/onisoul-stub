@@ -69,6 +69,12 @@ def mesh_color_bytes(vertex):
 def audit_pair(source, target):
     """Match stable path IDs; compare packed colors as four physical bytes."""
     rows, counts, affected, issues = [], Counter(), Counter(), []
+    # PC 2014 has no reincarnation switch. Permit only this explicit portrait
+    # compatibility change, while retaining the original source-color proof.
+    portrait_paths = hierarchy(source) if {1181, 1182, 2724, 2299} <= set(source.objects) else {}
+    portrait_children = {f"btl_Chara_{s}_001/chara_{s}_001_A/Reincar_eff_{s}/{child}"
+                         for s in ("L", "R") for child in ("Particleshock", "Particlebackupperline",
+                         "Particlewave", "Particlefire", "Particleupperline", "Particlebackmist")}
     if not set(source.objects) <= set(target.objects):
         raise ValueError("source object missing from PC bundle")
     for pid, obj in source.objects.items():
@@ -102,6 +108,11 @@ def audit_pair(source, target):
             # must survive, including seeds, curves, flags and disabled keys.
             expected = clone(original)
             convert_color32(expected, obj.get_typetree_nodes(), source.header.endian, target.header.endian)
+            if portrait_paths.get(original["m_GameObject"]["m_PathID"]) in portrait_children:
+                if actual["playOnAwake"] is False and actual["EmissionModule"]["enabled"] is False:
+                    expected["playOnAwake"] = False
+                    expected["EmissionModule"]["enabled"] = False
+                    row["pc2014_portrait_halo_disabled"] = True
             if expected != actual:
                 raise ValueError(f"non-color particle data changed: {pid}")
             row["game_object"] = original["m_GameObject"]["m_PathID"]
