@@ -14,6 +14,25 @@ from tools.port_ps3_battle_scene import NAMES, convert_color32, load, mesh_buffe
 from tools.port_ps3_battle_dependencies import DEPENDENCIES
 from tools.port_building_bundle import swap_words
 
+PS3_MANAGED_TYPES = {"Vector3", "Vector2", "Color", "Rect"}
+
+
+def managed_type_report(obj):
+    """Scan every PC managed type tree, including structs in array elements."""
+    nodes = obj.get_typetree_nodes()
+    fields, parents = [], []
+    for entry in nodes:
+        parents = parents[:entry.m_Level]
+        parents.append(entry.m_Name)
+        if entry.m_Type in PS3_MANAGED_TYPES:
+            fields.append(dict(path="/".join(parents), type=entry.m_Type))
+    report = dict(path_id=obj.path_id, kind="MonoBehaviour", packed_fields=0, corrected=[],
+                  type_tree_labels=sorted({entry.m_Type for entry in nodes}), legacy_fields=fields)
+    issues = ([dict(kind="managed_ps3_type", path_id=obj.path_id, fields=fields)] if fields else [])
+    if not nodes:
+        issues.append(dict(kind="managed_missing_type_tree", path_id=obj.path_id))
+    return report, issues
+
 
 def rgba(number, endian):
     return list(struct.pack(endian + "I", number))
@@ -49,7 +68,7 @@ def mesh_color_bytes(vertex):
 
 def audit_pair(source, target):
     """Match stable path IDs; compare packed colors as four physical bytes."""
-    rows, counts, affected = [], Counter(), Counter()
+    rows, counts, affected, issues = [], Counter(), Counter(), []
     if not set(source.objects) <= set(target.objects):
         raise ValueError("source object missing from PC bundle")
     for pid, obj in source.objects.items():
@@ -59,7 +78,10 @@ def audit_pair(source, target):
             raise ValueError(f"object class differs: {pid}")
         counts[kind] += 1
         if kind == "MonoBehaviour":
-            continue  # Managed layouts have an independent serializer contract.
+            row, findings = managed_type_report(other)
+            rows.append(row)
+            issues.extend(findings)
+            continue
         original, actual = read_tree(obj)[0], read_tree(other)[0]
         colors = dict(packed_colors(original, obj.get_typetree_nodes()))
         pc_colors = dict(packed_colors(actual, other.get_typetree_nodes()))
@@ -119,7 +141,7 @@ def audit_pair(source, target):
         else:
             continue
         rows.append(row)
-    return dict(counts=dict(counts), affected_objects=dict(affected), objects=rows,
+    return dict(counts=dict(counts), affected_objects=dict(affected), objects=rows, issues=issues,
                 packed_fields=sum(r["packed_fields"] for r in rows),
                 corrected_fields=sum(len(r["corrected"]) for r in rows))
 
@@ -173,7 +195,7 @@ def audit_builtins(ps3_path, pc_path):
 
 
 def audit(ps3_root, pc_prefabs, pc_scene, pc_global, ps3_builtins=None, pc_builtins=None):
-    result = dict(schema="battle-vfx-audit-v1", native_player_verified=False, bundles={}, dependencies={},
+    result = dict(schema="battle-vfx-audit-v1", native_player_verified=False, bundles={}, dependencies={}, issues=[],
                   pc_prefabs_sha256=sha(pc_prefabs.read_bytes()), pc_scene_sha256=sha(pc_scene.read_bytes()))
     target_prefabs, = load(pc_prefabs, 7).files.values()
     scene = load(pc_scene, 7)
@@ -190,6 +212,7 @@ def audit(ps3_root, pc_prefabs, pc_scene, pc_global, ps3_builtins=None, pc_built
                 if "game_object" in row:
                     row["hierarchy"] = paths[row["game_object"]]
             result["bundles"][sf.name] = proof
+            result["issues"].extend(dict(bundle=sf.name, **issue) for issue in proof["issues"])
     # Embedded dependency namespaces are deterministic and already shared by
     # the installed VS scene and prefabs. Match by original dependency order.
     aliases = {}
@@ -207,6 +230,7 @@ def audit(ps3_root, pc_prefabs, pc_scene, pc_global, ps3_builtins=None, pc_built
         selected = copy.copy(src)
         selected.objects = {pid: src.objects[pid] for pid in dst.objects}
         result["dependencies"][name] = audit_pair(selected, dst)
+        result["issues"].extend(dict(bundle=name, **issue) for issue in result["dependencies"][name]["issues"])
     # Full material/texture/shader graph, including all 360 particle renderers.
     source_prefabs, = load(ps3_root / (NAMES["prefabs"][0] + ".unity3d"), 10).files.values()
     source_files = {sf.name.casefold(): sf for sf in load(ps3_root / (NAMES["scene"][0] + ".unity3d"), 10).files.values()}
@@ -302,7 +326,7 @@ def audit(ps3_root, pc_prefabs, pc_scene, pc_global, ps3_builtins=None, pc_built
         raise ValueError("both source and PC builtin resources are required")
     if ps3_builtins:
         result["builtin_alpha"] = audit_builtins(ps3_builtins, pc_builtins)
-    result["issues"] = []
+        result["issues"].extend(result["builtin_alpha"]["issues"])
     return result
 
 
@@ -318,7 +342,8 @@ def main():
         json.dump(report, stream, ensure_ascii=False, indent=2)
         stream.write("\n")
     print(json.dumps(dict(issues=report["issues"], particle_renderers=len(report["particle_renderers"]))))
+    return int(bool(report["issues"]))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

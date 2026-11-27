@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from tools import audit_battle_vfx as audit
 from tools import battle_vfx_delivery as delivery
+from tools import port_ps3_battle_scene as port
 from tools.port_ps3_battle_scene import convert_color32, packed_colors
 
 
@@ -106,6 +107,43 @@ class PackedColorTests(unittest.TestCase):
         self.assertEqual(result["corrected_fields"], 1)
 
 
+class ManagedSchemaTests(unittest.TestCase):
+    def test_generated_pc_schema_maps_all_engine_structs_and_array_elements(self):
+        fields = [(typ.lower(), "unity:UnityEngine." + typ) for typ in ("Vector2", "Vector3", "Color", "Rect")]
+        fields += [("eff_pos", "array:unity:UnityEngine.Vector3"), ("nested", "object:Nested")]
+        layouts = {"Nested": [("bounds", "unity:UnityEngine.Rect")]}
+        with patch.object(port, "node", side_effect=lambda seed, **kw: SimpleNamespace(**kw)):
+            nodes = port.managed_schema([node(0, "MonoBehaviour", "Base")], fields, layouts, pc=True)
+        labels = {entry.m_Name: entry.m_Type for entry in nodes if entry.m_Level == 1}
+        self.assertEqual({key: labels[key] for key in ("vector2", "vector3", "color", "rect")},
+                         dict(vector2="Vector2f", vector3="Vector3f", color="ColorRGBA", rect="Rectf"))
+        self.assertFalse({entry.m_Type for entry in nodes} & audit.PS3_MANAGED_TYPES)
+        self.assertIn(("data", "Vector3f"), [(entry.m_Name, entry.m_Type) for entry in nodes])
+        self.assertIn(("bounds", "Rectf"), [(entry.m_Name, entry.m_Type) for entry in nodes])
+
+    def test_pair_audit_reports_managed_legacy_labels_inside_arrays(self):
+        nodes = [node(0, "MonoBehaviour", "Base"), node(1, "vector", "eff_pos"),
+                 node(2, "Array", "Array"), node(3, "SInt32", "size", 4), node(3, "Vector3", "data", 12)]
+        nodes += [node(1, typ, typ.lower(), 16) for typ in ("Vector2", "Color", "Rect")]
+        obj = SimpleNamespace(path_id=11779, type=SimpleNamespace(name="MonoBehaviour"), get_typetree_nodes=lambda: nodes)
+        result = audit.audit_pair(SimpleNamespace(objects={11779: obj}), SimpleNamespace(objects={11779: obj}))
+        self.assertEqual(result["counts"]["MonoBehaviour"], 1)
+        self.assertEqual(len(result["issues"]), 1)
+        self.assertEqual({row["type"] for row in result["issues"][0]["fields"]}, audit.PS3_MANAGED_TYPES)
+        self.assertEqual(result["issues"][0]["fields"][0]["path"], "Base/eff_pos/Array/data")
+
+    def test_audit_cli_keeps_findings_and_returns_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "audit.json"
+            args = ["audit_battle_vfx", "--ps3-root", tmp, "--pc-prefabs", tmp, "--pc-scene", tmp,
+                    "--pc-global", tmp, "--output", str(output)]
+            findings = [dict(kind="managed_ps3_type", path_id=11779)]
+            with patch("sys.argv", args), patch.object(audit, "audit", return_value=dict(
+                    issues=findings, particle_renderers=[])), patch("builtins.print"):
+                self.assertEqual(audit.main(), 1)
+            self.assertEqual(json.loads(output.read_bytes())["issues"], findings)
+
+
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -135,9 +173,11 @@ class DeliveryTests(unittest.TestCase):
                     path.write_bytes(b"old")
             rows.append(dict(runtime_path=rel, logical=logical, provenance="repacked_original", bytes=len(data),
                              sha256=delivery.sha(data), previous=old, rollback="restore" if old else "delete"))
-        (self.root / "vfx-audit.json").write_bytes(b"audit")
+        audit_bytes = json.dumps(dict(schema="battle-vfx-audit-v1", issues=[], builtin_alpha=dict(issues=[]),
+                                      pc_prefabs_sha256=delivery.sha(b"vsBattleAssets"))).encode()
+        (self.root / "vfx-audit.json").write_bytes(audit_bytes)
         self.manifest = dict(schema="battle-vfx-delivery-v1", files=rows,
-                             audit_sha256=delivery.sha(b"audit"), merge_gate=[dict(path=p, sha256="pending") for p in delivery.GATE_FILES])
+                             audit_sha256=delivery.sha(audit_bytes), merge_gate=[dict(path=p, sha256="pending") for p in delivery.GATE_FILES])
         self.save()
 
     def save(self):
@@ -171,6 +211,26 @@ class DeliveryTests(unittest.TestCase):
     def test_backup_corruption_rejected(self):
         (self.root / "previous" / delivery.PREFABS).write_bytes(b"corrupt")
         with self.assertRaisesRegex(ValueError, "preimage"):
+            delivery.verify(self.root)
+
+    def test_audit_hash_cannot_be_rebound_to_a_different_prefab(self):
+        audit_path = self.root / "vfx-audit.json"
+        evidence = json.loads(audit_path.read_bytes())
+        evidence["pc_prefabs_sha256"] = delivery.sha(b"different prefab")
+        audit_path.write_text(json.dumps(evidence), encoding="utf-8")
+        self.manifest["audit_sha256"] = delivery.sha(audit_path.read_bytes())
+        self.save()
+        with self.assertRaisesRegex(ValueError, "does not describe supplied prefabs"):
+            delivery.verify(self.root)
+
+    def test_audit_with_findings_is_rejected_even_when_its_hash_matches(self):
+        audit_path = self.root / "vfx-audit.json"
+        evidence = json.loads(audit_path.read_bytes())
+        evidence["issues"] = [dict(kind="managed_ps3_type", path_id=11779)]
+        audit_path.write_text(json.dumps(evidence), encoding="utf-8")
+        self.manifest["audit_sha256"] = delivery.sha(audit_path.read_bytes())
+        self.save()
+        with self.assertRaisesRegex(ValueError, "zero-issue"):
             delivery.verify(self.root)
 
     def test_merge_gate_source_digest_ignores_windows_line_endings(self):
@@ -214,6 +274,18 @@ class RealBattlePackagesTests(unittest.TestCase):
         self.assertEqual(prefab["affected_objects"], {"ParticleSystem": 327})
         self.assertEqual(prefab["corrected_fields"], 770)
         self.assertEqual(prefab["packed_fields"], 19440)
+        managed = [row for row in prefab["objects"] if row["kind"] == "MonoBehaviour"]
+        self.assertEqual(len(managed), 1608)
+        for row in managed:
+            self.assertEqual(row["legacy_fields"], [], row["path_id"])
+            self.assertFalse(set(row["type_tree_labels"]) & audit.PS3_MANAGED_TYPES, row["path_id"])
+        pc_sf, = port.load(paths[1], 7).files.values()
+        for obj in pc_sf.objects.values():
+            if obj.type.name == "MonoBehaviour":
+                self.assertFalse({entry.m_Type for entry in obj.get_typetree_nodes()} & audit.PS3_MANAGED_TYPES, obj.path_id)
+        effect = port.read_tree(pc_sf.objects[11779])[0]
+        self.assertEqual(port.read_tree(pc_sf.objects[effect["m_GameObject"]["m_PathID"]])[0]["m_Name"], "EE_Combo_L_Test")
+        self.assertEqual([row["x"] for row in effect["eff_pos"]], [0., 350., 0., -350., 0., 0., 0., 0., 0., 0.])
         particles = [row for row in prefab["objects"] if row["kind"] == "ParticleSystem"]
         for fragment in ("eff_VS_Start_0001", *(f"eff_Round_Name_00{i}" for i in range(1, 6)),
                          "Reincar_eff_L", "Reincar_eff_R", "Particlebackmist", "Particleshock",

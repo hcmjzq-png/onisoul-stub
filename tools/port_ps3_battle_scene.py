@@ -175,7 +175,7 @@ def managed_schema(head, fields, layouts, *, pc=False):
             typ = kind.rsplit(".", 1)[-1]
             axes = STRUCTS[typ]
             label = {"Color": "ColorRGBA", "Vector2": "Vector2f", "Vector3": "Vector3f",
-                     "Vector4": "Vector4f", "Quaternion": "Quaternionf"}.get(typ, typ) if pc else typ
+                     "Vector4": "Vector4f", "Quaternion": "Quaternionf", "Rect": "Rectf"}.get(typ, typ) if pc else typ
             yield entry(level, label, field, 4 if typ == "Color32" else 4 * len(axes), flags=0x200000 if pc else 0)
             for axis in axes:
                 yield entry(level + 1, "UInt8" if typ == "Color32" else "float", axis,
@@ -405,7 +405,10 @@ def convert(group, root, ps_layout, pc_layout, pc_quest, pc_global, pc_app, empt
                     src_tree = native_tree if native_tree and src_fields == dst_fields else managed_schema(head, src_fields, src_layouts)
                     value = read_managed(obj, src_tree)
                     adapt_managed(group, fq, value, src_fields, dst_fields, async_default)
-                    schema = native_tree or managed_schema(head, dst_fields, dst_layouts, pc=fq == "BattleEventTimeline")
+                    # Every generated destination schema must use PC engine
+                    # labels. Unity silently drops PS3 Vector3 array entries
+                    # (e.g. BattleEffectEvent.eff_pos) even when bytes decode.
+                    schema = native_tree or managed_schema(head, dst_fields, dst_layouts, pc=True)
                     type_id = used.setdefault(identity, -(len(used) + 1))
                 else:
                     value = read_tree(obj)[0]

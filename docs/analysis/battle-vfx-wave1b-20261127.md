@@ -1,6 +1,6 @@
 # 修复包 B：战斗粒子颜色与原曲离线交付
 
-结论：修复 PS3→PC 的打包 Color32 字节语义，360 个粒子对象的 19,440 个颜色字段全部对齐原包；327 个对象的 770 处非对称整数得到纠正。没有发现另一处导致黑刀影／黑雾的材质、动画、网格顶点色、纹理 Alpha 或混合状态缺陷。产物未安装，原 PC 画面与两首 BGM 的播放／循环仍待合并后批次回归。
+结论：修复 PS3→PC 的打包 Color32 字节语义，360 个粒子对象的 19,440 个颜色字段全部对齐原包；327 个对象的 770 处非对称整数得到纠正。跨模型复核另确认托管 `BattleEffectEvent.eff_pos` 残留 PS3 `Vector3` 标签，已统一生成 PC schema，并全量扫描 1,608 个托管组件。没有发现另一处材质、动画、网格顶点色、纹理 Alpha 或混合状态缺陷。产物未安装，原 PC 画面与两首 BGM 的播放／循环仍待合并后批次回归。
 
 ## 来源与实现
 
@@ -8,7 +8,15 @@
 - 原 Unity 3.5 类型树把 4 字节 Color32 写作 `ColorRGBA → UInt32 rgba`；16 字节浮点 Color 也叫 `ColorRGBA`。转换器按**类型、字节数与整数叶子结构**识别，另兼容同结构的 `ColorRGBA32`。遍历数组、map、全部模块及禁用的梯度键，不按字段名猜测，不交换整份 ParticleSystem。
 - 对每个匹配整数执行 `unpack('<I', pack('>I', original))`，使 PC 写出的四个字节保持原 `(R,G,B,A)`；种子、时间、曲线和浮点颜色按原方式序列化。托管 `Color32` 的四个 UInt8 成员无需转换。
 - 保留原空卡 `card_image_enpty_001`、PC 托管布局、时间轴、全部路径 ID，以及现用 `vs-replay-prefabs`／`vs-replay-scene` 依赖命名。
-- 与只读现用 PC 包逐对象比较：**仅 327 个 ParticleSystem 的原始对象字节改变，另外 12,224 个对象字节完全相同**；对象集合及外链相同。
+- 与只读现用 PC 包逐对象比较：**仅 327 个 ParticleSystem 的原始对象数据字节改变，另外 12,224 个对象数据字节完全相同**；对象集合及外链相同。本轮还规范化 770 个 MonoBehaviour 的 PC 类型树元数据；这些元数据修正不改变对象原始数据字节，不应因数据字节相同而漏检。
+
+## 托管结构体标签复核：P1 与审计门禁修复
+
+- 原 `6b5968e2` 只为 `BattleEventTimeline` 生成 PC schema，遗漏其他无 PC 原生模板的 MonoBehaviour。原包 `pid=11779`、`BattleEffectEvent`、`EE_Combo_L_Test` 的路径 `Base/eff_pos/Array/data` 实为 `Vector3`；跨模型原版考据指出 Unity 3.5 PC 会静默丢失这种数组元素。
+- 现在所有非原生 MonoBehaviour 目的 schema 均传 `pc=True`，固定映射 `Vector2→Vector2f`、`Vector3→Vector3f`、`Color→ColorRGBA`、`Rect→Rectf`，包括数组元素和嵌套对象。源 PS3 schema 的解析逻辑不变，已有原生 PC 模板继续沿用。
+- 新包 1,608 个托管组件和场景的另外 30 个托管组件全部纳入类型树标签扫描；禁止 `Vector3/Vector2/Color/Rect`，缺类型树也记录问题。`pid=11779` 的 10 个 `eff_pos.x` 仍为 `[0,350,0,-350,0,0,0,0,0,0]`，数组元素标签已为 `Vector3f`。单独扫描旧交付则准确报出该对象的一条残留标签问题，证据在离线 `managed-review-proof.json`。
+- 审计不再在末尾清空 `issues`；逐包、依赖及内置资源的发现累积保留，CLI 有发现时非零退出并保留报告。包级测试直接扫描全部 MonoBehaviour 标签，另专项断言 `pid=11779` 的原名与非零坐标。
+- 交付 `verify` 除核对审计文件本身的 SHA，还解析其中 `pc_prefabs_sha256` 并绑定清单战斗包 SHA；报告有问题、报告属于另一包，即使重新计算审计文件摘要也会被拒绝。合成回归覆盖这两种反例。
 
 ## 专项证据
 
@@ -46,17 +54,17 @@
 - 非内置粒子材质引用 202 张去重贴图；纹理完整 RGBA 比较没有发现新增黑底或 Alpha 丢失。黑色本身可能是原 Multiply 贴图的正常数据，不据此更改原图。
 - 实际 PC WebPlayer 的 `Data/unity_web_old`（序列化版本 4.2.0a1）与 PS3 原 `Media/Resources/unity default resources`（3.5.3f3）中，内置 Shader 30／200／203／205／207 的名称及所有 Blend、AlphaTest、ColorMask、ZWrite 状态一致：分别包括 Alpha-Diffuse、Additive、Alpha Blended、Multiply、Premultiply Blend。双方 Default-Particle 材质和 64×64 纹理的完整像素也一致。这里比较的是本机实有资源与绑定，不宣称两平台 shader 机器码相同或已验证最终 GPU 画面。
 - 审计正确处理 PS3 RGB565 字体的 16 位字节序；现有依赖转换器已处理该字体，不属于新发现的颜色缺陷。四种已支持网格布局的颜色偏移分别按是否存在法线处理，顶点色字节不做整字交换。
-- 扫描中未发现 ParticleSystem 之外的第二处字节序／黑底异常，因此没有改材质、贴图、混合或场景包。
+- 颜色／Alpha 扫描没有发现 ParticleSystem 之外的第二处字节序／黑底异常，没有改材质、贴图、混合或场景包；托管结构体标签 P1 是另外一类兼容缺陷，已按上述范围修复并纳入审计，不能再将托管对象排除在审计范围之外。
 
 ## 离线产物与精确覆盖清单
 
-产物根目录：`D:/onisoul-analysis/fix-wave1-b-battle-vfx-20261127/`。唯一最终交付目录为 `delivery-final/`；`rebuilt-prefabs/` 和早期 `delivery/` 是离线中间产物，不用于安装。
+产物根目录：`D:/onisoul-analysis/fix-wave1-b-battle-vfx-20261127/`。唯一最终交付目录为已刷新后的 `delivery-final/`；本轮原始重建在 `rebuilt-prefabs-pc-managed/`，前版最终交付留存为 `delivery-final-before-pc-managed/`，其他早期目录均不用于安装。
 
-`delivery-final/battle-vfx-delivery.json` 记录三个新文件的长度／SHA256、每个目标的原文件状态、原字节备份和撤回动作；`vfx-audit.json` 是完整对象证据。新文件共 60,472,252 字节，另保存原战斗包 346,176 字节的撤回备份。
+`delivery-final/battle-vfx-delivery.json` 记录三个新文件的长度／SHA256、每个目标的原文件状态、原字节备份和撤回动作；`vfx-audit.json` 是完整对象证据（含全部托管组件标签）。新文件共 60,471,112 字节，另保存原战斗包 346,176 字节的撤回备份；源码 merge-gate 指纹与本轮提交内容同步。
 
 | 运行目录内相对路径 | 新字节数 | 新 SHA256 | 撤回 |
 | --- | ---: | --- | --- |
-| `assets/pc/bundles/scene/56f270161dfd00d357c585cd7c9f4407.unity3d` | 346,255 | `7120c8b55aae3b54888c60df97ef9733c7af72abd6003895f65c21b5569279e1` | 恢复 `previous/` 对应原文件 |
+| `assets/pc/bundles/scene/56f270161dfd00d357c585cd7c9f4407.unity3d` | 345,115 | `adab556ceb55cc01e8206ba77c9addfc0b7724771b0ce7ca30eed53a295ef2e2` | 恢复 `previous/` 对应原文件 |
 | `assets/pc/bundles/bgm/1503116cde263b9b6f6f6feb140790ec.unity3d` | 26,719,287 | `41eeb09b0d9ede159b7726f84e0433670515775de34d802b29aac4f56a045ab7` | 删除新增文件 |
 | `assets/pc/bundles/bgm/de5808c35b16c428b9426684a2a9135c.unity3d` | 33,406,710 | `1bc99386140d3032cb165b5f194bf3f08477fb2ce011693bea33013953973c24` | 删除新增文件 |
 
@@ -80,7 +88,7 @@ python tools/battle_vfx_delivery.py rollback --delivery "<offline-root>/delivery
 
 ```powershell
 python tools/port_ps3_battle_scene.py prefabs --root "<ps3-scene-root>" --ps-layout "<ps3-battle-layouts.json>" --pc-layout "<pc-battle-layouts.json>" --pc-quest "<existing-pc-quest-bundle>" --pc-global "<original-pc-global-bundle>" --pc-app "<original-pc-app>" --empty-card-art "<original-card_image_enpty_001-image>" --out "<new-offline-raw-output>"
-python -m tools.namespace_bundle_dependencies --source "<raw-prefabs>" --source-sha256 cddf13da07d13a4ec287fb363d36c7f0ced80694b5ce432f76b23e15cdb89b15 --namespace vs-replay-prefabs --dependency-manifest "<offline-root>/scene-dependency-aliases.json" --output "<new-offline-final-prefabs>"
+python -m tools.namespace_bundle_dependencies --source "<raw-prefabs>" --source-sha256 b20e717364e69cf82d0dcad2f844e2073cf543d21641a7b8f4c4df97a12089eb --namespace vs-replay-prefabs --dependency-manifest "<offline-root>/scene-dependency-aliases.json" --output "<new-offline-final-prefabs>"
 python tools/audit_battle_vfx.py --ps3-root "<ps3-scene-root>" --pc-prefabs "<final-prefabs>" --pc-scene "<existing-pc-vsBattle>" --pc-global "<original-pc-global>" --ps3-builtins "<original-ps3-default-resources>" --pc-builtins "<existing-webplayer-unity_web_old>" --output "<new-audit.json>"
 python tools/battle_vfx_delivery.py build --prefabs "<final-prefabs>" --media-manifest "<PR146-review>/gacha-raid-media-manifest.json" --runtime-root "<existing-local-runtime>" --audit "<new-audit.json>" --output "<new-offline-delivery>"
 ```
@@ -89,10 +97,11 @@ python tools/battle_vfx_delivery.py build --prefabs "<final-prefabs>" --media-ma
 
 ## 验证与状态
 
-- 新增合成类型树、RGBA Alpha、全部模块、数组／map、浮点及非颜色保护、反向／同端序、非法输入、错误 PC 包检出测试；另覆盖四种网格布局、三文件白名单、前像漂移、未合并门禁、写入失败恢复及新增 BGM 撤回删除。
+- 新增合成类型树、RGBA Alpha、全部模块、数组／map、浮点及非颜色保护、反向／同端序、非法输入、错误 PC 包检出测试；另覆盖四种网格布局、三文件白名单、前像漂移、未合并门禁、写入失败恢复及新增 BGM 撤回删除。本轮追加所有 PC 引擎结构体／嵌套及数组映射、托管残留标签审计、有发现时 CLI 失败、错包审计与有问题审计拒绝共 5 项回归，并增强实包测试。
 - 真实包测试仅由 `ONISOUL_BATTLE_PS3_ROOT`、`ONISOUL_BATTLE_PC_PREFABS`、`ONISOUL_BATTLE_PC_SCENE`、`ONISOUL_BATTLE_PC_GLOBAL`、`ONISOUL_BATTLE_PS3_BUILTINS`、`ONISOUL_BATTLE_PC_BUILTINS` 和 `ONISOUL_BATTLE_DELIVERY_DIR` 显式启用；缺变量／输入不存在时 `skipTest`，测试无硬编码盘符默认值。
-- `python -S -m unittest tests.test_battle_vfx -v`：16 项，0 failures／0 errors，2 项真实包测试按预期 skip；无可选分析库也能运行合成及交付测试。另覆盖源码合并门禁的 Windows CRLF／Git LF 一致性。
-- 全量 `python -m unittest discover -s tests`：1803 项，278.687 秒，0 failures／0 errors，81 skipped；本批两个真实包测试均显式启用。随后新增的网格颜色偏移、源码换行门禁检查连同全部合成／交付测试由上述 16 项无 site-packages 回归覆盖，无需重跑已通过的无关检查。完整日志为离线 `unittest-full.log`，日志中的云端校验及临时 HTTP 服务属于既有测试夹具，没有访问真实云端或启动游戏实例。原有 ResourceWarning 不计为测试失败。
+- `python -S -m unittest tests.test_battle_vfx -v`：21 项，0 failures／0 errors，2 项真实包测试按预期 skip；无可选分析库也能运行合成及交付测试，包含源码合并门禁的 Windows CRLF／Git LF 一致性。日志为 `unittest-review-fixes-synthetic.log`。
+- 本轮重建审计与 `battle_vfx_delivery.py verify`：0 issues；360 粒子、19,440 颜色字段、770 修正不变，新增 1,608＋30 个托管类型树扫描全部通过。
+- 全量 `python -m unittest discover -s tests`：1,810 项，278.541 秒，0 failures／0 errors，81 skipped，真实 Python 退出码 0；本模块 21 项全部通过，实包／最终交付两项已显式启用。日志为 `unittest-review-fixes-full.log`，日志中的云端校验及临时 HTTP 服务属于既有测试夹具，没有访问真实云端或启动游戏实例。原有 ResourceWarning 不计为测试失败。
 - contract_check：402 端点、392 边、111 批次，0 issues。
 - public-config：全仓 1350 文件、暂存 6 文件均 0 findings；`git diff --check`／`git diff --cached --check` 均通过。暂存仅 6 个纯文本文件，未触及并行 A／C 路禁止修改的文件。
 - 代码／离线资源已修；客户端待合并后批次回归；未改运行目录、MySQL 或云端，未提交二进制，PR 不合并。

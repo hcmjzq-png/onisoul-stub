@@ -44,6 +44,14 @@ def within(path, root):
     return path.resolve().is_relative_to(root.resolve())
 
 
+def validate_audit(audit, prefab_sha256):
+    if (audit.get("schema") != "battle-vfx-audit-v1" or audit.get("issues") != []
+            or audit.get("builtin_alpha", {}).get("issues") != []):
+        raise ValueError("complete zero-issue VFX audit required")
+    if audit.get("pc_prefabs_sha256") != prefab_sha256:
+        raise ValueError("VFX audit does not describe supplied prefabs")
+
+
 def build(prefabs, media_manifest, runtime_root, audit_path, output):
     if (output.exists() or within(output, runtime_root) or within(runtime_root, output)
             or within(output, REPO) or within(prefabs, output) or within(media_manifest, output)):
@@ -51,11 +59,7 @@ def build(prefabs, media_manifest, runtime_root, audit_path, output):
     if not (runtime_root / "server/app").is_dir() or not (runtime_root / "assets/pc").is_dir():
         raise ValueError("existing local installation required for preimage capture")
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
-    if (audit.get("schema") != "battle-vfx-audit-v1" or audit.get("issues") != []
-            or audit.get("builtin_alpha", {}).get("issues") != []):
-        raise ValueError("complete zero-issue VFX audit required")
-    if audit.get("pc_prefabs_sha256") != sha(prefabs.read_bytes()):
-        raise ValueError("VFX audit does not describe supplied prefabs")
+    validate_audit(audit, sha(prefabs.read_bytes()))
     media = json.loads(media_manifest.read_text(encoding="utf-8"))
     sources = [(PREFABS, prefabs, dict(logical="vsBattleAssets", provenance="repacked_original"))]
     for name, checksum in BGM.items():
@@ -110,8 +114,10 @@ def verify(root):
     if (manifest["schema"] != "battle-vfx-delivery-v1" or len(rows) != 3
             or {row["runtime_path"] for row in rows} != TARGETS):
         raise ValueError("delivery differs from exact three-file allowlist")
-    if sha((root / "vfx-audit.json").read_bytes()) != manifest["audit_sha256"]:
+    audit_bytes = (root / "vfx-audit.json").read_bytes()
+    if sha(audit_bytes) != manifest["audit_sha256"]:
         raise ValueError("VFX audit changed")
+    validate_audit(json.loads(audit_bytes), next(row["sha256"] for row in rows if row["runtime_path"] == PREFABS))
     for row in rows:
         rel = row["runtime_path"]
         if row["logical"] != TARGET_LOGICAL[rel]:
