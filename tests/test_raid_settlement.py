@@ -340,7 +340,10 @@ class RaidSettlementTests(TestCase):
         with patch("app.business.raid_settlement.db.connection", connection):
             self.assertEqual(read_rankings(), {})
 
-    def test_over_ten_thousand_closed_receipts_archive_without_blocking_attack(self):
+    @patch("app.protocol.envelope._now", return_value=1795968001.0)
+    def test_over_ten_thousand_closed_receipts_archive_without_blocking_attack(self, _envelope_clock):
+        # Large archival work can cross a wall-clock second; compare the replay
+        # under a fixed transport clock, alongside the already fixed raid clock.
         self.raid.damage = 100
         first = self.attack(operation="initial_operation_00001")
         old = deepcopy(self.rows["owner"]["localRaidV1"]["receipts"]["1"])
