@@ -1,4 +1,5 @@
 """D-group read semantics, protocol shape and absence of state side effects."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -202,11 +203,11 @@ class EconomyShopServicesTest(unittest.TestCase):
     def test_background_disabled_invalid_missing_and_insufficient_never_write(self):
         for code in ("unknown", [], "bgstore_01_0001_0003"):
             before = self.saved()
-            self.assertIn("errorReason", self.background(shopItemId=code))
+            assert_failure(self, self.background(shopItemId=code))
             self.assertEqual(self.saved(), before)
         player = self.saved(); player["resources"]["credit"]["amount"] = 167
         self.states.save(player, self.session["playerId"])
-        self.assertIn("errorReason", self.background())
+        assert_failure(self, self.background())
         self.assertEqual(self.saved(), player)
 
     def test_auth_and_foreign_player_parameter_never_selects_another_account(self):
@@ -224,15 +225,15 @@ class EconomyShopServicesTest(unittest.TestCase):
         before = self.saved()
         for result in (self.background(), self.national(), self.call("getBackgroundItems", category="near"),
                        self.call("getShopItemsFromNationalPower")):
-            self.assertIn("no stub response", result["errorReason"])
+            self.assertIn("no stub response", failure_message(self, result))
         self.assertEqual(self.saved(), before)
 
     def test_background_purchase_requires_authoritative_subcity(self):
         before = self.saved()
         for gate in (None, lambda player: False):
             self.shop.subcity_enabled = gate
-            self.assertIn('no stub response', self.background(mapId=1, isEnable=True)['errorReason'])
-            self.assertIn('no stub response', self.call('getBackgroundItems', category='near')['errorReason'])
+            self.assertIn('no stub response', failure_message(self, self.background(mapId=1, isEnable=True)))
+            self.assertIn('no stub response', failure_message(self, self.call('getBackgroundItems', category='near')))
             self.assertEqual(self.saved(), before)
 
     def test_purchased_backgrounds_feed_subcity_selector_without_ownership_grant(self):
@@ -264,15 +265,15 @@ class EconomyShopServicesTest(unittest.TestCase):
             self.assertIn("stub has no assets", self.background()["errorReason"])
         self.samples["shop_item_bg"]["bgstore_01_0001_0001"]["itemIds"] = ["item13_missing"]
         result = self.background()
-        self.assertIn("no stub response", result["errorReason"])
-        self.assertNotIn("stub has no assets", result["errorReason"])
+        self.assertIn("no stub response", failure_message(self, result))
+        self.assertNotIn("stub has no assets", failure_message(self, result))
         self.assertEqual(self.saved(), before)
 
     def test_wrong_country_context_and_save_failure_leave_no_grant(self):
         from contextlib import nullcontext
         before = self.saved()
         self.shop.national_context = lambda _: nullcontext(NationalShopContext("country02", "test", 99999))
-        self.assertIn("errorReason", self.national())
+        assert_failure(self, self.national())
         self.assertEqual(self.saved(), before)
         self.shop.national_context = self.gate
         with patch.object(self.service, "_save", side_effect=RuntimeError("simulated precommit failure")):
@@ -287,7 +288,7 @@ class EconomyShopServicesTest(unittest.TestCase):
         before = self.saved()
         row = self.call("getShopItemsFromNationalPower")["shopItems"]["np_shop0000001"]
         self.assertEqual(row, {"state": "lock", "remain": 1.0})
-        self.assertIn("errorReason", self.national())
+        assert_failure(self, self.national())
         self.assertEqual(self.saved(), before)
         self.power = 20000
         expected_item = self.samples["shop_item_country"]["countryshop_00003"]["country01"]
@@ -295,7 +296,7 @@ class EconomyShopServicesTest(unittest.TestCase):
         self.assertEqual(self.saved()["items"][expected_item], 1)
         self.reload()
         before = self.saved()
-        self.assertIn("already purchased", self.national()["errorReason"])
+        self.assertIn("already purchased", failure_message(self, self.national()))
         self.assertEqual(self.saved(), before)
         row = self.call("getShopItemsFromNationalPower")["shopItems"]["np_shop0000001"]
         self.assertEqual(row, {"state": "open", "remain": 0.0})
@@ -311,23 +312,23 @@ class EconomyShopServicesTest(unittest.TestCase):
         before = self.saved()
         for params in ({"quantity": 0}, {"quantity": 2}, {"quantity": True}, {"index": 0},
                        {"index": -2}, {"shopItemId": "np_shop0000009"}):
-            self.assertIn("errorReason", self.national(**params))
+            assert_failure(self, self.national(**params))
             self.assertEqual(self.saved(), before)
         player = self.saved(); player["resources"]["gold"]["amount"] = 1999
         self.states.save(player, self.session["playerId"])
-        self.assertIn("errorReason", self.national())
+        assert_failure(self, self.national())
         self.assertEqual(self.saved(), player)
 
     def test_national_capacity_and_missing_reference_fail_before_charge(self):
         item = self.samples["shop_item_country"]["countryshop_00003"]["country01"]
         player = self.saved(); player["items"][item] = 99
         self.states.save(player, self.session["playerId"])
-        self.assertIn("capacity", self.national()["errorReason"])
+        self.assertIn("capacity", failure_message(self, self.national()))
         self.assertEqual(self.saved(), player)
         self.samples["national_power_shop_item"]["np_shop0000001"]["goal"] = "not-a-goal"
         result = self.national()
-        self.assertIn("no stub response", result["errorReason"])
-        self.assertNotIn("stub has no assets", result["errorReason"])
+        self.assertIn("no stub response", failure_message(self, result))
+        self.assertNotIn("stub has no assets", failure_message(self, result))
 
     def test_national_gate_pinned_through_save_and_only_explicit_new_period_resets(self):
         save = self.service._save
@@ -337,17 +338,17 @@ class EconomyShopServicesTest(unittest.TestCase):
         with patch.object(self.service, "_save", side_effect=checked_save):
             self.assertTrue(self.national()["succeeded"])
         self.assertFalse(self.context_active)
-        self.assertIn("errorReason", self.national(period="spoof", power=999999))
+        assert_failure(self, self.national(period="spoof", power=999999))
         self.period = "test-period-2"
         self.assertTrue(self.national()["succeeded"])
         self.period = "test-period-1"
-        self.assertIn("errorReason", self.national())
+        assert_failure(self, self.national())
 
     def test_conflict_rolls_back_currency_inventory_and_ledger(self):
         for purchase in (self.background, self.national):
             before = self.saved()
             with patch.object(self.service, "_save", side_effect=StateConflictError("test")):
-                self.assertIn("errorReason", purchase())
+                assert_failure(self, purchase())
             self.assertEqual(self.saved(), before)
             self.assertTrue(purchase()["succeeded"])
 

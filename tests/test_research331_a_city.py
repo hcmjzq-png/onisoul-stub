@@ -1,4 +1,5 @@
 """Isolated component tests. Facts/maps below are test scenarios, not player data."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 from concurrent.futures import ThreadPoolExecutor
 import copy
 from dataclasses import replace
@@ -65,7 +66,7 @@ class Harness(unittest.TestCase):
     def fails(self, api, **params):
         before = self.saved()
         result = self.call(api, **params)
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(before, self.saved())
         return result
 
@@ -105,11 +106,12 @@ class ProductionStartTest(Harness):
         self.assertEqual(self.saved()["actionPoints"]["politicPoint"]["point"], 23)
         replay = self.fails(BULK, buildingIds=[1, 2], productIds=[FREE, PAID])
         self.assertEqual(replay["producings"], {})
-        # GameRestarter.isError (70-90), installed at Start:64, stops the
-        # responder on errorReason. succeeded alone would NOT prove this.
+        # GameRestarter.isError (70-90) runs before native callbacks.
+        # The compatibility dispatcher maps recoverable False to the native
+        # callback's local errorReason branch after the global wire filter.
         client_gold = 500
         for body in (result, replay):
-            if "errorReason" not in body:
+            if body.get('succeeded') is not False:
                 client_gold -= 10
         self.assertEqual(client_gold, 490)
 
@@ -153,7 +155,7 @@ class ProductionStartTest(Harness):
         with patch.object(self.catalog, "load", side_effect=lambda n: (_ for _ in ()).throw(MissingTableError(n)) if n == "product" else load(n)):
             self.assertIn("stub has no assets", self.fails(START, buildingId=1, productId=FREE)["errorReason"])
         self.tables["product"].pop(FREE)
-        self.assertIn("no stub response", self.fails(START, buildingId=1, productId=FREE)["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.fails(START, buildingId=1, productId=FREE)))
         field = self.tables["building"].pop(ManualProductionServices.FIELD)
         self.assertIn("no stub response", self.fails(START, buildingId=1, productId=PAID)["errorReason"])
         self.tables["building"][ManualProductionServices.FIELD] = field
@@ -167,7 +169,7 @@ class ProductionStartTest(Harness):
         normal = self.service.register(Registry()).register_contract_defaults()
         before = self.saved()
         _, body = normal.dispatch(START, {"buildingId": 1, "productId": FREE}, self.session)
-        self.assertIn("errorReason", body)
+        assert_failure(self, body)
         self.assertEqual(before, self.saved())
 
     def test_road_is_preserved_and_mixed_construction_harvest_is_not_partially_saved(self):

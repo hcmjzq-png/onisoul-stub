@@ -8,6 +8,7 @@
     - 111 个批次（5 场景 + 106 扇出）成员全部已知
 """
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import csv
 import io
@@ -78,7 +79,7 @@ class ContractDataTest(unittest.TestCase):
             shape = response_shapes.shape_for(api)
             if api in DISABLED_ENDPOINTS or body.get("succeeded") is False:
                 self.assertFalse(body["succeeded"])
-                self.assertIn("errorReason", body)
+                assert_failure(self, body)
                 continue  # A denied operation must not publish its success fields.
             if shape is not response_shapes.ResponseShape.ENVELOPE:
                 continue

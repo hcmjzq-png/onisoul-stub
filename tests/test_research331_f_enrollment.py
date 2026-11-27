@@ -3,6 +3,7 @@
 Only temporary files and synthetic event times/allocations are used. Gameplay
 and enrollment use the same player store. No campaign is declared in production.
 """
+from tests.test_audit_batch1_errors_missions import failure_message
 import copy
 import json
 import os
@@ -174,7 +175,7 @@ class EnrollmentTests(unittest.TestCase):
             _, registry = self.services(**values)
             response = self.call(registry=registry)
             self.assertFalse(response["succeeded"])
-            self.assertIn("no stub response", response["errorReason"])
+            self.assertIn("no stub response", failure_message(self, response))
         self.assertEqual(self.store.path.read_bytes(), before)
 
     def test_opening_and_closing_boundaries_and_clock_rollback(self):
@@ -186,7 +187,7 @@ class EnrollmentTests(unittest.TestCase):
         self.now = 199.999
         self.assertTrue(self.select()["succeeded"])
         self.now = 199
-        self.assertIn("backwards", self.call()["errorReason"])
+        self.assertIn("backwards", failure_message(self, self.call()))
         self.now = 200
         self.assertFalse(self.select()["succeeded"])
         for value in (True, float("nan"), float("inf"), -1):
@@ -211,7 +212,7 @@ class EnrollmentTests(unittest.TestCase):
         for field in ("battlefield01", "battlefield_0000102", "none", "", [], 1):
             self.assertFalse(self.select(field)["succeeded"])
         self.assertTrue(self.select()["succeeded"])
-        self.assertIn("movement", self.select(OTHER_FIELD)["errorReason"])
+        self.assertIn("movement", failure_message(self, self.select(OTHER_FIELD)))
         self.assertEqual(len(self.store.event()["journal"]), 2)
 
     def test_authentication_selectors_and_other_players_are_rejected(self):
@@ -242,8 +243,8 @@ class EnrollmentTests(unittest.TestCase):
         player["entity"]["country"] = "country02"
         self.store.save(player, self.pid)
         before = self.store.path.read_bytes()
-        self.assertIn("country changed", self.call()["errorReason"])
-        self.assertIn("country changed", self.select()["errorReason"])
+        self.assertIn("country changed", failure_message(self, self.call()))
+        self.assertIn("country changed", failure_message(self, self.select()))
         self.assertEqual(self.store.path.read_bytes(), before)
 
     def test_concurrent_services_make_one_entry_and_one_choice(self):

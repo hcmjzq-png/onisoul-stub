@@ -1,4 +1,5 @@
 """PR127 review: trusted locks, terminal safety, migration, storage and dry-run."""
+from tests.test_audit_batch1_errors_missions import failure_message
 from copy import deepcopy
 from contextlib import redirect_stdout
 from io import StringIO
@@ -103,8 +104,8 @@ class StoryReviewFixes(StoryHarness):
         before = self.saved()
         self.assertEqual(self.okay(self.query("getQuestEncount", {}))["story"]["questId"], "quest_1_0000")
         self.assertEqual(self.okay(self.query("getQuestProgress", {}))["story"]["current"]["quest"], 0)
-        self.assertIn("unlock", self.query("getQuestEncount", dict(questType="story", questId=1))["errorReason"])
-        self.assertIn("unlock", self.step(1, "b"*32)["errorReason"])
+        self.assertIn("unlock", failure_message(self, self.query("getQuestEncount", dict(questType="story", questId=1))))
+        self.assertIn("unlock", failure_message(self, self.step(1, "b"*32)))
         self.assertEqual(self.saved(), before)
 
 

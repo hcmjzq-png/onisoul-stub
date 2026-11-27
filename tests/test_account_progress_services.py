@@ -1,4 +1,5 @@
 """H APIs explicitly mounted in memory; no shared server or client touched."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -52,7 +53,7 @@ class AccountProgressTest(unittest.TestCase):
     def test_revisions_prelogin_and_no_invented_defaults(self):
         body = self.registry.dispatch("common/getRevisions", {"root": 999}, None)[1]
         self.assertEqual([body[k] for k in ("server", "unity", "table", "root")], [11, 22, 33, 44])
-        self.assertIn("no stub response", AccountProgressServices(self.service).get_revisions({}, None)["errorReason"])
+        self.assertIn("no stub response", failure_message(self, AccountProgressServices(self.service).get_revisions({}, None)))
         for value in (-1, True, 1.5):
             with self.assertRaises(ValueError):
                 AccountProgressServices(self.service, revisions=dict.fromkeys(("server", "unity", "table", "root"), value))
@@ -95,14 +96,14 @@ class AccountProgressTest(unittest.TestCase):
 
     def test_expired_or_malformed_setting_does_not_write(self):
         before = self.saved()
-        self.assertIn("errorReason", self.call("plugin/setPluginData", pluginSetting={}))
+        assert_failure(self, self.call("plugin/setPluginData", pluginSetting={}))
         self.assertEqual(self.saved(), before)
         self.entitled()
         before = self.saved()
         for setting in (None, [], {"pluginTime": 999999}, {"politic": []},
                         {"politic": {"x": {}}}, {"politic": {"x": float("nan")}},
                         {"politic": {"x": 10**400}}, {"politic": {"x": "x"*65537}}):
-            self.assertIn("errorReason", self.call("plugin/setPluginData", pluginSetting=setting))
+            assert_failure(self, self.call("plugin/setPluginData", pluginSetting=setting))
             self.assertEqual(self.saved(), before)
 
     def test_typed_client_settings_reject_crashing_payloads(self):
@@ -118,7 +119,7 @@ class AccountProgressTest(unittest.TestCase):
                {"politic": {"HarvestCount": 10**400}})
         for setting in bad:
             with self.subTest(setting=setting):
-                self.assertIn("errorReason", self.call("plugin/setPluginData", pluginSetting=setting))
+                assert_failure(self, self.call("plugin/setPluginData", pluginSetting=setting))
                 self.assertEqual(self.saved(), before)
 
     def test_settings_accept_original_wire_types_without_executing_them(self):
@@ -141,7 +142,7 @@ class AccountProgressTest(unittest.TestCase):
         self.states.save(player, self.session["playerId"])
         before = self.saved()
         result = self.call("plugin/getPluginData")
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
 
     def test_log_cannot_grant_rewards_or_change_entitlement(self):
@@ -164,7 +165,7 @@ class AccountProgressTest(unittest.TestCase):
         for log in ({}, {"action": "x", "reward": {"ok": 1, "bad": -1}},
                     {"action": "x", "reward": {"bad": True}},
                     {"action": "x", "reward": {}, "pluginTime": 99999}):
-            self.assertIn("errorReason", self.call("plugin/addPluginLog", logdata=log))
+            assert_failure(self, self.call("plugin/addPluginLog", logdata=log))
             self.assertEqual(self.saved(), before)
 
     def test_account_isolation(self):
@@ -189,7 +190,7 @@ class AccountProgressTest(unittest.TestCase):
         before = self.saved()
         with patch.object(self.service, "_save", side_effect=state.StateConflictError("conflict")):
             result = self.call("plugin/setPluginData", pluginSetting=self.setting())
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
         self.assertTrue(self.call("plugin/setPluginData", pluginSetting=self.setting())["succeeded"])
 
@@ -250,10 +251,10 @@ class AccountProgressTrophyTest(unittest.TestCase):
         self.level(20);before=self.saved()
         for extra in ({'operationId':None},{'operationId':'bad'},{'tierId':None},
                       {'tierId':'playerLevel_002'},{'tierId':'other'},{'category':'totalWin'}):
-            self.assertIn('errorReason',self.claim(**extra));self.assertEqual(self.saved(),before)
+            assert_failure(self, self.claim(**extra));self.assertEqual(self.saved(),before)
 
     def test_ineligible_rejects_client_qualification(self):
-        before=self.saved();self.assertIn('errorReason',self.claim(level=99,status='complete'))
+        before=self.saved();assert_failure(self, self.claim(level=99,status='complete'))
         self.assertEqual(self.saved(),before)
 
     def test_late_retry_does_not_claim_next_tier_or_revert_displayed_progress(self):
@@ -265,7 +266,7 @@ class AccountProgressTrophyTest(unittest.TestCase):
         self.assertEqual(replay['inventoryStatus']['resources'],before['resources'])
         self.assertEqual(self.saved(),before)
         for extra in ({'tierId':'playerLevel_003'},{'operationId':'3'*32}):
-            self.assertIn('errorReason',self.claim(**extra));self.assertEqual(self.saved(),before)
+            assert_failure(self, self.claim(**extra));self.assertEqual(self.saved(),before)
 
     def test_all_17_real_tiers_award_once_and_final_state_locks(self):
         from app.business.social_inbox_services import SocialInboxServices
@@ -325,19 +326,19 @@ class AccountProgressTrophyTest(unittest.TestCase):
         import copy
         self.level();player=self.saved();player['items']['item08_0102701']=2147483647
         self.states.save(player,self.session['playerId']);before=self.saved()
-        self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+        assert_failure(self, self.claim());self.assertEqual(self.saved(),before)
         player['items']['item08_0102701']=0;self.states.save(player,self.session['playerId']);before=self.saved()
         row=copy.deepcopy(self.trophy_tables['reward06_trophy']['reward06_playerLevel_001'])
         for change in ({'ratio1min':50},{'count2max':7},{'group2':'A'},
                        {'itemId2':'item01_unknown'},{'count2min':-1,'count2max':-1}):
             self.trophy_tables['reward06_trophy']['reward06_playerLevel_001']={**row,**change}
-            self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+            assert_failure(self, self.claim());self.assertEqual(self.saved(),before)
 
     def test_save_failure_and_lost_response_retry_preserve_exactly_once(self):
         self.level();player=self.saved();player['resources']['gold']['amount']=350001
         self.states.save(player,self.session['playerId']);before=self.saved()
         with patch.object(self.service,'_save',side_effect=state.StateConflictError('collision')):
-            self.assertIn('errorReason',self.claim())
+            assert_failure(self, self.claim())
         self.assertEqual(self.saved(),before)
         save=self.service._save
         def lost(player,pid):save(player,pid);raise RuntimeError('lost response')
@@ -376,21 +377,21 @@ class AccountProgressTrophyTest(unittest.TestCase):
         self.level(5);player=self.saved();player['accountProgress']={'trophyClaims':{'playerLevel_001':{'rewards':{'item11_0000101':100000,'item08_0102701':6}}},'levelTrophyNoticeSeen':True}
         self.states.save(player,self.session['playerId']);self.call('common/getPlayerParams');before=self.saved()
         self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':0.0})
-        self.assertIn('errorReason',self.claim());self.assertEqual(self.saved(),before)
+        assert_failure(self, self.claim());self.assertEqual(self.saved(),before)
         self.assertTrue(self.claim(tierId='playerLevel_002',operationId='2'*32)['succeeded'])
 
     def test_missing_tables_bad_ledger_and_cross_account_do_not_write(self):
         self.level();before=self.saved();self.trophy_tables['reward06_trophy'].pop('reward06_playerLevel_001')
-        self.assertIn('no stub response',self.claim()['errorReason']);self.assertEqual(self.saved(),before)
+        self.assertIn('no stub response',failure_message(self, self.claim()));self.assertEqual(self.saved(),before)
         for bad in (None,[],{'trophyClaims':[]},{'levelTrophyNoticeSeen':'false'},
                     {'trophyClaims':{'playerLevel_002':{'rewards':{'item11_0000101':1}}}}, {'trophyOperationsV1':[]}):
             player=self.saved();player['accountProgress']=bad;self.states.save(player,self.session['playerId']);before=self.saved()
-            self.assertIn('errorReason',self.progress());self.assertEqual(self.saved(),before)
+            assert_failure(self, self.progress());self.assertEqual(self.saved(),before)
         self.assertIn('errorReason',self.registry.dispatch('trophy/completeTrophy',{},None)[1])
         other,_=self.service._issue_login('other')
         self.service.create_player({'username':'other','countryId':'country01','navigatorId':'navi8000101','colorIndex':'color1'},other)
         result=self.registry.dispatch('trophy/completeTrophy',{'access':'mypage','category':'playerLevel','tierId':'playerLevel_001','operationId':'1'*32,'level':99,'playerId':self.session['playerId']},other)[1]
-        self.assertIn('errorReason',result)
+        assert_failure(self, result)
 
     def test_notification_confirmation_is_not_reward(self):
         self.level();before=self.saved()

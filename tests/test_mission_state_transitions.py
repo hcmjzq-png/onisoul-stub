@@ -1,4 +1,5 @@
 """Original opened -> finished branch, with server proofs and reward boundaries."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import json
 from pathlib import Path
@@ -161,12 +162,12 @@ class MissionStateTransitionsTest(unittest.TestCase):
         self.prepare_friend_tutorial()
         before = self.saved()
         self.assertIn("errorReason", self.registry.dispatch(OPEN_FRIEND_TUTORIAL, {"friendMax": 8}, None)[1])
-        self.assertIn("errorReason", self.call(OPEN_FRIEND_TUTORIAL, friendMax=8))
+        assert_failure(self, self.call(OPEN_FRIEND_TUTORIAL, friendMax=8))
         self.assertEqual(self.saved(), before)
         self.assertTrue(self.change(FRIEND_TUTORIAL, "accepted")["succeeded"])
         before = self.saved()
         for invalid in (None, True, 7, 9):
-            self.assertIn("errorReason", self.call(OPEN_FRIEND_TUTORIAL, friendMax=invalid))
+            assert_failure(self, self.call(OPEN_FRIEND_TUTORIAL, friendMax=invalid))
         self.assertEqual(self.saved(), before)
 
     def test_build_refinery_before_acceptance_reload_and_claim_once(self):
@@ -280,7 +281,7 @@ class MissionStateTransitionsTest(unittest.TestCase):
         self.prepare(REFINERY)
         self.tables["politicMission"][REFINERY]["conditionTypes1"] = ["unverified"] * 3
         result = self.fails(REFINERY, "finished")
-        self.assertIn("unsupported", result["errorReason"])
+        self.assertIn("unsupported", failure_message(self, result))
 
     def test_mixed_completion_batch_is_atomic(self):
         self.prepare(REFINERY)

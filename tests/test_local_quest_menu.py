@@ -1,3 +1,4 @@
+from tests.test_audit_batch1_errors_missions import failure_message
 import json
 import os
 import unittest
@@ -65,7 +66,7 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertEqual({k: v for k, v in after.items() if k != "adventureV1"}, before)
         self.assertEqual(after["adventureV1"]["storyLifecycle"]["events"], {})
         _, step = registry.dispatch("quest/executeQuestEx", params, self.session)
-        self.assertIn("no stub response", step["errorReason"])
+        self.assertIn("no stub response", failure_message(self, step))
         self.assertEqual(self.story.saved(), after)
 
     def test_other_types_keep_failure_and_normal_story_requires_unlock(self):
@@ -83,7 +84,7 @@ class LocalQuestMenuTest(unittest.TestCase):
                 self.assertIn("no stub response", body["errorReason"])
         body = self.registry(None).dispatch("quest/openQuest", {"questType": "story"}, self.session)[1]
         self.assertFalse(body["succeeded"])
-        self.assertIn("unlock prerequisites", body["errorReason"])
+        self.assertIn("unlock prerequisites", failure_message(self, body))
 
     def test_preview_projects_unplayed_areas_and_keeps_saved_tutorial(self):
         self.story.open()
@@ -112,7 +113,7 @@ class LocalQuestMenuTest(unittest.TestCase):
         self.assertEqual(preview["area1"]["item1"], {"open": 0})
         self.assertNotIn("item1", preview["area2"])
         self.assertFalse(query("getChapterData", questId=2, chapterId=1)["succeeded"])
-        self.assertIn("integer parameter required", query("executeQuestEx", questId=1, chapterId=2)["errorReason"])
+        self.assertIn("integer parameter required", failure_message(self, query("executeQuestEx", questId=1, chapterId=2)))
         self.assertEqual(self.story.saved(), before)
 
 

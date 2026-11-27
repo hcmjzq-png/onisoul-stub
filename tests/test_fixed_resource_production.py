@@ -1,4 +1,5 @@
 """Original resource recipes: ownership, timers, balances and saved-task identity."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 import copy
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -88,7 +89,7 @@ class ResourceProductionCase(unittest.TestCase):
         before = self.saved()
         result = self.call(api, **params)
         self.assertFalse(result["succeeded"], result)
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
         return result
 

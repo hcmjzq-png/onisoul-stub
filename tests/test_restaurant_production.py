@@ -4,6 +4,7 @@ Original table subset; resources/ownership and clock are isolated prerequisites.
 No test changes a live player's state or the production duration.
 """
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import json
@@ -85,7 +86,7 @@ class RestaurantProductionTest(unittest.TestCase):
         before = self.saved()
         result = self.call(api, **params)
         self.assertFalse(result["succeeded"], result)
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
         return result
 

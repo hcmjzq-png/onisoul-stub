@@ -1,3 +1,4 @@
+from tests.test_audit_batch1_errors_missions import failure_message
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -121,7 +122,7 @@ class LocalProductionDebugTest(unittest.TestCase):
             status, body = registry.dispatch(API, {}, {"playerId": "local"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
-        self.assertIn("retry", body["errorReason"])
+        self.assertIn("retry", failure_message(self, body))
         self.assertEqual(self.player, original)
         self.assertIsNone(self.record)
 
@@ -152,7 +153,7 @@ class LocalProductionDebugTest(unittest.TestCase):
             status, body = registry.dispatch(API, {}, {"playerId": "local"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
-        self.assertIn("settlement plan missing", body["errorReason"])
+        self.assertIn("settlement plan missing", failure_message(self, body))
         self.assertEqual(self.player, original)
         self.assertIsNone(self.record)
 

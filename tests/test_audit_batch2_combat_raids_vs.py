@@ -281,7 +281,9 @@ class Batch2RankingTests(TestCase):
 class Batch2ProductionTablesTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        root = Path(os.environ.get("ONI_TABLE_DIR", "D:/OniSoul-Local/assets/pc/tables"))
+        if not os.environ.get("ONI_TABLE_DIR"):
+            raise SkipTest("production PC tables unavailable; set ONI_TABLE_DIR")
+        root = Path(os.environ["ONI_TABLE_DIR"])
         if not (root / "raidBoss.json").is_file():
             raise SkipTest("production PC tables unavailable; set ONI_TABLE_DIR")
         cls.catalog = TableCatalog(root)

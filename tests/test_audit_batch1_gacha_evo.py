@@ -1,7 +1,7 @@
 """Batch 1-C: legal presets, successful awakening and bounded retry receipts.
 
-Production-table cases read ONI_AUDIT_TABLE_DIR, defaulting to the existing
-local assets. They never connect to MySQL, change assets, or run a client.
+Production-table cases require ONI_AUDIT_TABLE_DIR and skip when it is absent.
+They never connect to MySQL, change assets, or run a client.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from app.protocol.legacy_msgpack import NativeMsgpackResponse, pack, unpack
 from app.tables import MissingTableError, TableCatalog
 from tests import test_character_evolution as existing_evolution
 
-TABLE_DIR = Path(os.environ.get("ONI_AUDIT_TABLE_DIR", "D:/OniSoul-Local/assets/pc/tables"))
+TABLE_DIR = Path(os.environ["ONI_AUDIT_TABLE_DIR"]) if os.environ.get("ONI_AUDIT_TABLE_DIR") else None
 BASE = "chara1_00001_01"
 # Actual original refresh IDs; the small metadata below is a test fixture.
 CODES = ("skill1_03127_01", "skill1_03690_01", "skill1_03794_01")
@@ -258,7 +258,7 @@ class ReceiptWindowTests(unittest.TestCase):
         self.assertEqual(self.player, before)
 
 
-@unittest.skipUnless(TABLE_DIR.is_dir(), "production tables unavailable; set ONI_AUDIT_TABLE_DIR")
+@unittest.skipUnless(TABLE_DIR is not None and TABLE_DIR.is_dir(), "production tables unavailable; set ONI_AUDIT_TABLE_DIR")
 class ProductionTableTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

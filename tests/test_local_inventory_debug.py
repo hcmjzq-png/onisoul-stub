@@ -1,3 +1,4 @@
+from tests.test_audit_batch1_errors_missions import failure_message
 from contextlib import contextmanager
 from copy import deepcopy
 import os
@@ -104,7 +105,7 @@ class InventoryDebugTests(unittest.TestCase):
             status, body = registry.dispatch(API, {"ids": {self.item: 1}}, {"playerId": self.player_id})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
-        self.assertIn("retry", body["errorReason"])
+        self.assertIn("retry", failure_message(self, body))
         self.assertEqual(self.player, original)
         self.assertIsNone(self.record)
 
@@ -129,7 +130,7 @@ class InventoryDebugTests(unittest.TestCase):
                                              {"playerId": self.player_id})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
-        self.assertIn("capacity", body["errorReason"])
+        self.assertIn("capacity", failure_message(self, body))
         self.assertEqual(self.player, original)
         self.assertIsNone(self.record)
 

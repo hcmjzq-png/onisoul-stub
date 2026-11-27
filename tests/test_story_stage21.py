@@ -1,4 +1,5 @@
 """Twenty original areas, trusted reconnects, event sampling and issuance boundaries."""
+from tests.test_audit_batch1_errors_missions import failure_message
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
@@ -59,7 +60,7 @@ class StoryStage21Tests(StoryHarness):
     def test_real_twenty_area_chain_events_and_episode_unlock(self):
         with patch("app.main.GameplayService", return_value=self.service), patch("app.main.StoryQuest", return_value=self.story):
             self.registry = build_registry()
-        self.assertIn("trusted completion", self.execute(2, 1)["errorReason"])
+        self.assertIn("trusted completion", failure_message(self, self.execute(2, 1)))
         all_events, battle_count = [], 0
         for chapter in (1, 2):
             for area in range(1, 11):
@@ -107,7 +108,7 @@ class StoryStage21Tests(StoryHarness):
         self.assertFalse(any(self.query("getQuestCompleteFlags")[QUEST].values()))
         self.assertNotIn("story", self.query("getQuestEncount"))
         self.assertEqual(self.saved(), before)
-        self.assertIn("trusted completion", self.execute(1, 2)["errorReason"])
+        self.assertIn("trusted completion", failure_message(self, self.execute(1, 2)))
 
     def test_road_pending_relogin_restores_same_encounter_and_mob_win_resumes_exploration(self):
         with self.choose(6):
@@ -130,7 +131,7 @@ class StoryStage21Tests(StoryHarness):
         self.assertEqual(self.story.status(StoryQuest.current(self.saved())), "in_progress")
         self.assertTrue(self.query("getQuestBossPunish")["script"].endswith("_explore"))
         self.assertNotIn("story", self.query("getQuestEncount"))
-        self.assertIn("persisted victory", self.settle()["errorReason"])
+        self.assertIn("persisted victory", failure_message(self, self.settle()))
         before = self.saved()
         self.okay(self.battle(original["encounterId"]))
         self.assertEqual(self.saved(), before)
@@ -151,7 +152,7 @@ class StoryStage21Tests(StoryHarness):
                 self.assertEqual(feed["log"]["winner"], "defender")
                 self.assertEqual(self.query("getQuestProgress", {})["story"]["current"]["step"], 0)
                 self.assertNotIn("story", self.query("getQuestEncount"))
-                self.assertIn("persisted victory", self.settle()["errorReason"])
+                self.assertIn("persisted victory", failure_message(self, self.settle()))
                 with self.choose(6):
                     self.okay(self.execute())
                 new = StoryQuest.current(self.saved())

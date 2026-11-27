@@ -1,4 +1,5 @@
 """Real table subset; synthetic planner is NOT an original probability model."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -83,7 +84,7 @@ class ErrantryTest(unittest.TestCase):
         self.assertEqual(self.call('getStatus3')['0']['errantry']['dueTime'], 1900)
         self.assertEqual(self.saved(), stored)
         self.now = 1899
-        self.assertIn('not due', self.call('receive3')['errorReason'])
+        self.assertIn('not due', failure_message(self, self.call('receive3')))
         self.assertEqual(self.saved(), stored)
         self.now = 1900
         result = self.call('receive3')
@@ -98,12 +99,12 @@ class ErrantryTest(unittest.TestCase):
     def test_no_provider_or_empty_deck_never_charges(self):
         before = self.saved()
         self.trade.planner = None
-        self.assertIn('no stub response', self.call('send3')['errorReason'])
+        self.assertIn('no stub response', failure_message(self, self.call('send3')))
         self.assertEqual(self.saved(), before)
         self.trade.planner = self.planner
         before['decks']['politic']['0']['ids'] = {}
         self.states.save(before, self.session['playerId'])
-        self.assertIn('empty', self.call('send3')['errorReason'])
+        self.assertIn('empty', failure_message(self, self.call('send3')))
         self.assertEqual(self.saved(), before)
 
     def test_all_validation_failures_do_not_debit_or_create_record(self):
@@ -111,10 +112,10 @@ class ErrantryTest(unittest.TestCase):
                        {'errantryId': 'missing'}, {'errantryId': {}}, {'mapId': -1}):
             with self.subTest(change=change):
                 before = self.saved()
-                self.assertIn('errorReason', self.call('send3', **change))
+                assert_failure(self, self.call('send3', **change))
                 self.assertEqual(self.saved(), before)
         self.intelligence = 999
-        self.assertIn('intelligence', self.call('send3')['errorReason'])
+        self.assertIn('intelligence', failure_message(self, self.call('send3')))
         self.assertNotIn(STATE_KEY, self.saved())
 
     def test_building_ownership_idle_and_catalogue(self):
@@ -122,11 +123,11 @@ class ErrantryTest(unittest.TestCase):
         for key, value in [('deployedMapKey', 'none'), ('status', 'building'), ('buildingTypeId', 'missing')]:
             player = copy.deepcopy(baseline); player['buildings']['1'][key] = value
             self.states.save(player, self.session['playerId'])
-            self.assertIn('errorReason', self.call('send3'))
+            assert_failure(self, self.call('send3'))
             self.assertEqual(self.saved(), player)
         self.states.save(baseline, self.session['playerId'])
         self.tables['building_errantry']['building200_000_01_01_1_1']['map0'] = 'errantry1hokuyou'
-        self.assertIn('regional', self.call('send3')['errorReason'])
+        self.assertIn('regional', failure_message(self, self.call('send3')))
         self.assertEqual(self.saved(), baseline)
 
     def test_missing_table_vs_missing_reference(self):
@@ -139,14 +140,14 @@ class ErrantryTest(unittest.TestCase):
             self.assertIn('stub has no assets', self.call('send3')['errorReason'])
         self.result = 'missing'
         body = self.call('send3')
-        self.assertIn('no stub response', body['errorReason'])
-        self.assertNotIn('stub has no assets', body['errorReason'])
+        self.assertIn('no stub response', failure_message(self, body))
+        self.assertNotIn('stub has no assets', failure_message(self, body))
         self.assertEqual(self.saved(), before)
 
     def test_optional_random_reward_not_silently_dropped(self):
         self.result = 'result_0015'  # reward07_0002 has an optional 0..100 entry.
         before = self.saved()
-        self.assertIn('errorReason', self.call('send3'))
+        assert_failure(self, self.call('send3'))
         self.assertEqual(self.saved(), before)
 
     def test_failure_result_is_not_empty_reward(self):
@@ -164,8 +165,8 @@ class ErrantryTest(unittest.TestCase):
             self.assertEqual(sum(r.get('succeeded') is True for r in results), 1)
         before = self.saved()
         self.reload()
-        self.assertIn('subsequent journeys', self.call('send3')['errorReason'])
-        self.assertIn('errorReason', self.call('receive3'))
+        self.assertIn('subsequent journeys', failure_message(self, self.call('send3')))
+        assert_failure(self, self.call('receive3'))
         self.assertEqual(self.saved(), before)
         self.assertEqual(before['resources']['gold']['amount'], 3000)
         self.assertEqual(before['items'][JEWEL], 1)
@@ -173,7 +174,7 @@ class ErrantryTest(unittest.TestCase):
     def test_save_conflict_and_exception_rollback_debit_and_grant(self):
         before = self.saved()
         with patch.object(self.service, '_save', side_effect=StateConflictError('test')):
-            self.assertIn('errorReason', self.call('send3'))
+            assert_failure(self, self.call('send3'))
         self.assertEqual(self.saved(), before)
         self.call('send3'); self.now = 1900; before = self.saved()
         with patch.object(self.service, '_save', side_effect=RuntimeError('precommit')):
@@ -186,7 +187,7 @@ class ErrantryTest(unittest.TestCase):
         self.call('send3'); self.now = 1900
         player = self.saved(); player['souls']['purple'] = 60000
         self.states.save(player, self.session['playerId'])
-        self.assertIn('overflow', self.call('receive3')['errorReason'])
+        self.assertIn('overflow', failure_message(self, self.call('receive3')))
         self.assertEqual(self.saved(), player)
         player['souls']['purple'] = 59800
         self.states.save(player, self.session['playerId'])
@@ -208,7 +209,7 @@ class ErrantryTest(unittest.TestCase):
         player[STATE_KEY]['results']['0']['reward'][PURPLE] = -1
         self.states.save(player, self.session['playerId'])
         self.now = 1900
-        self.assertIn('errorReason', self.call('receive3'))
+        assert_failure(self, self.call('receive3'))
         self.assertEqual(self.saved(), player)
 
     def test_protocol_registration_scope(self):
@@ -224,14 +225,14 @@ class ErrantryTest(unittest.TestCase):
         self.assertEqual(view['politicDeck']['0']['int'], 1000)
         self.assertEqual(self.saved(), before)
         self.trade.deck_provider = None
-        self.assertIn('no stub response', self.call('getStatus3')['errorReason'])
+        self.assertIn('no stub response', failure_message(self, self.call('getStatus3')))
         self.assertEqual(self.saved(), before)
 
     def test_bad_projection_and_disagreeing_planner_cannot_charge(self):
         before = self.saved()
         self.trade.deck_provider = lambda p: {'totalIntelligence': 1000, 'politicDeck': {}}
-        self.assertIn('errorReason', self.call('getStatus3'))
-        self.assertIn('errorReason', self.call('send3'))
+        assert_failure(self, self.call('getStatus3'))
+        assert_failure(self, self.call('send3'))
         self.assertEqual(self.saved(), before)
         self.trade.deck_provider = self.deck_provider
         original = self.planner
@@ -239,7 +240,7 @@ class ErrantryTest(unittest.TestCase):
             plan = original(p, rule)
             return DeparturePlan(plan.members, 1001, plan.evidence)
         self.trade.planner = bad
-        self.assertIn('differs', self.call('send3')['errorReason'])
+        self.assertIn('differs', failure_message(self, self.call('send3')))
         self.assertEqual(self.saved(), before)
 
 

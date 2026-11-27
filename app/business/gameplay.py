@@ -232,9 +232,14 @@ class GameplayService:
                 try:
                     return handler(params, session)
                 except state.StateConflictError:
-                    return self._failure(api, "state changed concurrently; retry")
+                    payload = None
+                    if api == "politic/mission/changeState":
+                        current, _ = self._load(player_id)
+                        ids = _parse_ids(params.get("missionIds")) or _parse_ids(params.get("missionId"))
+                        payload = self._mission_refusal_payload(current, ids)
+                    return self._failure(api, "state changed concurrently; retry", payload=payload)
                 except KokudakaError as exc:
-                    return self._failure(api, str(exc))
+                    return self._failure(api, str(exc), fatal=True)
                 except TradeLockError as exc:
                     return self._failure(api, str(exc))
 
@@ -246,18 +251,36 @@ class GameplayService:
         message: str,
         *,
         payload: dict[str, Any] | None = None,
+        fatal: bool | None = None,
     ) -> dict[str, Any]:
+        # PC GameRestarter.cs:70-114 checks presence, not the value, of
+        # errorReason. Bare-map consumers enumerate the root or treat unknown
+        # keys as a successful save; they cannot safely consume envelope errors.
         if response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
             return {"errorReason": message}
+        # LoginEnvironment.createNewPlayer ignores its result and unconditionally
+        # calls callback(true). Keep the native filter until that callback changes.
+        if api == "auth/createPlayer":
+            fatal = True
+        elif fatal is None:
+            fatal = (message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
+                     or message.startswith(("stub has no assets:", "session store "))
+                     or any(marker in message for marker in (
+                         "migration required", "needs explicit migration", "requires repair", "invalid saved",
+                         "duplicate inventory", "saved mission", "missing trusted",
+                         "production settlement state mismatch",
+                         "mission reward table row is missing")))
         body = placeholders.payload(api)
+        body.pop("errorReason", None)
         body.update(payload or {})
-        body.update(
-            {
-                "succeeded": False,
-                "errorReason": message,
-                "message": message,
-            }
-        )
+        if fatal:
+            body.update(succeeded=False, errorReason=message, message=message)
+        else:
+            conflict = "concurrent" in message
+            body.pop("errorReason", None)
+            body.update(succeeded=False, recoverable=True,
+                        errorCode="state_conflict" if conflict else "business_rejected",
+                        message=("状态已更新，请刷新后重试：" if conflict else "操作未完成：") + message)
         return response_shapes.success(api, body)
 
     def _success(
@@ -1068,47 +1091,53 @@ class GameplayService:
         if not states and params.get("state"):
             states = [str(params["state"])]
         api = "politic/mission/changeState"
+        refusal = self._mission_refusal_payload(player, mission_ids)
         if not mission_ids or len(mission_ids) != len(states):
-            return self._failure(api, "missionIds and states must be nonempty arrays of equal length")
+            return self._failure(api, "missionIds and states must be nonempty arrays of equal length", payload=refusal)
         if len(set(mission_ids)) != len(mission_ids):
-            return self._failure(api, "duplicate mission ids")
+            return self._failure(api, "duplicate mission ids", payload=refusal)
         out: dict[str, Any] = {}
         reward_total: dict[str, int] = {}
+        inbox_total: dict[str, int] = {}
         changed = False
         for mission_id, new_state in zip(mission_ids, states):
             try:
                 previous = mission_validation.transition(
                     player, self.missions.rows(), self._table("building"), mission_id, new_state,
                     level_limit=self._table("defines").get("level_limit", {}).get("value"),
+                    default_map_name=self._table("country_setting").get(
+                        player["entity"].get("country"), {}).get("defaultMapName"),
                 )
             except (ValueError, TypeError) as exc:
                 # _load returns a copy; failed batches never persist partial changes/rewards.
-                return self._failure(api, str(exc))
+                return self._failure(api, str(exc), payload=refusal)
             progress = player["missionProgress"].setdefault(mission_id, {})
             progress.update({"state": new_state, "timestamp": _now()})
             changed = True
             reward: dict[str, float] = {}
+            mission_inbox: dict[str, float] = {}
             if new_state == "closed" and previous != "closed":
                 granted = player["missionRewards"].get(mission_id)
                 if mission_id not in player["missionRewards"]:
                     reward_id = self.missions.clear_reward(mission_id)
                     if reward_id and reward_id not in self._table("reward01_politic"):
-                        return self._failure(api, "mission reward table row is missing")
+                        return self._failure(api, "mission reward table row is missing", payload=refusal)
                     try:
-                        items = self._mission_reward(player, mission_id)
+                        items, overflow = self._mission_reward(player, mission_id)
                     except ValueError as exc:
-                        return self._failure(api, str(exc))
-                    granted = {"items": {str(key): int(value) for key, value in items.items()}}
+                        return self._failure(api, str(exc), payload=refusal)
+                    granted = {"items": {str(key): int(value) for key, value in items.items()},
+                               "toInbox": overflow}
                     if mission_id in TUTORIAL_CARD_REWARDS:
                         granted["charactersDelivered"] = True
                     player["missionRewards"][mission_id] = granted
                     for item_id, amount in items.items():
                         reward_total[item_id] = reward_total.get(item_id, 0) + amount
-                reward = {
-                    str(item): float(amount)
-                    for item, amount in ((granted or {}).get("items") or {}).items()
-                }
-            out[mission_id] = {**progress, "reward": reward}
+                    for item_id, amount in overflow.items():
+                        inbox_total[item_id] = inbox_total.get(item_id, 0) + amount
+                    reward = {str(item): float(amount) for item, amount in items.items()}
+                    mission_inbox = {str(item): float(amount) for item, amount in overflow.items()}
+            out[mission_id] = {**progress, "reward": reward, "toInbox": mission_inbox}
         player["unlockBits"] = self._unlock_bits(player)
         if changed:
             self._save(player, player_id)
@@ -1117,20 +1146,30 @@ class GameplayService:
             {
                 "mission": out,
                 "reward": {key: float(value) for key, value in reward_total.items()},
-                "toInbox": {},
+                "toInbox": {key: float(value) for key, value in inbox_total.items()},
             },
         )
 
+    def _mission_refusal_payload(self, player: dict, mission_ids: list[str]) -> dict:
+        # PC callbackChangeStatus clears isFreezing_. Returning no mission rows
+        # on a refusal leaves the original task waiting forever for its reply.
+        rows = self.missions.rows()
+        return {"mission": {code: {**_deep(player["missionProgress"].get(code, {})),
+                                  "state": mission_validation.state_of(player, rows, code),
+                                  "reward": {}, "toInbox": {}}
+                            for code in mission_ids if code in rows and code != SYSTEM_MISSION},
+                "reward": {}, "toInbox": {}}
+
     def _mission_reward(
         self, player: dict[str, Any], mission_id: str
-    ) -> dict[str, int]:
+    ) -> tuple[dict[str, int], dict[str, int]]:
         items = self._mission_reward_items(mission_id, str(player["entity"].get("country") or ""))
-        cards = {}
         if mission_id in TUTORIAL_CARD_REWARDS:
             cards = self._tutorial_card_items(mission_id, items)
-            self._grant_tutorial_cards(player, cards)
-        self._grant_items(player, {key: count for key, count in items.items() if key not in cards})
-        return items
+            self._tutorial_card_sources(cards)
+        overflow = self._grant_items(player, items, issuance_id=f"politic-mission:{mission_id}",
+                                     reference=mission_id)
+        return items, overflow
 
     def _mission_reward_items(self, mission_id: str, country: str) -> dict[str, int]:
         reward_id = self.missions.clear_reward(mission_id)
@@ -1169,6 +1208,23 @@ class GameplayService:
             raise ValueError("no stub response: unsupported tutorial card reward")
         return cards
 
+    def _tutorial_card_sources(self, items: dict[str, int]) -> dict[str, tuple[str, dict]]:
+        # Keep the stricter tutorial contract for direct AND parcel delivery.
+        item_table, character_table = self._table("item01"), self._table("character")
+        sources = {}
+        for item_id in items:
+            item = item_table.get(item_id) or {}
+            if item.get("category") != "character" or item.get("enable") is not True:
+                raise ValueError("no stub response: invalid tutorial card item")
+            base = item.get("parameterId")
+            source = character_table.get(base) or {}
+            if (not isinstance(base, str) or source.get("id") != base
+                    or not isinstance(source.get("voice"), str)
+                    or any(type(source.get(stat)) is not int for stat in ("atk", "def", "int"))):
+                raise ValueError("no stub response: missing tutorial character data")
+            sources[item_id] = (base, source)
+        return sources
+
     def _grant_tutorial_cards(self, player: dict, items: dict[str, int]) -> None:
         owned = player["characters"]
         stored = player.get("storedCharacters", {})
@@ -1179,18 +1235,8 @@ class GameplayService:
             raise ValueError("no stub response: insufficient space for tutorial cards")
         last_id = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
         last_id = max(last_id, integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
-        item_table, character_table = self._table("item01"), self._table("character")
         granted = {}
-        for offset, item_id in enumerate(items, 1):
-            item = item_table.get(item_id) or {}
-            if item.get("category") != "character" or item.get("enable") is not True:
-                raise ValueError("no stub response: invalid tutorial card item")
-            base = item.get("parameterId")
-            source = character_table.get(base) or {}
-            if (not isinstance(base, str) or source.get("id") != base
-                    or not isinstance(source.get("voice"), str)
-                    or any(type(source.get(stat)) is not int for stat in ("atk", "def", "int"))):
-                raise ValueError("no stub response: missing tutorial character data")
+        for offset, (base, source) in enumerate(self._tutorial_card_sources(items).values(), 1):
             granted[decks.character_id(last_id + offset)] = self._new_character(base, source)
         owned.update(granted)
         player[decks.CHARACTER_DEBUG_HIGH_WATER] = last_id + len(granted)
@@ -1241,24 +1287,67 @@ class GameplayService:
             result[mapped] = result.get(mapped, 0) + int(amount)
         return result
 
-    @staticmethod
-    def _grant_items(player: dict[str, Any], items: dict[str, int]) -> None:
+    def _grant_items(self, player: dict[str, Any], items: dict[str, int], *,
+                     issuance_id: str, reference: str) -> dict[str, int]:
+        """Fit each asset, then stage only excess in the existing inbox ledger.
+
+        The draft, mission receipt and parcel are committed by the one caller
+        save. ItemDelivery allocates real card IDs; SocialInboxServices owns
+        parcel validation/provenance/tombstones. No second inventory is built.
+        """
+        from app.business.reward_delivery import RewardDelivery
+        from app.business.production_inventory import SOULS
+        from app.business.social_inbox_services import SocialInboxServices
+
+        candidate = _deep(player)
+        if issuance_id in candidate.get("socialInboxIssuances", {}).get("grants", {}):
+            raise ValueError("no stub response: mission reward receipt requires repair")
+        delivery = RewardDelivery(self)
+        overflow = {}
         for item_id, amount in items.items():
+            amount = integer(amount, 1)
             # RewardProcessor.parameterTables/updateExp: this parameter adds
             # player experience; it is neither currency nor an inventory item.
             if item_id == "item11_0000501":
-                player["entity"]["exp"] = integer(player["entity"].get("exp", 0)) + integer(amount, 0)
+                candidate["entity"]["exp"] = integer(candidate["entity"].get("exp", 0)) + amount
                 continue
             resource = ITEM_TO_RESOURCE.get(item_id)
+            if item_id.startswith("item11_00008"):
+                resource = "credit"
             if resource:
-                player["resources"][resource]["amount"] = (
-                    int(player["resources"][resource].get("amount") or 0)
-                    + int(amount)
-                )
+                box = candidate["resources"][resource]
+                balance = integer(box.get("amount", 0))
+                maximum = integer(box.get("maxAmount"), -1)
+                accepted = amount if maximum < 0 else min(amount, max(0, maximum - balance))
+                box["amount"] = integer(balance + accepted)
+            elif item_id in SOULS:
+                souls, key = candidate.setdefault("souls", {}), SOULS[item_id]
+                maximum = integer(self._table("defines").get("soul_limit", {}).get("value"), 1)
+                balance = integer(souls.get(key, 0))
+                accepted = min(amount, max(0, maximum - balance))
+                souls[key] = integer(balance + accepted)
+            elif item_id.startswith(("item01_", "item16_")):
+                delivery.validate({item_id: amount})
+                kind = delivery.category(item_id)
+                if kind not in ("character", "equip"):
+                    raise ValueError("invalid mission card category")
+                inventory = "characters" if kind == "character" else "equips"
+                limit = integer(self._possession_limits(candidate)[kind]["result"])
+                accepted = min(amount, max(0, limit - len(candidate.get(inventory, {}))))
+                if accepted:
+                    delivery.deliver(candidate, item_id, accepted)
             else:
-                player["items"][item_id] = int(player["items"].get(item_id) or 0) + int(
-                    amount
-                )
+                candidate["items"][item_id] = integer(integer(candidate["items"].get(item_id, 0)) + amount)
+                accepted = amount
+            if accepted < amount:
+                overflow[item_id] = amount - accepted
+        if overflow:
+            SocialInboxServices(self).stage_parcel(candidate, issuance_id=issuance_id,
+                source={"kind": "gameplay", "authority": "politic/mission/changeState", "reference": reference},
+                rewards=overflow, created_time=_now())
+        player.clear()
+        player.update(candidate)
+        return overflow
 
     def _draft_amounts(self, player: dict[str, Any]) -> dict[str, float]:
         amounts = {

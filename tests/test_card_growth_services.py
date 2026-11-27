@@ -1,4 +1,5 @@
 """C-group isolated registration, real small table samples and state invariants."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import json
 import hashlib
@@ -85,34 +86,34 @@ class CardGrowthTest(unittest.TestCase):
         self.call("deck/sellCharacters", characterIds=[90])
         self.session, _ = self.service._issue_login("c-card-growth")
         before = self.saved()
-        self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[90]))
+        assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
         self.assertEqual(self.saved(), before)
 
     def test_invalid_batch_has_no_partial_sale(self):
         before = self.saved()
         for ids in ([90, 999], [90, "090"], [True], [90.5], [], "90", [90] * 9):
-            self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=ids))
+            assert_failure(self, self.call("deck/sellCharacters", characterIds=ids))
             self.assertEqual(self.saved(), before)
 
     def test_avatar_all_deck_kinds_and_protection_block_sale(self):
         for kind in ("attack", "defense", "politic", "quest", "strategy", "siege"):
             p = self.saved(); p["decks"][kind]["0"]["ids"]["0"] = 90.0; self.save(p)
             before = self.saved()
-            self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[90]))
+            assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
             self.assertEqual(self.saved(), before)
             p["decks"][kind]["0"]["ids"].pop("0"); self.save(p)
-        self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[self.saved()["decks"]["avatar"]["id"]]))
+        assert_failure(self, self.call("deck/sellCharacters", characterIds=[self.saved()["decks"]["avatar"]["id"]]))
         self.call("deck/setCharacterProtect", characterIds=[90], enable=True)
-        self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[90]))
+        assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
         self.call("deck/setEquipProtect", equipIds=[80], enable=True)
-        self.assertIn("errorReason", self.call("deck/sellEquips", equipIds=[80]))
+        assert_failure(self, self.call("deck/sellEquips", equipIds=[80]))
 
     def test_equipped_card_and_gold_overflow_atomic_rejection(self):
         p = self.saved(); p["decks"]["quest"]["0"]["equip"]["0"] = "80"; self.save(p)
-        self.assertIn("errorReason", self.call("deck/sellEquips", equipIds=[80]))
+        assert_failure(self, self.call("deck/sellEquips", equipIds=[80]))
         p["resources"]["gold"]["amount"] = p["resources"]["gold"]["maxAmount"]; self.save(p)
         before = self.saved()
-        self.assertIn("overflow", self.call("deck/sellCharacters", characterIds=[90])["errorReason"])
+        self.assertIn("overflow", failure_message(self, self.call("deck/sellCharacters", characterIds=[90])))
         self.assertEqual(self.saved(), before)
 
     def test_transfer_protected_card_preserves_record_and_reload(self):
@@ -135,10 +136,10 @@ class CardGrowthTest(unittest.TestCase):
         with patch("app.business.card_growth_services.time.time", return_value=10000):
             self.transfer([90])
             before = self.saved()
-            self.assertIn("errorReason", self.transfer([90]))
+            assert_failure(self, self.transfer([90]))
             self.assertEqual(self.saved(), before)
         with patch("app.business.card_growth_services.time.time", return_value=13600):
-            self.assertIn("cooling", self.transfer([91], [90])["errorReason"])
+            self.assertIn("cooling", failure_message(self, self.transfer([91], [90])))
             self.assertEqual(self.saved(), before)
         with patch("app.business.card_growth_services.time.time", return_value=13601):
             self.assertTrue(self.transfer([91], [90])["succeeded"])
@@ -147,22 +148,22 @@ class CardGrowthTest(unittest.TestCase):
     def test_transfer_no_policy_paid_extension_and_bad_sources(self):
         before = self.saved()
         for into, out in (([90, 999], []), ([90], [90]), ([], [90]), ([], []), ([1], [])):
-            self.assertIn("errorReason", self.transfer(into, out))
+            assert_failure(self, self.transfer(into, out))
             self.assertEqual(self.saved(), before)
         for info in ({}, {"nextOpenLimit": 0}, {"nextOpenLimit": 3600, "extendSlot": 1}):
             p = self.saved(); p["characterStore"] = info; self.save(p)
             before = self.saved()
-            self.assertIn("errorReason", self.transfer([90]))
+            assert_failure(self, self.transfer([90]))
             self.assertEqual(self.saved(), before)
 
     def test_capacity_both_directions_and_duplicate_inventory(self):
         p = self.saved()
         p["storedCharacters"] = {str(i): copy.deepcopy(p["characters"]["90"]) for i in range(1000, 1100)}
         self.save(p); before = self.saved()
-        self.assertIn("capacity", self.transfer([90])["errorReason"])
+        self.assertIn("capacity", failure_message(self, self.transfer([90])))
         self.assertEqual(self.saved(), before)
         with patch.object(self.service, "_possession_limits", return_value={"character": {"result": 0}}):
-            self.assertIn("capacity", self.transfer(out=[1000])["errorReason"])
+            self.assertIn("capacity", failure_message(self, self.transfer(out=[1000])))
         p["storedCharacters"]["90"] = copy.deepcopy(p["characters"]["90"]); self.save(p)
         self.assertIn("duplicate inventory", self.transfer([91])["errorReason"])
         before = self.saved()
@@ -178,24 +179,24 @@ class CardGrowthTest(unittest.TestCase):
         other, _ = self.service._issue_login("other-c-user")
         self.service.create_player(dict(username="other", countryId="country01", navigatorId="navi8000101", colorIndex="color1"), other)
         result = self.registry.dispatch("deck/sellCharacters", {"characterIds": [90], "playerId": self.session["playerId"]}, other)[1]
-        self.assertIn("errorReason", result)
+        assert_failure(self, result)
         self.assertEqual(self.saved(), before)
 
     def test_concurrent_sale_or_transfer_serializes_one_winner(self):
         before_gold = self.saved()["resources"]["gold"]["amount"]
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.call("deck/sellCharacters", characterIds=[90]), range(2)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], before_gold + 300)
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.transfer([91]), range(2)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
 
     def test_revision_conflict_does_not_commit_or_report_success(self):
         before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
-            self.assertIn("errorReason", self.call("deck/sellCharacters", characterIds=[90]))
-            self.assertIn("errorReason", self.transfer([90]))
+            assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
+            assert_failure(self, self.transfer([90]))
         self.assertEqual(self.saved(), before)
 
     def test_missing_table_distinct_from_missing_row(self):
@@ -208,7 +209,7 @@ class CardGrowthTest(unittest.TestCase):
         with patch.object(self.service.catalog, "load", side_effect=load):
             self.assertIn("stub has no assets", self.call("deck/sellEquips", equipIds=[80])["errorReason"])
         p = self.saved(); p["equips"]["80"]["baseId"] = "missing-row"; self.save(p)
-        self.assertIn("no stub response", self.call("deck/sellEquips", equipIds=[80])["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.call("deck/sellEquips", equipIds=[80])))
         self.assertEqual(self.saved()["resources"], before["resources"])
 
     def test_souls_bare_numeric_balance_no_grants(self):
@@ -255,7 +256,7 @@ class CardGrowthTest(unittest.TestCase):
         self.service.catalog.samples["tactics"]["card1_00001_01"]["sellPrice"] = 99
         before = self.saved()
         repeated = self.tactic_sale()
-        self.assertIn("already committed", repeated["errorReason"])
+        self.assertIn("already committed", failure_message(self, repeated))
         self.assertEqual(self.saved(), before)
         # The same quantities are a valid second intent with a NEW trusted ID.
         self.assertEqual(self.tactic_sale(operation_id="sale-2")["sellPrice"], 198.0)
@@ -264,7 +265,7 @@ class CardGrowthTest(unittest.TestCase):
     def test_tactic_receipt_id_cannot_be_reused_for_changed_quantities(self):
         self.seed_tactics(); self.tactic_sale()
         before = self.saved()
-        self.assertIn("already used", self.tactic_sale({"card1_00001_01": 3})["errorReason"])
+        self.assertIn("already used", failure_message(self, self.tactic_sale({"card1_00001_01": 3})))
         self.assertEqual(self.saved(), before)
 
     def test_tactic_invalid_batch_and_insufficient_stock_atomic(self):
@@ -274,7 +275,7 @@ class CardGrowthTest(unittest.TestCase):
                            {"card1_00001_01": 2, "card1_00002_01": 4},
                            {"card1_00001_01": 2, "unknown": 1}, {1: 1},
                            {str(i): 1 for i in range(9)}):
-            self.assertIn("errorReason", self.tactic_sale(quantities))
+            assert_failure(self, self.tactic_sale(quantities))
             self.assertEqual(self.saved(), before)
         self.assertTrue(self.tactic_sale()["succeeded"])  # rejected attempt did not reserve ID
 
@@ -283,30 +284,30 @@ class CardGrowthTest(unittest.TestCase):
         for kind in ("attack", "defense", "politic", "quest", "strategy", "siege"):
             p = self.saved(); p["decks"][kind]["0"]["tactics"]["0"] = "card1_00001_01"; self.save(p)
             before = self.saved()
-            self.assertIn("referenced", self.tactic_sale()["errorReason"])
+            self.assertIn("referenced", failure_message(self, self.tactic_sale()))
             self.assertEqual(self.saved(), before)
             p["decks"][kind]["0"]["tactics"].pop("0"); self.save(p)
         p = self.saved(); p["resources"]["gold"]["amount"] = p["resources"]["gold"]["maxAmount"]; self.save(p)
         before = self.saved()
-        self.assertIn("overflow", self.tactic_sale()["errorReason"])
+        self.assertIn("overflow", failure_message(self, self.tactic_sale()))
         self.assertEqual(self.saved(), before)
 
     def test_tactic_concurrent_same_receipt_and_distinct_intents(self):
         self.seed_tactics(); gold = self.saved()["resources"]["gold"]["amount"]
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.tactic_sale(), range(2)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], gold + 20)
         self.assertEqual(len(self.saved()["cardGrowthTacticSales"]), 1)
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda i: self.tactic_sale({"card1_00001_01": 5}, f"next-{i}"), range(2)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(self.saved()["tactics"]["card1_00001_01"]["amount"], 3)
 
     def test_tactic_conflict_and_save_failure_leave_no_receipt_or_spending(self):
         self.seed_tactics(); before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
-            self.assertIn("errorReason", self.tactic_sale())
+            assert_failure(self, self.tactic_sale())
         self.assertEqual(self.saved(), before)
         with patch.object(self.service, "save_state", side_effect=RuntimeError("storage unavailable")):
             with self.assertRaises(RuntimeError):
@@ -317,15 +318,15 @@ class CardGrowthTest(unittest.TestCase):
     def test_tactic_auth_account_scope_and_missing_identity(self):
         self.seed_tactics(); before = self.saved()
         for identity in (None, "", "has spaces", "x" * 129, 123, "中文"):
-            self.assertIn("errorReason", self.tactic_sale(operation_id=identity))
+            assert_failure(self, self.tactic_sale(operation_id=identity))
         self.assertIn("errorReason", self.tactic_sale(session={}))
         other, _ = self.service._issue_login("other-tactic-user")
         self.service.create_player(dict(username="other", countryId="country01", navigatorId="navi8000101", colorIndex="color1"), other)
-        self.assertIn("errorReason", self.tactic_sale(session=other))
+        assert_failure(self, self.tactic_sale(session=other))
         self.assertEqual(self.saved(), before)
         # Receipts are player-local; a matching ID cannot reveal another player's result.
         self.tactic_sale()
-        self.assertIn("errorReason", self.tactic_sale(session=other))
+        assert_failure(self, self.tactic_sale(session=other))
 
     def test_tactic_missing_assets_and_missing_row_are_distinct(self):
         self.seed_tactics(); before = self.saved(); original = self.service.catalog.load
@@ -336,7 +337,7 @@ class CardGrowthTest(unittest.TestCase):
         with patch.object(self.service.catalog, "load", side_effect=load):
             self.assertIn("stub has no assets", self.tactic_sale()["errorReason"])
         self.service.catalog.samples["tactics"].pop("card1_00002_01")
-        self.assertIn("no stub response", self.tactic_sale({"card1_00001_01": 1, "card1_00002_01": 1})["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.tactic_sale({"card1_00001_01": 1, "card1_00002_01": 1})))
         self.assertEqual(self.saved(), before)
 
     def test_tactic_ledger_limit_never_evicts_old_receipts(self):
@@ -346,8 +347,8 @@ class CardGrowthTest(unittest.TestCase):
             key = hashlib.sha256(f"historic-{i}".encode()).hexdigest()
             p["cardGrowthTacticSales"][key] = {"quantities": {}, "payload": {}}
         self.save(p); before = self.saved()
-        self.assertIn("archive required", self.tactic_sale(operation_id="new-sale")["errorReason"])
-        self.assertIn("already committed", self.tactic_sale()["errorReason"])
+        self.assertIn("archive required", failure_message(self, self.tactic_sale(operation_id="new-sale")))
+        self.assertIn("already committed", failure_message(self, self.tactic_sale()))
         self.assertEqual(self.saved(), before)
 
     def test_tactic_settlement_is_not_registered_as_public_handler(self):
@@ -376,12 +377,12 @@ class CardGrowthTest(unittest.TestCase):
                 {"tactics": {"card1_00001_01": 2}}, self.session, operation_id="same-intent")
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(run, instances))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         committed = self.saved()
         self.assertEqual(committed["resources"]["gold"]["amount"], before["resources"]["gold"]["amount"] + 20)
         self.assertEqual(len(committed["cardGrowthTacticSales"]), 1)
         instances[0].load_state = self.states.load
-        self.assertIn("already committed", run(instances[0])["errorReason"])
+        self.assertIn("already committed", failure_message(self, run(instances[0])))
         self.assertEqual(self.saved(), committed)
 
 

@@ -1,4 +1,5 @@
 """Behavior regressions backed by original client callbacks and tutorial table rows."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import unittest
 from unittest.mock import patch
@@ -105,7 +106,7 @@ class CoreGameplayTest(unittest.TestCase):
         before = self.saved()
         for value in bad_values:
             with self.subTest(value=value):
-                self.assertIn("errorReason", self.service.set_decks({"decks": value}, self.session))
+                assert_failure(self, self.service.set_decks({"decks": value}, self.session))
                 self.assertEqual(self.saved(), before)
 
     def test_new_handlers_require_session_and_selected_characters_do_not_leak(self):
@@ -113,7 +114,7 @@ class CoreGameplayTest(unittest.TestCase):
                         self.service.get_decks, self.service.set_decks):
             self.assertIn("errorReason", handler({}, None))
         for ids in ([999], [True], [1.5], "1", [None]):
-            self.assertIn("errorReason", self.service.get_select_characters({"ids": ids}, self.session))
+            assert_failure(self, self.service.get_select_characters({"ids": ids}, self.session))
         self.assertEqual(self.service.get_select_characters({"ids": []}, self.session), {})
 
     def test_legacy_empty_decks_migrate_once_without_resetting_inventory(self):
@@ -215,14 +216,22 @@ class CoreGameplayTest(unittest.TestCase):
         self.assertEqual(self.service.get_characters({}, self.session), chars)
         self.assertEqual(self.change(24, "closed")["reward"], {})
 
-    def test_tutorial_card_reward_capacity_failure_does_not_close_mission(self):
-        self.prepare_tutorial_card_reward()
+    def test_tutorial_card_reward_capacity_overflow_closes_and_parcels_once(self):
+        items, _ = self.prepare_tutorial_card_reward()
         before = self.saved()
         with patch.object(self.service, "_possession_limits", return_value={"character": {"result": 4}}):
             response = self.change(24, "closed")
-        self.assertFalse(response["succeeded"])
-        self.assertIn("insufficient space", response["errorReason"])
-        self.assertEqual(self.saved(), before)
+        self.assertTrue(response["succeeded"], response)
+        self.assertEqual(self.saved()["missions"]["24"], "C")
+        self.assertEqual(self.saved()["characters"], before["characters"])
+        self.assertEqual(response["toInbox"], items)
+        parcels = self.saved()["socialInbox"]["pending"]
+        self.assertEqual(len(parcels), 1)
+        self.assertEqual(next(iter(parcels.values()))["rewards"], items)
+        retry = self.change(24, "closed")
+        self.assertEqual(retry["reward"], {})
+        self.assertEqual(retry["toInbox"], {})
+        self.assertEqual(self.saved()["socialInbox"]["pending"], parcels)
 
     def test_tutorial_finale_grants_mixed_reward_once(self):
         items, base = self.prepare_tutorial_card_reward(mission_id=TUTORIAL_FINALE)
@@ -250,7 +259,7 @@ class CoreGameplayTest(unittest.TestCase):
             self.assertTrue(self.change(1, "accepted")["succeeded"])
             result = self.change(1, "closed")
         self.assertFalse(result["succeeded"])
-        self.assertIn("unsupported", result["errorReason"])
+        self.assertIn("unsupported", failure_message(self, result))
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], initial_gold)
 
     def test_castle_condition_ignores_unfinished_and_other_map_buildings(self):

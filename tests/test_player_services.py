@@ -1,4 +1,5 @@
 """Persisted player operations and purchase invariants, not just response shapes."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 import copy
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -62,7 +63,7 @@ class PlayerServicesTest(unittest.TestCase):
     def test_protection_rejects_invalid_or_unowned_batch_without_partial_write(self):
         before = self.saved()
         for ids, enabled in [([1, 999], True), ([1], "false"), ([], True), ([True], True), ([1.5], True)]:
-            self.assertIn("errorReason", self.call("deck/setCharacterProtect", characterIds=ids, enable=enabled))
+            assert_failure(self, self.call("deck/setCharacterProtect", characterIds=ids, enable=enabled))
             self.assertEqual(self.saved(), before)
 
     def test_equipment_and_warehouse_records_are_bare_maps_and_separate_from_owned_characters(self):
@@ -113,8 +114,8 @@ class PlayerServicesTest(unittest.TestCase):
                        dict(message="", habits={"0": "unknown", "1": "none", "2": "none"})]:
             self.assertFalse(self.call("politic/mypage/setSelfIntroduction", **params)["succeeded"])
         for name in ("", "x" * 11, "😀" * 6, "\ud800"):
-            self.assertIn("errorReason", self.call("politic/map/setMapName2", mapId=0, mapName=name))
-        self.assertIn("errorReason", self.call("politic/map/setMapName2", mapId=1, mapName="支城"))
+            assert_failure(self, self.call("politic/map/setMapName2", mapId=0, mapName=name))
+        assert_failure(self, self.call("politic/map/setMapName2", mapId=1, mapName="支城"))
         self.assertEqual(self.saved(), before)
 
     def test_lessons_list_uses_table_indexes_without_marking_unread_lessons_done(self):
@@ -188,7 +189,7 @@ class PlayerServicesTest(unittest.TestCase):
                                     ("potion0000103", True), ("potion0000801", 1), ("potion0000102", 1)):
             reply = self.call("politic/support_item/usePotions", potionId=potion_id, quantity=quantity)
             self.assertFalse(reply["succeeded"], reply)
-            self.assertIn("errorReason", reply)
+            assert_failure(self, reply)
             self.assertEqual(self.saved(), before)
         player["actionPoints"]["battlePoint"]["point"] = 0
         self.save(player)
@@ -271,7 +272,7 @@ class PlayerServicesTest(unittest.TestCase):
         other, _ = self.service._issue_login("other")
         self.assertEqual(self.registry.dispatch("deck/getProtectedCharacterIds", {}, other)[1], {})
         denied = self.registry.dispatch("deck/setCharacterProtect", {"characterIds": [1], "enable": True}, other)[1]
-        self.assertIn("errorReason", denied)
+        assert_failure(self, denied)
         self.assertEqual(set(self.call("deck/getProtectedCharacterIds").values()), {"1"})
 
 

@@ -1,4 +1,5 @@
 """Isolated schedules are test policy, never historical or deployment defaults."""
+from tests.test_audit_batch1_errors_missions import failure_message
 import copy
 import datetime as dt
 import json
@@ -257,7 +258,7 @@ class LoginStampTest(unittest.TestCase):
     def test_save_failure_or_cas_conflict_does_not_half_write(self):
         before = self.saved()
         with patch.object(self.service, '_save', side_effect=state.StateConflictError('race')):
-            self.assertIn('retry', self.call()['errorReason'])
+            self.assertIn('retry', failure_message(self, self.call()))
         self.assertEqual(self.saved(), before)
         with patch.object(self.service, '_save', side_effect=OSError('disk unavailable')):
             with self.assertRaises(OSError):

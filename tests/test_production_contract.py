@@ -1,4 +1,5 @@
 """Original recipe unlocks and authoritative active-task requirements."""
+from tests.test_audit_batch1_errors_missions import assert_failure
 import copy
 from pathlib import Path
 import unittest
@@ -101,7 +102,7 @@ class ProductionContractTest(unittest.TestCase):
             body = self.call(api, buildingId=1, buildingIds=[1], productId=FIRST, productIds=[FIRST])
             self.assertFalse(body["succeeded"])
             self.assertIn("no stub response", body["message"])
-            self.assertEqual(body["errorReason"], body["message"])
+            assert_failure(self, body)
             self.assertNotEqual(self.registry._handlers[api].__module__, "app.business.placeholders")
         self.assertEqual(self.saved(), before)
 

@@ -1,4 +1,5 @@
 """Synthetic authorized encounter; original disabled table rows are NOT enabled."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +75,7 @@ class ObstacleTest(unittest.TestCase):
         self.reload()
         self.session, _ = self.service._issue_login("B-obstacle-only")
         retry = self.call()
-        self.assertIn("already cleared", retry["errorReason"])
+        self.assertIn("already cleared", failure_message(self, retry))
         self.assertFalse(set(retry.get("uses", {})) & {"gold", "food", "wood", "iron"})
         self.assertEqual(self.saved(), saved)
 
@@ -102,13 +103,13 @@ class ObstacleTest(unittest.TestCase):
         self.assertIs(self.catalog.load("quest_3_index")["23_1"]["enable"], False)
         for policy in (None, lambda p, e: False):
             self.api.authorize = policy
-            self.assertIn("authorization", self.call()["errorReason"])
+            self.assertIn("authorization", failure_message(self, self.call()))
             self.assertEqual(self.saved(), before)
 
     def test_unowned_requests_and_untrusted_cost_fields(self):
         before = self.saved()
         for changes in ({"questId": 24}, {"areaId": 2}, {"questType": "story"}, {"questId": True}):
-            self.assertIn("errorReason", self.call(**changes))
+            assert_failure(self, self.call(**changes))
             self.assertEqual(self.saved(), before)
         self.assertTrue(self.call(needAmount=0, type="credit", playerId="victim")["isSuccess"])
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 500)
@@ -118,7 +119,7 @@ class ObstacleTest(unittest.TestCase):
         other, _ = self.service._issue_login("B-other")
         _, body = self.registry.dispatch("quest/clearObstacle", dict(questType="event", questId=23,
             chapterId=1, areaId=1, playerId=self.session["playerId"]), other)
-        self.assertIn("errorReason", body)
+        assert_failure(self, body)
 
     def test_unsupported_or_corrupt_resolution_never_debits(self):
         baseline = self.saved()
@@ -127,14 +128,14 @@ class ObstacleTest(unittest.TestCase):
             player = copy.deepcopy(baseline)
             player["adventureV1"]["obstacles"][KEY]["resolution"][field] = value
             self.save(player)
-            self.assertIn("errorReason", self.call())
+            assert_failure(self, self.call())
             self.assertEqual(self.saved(), player)
 
     def test_stale_location_and_replacement_are_not_new_payments(self):
         player = self.saved()
         player["adventureV1"]["progress"]["event"]["last"]["step"] = 2
         self.save(player)
-        self.assertIn("errorReason", self.call())
+        assert_failure(self, self.call())
         player["adventureV1"]["progress"]["event"]["last"]["step"] = 1
         self.save(player)
         self.assertTrue(self.call()["isSuccess"])
@@ -142,7 +143,7 @@ class ObstacleTest(unittest.TestCase):
         player["adventureV1"]["obstacles"][KEY]["eventId"] = "replacement"
         player["adventureV1"]["obstacles"][KEY]["status"] = "pending"
         self.save(player)
-        self.assertIn("replacement unsupported", self.call()["errorReason"])
+        self.assertIn("replacement unsupported", failure_message(self, self.call()))
         self.assertEqual(self.saved(), player)
 
     def test_save_failure_and_revision_conflict_do_not_partial_commit(self):
@@ -203,9 +204,9 @@ class ObstacleTest(unittest.TestCase):
             futures = [pool.submit(reg.dispatch, "quest/clearObstacle", params, self.session)
                        for reg in (first_registry, second_registry)]
             results = [f.result() for f in futures]
-        self.assertEqual(sum("errorReason" not in body for _, body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for _, body in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 500)
-        self.assertIn("already cleared", self.call()["errorReason"])
+        self.assertIn("already cleared", failure_message(self, self.call()))
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 500)
 
     def test_repeated_callbacks_do_not_reapply_the_client_resource_delta(self):

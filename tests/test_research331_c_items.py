@@ -1,4 +1,5 @@
 """Real table samples, original-request registry path, isolated player CAS."""
+from tests.test_audit_batch1_errors_missions import assert_failure, failure_message
 import copy
 import itertools
 import json
@@ -143,20 +144,20 @@ class ItemTransactionsTest(unittest.TestCase):
         self.reload()
         self.session, _ = self.service._issue_login("research331-c")
         self.assertEqual(self.invoke("common/getCharacters")["90"], character_wire(self.original))
-        self.assertIn("already committed", self.remove()["errorReason"])
+        self.assertIn("already committed", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), committed)
 
     def test_identical_intents_retry_and_lost_response_after_later_changes(self):
         self.assertTrue(self.use()["succeeded"])
         first = self.saved()
-        self.assertIn("already committed", self.use()["errorReason"])
+        self.assertIn("already committed", failure_message(self, self.use()))
         self.assertEqual(self.saved(), first)
         self.assertTrue(self.use(identity="use-2")["succeeded"])
         self.reload()
         current = self.saved()
         # An old receipt must neither spend again nor return an old character snapshot.
         repeat = self.use()
-        self.assertIn("errorReason", repeat)
+        assert_failure(self, repeat)
         self.assertNotIn("character", repeat)
         self.assertEqual(self.saved(), current)
         self.assertEqual(current["characters"]["90"]["atkAdd"], 20)
@@ -168,21 +169,21 @@ class ItemTransactionsTest(unittest.TestCase):
         for context in (None, OperationContext("other", USE, "context", good.body_digest),
                         OperationContext(good.player_id, REMOVE, "context", good.body_digest),
                         OperationContext(good.player_id, USE, "context", "wrong")):
-            self.assertIn("errorReason", self.invoke(USE, params, context=context))
+            assert_failure(self, self.invoke(USE, params, context=context))
             self.assertEqual(self.saved(), before)
         self.assertTrue(self.invoke(USE, params, context=good)["succeeded"])
-        self.assertIn("already used", self.use(identity="context", count=5)["errorReason"])
+        self.assertIn("already used", failure_message(self, self.use(identity="context", count=5)))
 
     def test_context_identity_cannot_cross_apis_and_legacy_tactic_receipts_still_block(self):
         self.use(identity="cross")
         p = self.saved(); p["tactics"] = {"card1_00001_01": {"amount": 10}}; self.save(p)
         params = {"tactics": {"card1_00001_01": 2}}
-        self.assertIn("already used", self.invoke("deck/sellTactics", params, "cross")["errorReason"])
+        self.assertIn("already used", failure_message(self, self.invoke("deck/sellTactics", params, "cross")))
         self.assertEqual(self.saved(), p)
         old = CardGrowthServices(self.service).sell_tactics_with_receipt(params, self.session, operation_id="legacy")
         self.assertTrue(old["succeeded"])
         before = self.saved()
-        self.assertIn("already committed", self.invoke("deck/sellTactics", params, "legacy")["errorReason"])
+        self.assertIn("already committed", failure_message(self, self.invoke("deck/sellTactics", params, "legacy")))
         self.assertEqual(self.saved(), before)
         result = self.invoke("deck/sellTactics", params, "new-sale")
         self.assertEqual(result["sellPrice"], 20)
@@ -193,11 +194,11 @@ class ItemTransactionsTest(unittest.TestCase):
                         {"count": 1.5}, {"potionId": "potion0000701"}, {"characterId": 999},
                         {"operation_id": "untrusted"}, {"potionId": []}):
             before = self.saved()
-            self.assertIn("errorReason", self.use(**changes))
+            assert_failure(self, self.use(**changes))
             self.assertEqual(self.saved(), before)
         player = self.saved(); player["items"]["item07_0040001"] = 0; self.save(player)
         before = self.saved()
-        self.assertIn("insufficient", self.use()["errorReason"])
+        self.assertIn("insufficient", failure_message(self, self.use()))
         self.assertEqual(self.saved(), before)
         player["items"]["item07_0040001"] = 1; self.save(player)
         self.assertTrue(self.use()["succeeded"])
@@ -206,8 +207,8 @@ class ItemTransactionsTest(unittest.TestCase):
         player = self.saved(); player["characters"]["90"]["atk"] = 3530; self.save(player)
         self.assertEqual(self.use()["character"]["atk"], 3540)
         before = self.saved()
-        self.assertIn("over-cap", self.use(identity="excess")["errorReason"])
-        self.assertIn("over-cap", self.use(identity="mixed", potionId="potion0000416")["errorReason"])
+        self.assertIn("over-cap", failure_message(self, self.use(identity="excess")))
+        self.assertIn("over-cap", failure_message(self, self.use(identity="mixed", potionId="potion0000416")))
         self.assertEqual(self.saved(), before)
 
     def test_protected_all_deck_kinds_avatar_and_store_are_preserved(self):
@@ -221,22 +222,22 @@ class ItemTransactionsTest(unittest.TestCase):
         p = copy.deepcopy(baseline); p["storedCharacters"] = {"90": p["characters"]["90"]}; cases.append(p)
         for p in cases:
             self.save(p)
-            self.assertIn("errorReason", self.use())
-            self.assertIn("errorReason", self.remove())
+            assert_failure(self, self.use())
+            assert_failure(self, self.remove())
             self.assertEqual(self.saved(), p)
 
     def test_removal_zero_remainder_overflow_and_missing_bell_are_atomic(self):
-        self.assertIn("insufficient", self.remove()["errorReason"])
+        self.assertIn("insufficient", failure_message(self, self.remove()))
         self.buy_bell()
         before = self.saved()
-        self.assertIn("no removable", self.remove()["errorReason"])
+        self.assertIn("no removable", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), before)
         p = self.saved(); p["characters"]["90"]["atkAdd"] = 11; p["characters"]["90"]["atk"] += 11; self.save(p)
-        self.assertIn("nonrepresentable", self.remove()["errorReason"])
+        self.assertIn("nonrepresentable", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), p)
         p["characters"]["90"]["atkAdd"] = 10; p["characters"]["90"]["atk"] -= 1
         p["items"]["item07_0040001"] = 2147483647; self.save(p)
-        self.assertIn("out of range", self.remove()["errorReason"])
+        self.assertIn("out of range", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), p)
 
     def test_removal_conserves_each_exact_total_using_original_denominations(self):
@@ -258,12 +259,12 @@ class ItemTransactionsTest(unittest.TestCase):
 
     def test_missing_currency_cannot_produce_bell_and_identity_survives_ledger_capacity(self):
         p = self.saved(); p["resources"]["credit"]["amount"] = 149; self.save(p)
-        self.assertIn("errorReason", self.buy_bell())
+        assert_failure(self, self.buy_bell())
         self.assertEqual(self.saved(), p)
         self.use()
         p = self.saved(); p["cardGrowthOperations"].update({f"old-{i}": {} for i in range(1023)}); self.save(p)
-        self.assertIn("archive required", self.use(identity="new")["errorReason"])
-        self.assertIn("already committed", self.use()["errorReason"])
+        self.assertIn("archive required", failure_message(self, self.use(identity="new")))
+        self.assertIn("already committed", failure_message(self, self.use()))
         self.assertEqual(self.saved(), p)
 
     def test_missing_assets_bad_references_and_bad_ledger_are_distinct(self):
@@ -275,17 +276,17 @@ class ItemTransactionsTest(unittest.TestCase):
         with patch.object(self.service.catalog, "load", side_effect=broken):
             self.assertIn("stub has no assets", self.use()["errorReason"])
         self.service.catalog.item_samples["characterLevel"] = {}
-        self.assertIn("no stub response", self.use()["errorReason"])
+        self.assertIn("no stub response", failure_message(self, self.use()))
         self.assertEqual(self.saved(), before)
         for value in ([], None, "bad"):
             p = copy.deepcopy(before); p["cardGrowthOperations"] = value; self.save(p)
-            self.assertIn("invalid", self.use()["errorReason"])
+            self.assertIn("invalid", failure_message(self, self.use()))
             self.assertEqual(self.saved(), p)
 
     def test_concurrent_same_intent_single_commit(self):
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(lambda _: self.use(), range(8)))
-        self.assertEqual(sum("errorReason" not in r for r in results), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(self.saved()["items"]["item07_0040001"], 19)
         self.assertEqual(len(self.saved()["cardGrowthOperations"]), 1)
 
@@ -307,17 +308,17 @@ class ItemTransactionsTest(unittest.TestCase):
             return CardGrowthServices(service).mutate(USE, lambda: context, params, self.session)
         with ThreadPoolExecutor(max_workers=2) as pool:
             result = list(pool.map(run, services))
-        self.assertEqual(sum("errorReason" not in r for r in result), 1)
+        self.assertEqual(sum(r.get('succeeded') is not False for r in result), 1)
         after = self.saved()
         self.assertEqual(after["items"]["item07_0040001"], baseline["items"]["item07_0040001"] - 1)
         services[0].load_state = self.states.load
-        self.assertIn("already committed", run(services[0])["errorReason"])
+        self.assertIn("already committed", failure_message(self, run(services[0])))
         self.assertEqual(self.saved(), after)
 
     def test_save_failure_rolls_back_and_allows_retry(self):
         before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
-            self.assertIn("errorReason", self.use())
+            assert_failure(self, self.use())
         self.assertEqual(self.saved(), before)
         with patch.object(self.service, "save_state", side_effect=RuntimeError("disk")):
             params = dict(characterId="90", potionId="potion0000401", count=1)

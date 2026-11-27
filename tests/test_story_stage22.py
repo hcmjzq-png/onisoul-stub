@@ -1,4 +1,5 @@
 """Patrol reward transactions, upgrades, collections and native auto contracts."""
+from tests.test_audit_batch1_errors_missions import failure_message
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
@@ -226,7 +227,7 @@ class StoryStage22Tests(StoryHarness):
         before = self.saved()
         self.fail_commit = True
         with self.choose(3):
-            self.assertIn("CAS", self.execute()["errorReason"])
+            self.assertIn("CAS", failure_message(self, self.execute()))
         self.assertEqual(self.saved(), before)
         self.fail_commit = False
         with self.choose(3), patch.object(self.service, "_possession_limits", return_value={"character":dict(result=len(before["characters"]))}):
@@ -262,11 +263,11 @@ class StoryStage22Tests(StoryHarness):
         for mode in ("simple", "full"):
             self.update(lambda p: p["actionPoints"]["missionPoint"].update(point=0, confirmTime=self.now))
             before = self.saved()
-            self.assertIn("insufficient", self.execute(autoMode=mode)["errorReason"])
+            self.assertIn("insufficient", failure_message(self, self.execute(autoMode=mode)))
             self.assertEqual(self.saved(), before)
         self.story.config["autoEnabled"] = False
-        self.assertIn("disabled", self.execute(autoMode="full")["errorReason"])
+        self.assertIn("disabled", failure_message(self, self.execute(autoMode="full")))
         self.story.config["rewardPolicy"] = "unknown-version"
         before = self.saved()
-        self.assertIn("policy version", self.execute()["errorReason"])
+        self.assertIn("policy version", failure_message(self, self.execute()))
         self.assertEqual(self.saved(), before)

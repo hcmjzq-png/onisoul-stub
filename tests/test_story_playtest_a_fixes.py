@@ -18,6 +18,7 @@ from app.business.story_quest import KEY, StoryQuest
 from app.business.story_rewards import LEDGER, StoryRewards, digest
 from app.main import build_registry
 from app.tables import TableCatalog
+from tests.test_audit_batch1_errors_missions import failure_message
 from tests.test_story_quest_mvp import PARAMS, StoryHarness
 from tests.test_story_stage22 import RewardCatalog
 
@@ -101,7 +102,7 @@ class StoryReplayProjectionTests(PlaytestAHarness):
         chapter = self.okay(self.query("getChapterData"))["area1"]
         self.assertEqual((progress["step"], chapter["step"], chapter["complete"]), (4, 4, 1))
         self.assertEqual(self.saved(), before)
-        self.assertIn("stale story step", self.step(15, "f" * 32)["errorReason"])
+        self.assertIn("stale story step", failure_message(self, self.step(15, "f" * 32)))
         with self.choose(4):
             continued = self.okay(self.step(chapter["step"], "e" * 32))
         self.assertEqual(continued["executeInfo"]["step"], 5)
@@ -277,7 +278,7 @@ class StoryRaidNoticeTests(PlaytestAHarness):
         initial = self.saved()
         self.fail_commit = True
         with self.choose(6):
-            self.assertIn("CAS", self.step(0, "a" * 32)["errorReason"])
+            self.assertIn("CAS", failure_message(self, self.step(0, "a" * 32)))
         self.assertEqual(self.saved(), initial)
         self.fail_commit = False
         self.paid(6)
@@ -285,7 +286,7 @@ class StoryRaidNoticeTests(PlaytestAHarness):
         before = self.saved()
         self.fail_commit = True
         with self.choose(4):
-            self.assertIn("CAS", self.step(1, "b" * 32)["errorReason"])
+            self.assertIn("CAS", failure_message(self, self.step(1, "b" * 32)))
         self.assertEqual(self.saved(), before)
         self.fail_commit = False
         with self.choose(4), ThreadPoolExecutor(max_workers=4) as pool:
@@ -350,7 +351,7 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                     return dict(row, limitTime=limit) if table == "raidBoss" else row
                 with patch.object(raid, "definition", side_effect=definition), self.choose(4):
                     response = self.step(1, "a" * 32)
-                self.assertIn("integer parameter", response["errorReason"])
+                self.assertIn("integer parameter", failure_message(self, response))
                 self.assertEqual(self.saved(), initial)
         self.assert_notice(self.paid())
 

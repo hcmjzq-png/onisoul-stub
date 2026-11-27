@@ -1,5 +1,6 @@
 """Normal PC item routes, distinct from the old trusted-context candidate."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 from concurrent.futures import ThreadPoolExecutor
 import copy
@@ -61,7 +62,7 @@ class CharacterItemTests(unittest.TestCase):
         self.assertEqual(body["character"]["atkAdd"], 50)
         self.assertEqual(set(body["character"]["skills"]), {"0", "1", "2"})
         self.assertEqual(self.saved()["resources"], before["resources"])
-        self.assertIn("errorReason", self.call())
+        assert_failure(self, self.call())
         self.assertEqual(self.saved()["characters"]["90"]["atkAdd"], 50)
         removed = self.call(REMOVE)
         self.assertEqual(removed["addItems"], {"potion0000404": 1.0, STONE: 1.0})
@@ -73,7 +74,7 @@ class CharacterItemTests(unittest.TestCase):
         self.session, _ = self.service._issue_login("normal-stones")
         _, cards = self.registry.dispatch("common/getCharacters", {}, self.session)
         self.assertEqual(cards["90"], removed["character"])
-        self.assertIn("errorReason", self.call(REMOVE))
+        assert_failure(self, self.call(REMOVE))
         self.assertEqual(self.saved(), after)
 
     def test_two_valid_same_parameter_uses_are_separate_operations(self):
@@ -98,7 +99,7 @@ class CharacterItemTests(unittest.TestCase):
     def test_last_batch_concurrent_requests_consume_only_available_items(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for body in results), 1)
         self.assertEqual(self.saved()["characters"]["90"]["atkAdd"], 50)
         self.assertEqual(self.saved()["items"][self.stone_item], 0)
 
@@ -106,25 +107,25 @@ class CharacterItemTests(unittest.TestCase):
         for params in ({"characterId": 999}, {"count": 2}, {"count": True},
                        {"operationId": "fake"}, {"potionId": "potion0000304"}):
             before = self.saved()
-            self.assertIn("errorReason", self.call(**params))
+            assert_failure(self, self.call(**params))
             self.assertEqual(self.saved(), before)
         player = self.saved()
         cap = self.catalog.load("characterLevel")["1_1"]["cap"]
         player["characters"]["90"]["atk"] = cap - 20
         self.save(player)
         before = self.saved()
-        self.assertIn("errorReason", self.call())
+        assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
         player["characters"]["90"]["atkAdd"] = 9
         self.save(player)
         before = self.saved()
-        self.assertIn("errorReason", self.call(REMOVE))
+        assert_failure(self, self.call(REMOVE))
         self.assertEqual(self.saved(), before)
 
     def test_revision_conflict_does_not_spend_items_or_gain_stats(self):
         before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
-            self.assertIn("errorReason", self.call())
+            assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
 
 

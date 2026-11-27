@@ -1,5 +1,6 @@
 """Original table samples, normal registration and strengthening transactions."""
 from __future__ import annotations
+from tests.test_audit_batch1_errors_missions import assert_failure
 
 import copy
 import json
@@ -74,7 +75,7 @@ class CharacterPowerUpTests(unittest.TestCase):
 
     def reject_unchanged(self, materials=None, **changes):
         before = self.saved()
-        self.assertIn("errorReason", self.call(materials, **changes))
+        assert_failure(self, self.call(materials, **changes))
         self.assertEqual(self.saved(), before)
 
     def test_normal_callback_without_level_then_separate_new_intent(self):
@@ -260,14 +261,14 @@ class CharacterPowerUpTests(unittest.TestCase):
     def test_two_requests_contending_for_one_material_commit_only_once(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(lambda _: self.call(), range(2)))
-        self.assertEqual(sum("errorReason" not in body for body in results), 1)
+        self.assertEqual(sum(body.get('succeeded') is not False for body in results), 1)
         self.assertEqual(self.saved()["characters"]["80"]["exp"], 18.0)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], 4980)
 
     def test_save_conflict_cannot_spend_or_consume_and_can_retry(self):
         before = self.saved()
         self.service.save_state = lambda *args: (_ for _ in ()).throw(state.StateConflictError("conflict"))
-        self.assertIn("errorReason", self.call())
+        assert_failure(self, self.call())
         self.assertEqual(self.saved(), before)
         self.service.save_state = self.states.save
         self.assertNotIn("errorReason", self.call())
@@ -293,7 +294,7 @@ class CharacterPowerUpTests(unittest.TestCase):
         other_before = self.states.load(session["playerId"])
         status, body = self.registry.dispatch(API, dict(baseId=80, materialIds=[90], itemId="empty"), session)
         self.assertEqual(status, 200)
-        self.assertIn("errorReason", body)
+        assert_failure(self, body)
         self.assertEqual(self.states.load(session["playerId"]), other_before)
 
 

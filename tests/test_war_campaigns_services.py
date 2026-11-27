@@ -1,4 +1,5 @@
 """Isolated saved-observation query tests; no live campaign or client used."""
+from tests.test_audit_batch1_errors_missions import failure_message
 import copy
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -55,7 +56,7 @@ class WarCampaignsTest(unittest.TestCase):
     def test_unavailable_is_business_failure_not_asset_failure(self):
         result = self.call()
         self.assertFalse(result["succeeded"])
-        self.assertIn("no stub response", result["errorReason"])
+        self.assertIn("no stub response", failure_message(self, result))
 
     def test_authentication_and_cross_account_isolation(self):
         self.seed()
@@ -182,7 +183,7 @@ class CampaignRecordQueriesTest(unittest.TestCase):
             rows[0]["decisions"]["match_01"]["a"]["0"]["rate"] = value
             self.seed_records(api, rows)
             before = self.states.load(self.player_id)
-            self.assertIn("cannot be represented", self.record_call(api)["errorReason"])
+            self.assertIn("cannot be represented", failure_message(self, self.record_call(api)))
             self.assertEqual(self.states.load(self.player_id), before)
         for value in (2**24, 2**24 + 2, -2147483648):
             rows = self.history_rows()
@@ -193,7 +194,7 @@ class CampaignRecordQueriesTest(unittest.TestCase):
 
     def test_missing_incomplete_empty_and_expired_are_distinct(self):
         for api in ("siege/getPairings", "strategy/getStrategyWinLossRecords"):
-            self.assertIn("no stub response", self.record_call(api)["errorReason"])
+            self.assertIn("no stub response", failure_message(self, self.record_call(api)))
             self.seed_records(api, [], complete=False)
             self.assertFalse(self.record_call(api)["succeeded"])
             self.seed_records(api, [])
