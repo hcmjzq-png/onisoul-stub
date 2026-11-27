@@ -7,7 +7,7 @@
 
 ## 口径纠偏与完整证据
 
-只读审计报告 `ps3-pc-asset-audit-20261127.md` 以 `buildingModel.fileGroup`
+外部考据质检报告 `ps3-pc-asset-audit-20261127.md`（非本仓库内文件）以 `buildingModel.fileGroup`
 对应包存在，推算 1675 + 1021 = 2696。这是文件组覆盖，不能证明每行同名资产存在。
 本批逐行核对 AssetBundle 容器实际指向的对象类型与 GameObject 名称，发现：
 
@@ -54,7 +54,11 @@
 | building00000 | 8 | 8 | 8 | 84 | 69149 |
 | building00061 | 7 | 7 | 7 | 74 | 19068 |
 | building00282 | 7 | 7 | 11 | 108 | 56476 |
-| 合计 | 1021 | 1015 | 1054 | 10531 | 935950 |
+| 合计 | 1021 | 1015 | 1031 | 10531 | 935950 |
+
+`building00282` 原包即包含 4 款归属 `building00003` 的
+`building200_036/037/038/042` GameObject 模型，本批保真保留这些原始对象，
+因此该组 7 行原表对应 11 个 Mesh。
 
 全部标注 `source=repacked_original_ps3`，不是找回原版 PC 包。
 逐包完整源/输出 SHA256 见 [包摘要 TSV](p1a-buildings-full-20261127-packages.tsv)。
@@ -71,8 +75,9 @@
   通用校验及黄金像素单测另覆盖 RGB565 的 PS3 大端 16 位换序和 RGBA32 字节通道。
 - 6 组没有内嵌 Shader，也没有 MonoBehaviour 或 ColorRGBA32。
   所有材质/内置引用仅指向 `library/unity default resources` 的原生 ID 30、34，
-  外部 GUID 逐 32 位换序；不注入替代 Shader。全包扫描 **0 RSX / 0 非原生托管标签 /
-  0 未翻正打包色**，未知类及任何打包色显式拒绝。
+  外部 GUID 逐 32 位换序；不注入替代 Shader。全包扫描 **0 RSX / 0 非原生 MonoBehaviour 标签 /
+  0 未翻正打包色**；12 类对象白名单显式拒绝任何白名单外类别（含 MonoBehaviour/粒子），
+  并显式拒绝任何 `ColorRGBA32` 字段；本次 6 包源内这些对象及字段本就为 0。
 - 对每个源对象使用原 PC TypeTree 输出，再由独立校验器与 PS3 源字段逐项比较。
   每个直接模型记录根 PathID、可达 Mesh、对象图大小及对象图 SHA256；缺口单独记录。
 
