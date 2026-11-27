@@ -1,0 +1,7 @@
+# Offline P1-C media inspection only; never a server dependency.
+UnityPy==1.10.18
+Pillow==13.0.0
+numpy==2.5.5
+mutagen==1.48.1
+# Optional local ffmpeg provider; --ffmpeg is always explicit.
+imageio-ffmpeg==0.8.1
