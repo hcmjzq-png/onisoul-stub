@@ -19,6 +19,7 @@ from app.business.decks import character_id
 POLICY = "patrol-rewards-v1"
 SKILL_EXP = "item11_0000601"
 LEDGER = "storyRewardIssuancesV1"
+RATIO_REPAIRS = frozenset(f"quest_1_{quest:04}_06_100{slot}" for quest in range(3, 9) for slot in (1, 2))
 
 FIXED = {"A": ("item01_0033001", 1), "B": ("item01_0054001", 1), "C": ("item11_0000101", 5000)}
 
@@ -28,8 +29,24 @@ def digest(value: dict) -> str:
 
 
 class StoryRewards(PlayerServices):
+    @staticmethod
+    def ratio_interval(row: dict, slot: int) -> tuple[int, int]:
+        low, high = (integer(row.get(f"ratio{slot}{bound}"), 0) for bound in ("min", "max"))
+        # Bundle evidence: twelve q3..q8 road pools contain ratio1min=20,
+        # ratio1max=10. Local compatibility sorts ONLY this witnessed interval;
+        # never alter the source/digest or accept arbitrary reversed intervals.
+        if (row.get("id") in RATIO_REPAIRS and slot == 1 and (low, high) == (20, 10)
+                and row.get("itemId1") == "item11_0000501"):
+            return high, low
+        return low, high
+
     def source(self, source_id: str) -> dict:
-        table = "reward03_questIndex" if source_id.startswith("reward03_") else "quest_1_0001_reward"
+        if source_id.startswith("reward03_"):
+            table = "reward03_questIndex"
+        elif re.fullmatch(r"quest_1_000[1-8]_.+", source_id):
+            table = "_".join(source_id.split("_")[:3]) + "_reward"
+        else:
+            raise ValueError("unsupported story reward source: " + source_id)
         row = self.table(table).get(source_id)
         if not isinstance(row, dict):
             raise ValueError("story reward source not found: " + source_id)
@@ -55,7 +72,7 @@ class StoryRewards(PlayerServices):
             group = row.get(f"group{slot}")
             if not isinstance(group, str) or not group:
                 raise ValueError("story reward group missing")
-            low, high = (integer(row.get(f"ratio{slot}{bound}"), 0) for bound in ("min", "max"))
+            low, high = self.ratio_interval(row, slot)
             minimum, maximum = (integer(row.get(f"count{slot}{bound}"), 1) for bound in ("min", "max"))
             if high < low or maximum < minimum or (group == "none" and high > 100):
                 raise ValueError("invalid story reward interval")
@@ -70,7 +87,7 @@ class StoryRewards(PlayerServices):
             if group in skip or (group.startswith("none:") and "none" in skip):
                 continue
             rng = Random(f"{POLICY}:{seed}:{source_id}:{group}")
-            weights = [rng.randint(integer(row[f"ratio{s}min"]), integer(row[f"ratio{s}max"])) for s in slots]
+            weights = [rng.randint(*self.ratio_interval(row, s)) for s in slots]
             ticket = rng.randrange(100 if group.startswith("none:") else max(1, sum(weights)))
             selected = None
             for slot, weight in zip(slots, weights):
@@ -94,8 +111,12 @@ class StoryRewards(PlayerServices):
                 component.update(itemId=item, count=amount, reward={item: amount})
                 rewards[item] = rewards.get(item, 0) + amount
             components[group] = component
-        return dict(policyVersion=POLICY, seed=seed, country=country, sourceId=source_id,
-                    sourceDigest=digest(row), components=components, reward=rewards)
+        receipt = dict(policyVersion=POLICY, seed=seed, country=country, sourceId=source_id,
+                       sourceDigest=digest(row), components=components, reward=rewards)
+        if row.get("id") in RATIO_REPAIRS and (row.get("ratio1min"), row.get("ratio1max")) == (20, 10):
+            receipt["sourceCorrections"] = dict(policy="story-reversed-interval-v1", field="ratio1",
+                original=[20, 10], applied=[10, 20], source="待验证：本服兼容；原表不改")
+        return receipt
 
     def issue(self, player: dict, source_id: str, issuance: str, seed: str, now: int,
               *, skip: set[str] = frozenset()) -> dict:

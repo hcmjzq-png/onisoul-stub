@@ -514,5 +514,9 @@ class StoryTutorialTests(TutorialHarness):
         self.assertEqual(episode_facts(self.saved(),0,1),list(facts["events"].values()))
         for chapter in (1,2):
             self.assertEqual(len(episode_facts(self.saved(),1,chapter)),1)
-        self.assertEqual(len(self.saved()[FACTS]["events"]),len(facts["events"])+2)
+        ordinary_areas = [f for f in self.saved()[FACTS]["events"].values()
+                          if f.get("source") == "ordinary_story" and f.get("unit") == "area"]
+        self.assertEqual(len(ordinary_areas),20)
+        self.assertTrue(all(f["quest"] == 1 for f in ordinary_areas))
+        self.assertEqual(len(self.saved()[FACTS]["events"]),len(facts["events"])+22)
         self.assertEqual(self.call("getChapterData")["area1"]["step"],10)
