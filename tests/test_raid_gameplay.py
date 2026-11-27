@@ -65,7 +65,7 @@ class RaidGameplayTests(TestCase):
         self.service = SimpleNamespace(_player_id=lambda s: (s or {}).get("playerId"),
             _prepare_state=lambda p, pid: deepcopy(p),
             catalog=SimpleNamespace(load=lambda name: {"soul_limit": {"value": 60000}} if name == "defines" else {}),
-            _failure=lambda api, message: {"errorReason": message})
+            _failure=lambda api, message, **kw: {"errorReason": message, **kw.get("payload", {})})
         self.raid = Raids(self.service, clock=lambda: 1800000000, atomic=self.atomic)
         self.raid.spawn(self.rows["owner"])
 
@@ -255,9 +255,11 @@ class RaidGameplayTests(TestCase):
             result = self.raid.call("battle/sendRescueRequest", self.raid.rescue, {}, {"playerId": "owner"})
             self.assertEqual(result, {})
         self.call(self.raid.execute, request("owner", 1))
-        result = self.raid.call("battle/getRaidBossLogs", self.raid.logs, {}, {"playerId": "owner"})
-        self.assertEqual(list(result), ["0"])
+        with patch("app.business.raid_battles.state.load", side_effect=lambda pid: deepcopy(self.rows[pid])):
+            result = self.raid.call("battle/getRaidBossLogs", self.raid.logs, {}, {"playerId": "owner"})
+        self.assertEqual(list(result), ["0", "1"])
         self.assertEqual(result["0"]["values"]["damage"], 40)
+        self.assertEqual(result["1"]["action"], "Encount")
 
     def test_trophy_none_groups_deliver_every_fixed_slot(self):
         from app.business.collection_rewards import CollectionServices

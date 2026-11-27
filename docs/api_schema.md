@@ -1,5 +1,18 @@
 # 本批服务端字段来源与边界
 
+## 2026-11-27 恶鬼履历与过期恢复（R10／R08）
+
+基于 main `4a9ce6c`；服务端定向回归及原 C# 消费代码离线执行通过，**客户端待批次回归，未部署**。逐行证据、排序／保留／防重口径见[本轮记录](analysis/raid-logs-recovery-20261127.md)。
+
+| 接口／字段 | 来源 | 范围及限制 |
+| --- | --- | --- |
+| `battle/getRaidBossLogs.<数字键>.date/action/from.name/to.name` | bundle：mypageRasetsuLog.init、mypageRasetsuItem.update | 裸映射；date 为 Unix 秒、PC 按 double 读取；action 精确为 Encount／ReceiveRescue／Result；from.name 为显示姓名，to.name 为首领消息表键。当前三类均接；不造未读字段。 |
+| 战果 `values.damage/punish` | bundle：mypageRasetsu.cs:61–72 | 实际 HP 减少量与是否击破 bool；遭遇／救援省略这两项。 |
+| 履历数字键顺序／保留 | bundle（按数字升序、每页10条）；待验证（本服保留策略） | 最新事件置0，日期倒序／同秒提交逆序，总计保留100条；每遭遇每好友救援去重，解绑任一侧隐藏其请求；独立于不可裁剪的攻击收据。 |
+| 普通恶鬼 `battle/executeBattle.warning` | bundle：BattleLogManager.cs:5293 | 旧entry／已击破／已逃跑／倒计时到期及事务冲突，附 #142 的 succeeded=false/recoverable/errorCode/message（待验证，本服扩展），wire 不含 errorReason；原客户端跳过扣本地BP和战报解析。鉴权不走 warning。 |
+| 旧详情 `now/ownerInfo/playersInfo/raidBossInfo={}` | bundle：RaidBossBattleInfoList.cs:78–104 | 已鉴权旧目标详情利用原 OWNERACCEPT 返回列表；不替换为另一目标。当前已结束目标仍返回真实 status。 |
+| 可选攻击请求 `operationId`、内部 `localRaidV1.logs/operations`、`rescueRecipients` | 待验证（本服扩展／内部存档） | operationId 16–128位字母数字下划线连字符，绑定 owner／entry／固定双方deck0；同entry先重放原收据、不双扣BP；身份最多10000条且不淘汰。内部字段不进入wire。 |
+
 ## 2026-11-27 第一波合并后的现行契约
 
 代码基线：main `5f9e5ebd33f4413dccfdf0dd971d094dd2b67f12`，含PR #137/#139/#140/#141/#143/#144/#145/#146/#147/#148。未找到生成本Markdown的脚本；本节按现行handler及各批字段证据手工核对，路由快照另由export_system_status.py生成。以下bundle均为原客户端消费／原表证据，不把本轮文档核对写成客户端动态实测；新增行为均为**客户端待批次回归**，未部署。下文逐日记录保留各批证据，涉及旧实现的结论以本节为准。

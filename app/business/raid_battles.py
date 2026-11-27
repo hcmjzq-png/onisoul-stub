@@ -39,6 +39,15 @@ LEGACY_STARTER = "raidBoss1_00001_01"
 PURPLE_SOUL = "item11_0001101"
 RANK_KEY = ("raid_rankings_v1", "scores")
 TZ = timezone(timedelta(hours=8))
+LOG_LIMIT = 100  # Server retention policy; the PC paginates ten rows at a time.
+
+
+class RaidStateChanged(ValueError):
+    """An authorized target changed since the client selected its entry."""
+
+    def __init__(self, message: str, **payload: Any) -> None:
+        super().__init__(message)
+        self.payload = payload
 
 
 class RaidCombat(Combat):
@@ -133,7 +142,8 @@ class RaidBattles(QuestBattleFormation):
             owner = entry.get("owner", params.get("ownerId", actor))
             if not isinstance(owner, str) or not owner:
                 raise ValueError("raid owner required")
-            friends = set(state.load(actor).get("friends", {})) if action in (self.entries, self.rescue) else set()
+            reads_friends = action in (self.entries, self.rescue, self.logs)
+            friends = set(state.load(actor).get("friends", {})) if reads_friends else set()
             ids = tuple(sorted({actor, owner} | friends))
             with self.atomic(player_ids=ids, shared_keys=(RANK_KEY,)) as unit:
                 player = unit.players[actor]
@@ -142,14 +152,26 @@ class RaidBattles(QuestBattleFormation):
                 player.update(prepared)
                 self.ledger(player)
                 self.rollover(player)
-                if action in (self.entries, self.rescue) and not set(player.get("friends", {})) <= set(ids):
+                if reads_friends and not set(player.get("friends", {})) <= set(ids):
                     raise ValueError("friends changed concurrently; retry")
                 if owner != actor:
                     self.require_friend(player, unit.players[owner])
                 payload = action(player, params, rows=unit.players, ranks=unit.records)
                 sync_action_point_timers(player, int(self.clock()))
             return response_shapes.success(api, deepcopy(payload))
-        except (ValueError, state.StateConflictError) as exc:
+        except RaidStateChanged as exc:
+            payload = dict(exc.payload)
+            if action == self.execute:
+                # BattleLogManager checks key presence before parsing a feed or
+                # subtracting local BP. Keep #142's recoverable envelope too.
+                payload["warning"] = str(exc)
+            return self.service._failure(api, str(exc), payload=payload)
+        except state.StateConflictError as exc:
+            if action == self.execute and self.combat_mode == SkillBattleMode.RAID_BOSS:
+                message = "raid state changed concurrently; refresh the boss list"
+                return self.service._failure(api, message, payload={"warning": message})
+            return self.service._failure(api, str(exc))
+        except ValueError as exc:
             return self.service._failure(api, str(exc))
 
     @staticmethod
@@ -227,6 +249,8 @@ class RaidBattles(QuestBattleFormation):
         ledger["encounters"][boss] = dict(index=self.advance_index(ledger), level=level,
             hp=hp, maxHp=hp, limitDate=int(self.clock()) + integer(row["limitTime"], 1))
         ledger["activeBoss"] = boss
+        self.append_log(ledger, dict(date=int(self.clock()), action="Encount",
+            **{"from": {"name": player["entity"]["username"]}, "to": {"name": row["name"]}}))
 
     def active(self, player: dict) -> tuple[str, dict] | None:
         ledger = self.ledger(player)
@@ -241,11 +265,18 @@ class RaidBattles(QuestBattleFormation):
         if not active or self.status(active[1], int(self.clock())) != "alive":
             raise ValueError("no active raid to request rescue")
         active[1]["rescue"] = True
+        recipients = active[1].setdefault("rescueRecipients", {})
         friends = {}
         for pid, friend in (rows or {}).items():
-            if pid != player["entity"]["playerId"]:
+            if pid != player["entity"]["playerId"] and pid in player.get("friends", {}):
                 self.require_friend(player, friend)
                 friends[pid] = {}
+                if pid not in recipients:
+                    self.append_log(self.ledger(friend), dict(date=int(self.clock()), action="ReceiveRescue",
+                        **{"from": {"name": player["entity"]["username"]},
+                           "to": {"name": self.definition("raidBoss", active[0])["name"]}}),
+                        owner=player["entity"]["playerId"])
+                    recipients[pid] = True  # Per encounter, not per attack index / HTTP retry.
         return friends
 
     def wrapper(self, player: dict, boss: str, current: dict) -> dict:
@@ -278,29 +309,67 @@ class RaidBattles(QuestBattleFormation):
         for boss, current in self.ledger(owner)["encounters"].items():
             if current["index"] == index:
                 return boss, current
-        raise ValueError("raid entry changed; refresh the boss list")
+        raise RaidStateChanged("raid entry changed concurrently; refresh the boss list")
 
     def detail(self, player: dict, params: dict, *, rows: dict | None = None, **_: Any) -> dict:
         entry = mapping(params.get("entry"))
         owner = (rows or {player["entity"]["playerId"]: player}).get(entry.get("owner"))
         if owner is None:
             raise ValueError("raid owner is unavailable")
-        boss, current = self.find(owner, self.index(owner, entry))
+        try:
+            boss, current = self.find(owner, self.index(owner, entry))
+        except RaidStateChanged as exc:
+            # RaidBossBattleInfoList's original OWNERACCEPT path returns to the
+            # list when ownerInfo exists and raidBossInfo is empty. Never
+            # substitute a different encounter behind the stale entry.
+            raise RaidStateChanged(str(exc), now=int(self.clock()), ownerInfo=self.owner(owner),
+                                   playersInfo={}, raidBossInfo={}) from exc
         return dict(now=int(self.clock()), ownerInfo=self.owner(owner),
                     playersInfo=deepcopy(current.get("participants", {})),
                     raidBossInfo=self.boss_info(self.definition("raidBoss", boss), current, int(self.clock())))
 
-    def logs(self, player: dict, params: dict, **_: Any) -> dict:
-        results = {}
-        for index, receipt in enumerate(list(self.ledger(player)["receipts"].values())[-100:]):
-            log = receipt["feed"]["log"]
-            defender = receipt["feed"]["information"]["defender"]
-            results[str(index)] = {"date": int(log["time"]), "action": "Result",
-                "from": {"name": log["attackerName"]},
-                "to": {"name": self.definition("raidBoss", log["defenderId"])["name"]},
-                "values": {"damage": defender["initHp"] - defender["hp"]},
-                "punish": log["winner"] == "attacker"}
-        return results
+    def result_log(self, feed: dict) -> dict:
+        log, defender = feed["log"], feed["information"]["defender"]
+        return {"date": int(log["time"]), "action": "Result",
+            "from": {"name": log["attackerName"]},
+            "to": {"name": self.definition("raidBoss", log["defenderId"])["name"]},
+            "values": {"damage": defender["initHp"] - defender["hp"]},
+            "punish": log["winner"] == "attacker"}
+
+    def history(self, ledger: dict) -> list[dict]:
+        if "logs" not in ledger:
+            # One-time migration preserves old attack history; no invented
+            # encounter/rescue dates for pre-journal saves.
+            # Storage sorts object keys, so receipt insertion order is not a
+            # timeline. For legacy same-second ties use owner/numeric entry.
+            receipts = sorted(ledger["receipts"].items(), key=lambda pair: (
+                int(pair[1]["feed"]["log"]["time"]), pair[0].rpartition(":")[0],
+                int(pair[0].rpartition(":")[2])))
+            ledger["logs"] = [{"payload": self.result_log(r["feed"])}
+                              for _, r in receipts[-LOG_LIMIT:]]
+        return ledger["logs"]
+
+    def append_log(self, ledger: dict, payload: dict, *, owner: str | None = None) -> None:
+        events = self.history(ledger)
+        events.append(dict(payload=deepcopy(payload), **({"owner": owner} if owner else {})))
+        del events[:-LOG_LIMIT]
+
+    def logs(self, player: dict, params: dict, *, rows: dict | None = None, **_: Any) -> dict:
+        events = self.history(self.ledger(player))
+        visible = []
+        for order, event in enumerate(events):
+            owner = event.get("owner")
+            if owner:
+                friend = (rows or {}).get(owner)
+                if (owner not in player.get("friends", {}) or friend is None
+                        or not friend.get("entity", {}).get("created")
+                        or player["entity"]["playerId"] not in friend.get("friends", {})):
+                    continue
+            visible.append((event["payload"]["date"], order, event["payload"]))
+        # PC sorts numeric root keys ascending, not by date. Key 0 is newest;
+        # commit order breaks same-second ties. Internal owner never reaches wire.
+        visible.sort(key=lambda row: (row[0], row[1]), reverse=True)
+        return {str(i): deepcopy(row[2]) for i, row in enumerate(visible)}
 
     def remove(self, player: dict, params: dict, **_: Any) -> dict:
         entry = params.get("entry", {"owner": params.get("ownerId"), "index": params.get("index")})
@@ -333,10 +402,22 @@ class RaidBattles(QuestBattleFormation):
             self.require_friend(player, owner)
         index, ledger = self.index(owner, entry), self.ledger(player)
         key = str(index) if owner_id == actor else f"{owner_id}:{index}"
+        operation = params.get("operationId")
+        if operation is not None and (not isinstance(operation, str)
+                or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", operation)):
+            raise ValueError("invalid raid operationId")
+        intent = [owner_id, index, deck_index]
+        operations = ledger.get("operations", {})
+        if operation in operations and operations[operation] != intent:
+            raise ValueError("raid operationId was reused for a different entry")
+        if operation is not None and operation not in operations and len(operations) >= 10000:
+            raise ValueError("raid operation history is full")
         previous = ledger["receipts"].get(key)
         if previous:
             if previous["deckIndex"] != deck_index:
                 raise ValueError("raid retry uses a different deck")
+            if operation is not None:
+                ledger.setdefault("operations", {})[operation] = intent
             return deepcopy(previous["feed"])
         if len(ledger["receipts"]) >= 10000:
             raise ValueError("raid receipt history is full")
@@ -344,8 +425,10 @@ class RaidBattles(QuestBattleFormation):
         if owner_id != actor and not current.get("rescue"):
             raise ValueError("owner has not requested rescue")
         now = int(self.clock())
-        if self.status(current, now) != "alive":
-            raise ValueError("raid is defeated or escaped")
+        status = self.status(current, now)
+        if status != "alive":
+            raise RaidStateChanged("raid is defeated; refresh the boss list" if status == "punish"
+                                   else "raid escaped or countdown expired; refresh the boss list")
         row = self.definition("raidBoss", boss)
         cost = integer(row["costBp" if owner_id == actor else "costBpFriend"], 1)
         if integer(player["actionPoints"]["battlePoint"]["point"]) < cost:
@@ -407,6 +490,9 @@ class RaidBattles(QuestBattleFormation):
             transition["rankingBefore"] = deepcopy((ranks[RANK_KEY] or {}).get("players", {}).get(actor))
             self.record_score(player, score, now, ranks)
             transition["rankingAfter"] = deepcopy(ranks[RANK_KEY]["players"][actor])
+        self.append_log(ledger, self.result_log(feed))
+        if operation is not None:
+            ledger.setdefault("operations", {})[operation] = intent
         ledger["receipts"][key] = {"deckIndex": deck_index, "feed": deepcopy(feed), "transition": transition}
         return deepcopy(feed)
 
