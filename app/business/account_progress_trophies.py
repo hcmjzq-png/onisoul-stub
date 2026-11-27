@@ -15,6 +15,7 @@ from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
 from app.business.rpc_identity import operation_id
+from app.business.story_completion_facts import story_quest_clear_times
 from app.business.trophy_rewards import inventory_status
 
 
@@ -26,10 +27,10 @@ class AccountProgressTrophies(PlayerServices):
                "raidBossKill": ("localRaidV1", "records", "totalWin"),
                "errantryTimes": ("counters", "errantryTimes"),
                "onikujiTimes": ("ordinaryLotteryV1", "drawCount")}
+    FACT_SOURCES = {"storyQuestClearTimes": story_quest_clear_times}
     UNAVAILABLE = {
         "entryTurfWarTimes": "normal turf-war enrollment/count production is not implemented",
         "entryStrategyTimes": "normal strategy enrollment/count production is not implemented",
-        "storyQuestClearTimes": "normal story-clear settlement/count production is not implemented",
         "randomQuestClearTimes": "original trophy setting has zero active tiers",
         "maxCastleGrade": "original trophy setting and native category list do not enable this category",
     }
@@ -72,7 +73,7 @@ class AccountProgressTrophies(PlayerServices):
         return stored
 
     def rules(self, category: str = CATEGORY) -> list[dict]:
-        if category not in self.CATEGORIES:
+        if category not in (*self.CATEGORIES, *self.FACT_SOURCES):
             raise ValueError("no stub response: trophy gameplay counter is not available")
         setting = self.table("trophy_setting").get(category)
         if not isinstance(setting, dict) or setting.get("access") != "mypage":
@@ -104,6 +105,8 @@ class AccountProgressTrophies(PlayerServices):
         return len(keys)
 
     def score(self, player: dict, category: str) -> int:
+        if category in self.FACT_SOURCES:
+            return self.FACT_SOURCES[category](player)
         path = ("entity", "level") if category == self.CATEGORY else self.SOURCES[category]
         value = player
         for key in path:
@@ -115,7 +118,7 @@ class AccountProgressTrophies(PlayerServices):
     def progress(self, player: dict, params: dict) -> dict:
         result = {}
         settings = self.table("trophy_setting")
-        for category in self.CATEGORIES:
+        for category in (*self.CATEGORIES, *self.FACT_SOURCES):
             if category not in settings:
                 continue
             rows = self.rules(category)
@@ -132,7 +135,7 @@ class AccountProgressTrophies(PlayerServices):
 
     def require_category(self, params: dict) -> str:
         category = params.get("category")
-        if category not in self.CATEGORIES:
+        if category not in (*self.CATEGORIES, *self.FACT_SOURCES):
             if isinstance(category, str) and category in self.UNAVAILABLE:
                 raise ValueError("no stub response: " + self.UNAVAILABLE[category])
             raise ValueError("no stub response: trophy gameplay counter is not available")
