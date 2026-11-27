@@ -224,3 +224,24 @@ def record_ordinary_episode(player: dict, quest: int, chapter: int, now: int) ->
                 quest=quest, chapter=chapter, areaRunIds=runs, createdAt=now)
     ledger["events"][event_id] = deepcopy(fact)
     return fact
+
+
+def record_ordinary_area(player: dict, run: dict, receipt_id: str, now: int) -> dict:
+    """Internal local-policy fact, emitted only by validated normal settlement."""
+    if run.get("status") not in ("completed", "claimed") or not _location(run) or not receipt_id:
+        raise ValueError("ordinary area fact requires committed settlement")
+    quest, chapter, area = _location(run)
+    identity = f"ordinary_story:area:{quest}:{chapter}:{area}:{run['runId']}"
+    ledger = player.setdefault(KEY, dict(schemaVersion=1, events={}))
+    return ledger["events"].setdefault(identity, dict(eventId=identity, proofVersion=PROOF_VERSION,
+        source="ordinary_story", unit="area", questType="story", quest=quest, chapter=chapter, area=area,
+        runId=run["runId"], receiptId=receipt_id, createdAt=now))
+
+
+def record_ordinary_quest(player: dict, quest: int, now: int) -> dict | None:
+    if not all(episode_complete(player, quest, c) for c in range(1, 6)):
+        return None
+    identity = f"ordinary_story:quest:{quest}"
+    ledger = player.setdefault(KEY, dict(schemaVersion=1, events={}))
+    return ledger["events"].setdefault(identity, dict(eventId=identity, proofVersion=PROOF_VERSION,
+        source="ordinary_story", unit="quest", questType="story", quest=quest, createdAt=now))

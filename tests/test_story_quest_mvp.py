@@ -254,7 +254,7 @@ class StoryMvpTests(StoryHarness):
         self.session, _ = self.service._issue_login("story-mvp")
         before = self.saved()
         with patch.object(self.story.raids, "advance") as discover, patch(
-                "app.business.story_quest.randbelow", side_effect=AssertionError("new encounter")):
+            "app.business.story_quest.token_hex", side_effect=AssertionError("new encounter seed")):
             restored = self.okay(self.step(15, "a" * 32, runId=original["runId"]))
             after = self.saved()
             self.now += 60
@@ -280,7 +280,7 @@ class StoryMvpTests(StoryHarness):
         self.now += 245
         before = self.saved()
         with patch.object(self.story.raids, "advance") as discover, patch(
-                "app.business.story_quest.randbelow", side_effect=AssertionError("new encounter")):
+            "app.business.story_quest.token_hex", side_effect=AssertionError("new encounter seed")):
             restored = self.okay(self.step(15, "a" * 32))
             after = self.saved()
             self.assertEqual(restored["executeInfo"]["missionPoint"], 2.0)

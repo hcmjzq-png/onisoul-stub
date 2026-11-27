@@ -112,23 +112,27 @@ def battle_record(player: dict, feed: dict, max_attack: int) -> dict:
     """Report this battle's metrics; only wins/streak use unique valid receipts."""
     saved = _mapping(player.get("storyQuestMvpV1"))
     history, seen = [], set()
-    for encounter, record in _mapping(saved.get("encounterRecords")).items():
+    for order, (encounter, record) in enumerate(_mapping(saved.get("encounterRecords")).items(), 1):
         outcome = _historical_outcome(_mapping(_mapping(record).get("battle")).get("feed"))
         if outcome:
-            history.append(outcome)
+            history.append((outcome[0], _mapping(record).get("historySequence", order), outcome[1]))
             seen.add(str(encounter))
     for run in _mapping(saved.get("runs")).values():
         run = _mapping(run)
         encounter = run.get("encounterId")
         outcome = _historical_outcome(_mapping(run.get("battle")).get("feed"))
         if outcome and encounter is not None and str(encounter) not in seen:
-            history.append(outcome)
+            history.append((outcome[0], len(history)+1, outcome[1]))
             seen.add(str(encounter))
+    for encounter, outcome in _mapping(saved.get("archivedBattleOutcomes")).items():
+        if str(encounter) not in seen and isinstance(outcome, (list, tuple)) and len(outcome) == 3:
+            history.append(tuple(outcome))
     # Legacy run-only receipts can predate encounterRecords. Their storage
     # location must not turn an old loss into the latest streak decision.
-    history.sort(key=lambda outcome: outcome[0])
-    total_win, consecutive_win = 0, 0
-    for _, winner in [*history, (0, feed["log"]["winner"])]:
+    history.sort(key=lambda outcome: outcome[:2])
+    archived = _mapping(saved.get("archivedBattles"))
+    total_win, consecutive_win = archived.get("totalWin", 0), archived.get("consecutiveWin", 0)
+    for _, _, winner in [*history, (0, 0, feed["log"]["winner"])]:
         won = winner == "attacker"
         total_win += int(won)
         consecutive_win = consecutive_win + 1 if won else 0

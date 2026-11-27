@@ -253,7 +253,8 @@ class StoryRaidNoticeTests(PlaytestAHarness):
         self.assertEqual(self.paid()["eventInfo"]["eventType"], 7)
         self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
         self.okay(self.query("checkCompleteQuestEx"))
-        self.update(lambda p: p[KEY]["completions"].update({f"1_{a}": dict(issuedId="fixture-unlock") for a in range(2, 11)}))
+        self.update(lambda p: p[KEY]["completions"].update({f"1_{a}": dict(
+            runId=f"fixture:1:{a}", issuedId=f"story-complete:fixture:1:{a}") for a in range(2, 11)}))
         self.relogin()
         before = self.saved()
         self.okay(self.query("getChapterData", dict(PARAMS, chapterId=2)))
