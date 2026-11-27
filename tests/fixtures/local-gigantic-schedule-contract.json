@@ -1,0 +1,8 @@
+{
+  "provenance": "本服兼容策略；eventId/operationId 为内部身份，待验证原PC批次回归；成功/拒绝/重复报名由专项请求重放留样",
+  "entryRequest": {"api": "giganticRaidBoss/entryGiganticRaidBoss", "eventId": "<event-1>"},
+  "entrySuccess": {"succeeded": true, "eventId": "<event-1>"},
+  "businessRejection": {"succeeded": false, "recoverable": true, "errorCode": "business_rejected", "message": "操作未完成：gigantic raid requires unlockGiganticRaidBoss"},
+  "entryReplay": {"succeeded": true, "eventId": "<event-1>"},
+  "portalStartRequest": {"action": "start", "operationId": "00000000000000000000000000000001", "expectedEventId": null, "boss": "giganticRaidBoss_00016_01", "durationSeconds": 1800}
+}

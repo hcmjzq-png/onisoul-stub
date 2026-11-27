@@ -19,10 +19,12 @@ class Window:
     close: int
     result_close: int
     boss: str
+    event_id: str = ""
+    source: str = "schedule"
 
     @property
     def id(self) -> str:
-        return str(self.start)
+        return self.event_id or str(self.start)
 
     def status(self, now: int | float) -> str | None:
         if self.start <= now < self.end:
@@ -95,3 +97,34 @@ class GiganticSchedule:
             if w.status(now):
                 return w
         return None
+
+    def current_window(self, store: dict, now: int | float) -> Window | None:
+        """One provider for admission, battle and reads; controls never cross instances.
+
+        Control and event snapshots live in the raid shared record, under its
+        existing transaction lock. A sealed scheduled event cannot be reopened
+        by clearing an override during that same daily slot.
+        """
+        control = store.get("localControl", {})
+        if (os.environ.get("ONI_ENVIRONMENT") == "local-test"
+                and os.environ.get("ONI_INSTANCE_ID")
+                and control.get("instanceId") == os.environ["ONI_INSTANCE_ID"]
+                and control.get("active")):
+            event = store.get("events", {}).get(control["eventId"])
+            window = event_window(event) if event else None
+            return window if window and window.status(now) else None
+        window = self.current(now)
+        event = store.get("events", {}).get(window.id) if window else None
+        if event and event.get("sealed"):
+            window = event_window(event)
+            return window if window.status(now) else None
+        return window
+
+
+def event_window(event: dict) -> Window:
+    return Window(event["start"], event["end"], event["close"], event["resultClose"],
+                  event["definition"]["id"], event["id"], event.get("source", "schedule"))
+
+
+def event_order(event: dict) -> tuple[int, int]:
+    return event["start"], event.get("sequence", 0)

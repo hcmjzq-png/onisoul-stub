@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import ParcelPanel from './ParcelPanel.vue'
+import GiganticPanel from './GiganticPanel.vue'
 
 interface News { id: number; title: string; excerpt: string; body: string; category: string; status: string; pinned: number | boolean; created_at: string; updated_at: string; published_at: string | null; preview: number }
 interface Page<T> { items: T[]; total: number; page: number; size: number }
@@ -17,7 +18,7 @@ interface Overview {
 interface Player { account_key: string; player_id: string; created_at: number; last_seen: number; updated_at: number | null }
 
 const path = ref(location.pathname), session = ref<Session | null>(null), sessionReady = ref(false)
-const config = ref({ preview: false, local_parcels: false, cloud_parcels: false, download_url: '' })
+const config = ref({ preview: false, local_parcels: false, cloud_parcels: false, local_gigantic: false, download_url: '' })
 const parcelsEnabled = computed(() => config.value.local_parcels || config.value.cloud_parcels)
 const parcelEnvironment = computed(() => config.value.local_parcels ? '本地测试服' : '云端正式服')
 const publicNews = ref<Page<News>>({ items: [], total: 0, page: 1, size: 6 })
@@ -39,6 +40,7 @@ const navItems = computed(() => [
   { key: 'overview', label: '运行概览', icon: 'grid' },
   { key: 'players', label: '玩家查询', icon: 'users' },
   ...(parcelsEnabled.value ? [{ key: 'parcels', label: '包裹发放', icon: 'download' }] : []),
+  ...(config.value.local_gigantic ? [{ key: 'gigantic', label: '巨恶热控', icon: 'clock' }] : []),
   { key: 'announcements', label: '公告管理', icon: 'news' },
   { key: 'services', label: '服务状态', icon: 'server' },
 ])
@@ -86,7 +88,7 @@ async function loadPlayers(page = 1) {
   catch (err) { playerData.value = { items: [], total: 0, page: 1, size: 20 }; playerError.value = (err as Error).message }
 }
 async function refresh() {
-  if (refreshing.value || !session.value || !isAdmin.value || section.value === 'parcels') return
+  if (refreshing.value || !session.value || !isAdmin.value || ['parcels', 'gigantic'].includes(section.value)) return
   refreshing.value = true; error.value = ''
   const requestedSection = section.value
   try {
@@ -104,7 +106,7 @@ async function login(preview = false) {
       method: 'POST', ...(preview ? {} : { body: JSON.stringify(loginForm) }),
     })
     loginForm.password = ''
-    if (section.value !== 'parcels') navigate('/admin')
+    if (!['parcels', 'gigantic'].includes(section.value)) navigate('/admin')
   }
   catch (err) { error.value = (err as Error).message }
   finally { busy.value = false }
@@ -220,9 +222,11 @@ onUnmounted(() => { clearInterval(timer); clearTimeout(messageTimer); window.rem
           <div><h1>包裹发放</h1><p>{{ parcelsEnabled ? `将多种奖励放入一个包裹，发给${parcelEnvironment}角色。` : '此后台尚未启用包裹发放。' }}</p></div>
           <span v-if="parcelsEnabled" class="environment-badge"><span class="live-dot"></span>{{ parcelEnvironment }}</span>
         </div>
+        <div v-else-if="section === 'gigantic'" class="admin-page-heading"><div><h1>巨恶热控</h1><p>在本地测试服随时开场、切换首领或结束活动。</p></div></div>
         <div v-else class="admin-page-heading"><div><p class="admin-eyebrow">{{ section === 'announcements' ? 'CONTENT MANAGEMENT' : section === 'players' ? 'PLAYER DIRECTORY' : section === 'services' ? 'SERVICE HEALTH' : 'PROJECT OVERVIEW' }}</p><h1>{{ currentTitle }}</h1><p>{{ section === 'announcements' ? '写下新的进展，让每一次更新被看见。' : section === 'players' ? '只读查看账号与角色，不修改游戏存档。' : section === 'services' ? '从代理到 Stub，查看当前服务的连接状态。' : '从这里，掌握项目的每一次心跳。' }}</p></div><button v-if="section === 'announcements'" class="primary-button" @click="editNews()"><Icon name="plus" :size="17" />新建公告</button><button v-else class="secondary-button" :disabled="refreshing" @click="refresh()"><Icon name="refresh" :size="16" :class="{ spinning: refreshing }" />{{ refreshing ? '刷新中' : '刷新数据' }}</button></div>
 
         <ParcelPanel v-if="section === 'parcels' && parcelsEnabled" :api="api" :environment="parcelEnvironment" />
+        <GiganticPanel v-else-if="section === 'gigantic' && config.local_gigantic" :api="api" />
         <template v-else-if="section === 'overview'">
           <div v-if="!overview" class="admin-loading"><span class="loading-ring"></span>正在读取当前主机与项目数据…</div>
           <template v-else>

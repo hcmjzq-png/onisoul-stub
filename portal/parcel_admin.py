@@ -136,23 +136,7 @@ class LocalParcelAdmin(ParcelAdmin):
 
     @classmethod
     def from_profile(cls):
-        profile_path = Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json"
-        settings = json.loads(profile_path.read_text(encoding="utf-8-sig"))
-        repo = Path(settings["repo"]).resolve()
-        for name in ("app", "tools.game_environments"):
-            module = sys.modules.get(name)
-            if module and not Path(module.__file__).resolve().is_relative_to(repo):
-                raise RuntimeError("游戏模块须从当前本地测试服务端加载")
-        sys.path.insert(0, str(repo))
-        from tools.game_environments import Environments
-
-        manager = Environments(profile_path)
-        local = manager.local_env()
-        if (local["ONI_DB_HOST"], local["ONI_DB_PORT"], local["ONI_DB_NAME"]) != (
-                "127.0.0.1", "3307", "onisoul_local_test"):
-            raise RuntimeError("发包面板须使用现有本地测试数据库")
-        os.environ.update(local)
-        os.environ["STUB_PORT"] = "18081"
+        manager, local = local_target()
         return cls(manager, Path(local["ONI_TABLE_DIR"]), Path(local["ONI_PC_WEB_DIR"]))
 
     def __init__(self, manager, tables: Path, web: Path):
@@ -161,9 +145,35 @@ class LocalParcelAdmin(ParcelAdmin):
         super().__init__(tables, web)
 
     def validate_target(self):
-        from tools.game_environments import get_json, validate_health
+        validate_local_target(self.manager)
 
-        validate_health(get_json(18081, timeout=3), "local-test", self.manager.settings["local_instance"])
+
+def local_target():
+    """Shared fail-closed profile gate for local administrative tools."""
+    profile_path = Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json"
+    settings = json.loads(profile_path.read_text(encoding="utf-8-sig"))
+    repo = Path(settings["repo"]).resolve()
+    for name in ("app", "tools.game_environments"):
+        module = sys.modules.get(name)
+        if module and not Path(module.__file__).resolve().is_relative_to(repo):
+            raise RuntimeError("游戏模块须从当前本地测试服务端加载")
+    sys.path.insert(0, str(repo))
+    from tools.game_environments import Environments
+
+    manager = Environments(profile_path)
+    local = manager.local_env()
+    if (local["ONI_DB_HOST"], local["ONI_DB_PORT"], local["ONI_DB_NAME"]) != (
+            "127.0.0.1", "3307", "onisoul_local_test"):
+        raise RuntimeError("发包面板须使用现有本地测试数据库")
+    os.environ.update(local)
+    os.environ["STUB_PORT"] = "18081"
+    return manager, local
+
+
+def validate_local_target(manager):
+    from tools.game_environments import get_json, validate_health
+
+    validate_health(get_json(18081, timeout=3), "local-test", manager.settings["local_instance"])
 
 
 class CloudParcelAdmin(ParcelAdmin):

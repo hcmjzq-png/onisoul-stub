@@ -26,7 +26,7 @@ from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks
 from app import db, environment, paths, sessions, state
 from app.business import decks, mission_validation, placeholders, response_shapes
 from app.business.mission_chain import (
-    DEFAULT_BUTTON_BITS, FRIEND_TUTORIAL, SCREENSHOT_BIT, WIRE_BUTTON_MASK, MissionChain, SYSTEM_MISSION,
+    DEFAULT_BUTTON_BITS, FRIEND_TUTORIAL, SCREENSHOT_BIT, WIRE_BUTTON_MASK, MissionChain, SYSTEM_MISSION, UNLOCK_BITS,
 )
 from app.business.registry import Registry
 from app.business.player_services import PlayerServices, integer
@@ -976,6 +976,12 @@ class GameplayService:
 
     def _unlock_bits(self, player: dict[str, Any]) -> int:
         bits = DEFAULT_BUTTON_BITS | self.missions.unlock_bits(player["missions"])
+        # Disabled original mission 503 cannot wake normally. A server-created
+        # open-event eligibility receipt projects its compatibility permission;
+        # base town permissions still come from missions, never cached bits.
+        from app.business.gigantic_eligibility import unlocked
+        if unlocked(player, bits):
+            bits |= UNLOCK_BITS["unlockGiganticRaidBoss"]
         if integer(player["entity"].get("level", 1), 1) >= 10:
             bits |= SCREENSHOT_BIT
         # unlockBits is a derived cache, never a second source of permissions.
