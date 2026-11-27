@@ -141,8 +141,10 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
             from app.business.player_services import integer
             return integer(player["resources"][target]["amount"])
         raise ValueError(f"unsupported mission predicate: {kind}")
-    if grade != "any" or level != "any":
-        raise ValueError("building grade/level mission checks are not implemented")
+    minimum_grade = -1 if grade == "any" else int(grade)
+    minimum_level = -1 if level == "any" else int(level)
+    if kind == "categoryGradeCount" and player["entity"].get("currentMapKey") in (None, "", "none"):
+        return 0
     count = 0
     for record in player["buildings"].values():
         if record.get("status") == "building":
@@ -156,9 +158,21 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
                 continue
         type_id = record.get("buildingTypeId")
         if kind == "totalBuildingCount":
+            # bundle: PoliticMissionConditionOne.gafGetTotalBuildingCount only
+            # passes target to UserStatus.getBuildingCount; grade/level unused.
             count += int(type_id == target)
         elif (record.get("deployedMapKey") == player["entity"].get("currentMapKey")
               and (buildings.get(type_id) or {}).get("category") == target):
+            from app.business.player_services import integer
+
+            # bundle: PoliticBuildingList.cs:397-428. A higher grade counts
+            # even below the requested level; level only breaks grade ties.
+            actual_grade = integer(buildings[type_id].get("grade"), 1) if minimum_grade != -1 else -1
+            if minimum_grade != -1 and actual_grade < minimum_grade:
+                continue
+            if (minimum_level != -1 and (minimum_grade == -1 or actual_grade == minimum_grade)
+                    and integer(record.get("level"), 1) < minimum_level):
+                continue
             count += 1
     return count
 

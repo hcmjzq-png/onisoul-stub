@@ -223,8 +223,10 @@ class NormalVsTests(TestCase):
     def test_retries_cannot_change_target_and_new_intent_requires_refresh(self):
         self.call(self.vs.execute, self.request())
         before = deepcopy(self.rows)
-        for req in (self.request(rivalId="outsider"), self.request("operation_00000002")):
-            self.assertIn("errorReason", self.call(self.vs.execute, req))
+        self.assertIn("errorReason", self.call(self.vs.execute, self.request(rivalId="outsider")))
+        refused = self.call(self.vs.execute, self.request("operation_00000002"))
+        self.assertTrue(refused["recoverable"])
+        self.assertNotIn("errorReason", refused)
         self.assertEqual(self.rows, before)
         self.call(self.vs.rivals)
         self.assertNotIn("errorReason", self.call(self.vs.execute, self.request("operation_00000002")))
@@ -271,7 +273,7 @@ class NormalVsTests(TestCase):
                 self.assertIn("errorReason", self.call(self.vs.execute, req))
                 self.assertEqual((self.rows, self.records), before)
         self.now += 601
-        self.assertIn("errorReason", self.call(self.vs.execute, self.request()))
+        self.assertEqual(self.call(self.vs.execute, self.request())["errorCode"], "vs_match_refresh_required")
 
     def test_defense_wins_ties_and_missing_slots_use_current_owned_deck(self):
         self.rows["actor"]["characters"] = deepcopy(self.rows["rival"]["characters"])
@@ -398,13 +400,14 @@ class NormalVsTests(TestCase):
             self.rows["actor"]["localVsV1"]["matching"][pid] = dict(expires=self.now + 600)
             before = deepcopy((self.rows, self.records))
             result = self.call(self.vs.execute, self.request(rivalId=pid))
-            self.assertIn("neighboring country", result["errorReason"])
+            self.assertEqual(result["errorCode"], "vs_match_refresh_required")
+            self.assertNotIn("errorReason", result)
             self.assertEqual((self.rows, self.records), before)
 
     def test_country_change_after_matching_is_checked_again_at_settlement(self):
         self.rows["rival"]["entity"]["country"] = "country30"
         before = deepcopy((self.rows, self.records))
-        self.assertIn("neighboring country", self.call(self.vs.execute, self.request())["errorReason"])
+        self.assertEqual(self.call(self.vs.execute, self.request())["errorCode"], "vs_match_refresh_required")
         self.assertEqual((self.rows, self.records), before)
 
     def enable_bots(self):

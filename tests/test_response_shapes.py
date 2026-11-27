@@ -96,6 +96,9 @@ class ResponseShapeTest(unittest.TestCase):
                     self.assertIn("errorReason", body)
                     self.assertNotIn("enable", body)
                     continue  # Denials contain no fabricated privileged result.
+                if api in placeholders.RECOVERABLE_WRITES:
+                    self.assertIn("errorReason", body)  # no authenticated session
+                    continue  # Refusals must not publish fabricated success data.
                 for field in contract.response(api):
                     key, typ = field["key"], field["type"]
                     if (

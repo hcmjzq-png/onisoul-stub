@@ -24,6 +24,7 @@ from app.business.collection_rewards import CollectionServices
 from app.business.combat_rules import POSITIONS
 from app.business.decks import character_id
 from app.business.item_delivery import ItemDelivery
+from app.business.mission_chain import MissionChain, UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import MAX_DURABLE_STAT
@@ -36,6 +37,10 @@ RESOURCES = ("gold", "food", "wood", "iron")
 SEQUENCE = ("normal_vs_v1", "sequence")
 UNDONE = "normalVsUndoneV1"
 BOT_PREFIX = "local-vs-bot-"
+
+
+class MatchRefreshRequired(ValueError):
+    """Local compatibility error; never sent through the native fatal filter."""
 
 
 class NormalVs(VsFormation):
@@ -106,10 +111,33 @@ class NormalVs(VsFormation):
                     player = unit.players[actor]
                     player.update(self.service._prepare_state(player, actor))
                     self.ledger(player)
+                    if action in (self.self_record, self.rivals, self.execute, self.claim):
+                        self.require_unlocked(player)
                     payload = action(player, params, rows=unit.players, records=unit.records)
             return response_shapes.success(api, deepcopy(payload))
+        except MatchRefreshRequired as exc:
+            # Same recoverable envelope as PR #142/#159/#160. PC's patched
+            # dispatcher clones a callback-local errorReason AFTER GameRestarter.
+            return response_shapes.success(api, dict(succeeded=False, recoverable=True,
+                errorCode="vs_match_refresh_required", message=str(exc)))
         except (ValueError, state.StateConflictError) as exc:
             return self.service._failure(api, str(exc))
+
+    def require_unlocked(self, player: dict) -> None:
+        # Real saves derive permission from mission states, never a client bit.
+        # Match the existing admission policy for model-less historical fixtures.
+        if "missions" in player:
+            derive = getattr(self.service, "_unlock_bits", None)
+            bits = derive(player) if callable(derive) else MissionChain(self.service.catalog).unlock_bits(player["missions"])
+            unlocked = bool(bits & UNLOCK_BITS["unlockVsBattle"])
+        elif "unlockBits" in player:
+            unlocked = bool(integer(player["unlockBits"]) & UNLOCK_BITS["unlockVsBattle"])
+        elif isinstance(player.get("unlocks"), dict):
+            unlocked = player["unlocks"].get("unlockVsBattle") in (True, 1)
+        else:
+            return
+        if not unlocked:
+            raise ValueError("请先完成主城任务，解锁普通合战（unlockVsBattle）。")
 
     def ledger(self, player: dict) -> dict:
         if not player.get("entity", {}).get("created"):
@@ -395,12 +423,14 @@ class NormalVs(VsFormation):
             return deepcopy(previous["feed"])
         matching = data.get("matching", {}).get(rival)
         if not matching or matching["expires"] <= self.clock() or matching.get("consumed"):
-            raise ValueError("opponent expired or already challenged; refresh opponents")
-        other = deepcopy(matching.get("bot")) if is_bot else rows[rival]
-        if not isinstance(other, dict):
-            raise ValueError("local robot matching snapshot required; refresh opponents")
+            raise MatchRefreshRequired("对手匹配已过期或已挑战，请刷新对手列表后重试。")
+        other = deepcopy(matching.get("bot")) if is_bot else rows.get(rival)
+        if not isinstance(other, dict) or not other.get("entity", {}).get("created"):
+            raise MatchRefreshRequired("对手状态已更新，请刷新对手列表后重试。")
         if not self.neighbor(player, other):
-            raise ValueError("ordinary battle requires a neighboring country opponent; refresh opponents")
+            raise MatchRefreshRequired("对手已变更国家，请刷新对手列表后重试。")
+        if not any(cid != "empty" for cid in other.get("decks", {}).get("defense", {}).get("0", {}).get("ids", {}).values()):
+            raise MatchRefreshRequired("对手防守编队已更新，请刷新对手列表后重试。")
         self.ledger(other)
         costs = self.costs(player, index)
         for key, count in costs.items():
