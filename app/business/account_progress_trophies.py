@@ -66,6 +66,9 @@ class AccountProgressTrophies(PlayerServices):
         stored = player.get("accountProgress", {})
         if (not isinstance(stored, dict) or not isinstance(stored.get("trophyClaims", {}), dict)
                 or type(stored.get("levelTrophyNoticeSeen", False)) is not bool
+                or not isinstance(stored.get("trophyNoticesV1", {}), dict)
+                or any(not isinstance(key, str) or value is not True
+                       for key, value in stored.get("trophyNoticesV1", {}).items())
                 or not isinstance(stored.get("trophyOperationsV1", {}), dict)):
             raise ValueError("no stub response: invalid trophy ledger; migration required")
         # Existing stub saves predate trophy awards. An absent ledger starts empty;
@@ -124,10 +127,12 @@ class AccountProgressTrophies(PlayerServices):
             rows = self.rules(category)
             count = self.completed(player, rows)
             qualified = count < len(rows) and self.score(player, category) >= integer(rows[count]["clearAmount"], 1)
-            # Retain the existing first-level popup policy. Counter categories
-            # use the original list; later/other popup production is unknown.
-            window = (category == self.CATEGORY and count == 0 and qualified
-                      and not self.ledger(player).get("levelTrophyNoticeSeen", False))
+            # bundle: TrophyWindow.cs:90-96 compares window with the tier's
+            # ordinal, not a boolean. Confirmation is independent of rewards.
+            stored = self.ledger(player)
+            seen = count < len(rows) and (stored.get("trophyNoticesV1", {}).get(rows[count]["id"])
+                or rows[count]["id"] == self.FIRST and stored.get("levelTrophyNoticeSeen", False))
+            window = count + 1 if qualified and not seen else 0
             result[category] = {"level": float(min(count + 1, len(rows))),
                 "status": "lock" if count == len(rows) else ("complete" if qualified else "accept"),
                 "window": float(window)}
@@ -143,15 +148,25 @@ class AccountProgressTrophies(PlayerServices):
 
     def acknowledge(self, player: dict, params: dict) -> dict:
         category = self.require_category(params)
-        if category != self.CATEGORY:
-            raise ValueError("no stub response: trophy popup policy is not available")
-        current = self.progress(player, params)[category]
+        rows = self.rules(category)
         stored = self.ledger(player)
-        if stored.get("levelTrophyNoticeSeen", False):
-            return {}  # repeated notification confirmation, never a reward operation
-        if current["window"] != 1:
+        count = self.completed(player, rows)
+        # Native PC sends only category. tierId is an optional compatibility
+        # extension: bind delayed/repeated confirmations to their original tier.
+        tier = params.get("tierId", rows[min(count, len(rows) - 1)]["id"])
+        index = next((i for i, row in enumerate(rows) if row["id"] == tier), None)
+        if index is None:
+            raise ValueError("invalid trophy notification tier")
+        if stored.get("trophyNoticesV1", {}).get(tier) or tier == self.FIRST and stored.get("levelTrophyNoticeSeen", False):
+            return {}
+        if index > count or index == count and self.score(player, category) < integer(rows[index]["clearAmount"], 1):
             raise ValueError("no stub response: no supported trophy notification to acknowledge")
-        player.setdefault("accountProgress", {})["levelTrophyNoticeSeen"] = True
+        # A claimed tier is already quiet; delayed acknowledgement is a no-op.
+        if index < count:
+            return {}
+        player.setdefault("accountProgress", {}).setdefault("trophyNoticesV1", {})[tier] = True
+        if tier == self.FIRST:
+            player["accountProgress"]["levelTrophyNoticeSeen"] = True
         return {}
 
     def reward(self, rule: dict) -> dict[str, int]:
@@ -206,6 +221,7 @@ class AccountProgressTrophies(PlayerServices):
             authority="trophy", reference=tier, created_time=time.time())
         stored = player.setdefault("accountProgress", {})  # grant replaces its draft.
         stored.setdefault("trophyClaims", {})[tier] = {"rewards": copy.deepcopy(amounts)}
+        stored.setdefault("trophyNoticesV1", {})[tier] = True
         if category == self.CATEGORY:
             stored["levelTrophyNoticeSeen"] = True
         response = {"rewards": {item: float(qty) for item, qty in amounts.items()},

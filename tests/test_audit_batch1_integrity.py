@@ -196,7 +196,10 @@ class PlaceholderIntegrityTest(unittest.TestCase):
                 status, body = registry.dispatch(api, params, session)
                 self.assertEqual(status, 200)
                 self.assertIs(body["succeeded"], False)
-                self.assertIn("尚未开放", body["errorReason"])
+                self.assertIn("尚未开放", body.get("errorReason", body.get("message", "")))
+                if api in placeholders.RECOVERABLE_WRITES:
+                    self.assertTrue(body["recoverable"])
+                    self.assertNotIn("errorReason", body)
                 self.assertIn(api, placeholders.BLOCKED_WRITES)
                 self.assertEqual((params, session), before)
 
@@ -212,7 +215,7 @@ class PlaceholderIntegrityTest(unittest.TestCase):
                     status, body = registry.dispatch(api, {}, {"playerId": "audit-memory"})
                     self.assertEqual(status, 200)
                     self.assertIs(body["succeeded"], False)
-                    self.assertIn("尚未开放", body["errorReason"])
+                    self.assertIn("尚未开放", body.get("errorReason", body.get("message", "")))
 
 
 class FormationIntegrityTest(unittest.TestCase):

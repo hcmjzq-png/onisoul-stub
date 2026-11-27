@@ -234,7 +234,7 @@ class AccountProgressTrophyTest(unittest.TestCase):
         self.assertEqual(self.progress(level=99),{'playerLevel':{'level':1.0,'status':'accept','window':0.0}})
         self.assertEqual(self.saved(),before)
         self.level(5);self.assertEqual(self.progress()['playerLevel']['status'],'complete')
-        self.claim();self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':0.0})
+        self.claim();self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':2.0})
 
     def test_original_first_reward_and_ledger_survive_relogin(self):
         self.level();before=self.saved();result=self.claim(playerId='other',reward=99999)
@@ -376,7 +376,7 @@ class AccountProgressTrophyTest(unittest.TestCase):
     def test_legacy_first_tier_migrates_without_reissuing(self):
         self.level(5);player=self.saved();player['accountProgress']={'trophyClaims':{'playerLevel_001':{'rewards':{'item11_0000101':100000,'item08_0102701':6}}},'levelTrophyNoticeSeen':True}
         self.states.save(player,self.session['playerId']);self.call('common/getPlayerParams');before=self.saved()
-        self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':0.0})
+        self.assertEqual(self.progress()['playerLevel'],{'level':2.0,'status':'complete','window':2.0})
         assert_failure(self, self.claim());self.assertEqual(self.saved(),before)
         self.assertTrue(self.claim(tierId='playerLevel_002',operationId='2'*32)['succeeded'])
 

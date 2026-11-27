@@ -128,7 +128,8 @@ class CumulativeTrophiesTests(unittest.TestCase):
         self.prepare("errantryTimes", 1)
         self.assertEqual(self.claim("errantryTimes")["rewards"], {"item11_0000101": 1000., "item11_0001101": 100.})
         before = self.f.saved()
-        assert_failure(self, self.f.call("trophy/messageWindowTrophy", access="mypage", category="errantryTimes"))
+        self.assertTrue(self.f.call("trophy/messageWindowTrophy", access="mypage", category="errantryTimes",
+                                   tierId="errantryTimes_001")["succeeded"])
         self.assertEqual(self.f.saved(), before)
 
 
