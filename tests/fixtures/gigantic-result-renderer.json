@@ -1,0 +1,15 @@
+{
+  "schedule": "活动期间 2014/08/01 20:00 ～ 2014/08/01 22:00",
+  "country": "尾张国",
+  "punishPoint": "巨恶讨伐点数 12800",
+  "countryRank": 2,
+  "gainRatio": 25,
+  "bonus": "全国排名2名 国力25%上升！",
+  "damage": {"top": {"rank": 1, "name": "玩家甲", "value": 90000}, "self": {"rank": 2, "value": 80000}},
+  "contribute": {"top": {"rank": 1, "name": "玩家乙", "value": 18000}, "self": {"rank": 3, "value": 12800}},
+  "attackerRank": "第1名 玩家甲 最大伤害90000<br />我的名次 第2名 最大伤害80000",
+  "contributionRank": "第1名 玩家乙 贡献18000<br />我的名次 第3名 贡献12800",
+  "chainCounts": ["10连锁", "20连锁"],
+  "chainPlayers": ["玩家甲", "玩家乙"],
+  "names": {"phasePoint": "只", "chainPoint": "连锁", "detail": "详细信息", "attackerRankTitle": "最大伤害榜", "contributionRankTitle": "贡献榜", "chainRankTitle": "初回幸运连锁玩家"}
+}
