@@ -511,5 +511,8 @@ class StoryTutorialTests(TutorialHarness):
                 self.assertEqual(self.call("getQuestProgress",location)["story"]["current"]["quest"],1)
         self.assertEqual(len(self.saved()[ORDINARY]["completions"]),20)
         self.assertEqual(self.life(),tutorial)
-        self.assertEqual(self.saved()[FACTS],facts)
+        self.assertEqual(episode_facts(self.saved(),0,1),list(facts["events"].values()))
+        for chapter in (1,2):
+            self.assertEqual(len(episode_facts(self.saved(),1,chapter)),1)
+        self.assertEqual(len(self.saved()[FACTS]["events"]),len(facts["events"])+2)
         self.assertEqual(self.call("getChapterData")["area1"]["step"],10)

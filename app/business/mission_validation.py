@@ -1,6 +1,8 @@
 """Server checks for verified mission predicates, without trusting client work values."""
 from __future__ import annotations
 
+from time import time
+
 from app.business.mission_chain import FRIEND_TUTORIAL, STATE_TO_LETTER, SYSTEM_MISSION
 
 
@@ -59,6 +61,16 @@ def validate_progress(player: dict, rows: dict) -> None:
             raise ValueError("no stub response: mission progress/summary mismatch; audit the saved mission")
 
 
+def _story_location(grade: str, level: str, target: str) -> tuple[int, int]:
+    # PC parses target but does not use it as an area/step selector.
+    values = ("0" if grade == "any" else grade, level, target)
+    if any(not isinstance(value, str) or not value.isascii() or not value.isdecimal()
+           or len(value) > 10 for value in values):
+        raise ValueError("invalid story mission location")
+    quest, chapter, _ = map(int, values)
+    return quest, chapter
+
+
 def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, level: str, target: str, code: str,
              *, default_map_name: str | None = None) -> int:
     if kind in ("checkMyTownName", "checkMyProfile"):
@@ -83,20 +95,13 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
         # PC :336-345 measures the CURRENT balance, not cumulative spending.
         return integer(player["resources"][RESOURCES[target]]["amount"])
     if kind == "storyQuestClear":
-        from app.business.story_completion_facts import episode_facts
+        from app.business.story_completion_facts import episode_complete
 
         # PoliticMissionConditionOne: any means quest0; target is parsed by PC
         # but is not used as an area/step selector. Completion is per episode.
-        # 2.4-B may emit ordinary_story/unit=episode only after every area in
-        # that episode has a validated normal completion. An area-clear counter,
-        # projection flag or raw run total must never be promoted to this fact.
-        # Missing/unsupported episode facts intentionally measure zero.
-        values = ("0" if grade == "any" else grade, level, target)
-        if any(not isinstance(value, str) or not value.isascii() or not value.isdecimal()
-               or len(value) > 10 for value in values):
-            raise ValueError("invalid story mission location")
-        quest, chapter, _ = map(int, values)
-        return int(0 <= quest <= 9999 and 1 <= chapter <= 5 and bool(episode_facts(player, quest, chapter)))
+        # Old saves may lack an episode fact despite ten committed area proofs.
+        # The native completeFlags read uses this exact same pure predicate.
+        return int(episode_complete(player, *_story_location(grade, level, target)))
     if (kind, grade, level, target) == ("errantryTimes", "any", "none", "none"):
         # PoliticMissionConditionOne.gafErrantryTimes:348-358; original missions
         # 144/147/148 require 1/3/5 completed journeys. Only receive3 increments.
@@ -243,6 +248,16 @@ def transition(player: dict, rows: dict, buildings: dict, code: str, target: str
             raise ValueError("mission completion conditions are not satisfied")
         if target == "closed":
             _pay_resources(player, rows[code], player["missionChecks"][code])
+        # Persist old-save recovery only with a legal transition. A failed batch,
+        # reward or CAS commit rolls this fact back with the mission state.
+        from app.business.story_completion_facts import record_ordinary_episode
+
+        row, now = rows[code], int(time())
+        for group in player["missionChecks"][code]:
+            for kind, grade, level, condition_target in zip(*(row.get(f"{field}{group}") or [] for field in
+                    ("conditionTypes", "conditionGrades", "conditionLevels", "conditionTargets"))):
+                if kind == "storyQuestClear":
+                    record_ordinary_episode(player, *_story_location(grade, level, condition_target), now)
     player["missions"][str(rows[code]["index"])] = STATE_TO_LETTER[target]
     if target == "accepted":
         # A verified condition stays cleared, like PoliticMissionConditionOne.clearTime_.
