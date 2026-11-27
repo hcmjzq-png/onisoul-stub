@@ -24,17 +24,17 @@ MOUNTED = {
     "friend/getFriendProfile", "friend/getFriends", "friend/sendFriendOffer", "friend/updateFriendData",
     "inbox/getParcels", "inbox/resolveParcels",
     "auction/auctionResourceBrowse", "auction/auctionResourceSearch",
-    # Stage 1 now mounts these only for the authenticated story/1/1/1 MVP.
+    # Story and random exploration now replace these legacy placeholders.
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
-    "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
+    "quest/getQuestBossPunish", "quest/checkCompleteQuestEx", "quest/getQuestEncountWorks",
 }
 HELD = {
     "politic/map/getBackgrounds", "politic/map/setBackground", "deck/transferStoreCharacters",
     "strategy/isAlive", "ranking/getRankersInKokudaka", "ranking/getBriefOfKokudaka",
     "common/getRevisions", "plugin/setPluginData",
     # Round 2 components still need producers, migration or runtime tables.
-    "quest/getQuestEncountWorks", "quest/clearObstacle", "deck/sellTactics",
+    "quest/clearObstacle", "deck/sellTactics",
     "politic/shop/getBackgroundItems", "politic/shop/buyBackgroundItem",
     "politic/shop/getShopItemsFromNationalPower", "politic/shop/buyShopItemFromNationalPower",
     "siege/getPairings",
@@ -131,6 +131,8 @@ class ParallelIntegrationTest(unittest.TestCase):
         for api in MOUNTED:
             params = (dict(questType="story", questId=1, chapterId=1, areaId=1)
                       if api.startswith("quest/") else {})
+            if api == "quest/getQuestEncountWorks":
+                params["questType"] = "random"
             result = self.registry.dispatch(api, params, None)[1]
             if api in {"friend/cancelFriendOffer", "friend/dissolutionFriend",
                        "friend/feedbackFriendOffer", "friend/sendFriendOffer"}:

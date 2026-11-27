@@ -32,8 +32,22 @@ class IntegrationPatchTest(unittest.TestCase):
                 connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
-                # The old failure remains for all unimplemented quest modes.
-                self.assertIn("no stub response", registry.dispatch(api, dict(params, questId=2), None)[1]["errorReason"])
+                # Later story episodes are mounted too; authentication precedes
+                # their player/table access just as it does for the first one.
+                with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
+                    later = registry.dispatch(api, dict(params, questId=2), None)[1]
+                connect.assert_not_called()
+                self.assertEqual(later["errorReason"], "authentication required")
+                # Unknown quest modes retain the compatibility refusal.
+                self.assertIn("no stub response", registry.dispatch(api, dict(params, questType="unimplemented"), None)[1]["errorReason"])
+                continue
+            if api in {"quest/executeQuestEx2", "quest/openTreasureBox", "quest/useSoulToStep"}:
+                self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
+                with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
+                    status, body = registry.dispatch(api, {"questType": "random"}, None)
+                connect.assert_not_called()
+                self.assertEqual(status, 200)
+                self.assertEqual(body["errorReason"], "authentication required")
                 continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)
