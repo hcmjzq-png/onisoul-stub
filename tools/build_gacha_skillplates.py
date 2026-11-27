@@ -123,9 +123,6 @@ def build_plate(template: bytes, images: str, rendered: dict) -> bytes:
     import UnityPy
     from PIL import Image
     from tools.port_legacy_media import unpack_pc, pack_pc, repack_serialized
-    from tools.skillplate_calligraphy import protect_original
-
-    protect_original("", images)
 
     objects = list(UnityPy.load(template).objects)
     original_name = next(o.read().m_Name[:-2] for o in objects if o.type.name == "Texture2D")
@@ -155,6 +152,11 @@ def build_plate(template: bytes, images: str, rendered: dict) -> bytes:
 
 
 def validate_delivery(root: Path) -> dict:
+    """Historical v1 byte integrity only; preserved labels are not authenticity.
+
+    PR #150's three original_preserved labels were false local-test provenance.
+    New 501-package deliveries use verify_skillplates_v2 and zero originals.
+    """
     manifest = json.loads((root / MANIFEST).read_text("utf-8"))
     seen, generated, original = set(), 0, 0
     for row in manifest["skillplates"]:

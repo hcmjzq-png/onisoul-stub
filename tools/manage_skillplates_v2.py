@@ -14,24 +14,16 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.skillplate_calligraphy import ORIGINAL_PATH, ORIGINAL_SHA256, protect_original
 from tools.verify_skillplates_v2 import MANIFEST, digest, verify
 
 
 def target_path(root: Path, relative: str) -> Path:
-    protect_original(relative)
     if not re.fullmatch(r"bundles/skillplate/[a-f0-9]{32}\.unity3d",relative):
         raise ValueError("only canonical skillplate paths may be mutated")
     path=root/relative
     if not path.resolve().is_relative_to(root.resolve()) or path.is_symlink():
         raise ValueError("skillplate path escapes target or is a symlink")
     return path
-
-
-def original_guard(target: Path) -> None:
-    path=target/ORIGINAL_PATH
-    if not path.is_file() or path.is_symlink() or digest(path.read_bytes())!=ORIGINAL_SHA256:
-        raise ValueError("protected original is missing or changed; no writes allowed")
 
 
 def receipt_write(path: Path, state: dict) -> None:
@@ -45,7 +37,6 @@ def receipt_write(path: Path, state: dict) -> None:
 
 
 def publish(path: Path, blob: bytes) -> None:
-    protect_original(str(path))
     temp=path.with_name(path.name+".skillplate-v2-new")
     with temp.open("xb") as stream:
         stream.write(blob)
@@ -55,18 +46,14 @@ def publish(path: Path, blob: bytes) -> None:
 
 
 def install(delivery: Path, target: Path, receipt: Path) -> dict:
-    # Do the cheap protected-path checks before any potentially expensive scan.
     manifest=json.loads((delivery/MANIFEST).read_text("utf-8"))
-    for row in manifest["skillplates"]:
-        protect_original(row["path"],row["images"])
-    original_guard(target)
     if receipt.parent.exists():
         raise ValueError("receipt directory must be new")
     for protected in (delivery,target):
         if receipt.parent.resolve().is_relative_to(protected.resolve()) or protected.resolve().is_relative_to(receipt.parent.resolve()):
             raise ValueError("receipt must be outside delivery and target")
-    state=dict(schema_version=2,target=str(target.resolve()),status="installing",files=[],
-               manifest_sha256=digest((delivery/MANIFEST).read_bytes()),original_sha256=ORIGINAL_SHA256)
+    state=dict(schema_version=3,target=str(target.resolve()),status="installing",files=[],
+               manifest_sha256=digest((delivery/MANIFEST).read_bytes()))
     # Full preflight: an unknown/missing file refuses the ENTIRE transaction.
     backups={}
     for index,row in enumerate(manifest["skillplates"]):
@@ -98,7 +85,6 @@ def install(delivery: Path, target: Path, receipt: Path) -> dict:
             row["installed"]=True
             receipt_write(receipt,state)  # intent is durable BEFORE publication
             publish(path,blob)
-        original_guard(target)
     except BaseException:
         # A crash still uses the same receipt when the operator resumes rollback.
         rollback(receipt)
@@ -110,13 +96,12 @@ def install(delivery: Path, target: Path, receipt: Path) -> dict:
 
 def rollback(receipt: Path) -> dict:
     state=json.loads(receipt.read_text("utf-8"))
-    if state.get("schema_version")!=2 or state.get("original_sha256")!=ORIGINAL_SHA256:
+    if state.get("schema_version")!=3:
         raise ValueError("invalid v2 rollback receipt")
     target=Path(state["target"])
-    original_guard(target)
     seen=set()
     for row in state["files"]:
-        target_path(target,row["path"])  # protect even uninstalled forged rows
+        target_path(target,row["path"])
         if row["path"] in seen or not re.fullmatch(r"backup-\d{3}\.unity3d",row["backup"]):
             raise ValueError("unsafe/duplicate receipt record")
         seen.add(row["path"])
@@ -142,7 +127,6 @@ def rollback(receipt: Path) -> dict:
         publish(path,(receipt.parent/row["backup"]).read_bytes())
         row["installed"]=False
         receipt_write(receipt,state)
-    original_guard(target)
     state["status"]="rolled_back"
     receipt_write(receipt,state)
     return dict(status="rolled_back",files=len(rows))

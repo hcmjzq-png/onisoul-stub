@@ -14,11 +14,11 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from tools.verify_skillplates_v2 import MANIFEST, digest
-from tools.skillplate_calligraphy import ORIGINAL_HASH
+from tools.skillplate_calligraphy import AI_HASH
 from tools.skillplate_calligraphy import font_chain, render, classify
 from tools.build_gacha_skillplates import table
 
-SAMPLES=("太刀攻击【极】","盾【壹】","姬将决河","清风渡海","武魂梦想","无鹿席卷","女杰","车盾【参】","紫草")
+SAMPLES=("太刀攻击【极】","盾【壹】","姬将决河","清风渡海","武魂梦想","无鹿席卷","女杰","车盾【参】","紫草","连盾【壹】")
 
 
 def texture(path: Path, suffix: str = "_S"):
@@ -74,7 +74,7 @@ def checker(size: tuple[int,int]):
 
 
 def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Path, label_font: Path, tables: Path,
-            override_fonts: list[Path] | None = None) -> dict:
+            font_dir: Path) -> dict:
     from PIL import Image,ImageDraw,ImageFont
 
     manifest=json.loads((delivery/MANIFEST).read_text("utf-8"))
@@ -82,7 +82,7 @@ def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Pa
     by_name={r["name"]:r for r in manifest["skillplates"]}
     skills,messages=table(tables,"skill"),table(tables,"skillMessage")
     all_names={messages.get(v["name"],{}).get("tw"):(k,v) for k,v in skills.items()}
-    lettering_fonts=font_chain(override_fonts)
+    lettering_fonts=font_chain(font_dir)
     old_names={r["name"]:r for r in old["skillplates"]}
     ribbon,proof=extract_ribbon(scene)
     for readonly in (existing,previous,tables,scene.parent,delivery):
@@ -91,13 +91,12 @@ def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Pa
     out.mkdir(parents=True,exist_ok=True)
     ribbon.save(out/"BushoParam_Skill_Back_01.png")
     (out/"ribbon-extraction.json").write_text(json.dumps(proof,indent=2)+"\n","utf-8")
-    width,height=2260,2780
+    width,height=2260,3000
     sheet=Image.new("RGBA",(width,height),"#14161f")
     draw=ImageDraw.Draw(sheet)
     fonts={n:ImageFont.truetype(str(label_font),n) for n in (20,24,28,40)}
     draw.text((48,28),"鬼武者魂 · 技能名牌 v2 / 全透明书法字",font=fonts[40],fill="#f6dfaf")
-    chosen=(ImageFont.truetype(str(lettering_fonts[0]),64).getname()[0] if override_fonts else
-            manifest["skillplates"][0]["rendering"]["_S"]["font_family"][0])
+    chosen=manifest["skillplates"][0]["rendering"]["_S"]["font_family"][0]
     draw.text((48,88),f"实际字体：{chosen}  |  4× 超采样  |  原生尺寸 + 2× 像素细节  |  离线审稿，未安装",font=fonts[24],fill="#b7bdc9")
     columns=((285,"原生 _S 256×64"),(590,"_S 放大 2× / 原生双金线缎带"),(1140,"_S 放大 2× / 棋盘格透明检查"),(1690,"独立渲染 _L 512×128"))
     for x,title in columns:
@@ -127,18 +126,18 @@ def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Pa
             sheet.alpha_composite(Image.alpha_composite(base,large),(1690,y))
         y+=156
 
-    section("01 / 2014 Capcom 真原包 · 唯一只读保留")
-    original=existing/(ORIGINAL_HASH+".unity3d")
-    row("连盾【壹】",texture(original),texture(original,"_L"),"c7d5b600 · 原像素")
+    section("01 / 来源勘误 · 早期 AI 字图，同样纳入新版替换")
+    original=existing/(AI_HASH+".unity3d")
+    row("连盾【壹】",texture(original),texture(original,"_L"),"旧 AI 兼容图")
     section("02 / 旧兼容图反例 · 黑盒遮挡底板 / 本地测试青蓝框")
     for name in ("清风渡海","武魂梦想","无鹿席卷"):
         row(name,texture(previous/old_names[name]["path"]),note="PR #150 旧黑盒")
     old_girl=existing/Path(old_names["女杰"]["path"]).name
     row("女杰",texture(old_girl),note="旧「本地测试」框")
-    section("03 / 新版兼容书法 · 金色阶位 / 粉白特殊技能 · 所有底板来自真实图集")
+    section("03 / 定稿志莽行书 · 亮芯 / 细边 / 三色柔光 · 所有底板来自真实图集")
     samples=[]
     for name in SAMPLES:
-        if name in by_name and not override_fonts:
+        if name in by_name:
             entry=by_name[name]
             small,large=texture(delivery/entry["path"]),texture(delivery/entry["path"],"_L")
         else:
@@ -146,7 +145,7 @@ def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Pa
             entry=dict(id=ident,name=name,images=skill["images"],style=classify(skill,name),rendering={},preview_only=True)
             small,entry["rendering"]["_S"]=render(name,(256,64),lettering_fonts,entry["style"]["palette"])
             large,entry["rendering"]["_L"]=render(name,(512,128),lettering_fonts,entry["style"]["palette"])
-        row(name,small,large,"玫瑰粉白" if entry["style"]["palette"]=="rose" else "金黄暖橙")
+        row(name,small,large,{"rose":"玫红绯光","gold":"暖金火焰","ice":"冰蓝灵光"}[entry["style"]["palette"]])
         small.save(out/(entry["images"]+"_S.png"))
         large.save(out/(entry["images"]+"_L.png"))
         samples.append(dict(name=name,images=entry["images"],style=entry["style"],rendering=entry["rendering"],preview_only=entry.get("preview_only",False)))
@@ -160,8 +159,7 @@ def preview(delivery: Path, previous: Path, existing: Path, scene: Path, out: Pa
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    for key in ("delivery","previous","existing","scene","out","label-font","tables"):
+    for key in ("delivery","previous","existing","scene","out","label-font","tables","font-dir"):
         parser.add_argument("--"+key,type=Path,required=True)
-    parser.add_argument("--font",type=Path,action="append",help="quick rerender of all nine review samples using an installed font; does not change delivery")
     args=parser.parse_args()
-    print(json.dumps(preview(args.delivery,args.previous,args.existing,args.scene,args.out,args.label_font,args.tables,args.font),ensure_ascii=False))
+    print(json.dumps(preview(args.delivery,args.previous,args.existing,args.scene,args.out,args.label_font,args.tables,args.font_dir),ensure_ascii=False))

@@ -1,20 +1,17 @@
-"""Transparent, four-times supersampled compatibility lettering and asset policy.
+"""Approved Zhi Mang Xing / bright core / thin edge / dual glow compatibility art.
 
-The palette is our art direction, not a recovered Capcom rule. Classification
-records actual skill.json fields; that table has no isUnique field in this build.
-No font is distributed, downloaded or installed by this module.
+All 501 plates are compatibility art, including the former c7d5b600 AI plate.
+No font or game asset is distributed or installed by this module.
 """
 from __future__ import annotations
 
-from functools import lru_cache
-import os
 from pathlib import Path
-import re
+from tools.skillplate_fonts import face, covers, font_chain, select_glyph
 
-ORIGINAL_HASH = "c7d5b6008517382d7895c17cfeb2152f"
-ORIGINAL_IMAGES = "skill1_04011_01"
-ORIGINAL_SHA256 = "3c58c319c228ef200cccf68918841772ade2f8be2311c0196961ccb1d1d04f5c"
-ORIGINAL_PATH = f"bundles/skillplate/{ORIGINAL_HASH}.unity3d"
+AI_HASH = "c7d5b6008517382d7895c17cfeb2152f"
+AI_IMAGES = "skill1_04011_01"
+AI_SHA256 = "3c58c319c228ef200cccf68918841772ade2f8be2311c0196961ccb1d1d04f5c"
+AI_PATH = f"bundles/skillplate/{AI_HASH}.unity3d"
 # Audited offline static inventory, not a heuristic based on file existence.
 LEGACY_SHA256 = {
     "10e2aa6ab0bd46d18699e6ef3c7a7679": "79a28b370cac83843cac0c74dccbb62c9e7efedb65b258ad8b59dd417fa9020a",
@@ -27,50 +24,23 @@ LEGACY_SHA256 = {
     "e1161eeaafb195af36af098b5bc04547": "32677b701469765b345fd699837f6ec37763abc06fadc78d83ef096b4ec15d8b",
     "e49ab2b48b3fd2fd998194f4b14b3b86": "48b168f9c7cac8ddc773c128175224df1ccca8fba18a59b5de0601a738e06bbb",
 }
-FONT_PREFERENCE = ("STXINGKA.TTF", "FZSTK.TTF", "STKAITI.TTF", "simkai.ttf",
-                   "方正魏碑_GBK.ttf", "SIMLI.TTF", "方正隶二_GBK.ttf",
-                   "NotoSerifSC-VF.ttf", "simsun.ttc")
-
-
-def protect_original(path: str, images: str = "") -> None:
-    """Call on every mutation path, even when a manifest/receipt is tampered."""
-    if ORIGINAL_HASH in path.lower() or images.lower() == ORIGINAL_IMAGES:
-        raise ValueError("protected original skillplate: " + ORIGINAL_HASH)
-
-
-def font_chain(explicit: list[Path] | None = None, directories: list[Path] | None = None) -> list[Path]:
-    if directories is None:
-        windows = os.environ.get("WINDIR")
-        directories = [Path(windows) / "Fonts"] if windows else []
-    inventory = {p.name.casefold(): p for d in directories if d.is_dir() for p in d.iterdir() if p.is_file()}
-    result = list(explicit or []) + [inventory[n.casefold()] for n in FONT_PREFERENCE if n.casefold() in inventory]
-    result = list(dict.fromkeys(p.resolve() for p in result))
-    if not result or any(not p.is_file() for p in result):
-        raise ValueError("supply installed CJK calligraphy fonts with --font or --fonts-dir")
-    return result
-
-
-@lru_cache(maxsize=256)
-def face(path: str, point: int):
-    from PIL import ImageFont
-    return ImageFont.truetype(path, point)
-
-
-@lru_cache(maxsize=32768)
-def covers(path: str, char: str) -> bool:
-    f = face(path, 64)
-    glyph, tofu = f.getmask(char), f.getmask("\u0378")
-    return char.isspace() or bool(glyph.getbbox()) and (glyph.size != tofu.size or bytes(glyph) != bytes(tofu))
+PALETTES = {
+    "ice": dict(core=("FFFFFF", "E6F6FF"), edge="0A1D3D", inner="38B6FF", outer="1464FF"),
+    "gold": dict(core=("FFFDE6", "FFD966"), edge="201004", inner="FF9A1F", outer="CC5800"),
+    "rose": dict(core=("FFFFFF", "FFE2EE"), edge="2A0515", inner="FF3B92", outer="C4105A"),
+}
+EXPECTED_COLORS = {"rose": 220, "gold": 254, "ice": 27}
 
 
 def classify(row: dict, name: str) -> dict:
-    fields = {k: row[k] for k in ("rarity", "multiple", "category", "type", "levelUpType", "isUnique") if k in row}
-    # Numbered generic skills use metal gold. Non-tiered, non-stacking or
-    # explicitly rare skills use rose. These are compatibility art choices.
-    tiered = bool(re.search(r"【[^】]+】", name))
-    rose = row.get("isUnique") is True or row.get("rarity", 1) > 1 or (not tiered and row.get("multiple") is False)
-    return dict(palette="rose" if rose and not tiered else "gold", fields=fields,
-                tier_suffix=tiered, field_source="bundle:skill.json",
+    fields = {k: row[k] for k in ("rarity", "category", "timing") if k in row}
+    if row.get("rarity") == 3 or row.get("category") in ("etc", "situation"):
+        palette, reason = "rose", "rarity=3 or category in etc/situation"
+    elif row.get("timing") == "round" or row.get("rarity") in (2, 100):
+        palette, reason = "gold", "otherwise timing=round or rarity in 2/100"
+    else:
+        palette, reason = "ice", "otherwise"
+    return dict(palette=palette, fields=fields, reason=reason, field_source="bundle:skill.json",
                 rule_source="compat_art_direction; not original rarity/color semantics")
 
 
@@ -96,77 +66,63 @@ def render(name: str, size: tuple[int, int], fonts: list[Path], palette: str = "
     from PIL import Image, ImageDraw, ImageFilter
     from tools.build_gacha_skillplates import sha
 
-    if size not in ((256, 64), (512, 128)) or palette not in ("gold", "rose") or not name.strip():
+    if size not in ((256, 64), (512, 128)) or palette not in PALETTES or not name.strip():
         raise ValueError("invalid skillplate rendering request")
-    glyph_paths = [next((str(p) for p in fonts if covers(str(p), c)), None) for c in name]
-    if any(p is None for p in glyph_paths):
-        raise ValueError("installed font chain lacks full original name: " + name)
-    # Fall back only the missing glyph, never an entire Chinese skill name
-    # because of one unusual original punctuation mark (e.g. ｢｣ or ‧).
-    selected = next(str(p) for p in fonts if str(p) in glyph_paths)
-    # Work at 4x the *destination*, independently for S and L.
-    scale, ss = size[0] // 256, 4
-    unit = scale * ss
-    font = face(selected, 64 * unit)
-    glyph_faces = [face(p, 64 * unit) for p in glyph_paths]
-    spacing = -2 * unit
-    widths = [f.getlength(c) for f,c in zip(glyph_faces,name)]
-    raw = Image.new("L", (int(sum(widths) + abs(spacing)*len(name) + 20*unit), 100*unit))
-    draw, x = ImageDraw.Draw(raw), 5*unit
-    for char, advance, glyph_face in zip(name, widths, glyph_faces):
-        draw.text((x, 70*unit), char, font=glyph_face, anchor="ls", fill=255, stroke_width=round(.25*unit))
-        x += advance + spacing
-    bbox = raw.getbbox()
-    if bbox is None:
-        raise ValueError("empty original skill name")
-    raw = raw.crop(bbox)
-    target_h = 40 * unit
-    target_w = round(raw.width * target_h / raw.height)
-    cap = 212 * unit
-    # Compact horizontal metrics first, then reduce both axes for very long names.
-    if target_w > cap:
-        factor = min(1.0, cap / (target_w * .72))
-        target_h = round(target_h * factor)
-        target_w = cap
-    raw = raw.resize((target_w, target_h), Image.Resampling.LANCZOS)
-    canvas_size = (size[0]*ss, size[1]*ss)
-    mask = Image.new("L", canvas_size)
-    mask.paste(raw, ((canvas_size[0]-target_w)//2, (canvas_size[1]-target_h)//2))
-    # All layers derive only from the glyph mask: no panel, frame or rectangle.
-    inner = dilate(mask, round(.6*unit))
-    outline = dilate(mask, round(2.0*unit))
-    glow = outline.filter(ImageFilter.GaussianBlur(.9*unit)).point(lambda a: round(a*.50) if a >= 8 else 0)
-    colors = ((255, 242, 174), (255, 197, 48), (218, 104, 12)) if palette == "gold" else (
-              (255, 255, 255), (255, 216, 230), (220, 77, 128))
-    ink, edging, aura = ((30, 12, 3), (140, 78, 18), (255, 184, 63)) if palette == "gold" else (
-                         (38, 1, 17), (129, 28, 60), (255, 218, 234))
-    image = Image.new("RGBA", canvas_size)
-    for layer_mask, color in ((glow, aura), (outline, ink), (inner, edging)):
-        layer = Image.new("RGBA", canvas_size, color)
+    scale, ss = size[0]//256, 4
+    unit = scale*ss
+    glyphs, glyph_paths = [], []
+    suffix_start = name.find("【")
+    for index, char in enumerate(name):
+        path = select_glyph(fonts, char)
+        glyph_paths.append(path)
+        if char.isspace():
+            glyphs.append(Image.new("L", (9*unit, 36*unit)))
+            continue
+        raw = Image.new("L", (100*unit, 110*unit))
+        ImageDraw.Draw(raw).text((12*unit, 80*unit), char, font=face(str(path),64*unit), anchor="ls", fill=255)
+        raw = raw.crop(raw.getbbox())
+        height = (27 if suffix_start >= 0 and index >= suffix_start else 36)*unit
+        if char in "【】":
+            height = 26*unit
+        glyphs.append(raw.resize((max(1,round(raw.width*height/raw.height)),height), Image.Resampling.LANCZOS))
+    gap = .65*unit
+    width = round(sum(g.width for g in glyphs)+gap*(len(glyphs)-1))
+    raw, x = Image.new("L", (width,36*unit)), 0.
+    for glyph in glyphs:
+        raw.paste(glyph,(round(x),(raw.height-glyph.height)//2))
+        x += glyph.width+gap
+    if raw.width > 204*unit:
+        raw = raw.resize((204*unit,raw.height),Image.Resampling.LANCZOS)
+    mask = Image.new("L", (size[0]*ss,size[1]*ss))
+    mask.paste(raw,((mask.width-raw.width)//2,(mask.height-raw.height)//2))
+    edge = dilate(mask,unit)
+    narrow = mask.filter(ImageFilter.GaussianBlur(1.15*unit)).point(lambda a:round(a*.82) if a>=3 else 0)
+    wide = mask.filter(ImageFilter.GaussianBlur(2.65*unit)).point(lambda a:round(a*.42) if a>=5 else 0)
+    colors = PALETTES[palette]
+    rgb = lambda text: tuple(bytes.fromhex(text))
+    image = Image.new("RGBA",mask.size)
+    for layer_mask, color in ((wide,colors["outer"]),(narrow,colors["inner"]),(edge,colors["edge"])):
+        layer = Image.new("RGBA",mask.size,rgb(color))
         layer.putalpha(layer_mask)
         image = Image.alpha_composite(image, layer)
-    gradient = Image.new("RGBA", canvas_size)
+    gradient = Image.new("RGBA",mask.size)
     pixels = ImageDraw.Draw(gradient)
-    top = (canvas_size[1]-target_h)//2
-    for y in range(canvas_size[1]):
-        t = max(0., min(1., (y-top)/max(1,target_h-1))) * 2
-        a, b = colors[min(1,int(t))], colors[min(2,int(t)+1)]
-        f = t-min(1,int(t))
-        pixels.line((0,y,canvas_size[0],y), fill=tuple(round(v+(w-v)*f) for v,w in zip(a,b))+(255,))
+    top = (mask.height-raw.height)//2
+    a,b = map(rgb,colors["core"])
+    for y in range(mask.height):
+        t = max(0,min(1,(y-top)/max(1,raw.height-1)))
+        pixels.line((0,y,mask.width,y), fill=tuple(round(v+(w-v)*t) for v,w in zip(a,b))+(255,))
     gradient.putalpha(mask)
     image = Image.alpha_composite(image, gradient).resize(size, Image.Resampling.LANCZOS)
-    # Quantize sub-visible resampling dust; this is not an edge crop.
     alpha = image.getchannel("A").point(lambda a: 0 if a < 3 else a)
     image.putalpha(alpha)
     visible = alpha.getbbox()
-    if visible is None or visible[0] < 16*scale or visible[2] > size[0]-16*scale or visible[1] < 4*scale or visible[3] > size[1]-4*scale:
+    if visible is None or visible[0] < 12*scale or visible[2] > size[0]-12*scale or visible[1] < 3*scale or visible[3] > size[1]-3*scale:
         raise ValueError("lettering/glow escaped safe margins: " + name)
-    # Normalize RGB under fully transparent pixels as well.
-    empty = Image.new("RGBA", size)
-    image = Image.composite(image, empty, alpha.point(lambda a: 255 if a else 0))
-    return image, dict(text=name, font_file=Path(selected).name, font_family=list(font.getname()),
+    return image, dict(text=name, font_file=fonts[0].name, font_family=list(face(str(fonts[0]),64).getname()),
                       font_fallbacks=[dict(characters="".join(dict.fromkeys(c for c,p in zip(name,glyph_paths) if p==path)),
-                                          file=Path(path).name,family=list(face(path,64).getname()))
-                                      for path in dict.fromkeys(glyph_paths) if path!=selected],
+                                          file=path.name,family=list(face(str(path),64).getname()))
+                                      for path in dict.fromkeys(glyph_paths) if path!=fonts[0]],
                       supersampling=4, palette=palette, glyphs_verified=True, alpha_bbox=list(visible),
-                      core_height=target_h/unit, pixel_sha256=sha(image.tobytes()))
+                      core_height=36, stroke_pixels=1.0, glow_sigmas=[1.15,2.65],
+                      recipe="owner-approved-brush-glow-2",pixel_sha256=sha(image.tobytes()))

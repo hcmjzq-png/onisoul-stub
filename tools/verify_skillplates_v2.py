@@ -7,6 +7,7 @@ sufficient. Run this before installation and after any offline artifact copy.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -15,8 +16,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.skillplate_calligraphy import (
-    ORIGINAL_PATH, ORIGINAL_HASH, ORIGINAL_IMAGES, ORIGINAL_SHA256, LEGACY_SHA256, protect_original,
+    AI_PATH, AI_IMAGES, AI_SHA256, LEGACY_SHA256, EXPECTED_COLORS, classify,
 )
+from tools.skillplate_fonts import PRIMARY_FILE, PRIMARY_SHA256
 
 MANIFEST = "skillplates-v2-manifest.json"
 
@@ -39,23 +41,30 @@ def pixels_proof(image) -> dict:
     if box is None:
         raise ValueError("empty lettering")
     x0,y0,x1,y1=box
-    if x0<16*scale or x1>width-16*scale or y0<4*scale or y1>height-4*scale:
+    if x0<12*scale or x1>width-12*scale or y0<3*scale or y1>height-3*scale:
         raise ValueError("lettering clipped or inside transparent safety border")
-    if abs((x0+x1)/2-width/2)>1.5*scale or abs((y0+y1)/2-height/2)>1.5*scale:
+    # Flowing brush tips and soft halos can move alpha-support bounds by up
+    # to 2px although the 36px glyph layout is centered. Do not alter the
+    # approved raster recipe to force symmetric ink weight.
+    if abs((x0+x1)/2-width/2)>2*scale or abs((y0+y1)/2-height/2)>2*scale:
         raise ValueError("lettering is not centered")
-    for rect in ((0,0,width,4*scale),(0,height-4*scale,width,height),
-                 (0,0,16*scale,height),(width-16*scale,0,width,height)):
+    for rect in ((0,0,width,3*scale),(0,height-3*scale,width,height),
+                 (0,0,12*scale,height),(width-12*scale,0,width,height)):
         if alpha.crop(rect).getbbox() is not None:
             raise ValueError("opaque border/panel remains")
     visible=sum(alpha.histogram()[1:])
     transparent=width*height-visible
     density=visible/((x1-x0)*(y1-y0))
+    opaque_density=sum(alpha.histogram()[200:])/((x1-x0)*(y1-y0))
     # Latin names (e.g. the original table's TESTAMENT) have wider connected
     # strokes/halos than CJK; transparency alone must not misclassify them.
-    if visible<width*height*.015 or transparent<width*height*.40 or density>.86:
+    # Dual soft glows overlap around long Latin names; judge opaque ink as
+    # well as total alpha support, rather than treating that overlap as a box.
+    if visible<width*height*.015 or transparent<width*height*.40 or density>.95 or opaque_density>.85:
         raise ValueError("empty or filled panel rather than transparent lettering")
     return dict(size=[width,height],alpha_bbox=list(box),visible_pixels=visible,
                 transparent_pixels=transparent,transparent_fraction=round(transparent/(width*height),6),
+                opaque_ink_density=round(opaque_density,6),
                 border_alpha_max=0,pixel_sha256=digest(image.tobytes()))
 
 
@@ -103,24 +112,26 @@ def package_proof(blob: bytes, images: str) -> dict:
     return proof
 
 
-def verify(root: Path, write_report: bool = True) -> dict:
+def verify(root: Path, write_report: bool = False, *, report: Path | None = None,
+           asset_root: Path | None = None) -> dict:
+    if write_report and report is None:
+        raise ValueError("an explicit report path is required")
+    assets = asset_root if asset_root is not None else root
     manifest=json.loads((root/MANIFEST).read_text("utf-8"))
-    if manifest.get("schema_version")!=2 or manifest.get("scope")!="skillplates_only":
+    if manifest.get("schema_version")!=2 or manifest.get("art_revision")!=3 or manifest.get("scope")!="skillplates_only":
         raise ValueError("not a v2 skillplate-only delivery")
-    original,=manifest["originals"]
-    if (original["path"],original["images"],original["sha256"],original["source"],original["install"])!=(
-        ORIGINAL_PATH,ORIGINAL_IMAGES,ORIGINAL_SHA256,"original_preserved",False):
-        raise ValueError("protected original record differs")
-    if (root/ORIGINAL_PATH).exists():
-        raise ValueError("protected original must never be in install payload")
+    if manifest.get("originals") != [] or manifest.get("original_skillplates") != 0:
+        raise ValueError("all 501 skillplates must be honestly labelled compatibility art")
+    if manifest["legacy_ai_placeholders"] != [dict(path=AI_PATH,sha256=AI_SHA256,source="legacy_ai_placeholder")]:
+        raise ValueError("early AI placeholder provenance differs")
     legacy=manifest["legacy_placeholders"]
     if len(legacy)!=9 or {Path(r["path"]).stem:r["sha256"] for r in legacy}!=LEGACY_SHA256 or any(r["source"]!="legacy_local_test_placeholder" for r in legacy):
         raise ValueError("legacy provenance inventory differs")
     seen,gacha,cleaned=set(),0,set()
+    sources,colors=Counter(),Counter()
     proofs={}
     for row in manifest["skillplates"]:
         path=row["path"]
-        protect_original(path,row["images"])
         if path!=identity(row["images"]) or path in seen:
             raise ValueError("request path mismatch/duplicate")
         seen.add(path)
@@ -134,11 +145,17 @@ def verify(root: Path, write_report: bool = True) -> dict:
             if row["previous_source"]!="legacy_local_test_placeholder" or LEGACY_SHA256[stem] not in preimages:
                 raise ValueError("legacy placeholder falsely labelled/pinned")
             cleaned.add(stem)
+        if path==AI_PATH and (row["images"]!=AI_IMAGES or row["previous_source"]!="legacy_ai_placeholder" or preimages!=[AI_SHA256]):
+            raise ValueError("c7d5b600 must be a pinned, installable early AI replacement")
+        sources[row["previous_source"]]+=1
+        if row["style"] != classify(row["style"]["fields"],row["name"]):
+            raise ValueError("palette differs from approved objective field rule")
+        colors[row["style"]["palette"]]+=1
         if row["grades"]:
             if not set(row["grades"])<={2,4,6}:
                 raise ValueError("invalid gacha table grade")
             gacha+=1
-        blob=(root/path).read_bytes()
+        blob=(assets/path).read_bytes()
         if len(blob)!=row["bytes"] or digest(blob)!=row["sha256"]:
             raise ValueError("changed delivery bytes: "+path)
         try:
@@ -150,18 +167,31 @@ def verify(root: Path, write_report: bool = True) -> dict:
             actual=proof[row["images"]+suffix]
             if rendering["text"]!=row["name"] or rendering["glyphs_verified"] is not True or rendering["supersampling"]!=4 or rendering["pixel_sha256"]!=actual["pixel_sha256"] or rendering["alpha_bbox"]!=actual["alpha_bbox"]:
                 raise ValueError("rendered text differs from delivered pixels")
+            if (rendering["font_file"]!=PRIMARY_FILE or rendering["palette"]!=row["style"]["palette"]
+                    or rendering["core_height"]!=36 or rendering["stroke_pixels"]!=1.0
+                    or rendering["glow_sigmas"]!=[1.15,2.65] or rendering["recipe"]!="owner-approved-brush-glow-2"):
+                raise ValueError("font/size/glow differs from owner-approved formula")
         proofs[path]=proof
-    actual={p.relative_to(root).as_posix() for p in (root/"bundles").rglob("*") if p.is_file()}
-    if actual!=seen or len(seen)!=500 or gacha!=494 or cleaned!=set(LEGACY_SHA256):
-        raise ValueError("delivery not exactly 500 plates / 494 gacha / 9 cleaned")
-    result=dict(total=500,generated=500,gacha=494,extra_legacy=6,legacy_cleaned=9,
-                original_preserved=1,protected_collisions=0,textures=1000,findings=0)
-    if write_report:
-        (root/"validation-report.json").write_text(json.dumps(dict(result=result,packages=proofs),indent=2)+"\n","utf-8")
+    actual={p.relative_to(assets).as_posix() for p in (assets/"bundles/skillplate").rglob("*") if p.is_file()}
+    expected_sources=dict(compat_generated_pr150=491,legacy_local_test_placeholder=9,legacy_ai_placeholder=1)
+    if actual!=seen or len(seen)!=501 or gacha!=494 or cleaned!=set(LEGACY_SHA256) or AI_PATH not in seen:
+        raise ValueError("delivery not exactly 501 plates / 494 gacha / 9 local + 1 AI replaced")
+    if dict(sources)!=expected_sources or manifest["preimage_source_counts"]!=expected_sources or dict(colors)!=EXPECTED_COLORS or manifest["palette_counts"]!=EXPECTED_COLORS:
+        raise ValueError("501 preimage sources or 220/254/27 palettes differ")
+    cov=manifest["font_coverage"]
+    if (cov["skill_names"],cov["unique_characters"],cov["primary_covered"],cov["resolved"],cov["unresolved"],cov["whole_name_fallbacks"])!=(501,891,876,891,0,0) or manifest["font_source"]["sha256"]!=PRIMARY_SHA256:
+        raise ValueError("approved font provenance/coverage differs")
+    result=dict(total=501,generated=501,gacha=494,extra_legacy=6,legacy_cleaned=9,
+                legacy_ai_replaced=1,original_preserved=0,textures=1002,palettes=dict(colors),findings=0)
+    if report is not None:
+        report.write_text(json.dumps(dict(result=result,packages=proofs),indent=2)+"\n","utf-8")
     return result
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("delivery",type=Path)
-    print(json.dumps(verify(parser.parse_args().delivery)))
+    parser.add_argument("--report",type=Path,help="explicit output report; otherwise strictly read-only")
+    parser.add_argument("--asset-root",type=Path,help="read installed assets against this delivery manifest")
+    args=parser.parse_args()
+    print(json.dumps(verify(args.delivery,report=args.report,asset_root=args.asset_root)))

@@ -1,76 +1,62 @@
-# 技能名牌 v2：透明书法字与唯一原包保护
+# 技能名牌 v2 定稿：501 包志莽行书与三色柔光
 
-本轮完成 500 个技能牌的离线兼容美术重制，清除全部 9 个「本地测试」占位；没有安装、部署或运行客户端。所属子项：S06.5、S12.2/3。客户端待主人肉眼审稿及后续批次回归，配色与字体不宣称原画复原。
+主人于待办 #34 选择候选2「钟齐志莽行书」及亮芯、细边、双层三色柔光。本轮完成 501 包离线重建；没有安装运行目录，没有执行客户端或数据库操作。子项为 S06.5 与 S12.2/3；原 PC 客户端待合并/获准安装后批次回归。
 
-## 实际范围与来源纠正
+## 来源勘误与完整范围
 
-原表 `skillRefreshG2/G4/G6` 去重 494 项，其中与 9 个旧占位相交 3 项，故生成集合为 **494 + 9 − 3 = 500**。唯一真原包不在该抽卡集合，单列只读记录、不复制进安装载荷：
+主人已确认：`c7d5b6008517382d7895c17cfeb2152f`「连盾【壹】」也是早期 AI 兼容字图，**不是 2014 Capcom 真原包**。旧“唯一原包/永久保护”结论及门禁全部撤销；全库 **0 个真原版 skillplate**。此包已参与生成、载荷、安装及回退，与其他500包完全相同，不再例外保留。
 
-| 记录 | 来源及处理 |
-| --- | --- |
-| 500 个新包 | `compat_generated_calligraphy`，每包 2 张纹理 |
-| 9 个被清理前像 | `legacy_local_test_placeholder`，逐包钉住实际 SHA256 |
-| `c7d5b6008517382d7895c17cfeb2152f` | `original_preserved`，`skill1_04011_01`「连盾【壹】」，永不参与安装 |
+501 = 494 个 G2/G4/G6 原表候选 + 6 个池外本地测试占位 + 1 个 AI 占位。每个输出 `source=compat_generated_calligraphy`、`install=true`；`originals=[]`、`original_skillplates=0`。严格前像来源：
 
-纠正 PR #150 的历史结论：`e49ab2b4…` 女杰、`e1161eea…` 车盾【参】、`17c03406…` 紫草都是「本地测试」青蓝框，并非原画。其余 6 项为伏龙乃咆哮、天然乃杀气、紫阳花【壹】、天魔波旬剑、火神、幻魔五星剑 炎。实际 9 项及 SHA256 固化在策略模块和新 manifest 中；不再把“文件存在”视为原版证据。v1 生成入口已停用，历史校验及历史收据回退保留。
-
-唯一原包 SHA256 为 `3c58c319c228ef200cccf68918841772ade2f8be2311c0196961ccb1d1d04f5c`。生成目标身份、v1/v2 安装及回退路径、底层原子发布均有硬门禁；即使 manifest 或收据被改成原包路径，也在写入前拒绝。
-
-## 字体、配色与实际像素
-
-实际盘点系统字体：未装华文行楷、华文楷体、方正舒体、隶书示例文件；已装 `simkai.ttf` **KaiTi / Regular（楷体）**、方正魏碑、方正隶二。500 包共 1000 张纹理均以楷体为主字体；其中 5 个技能名（10 张纹理）的特殊标点 `｢｣`、`‧` 逐字形回退到系统 Noto Serif SC，其余中文继续使用楷体，没有因一个缺字而整行改成宋体，没有安装或复制字体。字体从 CLI 参数或系统 `WINDIR/Fonts` 发现，文件名大小写不敏感，按行楷→舒体→楷体→魏碑/隶书→完整 CJK 字库回退，逐字拒绝缺字/tofu。实际回退字符和字体另记 `font_fallbacks`。`--font` 可覆盖优先级；预览命令支持只重画 9 项，方便快速改字体审稿。
-
-单行居中，S/L 分别从 4 倍目标分辨率独立渲染；字形核心高度通常为 S 的 40 px，含描边/光晕约 48 px，长名压紧字距、适度横向收紧并缩字号。左右透明安全区至少 16 px，上下至少 4 px，L 等比例加倍。没有任何矩形底、圆角框或外框绘制，全部视觉层都由字形蒙版派生：黑褐/酒红粗描边、暗金/深玫瑰内缘、垂直金黄→暖橙或白→浅樱粉→玫瑰渐变、有限范围柔光。形态膨胀用可分离位移最大值合成，在保持精确方形膨胀结果的同时避免大核 MaxFilter 的超采样性能开销。
-
-配色是本次兼容美术规则，**不是原服字段语义的恢复**。实际 `skill.json` 有 `rarity`、`multiple`、`category` 等，没有 `isUnique`：
-
-| 样本 | 实测原表依据 | 本次配色 |
+| 前像来源 | 数量 | 处理 |
 | --- | --- | --- |
-| 太刀攻击【极】、盾【壹】、车盾【参】 | `rarity=1`、`multiple=true`、阶位后缀 | 金黄暖橙 |
-| 姬将决河 | `rarity=3`、`multiple=true` | 粉白玫瑰 |
-| 清风渡海 | `rarity=2`、`multiple=false` | 粉白玫瑰 |
-| 武魂梦想 | `rarity=1`、`multiple=false`、无阶位后缀 | 粉白玫瑰 |
-| 无鹿席卷、女杰、紫草 | `rarity=100` | 粉白玫瑰 |
+| compat_generated_pr150 | 491 | 对照 PR #150 离线文件与原清单 SHA |
+| legacy_local_test_placeholder | 9 | 逐包钉住已审计的「本地测试」包 SHA |
+| legacy_ai_placeholder | 1 | c7d5b600，钉住早期 AI 包 SHA，允许替换和精确恢复 |
 
-阶位后缀优先用金色；其他显式稀有或不叠加技能用粉白，其余用金色。manifest 每项留实际字段和 `compat_art_direction`，不凭名称硬编码“固有技”。原版透明字图以只读真原包实证；主人实机图的视觉结论来自任务提供的证据基线，本轮未声称另行取得该截图文件。
+AI 前像 SHA256：`3c58c319c228ef200cccf68918841772ade2f8be2311c0196961ccb1d1d04f5c`。该 SHA 现在是严格前像门禁，绝非原画真实性或永久保护标记。历史 PR #150 清单里的3条 original_preserved 标签仅用于历史字节校验，不再被任何新构建用作原版证据。
 
-## 审稿拼图与真实缎带提取
+## 审批配方与字体覆盖
 
-离线交付根目录为 `D:/onisoul-analysis/fix-gacha-skillplates-v2-20261127/`；`preview-comparison.png` 为 **2260×2592**。三分区包含真原「连盾【壹】」、PR #150 三个旧黑盒与女杰青蓝框反例、新版 9 个指定样本，每项展示原生 S、S 的 2 倍像素放大、透明棋盘格；新版及原版另列独立 L 原生图。
+主字体 `ZhiMangXing-Regular.ttf`，家族 **Zhi Mang Xing / Regular**，官方 Google Fonts 仓库 SIL OFL 1.1。构建必须显式传 `--font-dir`，文件必须匹配审批 SHA256 `644e0cae9b40f0b10ab729a01bd32032e3973bac22be3dccae01bf6ae7fde969`，并附外部 OFL 文本；来源URL、许可证URL与字体/许可证 SHA 存 manifest。字体不安装进系统、不提交Git，离线安装工具也不需要字体。
 
-背景不是人工重画：从允许只读的静态备份 `onikujiAssets` 中，沿 GameObject **1047** → MeshFilter → Mesh **233** / MeshRenderer → Material **68** → Texture2D **110** `OniKuji_BushoParam_tex_01` 解析。真实 atlas 为 1024×128，四顶点 UV 的范围 `(0.61328125,0.0625)` 到 `(0.86328125,0.5625)`，对应顶朝上的像素裁片 **[628,56,884,120] = 256×64**。提取图像 SHA256 为 `c9553f3de974608faf976b306d67cf844df2d125375f33c473c87e791e580d56`；链路、UV 与场景摘要均存 `ribbon-extraction.json`。没有修改任何场景或 battle 相关文件。
+501 技能名共 **891 不同字符**，cmap非零字形 + 实际栅格非空/非.notdef 双重验证，主字体直接覆盖 **876/891**，缺15字：`‧ 俵 円 咲 巻 抜 毘 瀬 筺 薙 薫 鉾 髄 ｢ ｣`。按字形依次回退方正魏碑、楷体；只有标点可使用末级 Noto Serif SC：俵→魏碑，11个日文异体字→楷体，3个特殊标点→Noto。最终 **891/891、0缺字、0整行降级**。仅记录本机回退依赖，不分发专有字体。
 
-太刀攻击【极】、盾【壹】不在本次 500 项安装集合，依真实原表另画为审稿 PNG，`preview-details.json` 明确 `preview_only=true`；没有为凑样本扩大安装范围。
+S=256×64、L=512×128，分别独立以4倍目标分辨率绘制；S字身36px、后缀27px、括号26px，字距0.65px、最大文字宽204px，L按比例。约1px细暗边，无额外微加粗；内光 sigma1.15px/强度0.82，外光 sigma2.65px/强度0.42，从字形蒙版派生，不画任何底框。
 
-## 独立校验与可回退安装
+| 三色 | 亮芯渐变 | 细暗边 | 内光 / 外光 |
+| --- | --- | --- | --- |
+| 冰蓝 | FFFFFF→E6F6FF | 0A1D3D | 38B6FF / 1464FF |
+| 暖金 | FFFDE6→FFD966 | 201004 | FF9A1F / CC5800 |
+| 玫红 | FFFFFF→FFE2EE | 2A0515 | FF3B92 / C4105A |
 
-`delivery-final/` 含 500 个 UnityWeb 包、v2 manifest、逐纹理验证报告和独立安装/校验工具；不包含真原包载荷、场景或字体。全部二进制与 PNG 留在离线目录，不提交 Git。
+客观配色规则按优先级：rarity=3 或 category为etc/situation→玫红；其余 timing=round 或 rarity为2/100→暖金；其余→冰蓝。501项分布精确为 **rose220/gold254/ice27**。这是审批通过的兼容美术映射，不把 rarity=100 推断成原服稀有度排序，也不宣称恢复原服配色机制。
 
-独立验证器不调用生成器或其验证函数，检查 500 包/1000 图的 Unity 3.5、v9、小端、PC platform 7、自包含 AssetBundle、两纹理容器与 preload 指针、S=256×64 / L=512×128、RGBA32=4、无 mipmap、Point=0、Clamp=1、原始底朝上像素与 Unity 解码像素完全相同。再检查四角及整圈安全区 alpha=0、居中非空、无顶边裁切、透明比例和非矩形占用率，最后与渲染文字及像素 SHA256 对齐。拉丁长名 TESTAMENT 的光晕占用较大，S 透明像素约 47.19%，故不把参考原包的 74% 误当所有技能的硬阈值。
+六个已审批样本（鬼焰剑舞、狮吼乃响、黑枪坚阵、太刀攻击【极】、姬将决河、尼御台【极】）的S渲染结果与离线 `brush-glow-samples/2-*.png` **逐RGBA字节相同**。全量包沿用同一公式，没有因打包或校验而改掉审批效果。当前预览 `preview-comparison.png` 为2260×2748，已把“连盾真原包参照”改成早期AI反例并展示新版连盾；所有缎带仍由真实图集像素提取。
 
-安装必须匹配清单中**全部 500 个现存前像**：491 个 PR #150 生成包 + 9 个旧占位；任何缺失或不匹配在全批写入前拒绝。还要求目标原包存在且等于钉住的真原 SHA。先完整预检和验证载荷，再备份、外部收据持久化写入意图、同盘逐文件 `os.replace` 原子发布；普通异常自动回退，进程中断可凭同一收据恢复。这里的原子性为逐文件发布，批次通过日志和回退恢复，不声称多文件系统调用整体原子。回退先全量检查目标和备份，拒绝覆盖后续改动，正常恢复全部实际前像；可重复调用。
+## 只读校验与原子安装回退
 
-在指定离线输出下的临时资源夹中实测，夹内只有 501 个技能资源文件，没有客户端、服务或数据库实例：500 包 install → 500 包 rollback → 501 文件逐字节摘要与初始完全一致；另测错误前像全批拒绝及伪造原包覆盖拒绝。`installation-smoke.json` 保存结果。没有触碰运行目录、MySQL 或云端。
+独立验证501包/1002纹理：UnityWeb、Unity3.5/v9、PC7、小端、自包含、容器/预加载指针、RGBA32、无mipmap、Point、Clamp、原始底朝上RGBA与解码图一致；S/L尺寸正确，外圈安全区上下3px/左右12px（L加倍）alpha全部为0，非空、无裁切、居中、无填充底框。行书笔锋与柔光使alpha支撑范围可偏离排版中心最多2px，不能误作裁切；重叠光晕单独核查不透明笔画密度，避免把长拉丁名的柔光当矩形。
 
-## 验证结果与复现
+**P2-1已收口**：`verify(root, write_report=False)` 默认严格只读，不生成/更新交付内报告；CLI仅 `--report <explicit-path>` 落盘。仅传write_report=True而无显式路径也拒绝。构建阶段明确指定报告路径；安装只读审验。可用 `--asset-root` 对安装后目标与同一清单核验，不向目标写清单。
 
-- v2 专项 **19/19 通过**，含真实 500 包演练、前像拒绝、原包身份/路径/低层发布保护、篡改收据、后续编辑保护、备份篡改保护、发布异常自动恢复、逐字形字体回退、空图/框图/越界图拒绝及长短中英文排版。
-- 现有 gacha 专项 34 项：28 项通过，首次 6 项 opt-in 跳过；只对其中缺表的 4 项补给允许的只读原表后，4/4 通过。剩余 2 项是历史 v1 场景/交付完整性 opt-in，未重跑。业务与协议合计 **32 项通过，2 项历史 opt-in 跳过**。
-- `contract_check`：402 端点，0 问题；`check_public_config`：0 findings；提交前另跑 staged 检查和 `git diff --check`。
+安装前全量检查501个现存前像，再只读核验全部载荷；任何缺失、错误SHA或路径越界均在写入/收据创建前拒绝。外部备份和收据持久化写入意图，同盘逐文件原子发布，普通异常自动恢复；进程中断可凭同一收据回退。回退预检全部当前文件与备份，拒绝覆盖后续编辑。原子性指逐文件发布，批次通过持久日志恢复，不宣称多文件整体原子。v3收据不再有原包保护字段；历史v1回退工具继续可用。
 
-只读输入分别由参数指向备份原表、备份 10 包目录、PR #150 离线交付；所有输出必须是输入与仓库之外的新空目录：
+在指定离线目录的仅501资源文件临时夹实测：**install501→默认只读verify501→rollback501→c7错误前像全批拒写**；恢复后全部501文件SHA与初始完全一致。默认验证前后交付文件的SHA和mtime均未变化。夹内没有客户端、服务、MySQL或另一运行实例。
+
+## 验证与复现
+
+- 专项22项均通过：审批样本逐像素、876/891实际覆盖、三色优先级、c7可正常替换、默认只读、501安装/验证/回退/错误前像、备份/后续编辑保护、异常自动恢复、路径拒绝等。只对首次暴露的校验问题补跑相关失败项，没有重复已通过的无关验证。
+- 现有gacha：32通过，2个历史v1资源opt-in跳过。contract_check：402端点/0问题；public-config全量与staged均0 findings；git diff --check通过。
+- 二进制、字体、PNG、原表、完整清单和报告仅在离线交付目录；Git只包含工具、测试与文本验收。与PR#157文件交集为0，不改任何battle相关文件。
 
 ```powershell
-python -m tools.build_skillplates_v2 --tables $env:ONI_TABLES --existing $env:ONI_EXISTING_SKILLPLATES --previous-delivery $env:ONI_GACHA_V1 --out $env:ONI_SKILLPLATES_V2_DELIVERY
+python -m tools.build_skillplates_v2 --tables $env:ONI_TABLES --existing $env:ONI_EXISTING_SKILLPLATES --previous-delivery $env:ONI_GACHA_V1 --font-dir $env:ONI_BRUSH_FONT_DIR --out $env:ONI_SKILLPLATES_V2_DELIVERY
 python -m tools.verify_skillplates_v2 $env:ONI_SKILLPLATES_V2_DELIVERY
-python -m tools.preview_skillplates_v2 --delivery $env:ONI_SKILLPLATES_V2_DELIVERY --previous $env:ONI_GACHA_V1 --existing $env:ONI_EXISTING_SKILLPLATES --scene $env:ONI_LOTTERY_SCENE --tables $env:ONI_TABLES --out $env:ONI_REVIEW_DIR --label-font $env:ONI_LABEL_FONT
-```
-
-预览命令增加 `--font <installed-font-file>`，可快速重画全部 9 个审稿样本，原交付不变。后续获准安装的操作者才执行：
-
-```powershell
+python -m tools.verify_skillplates_v2 $env:ONI_SKILLPLATES_V2_DELIVERY --report $env:ONI_EXPLICIT_REPORT
 python -m tools.manage_skillplates_v2 install --delivery $env:ONI_SKILLPLATES_V2_DELIVERY --target $env:ONI_PC_ASSET_ROOT --receipt $env:ONI_SKILLPLATES_V2_RECEIPT
+python -m tools.verify_skillplates_v2 $env:ONI_SKILLPLATES_V2_DELIVERY --asset-root $env:ONI_PC_ASSET_ROOT
 python -m tools.manage_skillplates_v2 rollback --receipt $env:ONI_SKILLPLATES_V2_RECEIPT
 ```
 
-本轮无新增业务接口；下一步由主人审稿字体/色彩，再由协调者安排已批准安装及原 PC 批次回归。未声称当前运行客户端已显示新版。
+所有参数由操作者显式指定。构建输入只读，输出为仓库/输入之外的新空目录。本轮只有离线生成和文件夹演练，未触碰运行目录、MySQL、云端或原客户端；PR保持OPEN，不合并。下一步由协调者安排获准安装与原PC批次回归，无新增业务接口。
