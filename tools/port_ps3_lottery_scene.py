@@ -6,6 +6,7 @@ from collections import defaultdict
 from copy import copy, deepcopy
 from pathlib import Path
 import struct
+import re
 
 from tools.port_building_bundle import read_tree
 from tools.port_ps3_battle_scene import (
@@ -23,7 +24,99 @@ PS3_FONT = "customassetbundle-db42fdbc951a99140bc2753a0415c848"
 PS3_SHADER = "customassetbundle-93d24dff681cc6d47bffb82416c85b83"
 PS3_PRIZE_GUIDE = {"LotIndivisualBase", "LotListWindowBase", "LotListWindowPageIndivisual", "LotListWindowPages"}
 POST_PROCESS = {"GlowCompose", "GlowEffectDownsample", "GlowConeTap", "MotionBlur"}
-STRUCTURED_MENUS = {"onikuji", "onikujiMaster"}
+
+
+def shader_blocks(script: str, keyword: str) -> list[tuple[int, int]]:
+    """Find balanced ShaderLab blocks, ignoring braces inside quoted programs."""
+    tokens = list(re.finditer(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*[\s\S]*?\*/|\w+|[{}]', script))
+    result = []
+    for i, token in enumerate(tokens[:-1]):
+        if token.group() != keyword or tokens[i + 1].group() != "{":
+            continue
+        depth = 0
+        for end in tokens[i + 1:]:
+            depth += (end.group() == "{") - (end.group() == "}")
+            if depth == 0:
+                result.append((token.start(), end.end()))
+                break
+        else:
+            raise ValueError("unbalanced ShaderLab block")
+    return result
+
+
+def post_process_shader(value: dict) -> dict:
+    """Promote the original portable fixed-function fallback to the first subshader.
+
+    These Unity 3.5 programs run on D3D9 without a console microcode compiler.
+    Keep each original texture combiner, property, blend and color mask verbatim.
+    The downsample's empty console vertex-program slot must also be removed.
+    """
+    if value["m_Name"] not in POST_PROCESS:
+        raise ValueError("not a lottery post-process shader")
+    result = deepcopy(value)
+    script = result["m_Script"]
+    blocks = shader_blocks(script, "SubShader")
+    if len(blocks) != 2:
+        raise ValueError("expected console and portable subshaders")
+    portable = script[blocks[1][0]:blocks[1][1]]
+    portable = re.sub(r'Program\s+"vp"\s*{\s*}', '', portable)
+    if re.search(r'\b(?:SubProgram|Program)\b', portable):
+        raise ValueError("portable subshader still contains a GPU program")
+    result["m_Script"] = script[:blocks[0][0]] + portable + script[blocks[1][1]:]
+    validate_post_process_shader(result)
+    return result
+
+
+def validate_post_process_shader(value: dict) -> dict:
+    name, script = value["m_Name"], value["m_Script"]
+    if name not in POST_PROCESS or len(shader_blocks(script, "SubShader")) != 1:
+        raise ValueError("expected one portable post-process subshader")
+    compact = " ".join(script.split())
+    required = {
+        "GlowCompose": ('Shader "Hidden/GlowCompose"', '_Color ("Glow Amount", Color)',
+                        'Blend One One', 'ConstantColor [_Color] combine constant * texture double'),
+        "GlowEffectDownsample": ('Shader "Hidden/Glow Downsample"', '_Color ("Color", Color)',
+            'combine texture * constant alpha', 'combine previous * constant, previous alpha + constant alpha',
+            'combine previous * previous alpha, constant alpha'),
+        "GlowConeTap": ('Shader "Hidden/GlowConeTap"', '_Color ("Color", Color)',
+            'ConstantColor [_Color] combine texture * constant alpha'),
+        "MotionBlur": ('Shader "Hidden/MotionBlur"', '_AccumOrig ("AccumOrig", Float) = 0.65',
+            'Blend SrcAlpha OneMinusSrcAlpha', 'ColorMask RGB', 'ColorMask A',
+            'ConstantColor (0,0,0,[_AccumOrig]) combine texture, constant alpha'),
+    }[name]
+    passes = 2 if name == "MotionBlur" else 1
+    stages = {"GlowCompose": 1, "GlowEffectDownsample": 6, "GlowConeTap": 4, "MotionBlur": 2}[name]
+    if (any(token not in compact for token in (*required, 'ZTest Always', 'ZWrite Off', 'Cull Off', 'Fog { Mode Off }'))
+            or re.search(r'\b(?:Program|SubProgram|CGPROGRAM)\b', script)
+            or len(shader_blocks(script, "Pass")) != passes
+            or compact.count('SetTexture [_MainTex]') != stages):
+        raise ValueError("post-process properties/pass/combiner semantics changed: " + name)
+    if name in {"GlowEffectDownsample", "GlowConeTap"} and compact.count('combine texture * constant + previous') != 3:
+        raise ValueError("four-tap accumulation changed")
+    return dict(name=name, passes=passes, texture_stages=stages, script_sha256=sha(script.encode()),
+                implementation="original_fixed_function_d3d9", semantics_verified=True)
+
+
+def particle_colors_to_pc(value: dict | list) -> int:
+    """ColorRGBA.rgba is four packed bytes, not an endian-converted integer.
+
+    Only call on the PS3 ParticleSystem tree; float ColorRGBA (r/g/b/a) and
+    gradient times, curves, flags and seeds deliberately remain untouched.
+    """
+    changed = 0
+    if isinstance(value, dict):
+        if set(value) == {"rgba"}:
+            before = value["rgba"]
+            value["rgba"] = int.from_bytes(before.to_bytes(4, "big"), "little")
+            return int(before != value["rgba"])
+        for child in value.values():
+            if isinstance(child, (dict, list)):
+                changed += particle_colors_to_pc(child)
+    else:
+        for child in value:
+            if isinstance(child, (dict, list)):
+                changed += particle_colors_to_pc(child)
+    return changed
 
 
 def encode(value, schema) -> bytes:
@@ -89,7 +182,14 @@ class LotteryScenePort:
             value["booster_btn_g"] = {"m_FileID": 0, "m_PathID": 0}
         elif source != dest:
             raise ValueError(f"unexpected PC component layout: {name}")
-        return value, native or managed_schema(self.head, dest, self.to_layout, pc=name in STRUCTURED_MENUS)
+        # Reading PS3 bytes and writing PC TypeTrees have separate conventions.
+        # Every synthesized destination schema needs native PC labels/flags,
+        # including scripts absent from the PC reference (GlowEffect, prizes).
+        output = native or managed_schema(self.head, dest, self.to_layout, pc=True)
+        # The shared schema helper leaves Rect's label unchanged; keep the
+        # correction local so the battle port can evolve independently.
+        output = [node(n, m_Type="Rectf") if n.m_Type == "Rect" else n for n in output]
+        return value, output
 
     def native_object(self, obj, dropped: set[int]) -> tuple:
         from PIL import Image
@@ -107,10 +207,9 @@ class LotteryScenePort:
             value["image data"] = pixels
         elif kind == "Shader":
             name = value["m_Name"]
-            # These console-only post-processing programs have no PC shader in the reference.
-            if name in POST_PROCESS and name not in self.shaders:
-                name = "Sprite Vertex Colored, Fast"
-            value = deepcopy(self.shaders[name])
+            value = post_process_shader(value) if name in POST_PROCESS else deepcopy(self.shaders[name])
+        elif kind == "ParticleSystem":
+            particle_colors_to_pc(value)
         elif kind == "GameObject":
             value["m_Component"] = [component for component in value["m_Component"] if not any(
                 not ref["m_FileID"] and ref["m_PathID"] in dropped for ref in ptrs(component))]
