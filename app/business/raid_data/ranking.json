@@ -1,0 +1,32 @@
+{
+  "RANKING_050000_WEEKLY": {
+    "id": "RANKING_050000_WEEKLY",
+    "title": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_WEEKLY_01",
+    "type": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_WEEKLY_01",
+    "desc": "RANKING_MSG_BUTTON_DESC_RAIDBOSS_NATIONAL_WEEKLY_01",
+    "status": true,
+    "battlefield": "none",
+    "rewardCheck": true,
+    "rankingGroup": "raidBossNational"
+  },
+  "RANKING_050001": {
+    "id": "RANKING_050001",
+    "title": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_01",
+    "type": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_01",
+    "desc": "RANKING_MSG_BUTTON_DESC_RAIDBOSS_NATIONAL_01",
+    "status": false,
+    "battlefield": "none",
+    "rewardCheck": true,
+    "rankingGroup": "raidBossNational"
+  },
+  "RANKING_050002": {
+    "id": "RANKING_050002",
+    "title": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_02",
+    "type": "RANKING_MSG_BUTTON_NAME_RAIDBOSS_NATIONAL_02",
+    "desc": "RANKING_MSG_BUTTON_DESC_RAIDBOSS_NATIONAL_02",
+    "status": true,
+    "battlefield": "none",
+    "rewardCheck": true,
+    "rankingGroup": "raidBossNational"
+  }
+}

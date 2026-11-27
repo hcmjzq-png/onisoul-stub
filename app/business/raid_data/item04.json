@@ -1,0 +1,16 @@
+{
+  "item04_0200770": {
+    "id": "item04_0200770",
+    "enable": true,
+    "value": 0,
+    "category": "draft",
+    "isCirculate": true,
+    "isGift": false,
+    "isAuction": false,
+    "nameId": "ITEM_MSG_04_0200770_NAME",
+    "yomiId": "none",
+    "descId": "ITEM_MSG_04_0200770_DESC",
+    "iconName": "item04_0200770",
+    "parameterId": "draft2000770"
+  }
+}

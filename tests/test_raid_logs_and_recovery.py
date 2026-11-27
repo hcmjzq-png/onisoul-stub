@@ -60,7 +60,7 @@ class RaidLogsAndRecoveryTests(TestCase):
                 if pid not in self.rows:
                     raise ValueError(f"no stub response: missing player {pid}")
             unit = SimpleNamespace(players={pid: deepcopy(self.rows[pid]) for pid in player_ids},
-                                   records={key: deepcopy(self.records[key]) for key in shared_keys})
+                                   records={key: deepcopy(self.records.get(key)) for key in shared_keys})
             yield unit
             self.rows.update(unit.players)
             self.records.update(unit.records)
@@ -448,7 +448,7 @@ class RaidLogsAndRecoveryTests(TestCase):
 
     def test_failed_reward_rolls_back_result_log_operation_hp_and_bp(self):
         before = deepcopy((self.rows, self.records))
-        with patch("app.business.raid_battles.ItemDelivery.grant", side_effect=ValueError("capacity")):
+        with patch("app.business.reward_delivery.RewardDelivery.grant", side_effect=ValueError("invalid reward")):
             self.assert_recoverable(self.attack(operation="raid_operation_0001"), warning=False)
         self.assertEqual((self.rows, self.records), before)
 

@@ -1,0 +1,64 @@
+{
+  "evidence": "bundle; original PC tables, rows unchanged; source paths private",
+  "tables": {
+    "ranking_reward": {
+      "sourceFile": "ranking_reward.json",
+      "sourceSha256": "fa914115257ff02ecd81d6b80037b2b4f0217e410d248cadf34f81ff14ebc4c5",
+      "subsetSha256": "da4aba607f3533628f4a67d8fdc3ef37a23374c08a8ec808083704d148ff46ab",
+      "rows": 43
+    },
+    "reward08_ranking_current": {
+      "sourceFile": "reward08_ranking_current.json",
+      "sourceSha256": "41f52c3fcf035862d0f31b0f20aacf234963a4087d323f3b451b2c13a0966428",
+      "subsetSha256": "98df379044d0de618e1a285e0abd369e34af05a627a4b46b42182ccd59aeffb1",
+      "rows": 43
+    },
+    "ranking": {
+      "sourceFile": "ranking.json",
+      "sourceSha256": "4bcd0d57febc478f671da3593acc429888b78765cfb69693291d0d87462fe0f0",
+      "subsetSha256": "8f89922ff8a7e716dcfc12be02d92b7a7995fd5f4b63230414cfb29f79cf1517",
+      "rows": 3
+    },
+    "item01": {
+      "sourceFile": "item01.json",
+      "sourceSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+      "subsetSha256": "7a693e1942eb066c04b01891d3033ebce3cfab9c223552f31db7d8688629e5e7",
+      "rows": 12
+    },
+    "item04": {
+      "sourceFile": "item04.json",
+      "sourceSha256": "25c45e584410b906060b0ba44850c4f2a9bb74e085bbbd35dfdf09d67b87e086",
+      "subsetSha256": "2689b5627421adf27dca279f26f097eaf9fb66fb0efea4bd6f57ae738dd2815f",
+      "rows": 1
+    },
+    "item07": {
+      "sourceFile": "item07.json",
+      "sourceSha256": "5650159c1fd4e5ff3d3b44bc6a4dfd25ea7d9b339c526b10f714cbe99256bf92",
+      "subsetSha256": "f53af090cd1c45aff12dc0d9d33697b0c040db464df0b99695e58b5b173fffb4",
+      "rows": 21
+    },
+    "character": {
+      "sourceFile": "character.json",
+      "sourceSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+      "subsetSha256": "43c6e6b4a8ea0618426ac3735c00282dfa9affa3b73aba0d3f67792b99d89a24",
+      "rows": 12
+    },
+    "draft": {
+      "sourceFile": "draft.json",
+      "sourceSha256": "d92f775087b21acdbbaac789471687808dc08b159907783bc4ea8f771bf0a1c7",
+      "subsetSha256": "b7ac548d4167c290906396c8d5aeb4e3ed248b2a655f83e950910438611e162f",
+      "rows": 1
+    },
+    "potion": {
+      "sourceFile": "potion.json",
+      "sourceSha256": "8120c12f4f93dad913f82392a1d06af5d999cdd029b319c129397211d338dbfd",
+      "subsetSha256": "806acb08cbb9d747c821973c06942f30d7bb2a93cf0bf029f22e2c52a84d8e7e",
+      "rows": 21
+    }
+  },
+  "clientSources": {
+    "HTMLRankingMediator_RaidBoss.cs": "22b2d779be437246067dca6036a76eb9cd734defddf360a6425dd42c94f86994",
+    "HTMLRankingMediator_RaidBossNational.cs": "3112faa88fba2415b26c4d713dd92e33906d1612561eecfcb060aa8f60713c3c",
+    "RankingRewardTableAccessor.cs": "1d0287c8d0f710df6c1ced40cc9fb19ca6f5eb1b87e26a0c88cab8ba1c05d601"
+  }
+}
