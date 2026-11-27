@@ -1,8 +1,8 @@
-"""Create-only offline PC skillplates for the real G2/G4/G6 candidate union.
+"""Native PC skillplate primitives and historical PR #150 delivery readback.
 
-Original packets win, byte for byte. Generated typography is compatibility art,
-not recovered original artwork. No server, database or runtime writes.
-Requires requirements-media.txt only for building/readback, not table planning.
+V1 generation is retired: its existence-based provenance mislabelled three
+local-test placeholders. Use tools.build_skillplates_v2 for new deliveries.
+Requires requirements-media.txt for rebuilding/readback, not table planning.
 """
 from __future__ import annotations
 
@@ -76,33 +76,8 @@ def failed_requests(logs: list[Path]) -> dict:
 
 
 def render_name(name: str, size: tuple[int, int], font: Path):
-    from PIL import Image, ImageDraw, ImageFont
-
-    width, height = size
-    image = Image.new("RGBA", size)
-    draw = ImageDraw.Draw(image)
-    scale = width / 256
-    border = max(1, round(scale))
-    draw.rounded_rectangle((3*scale, 5*scale, width-3*scale-1, height-5*scale-1),
-        radius=9*scale, fill=(16, 20, 30, 210), outline=(206, 174, 104, 225), width=border)
-    for point in range(round(36*scale), round(20*scale)-1, -1):
-        face = ImageFont.truetype(str(font), point)
-        bbox = draw.textbbox((0, 0), name, font=face, stroke_width=border)
-        if bbox[2]-bbox[0] <= width-20*scale and bbox[3]-bbox[1] <= height-18*scale:
-            break
-    else:
-        raise ValueError("name cannot fit legibly: " + name)
-    # Reject tofu/missing glyphs, rather than quietly shipping empty rectangles.
-    missing = face.getmask("\u0378")
-    for char in set(name) - {" "}:
-        glyph = face.getmask(char)
-        if not glyph.getbbox() or (glyph.size == missing.size and bytes(glyph) == bytes(missing)):
-            raise ValueError("font lacks original name glyph: " + char)
-    x, y = (width-bbox[2]-bbox[0])/2, (height-bbox[3]-bbox[1])/2
-    draw.text((x, y), name, font=face, fill=(255, 244, 211, 255),
-              stroke_width=border, stroke_fill=(5, 8, 14, 255))
-    return image, dict(text=name, font_pixels=point, text_bbox=list(bbox),
-                       pixel_sha256=sha(image.tobytes()), glyphs_verified=True)
+    from tools.skillplate_calligraphy import render
+    return render(name, size, [font])
 
 
 def validate_plate(blob: bytes, images: str) -> dict:
@@ -164,7 +139,8 @@ def build_plate(template: bytes, images: str, rendered: dict) -> bytes:
         tree.update(m_Name=images+suffix, m_Width=image.width, m_Height=image.height,
                     m_TextureFormat=4, m_MipMap=False, m_CompleteImageSize=len(pixels))
         tree["image data"] = pixels
-        # Native template filter settings and all container/preload structure stay intact.
+        tree["m_TextureSettings"].update(m_FilterMode=0, m_WrapMode=1)
+        # Container/preload structure stays intact; enforce native Point/Clamp.
         replacements[obj.path_id] = obj.save_typetree(tree)
         rename[obj.path_id] = (images+suffix).lower()
     container, = [o for o in objects if o.type.name == "AssetBundle"]
@@ -176,6 +152,11 @@ def build_plate(template: bytes, images: str, rendered: dict) -> bytes:
 
 
 def validate_delivery(root: Path) -> dict:
+    """Historical v1 byte integrity only; preserved labels are not authenticity.
+
+    PR #150's three original_preserved labels were false local-test provenance.
+    New 501-package deliveries use verify_skillplates_v2 and zero originals.
+    """
     manifest = json.loads((root / MANIFEST).read_text("utf-8"))
     seen, generated, original = set(), 0, 0
     for row in manifest["skillplates"]:
@@ -203,36 +184,9 @@ def validate_delivery(root: Path) -> dict:
 
 
 def build(tables: Path, existing: Path, template: Path, font: Path, out: Path, failed_logs: list[Path]) -> dict:
-    from tools.build_gacha_raid_media_assets import validate_output
-
-    validate_output(out, [tables, existing, template, font, *failed_logs])
-    rows, template_blob = candidates(tables), template.read_bytes()
-    manifest = dict(schema_version=1, mounted=False, client_verified=False, skillplates=[],
-        scene=None, font_sha256=sha(font.read_bytes()), table_proofs={
-            n: sha((tables/(n+".json")).read_bytes())
-            for n in ("skill", "skillMessage", "skillRefreshG2", "skillRefreshG4", "skillRefreshG6")},
-        **failed_requests(failed_logs),
-        rollback="Use tools/manage_gacha_delivery.py rollback with the installation receipt; originals are never replaced.")
-    out.mkdir(parents=True, exist_ok=True)
-    for row in rows:
-        old = existing / (request_hash(row["images"]) + ".unity3d")
-        if old.exists():
-            blob = old.read_bytes()
-            row.update(source="original_preserved", install=False)
-        else:
-            rendered, proofs = {}, {}
-            for suffix, size in (("_S", (256, 64)), ("_L", (512, 128))):
-                rendered[suffix], proofs[suffix] = render_name(row["name"], size, font)
-            blob = build_plate(template_blob, row["images"], rendered)
-            row.update(source="compat_generated", install=True, rendering=proofs)
-        row.update(sha256=sha(blob), bytes=len(blob), validation=validate_plate(blob, row["images"]))
-        path = out / row["path"]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
-            stream.write(blob)
-        manifest["skillplates"].append(row)
-    (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", "utf-8")
-    return validate_delivery(out)
+    # Historical verification remains available for PR #150 receipts. Never
+    # create another v1 manifest that calls "file exists" original provenance.
+    raise ValueError("v1 generation retired; use tools.build_skillplates_v2 with --previous-delivery for audited preimages")
 
 
 def main() -> None:
