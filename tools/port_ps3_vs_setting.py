@@ -11,6 +11,7 @@ from tools.port_ps3_battle_scene import managed_schema
 from tools.port_ps3_battle_dependencies import DEPENDENCIES, texture_payload
 from tools.port_ps3_lottery_scene import LotteryScenePort, PS3_FONT, PS3_SHADER
 from tools.port_ps3_quest_scene import load, read_managed, sha
+from tools.p0_scene_repair import native_shaders, pc_shader, pc_managed_nodes, pc_rect_values, repair_particle
 
 SOURCES = {
     "2d9a23a188c8a61f9e5e323fc8fadd0b": "25e7d463f9e7615097fa1092322337abfc4859b2f8299f66885cf98ab5e1602a",
@@ -21,6 +22,7 @@ SOURCES = {
 class VsSettingPort(LotteryScenePort):
     def __init__(self, args):
         super().__init__(args)
+        self.shaders.update(native_shaders(getattr(args, "pc_shader_bundle", [])))
         # VS uses more of the archived UI atlases than the lottery menu. Embed
         # their converted objects so selecting a rival cannot wait on PS3 URLs.
         self.extra_sources = {}
@@ -63,8 +65,10 @@ class VsSettingPort(LotteryScenePort):
             if value["m_TextureFormat"] in (3, 7, 10, 12):
                 texture_payload(value)
                 return value, self.builtin[obj.class_id]
-        if obj.type.name == "Shader" and read_tree(obj)[0]["m_Name"] not in self.shaders:
-            return self.shaders["Sprite Vertex Colored, Fast"], self.builtin[obj.class_id]
+        if obj.type.name == "Shader":
+            return pc_shader(obj, self.shaders), self.builtin[obj.class_id]
+        if obj.type.name == "ParticleSystem":
+            return repair_particle(obj, obj), self.builtin.get(obj.class_id) or obj.get_typetree_nodes()
         return super().native_object(obj, dropped)
 
     def managed(self, obj, name):
@@ -76,7 +80,11 @@ class VsSettingPort(LotteryScenePort):
             value["text"] = ""
             return value, schema
         if name not in ("AsyncLoadSprite", "decisiveBattleSituation", "vsSetting"):
-            return super().managed(obj, name)
+            value, schema = super().managed(obj, name)
+            if name not in self.native:
+                schema = managed_schema(self.head, self.to_layout[name], self.to_layout, pc=True)
+            pc_rect_values(value, schema)
+            return value, pc_managed_nodes(schema)
         value = read_managed(obj, managed_schema(self.head, self.from_layout[name], self.from_layout))
         if name == "AsyncLoadSprite":
             value.update(fileName_="", size_=dict(x=0, y=0), camera_=dict(m_FileID=0, m_PathID=0),
@@ -86,8 +94,9 @@ class VsSettingPort(LotteryScenePort):
         # PC Unity expects its native Vector3f type tree for panelPosition_.
         # A generic PS3 Vector3 silently becomes zero at runtime, placing the
         # country panel and its reparented reward controls over both decks.
-        return value, managed_schema(self.head, self.to_layout[name], self.to_layout,
-                                     pc=name == "vsSetting")
+        schema = managed_schema(self.head, self.to_layout[name], self.to_layout, pc=True)
+        pc_rect_values(value, schema)
+        return value, pc_managed_nodes(schema)
 
 
 def main():
@@ -95,6 +104,8 @@ def main():
     for name in ("ps3-scene-dir", "ps3-layout", "pc-layout", "pc-quest", "pc-global", "pc-app", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--only", choices=("all", "scene", "prefabs"), default="all")
+    parser.add_argument("--pc-shader-bundle", type=Path, action="append", default=[],
+                        help="original PC shader donor bundle; unknown shader names fail closed")
     args = parser.parse_args()
     converter = VsSettingPort(args)
     args.out.mkdir(parents=True, exist_ok=True)
