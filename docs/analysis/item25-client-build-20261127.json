@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "source": {
+    "bytes": 4045174,
+    "md5": "ff0f8a5b15e45d6dd1f88f7d9b2cd223",
+    "sha256": "693ad56180d5dbe20f6ba6dbc2422c3e8b3983ac6c374821fc8199b45001466a"
+  },
+  "candidate": {
+    "bytes": 4042288,
+    "md5": "d1e56417de9f6c852092993afd1e4548",
+    "sha256": "4815431e8fbdfb48a0675ae781cd19132c049d7b72eddef328611de38e1be741"
+  },
+  "source_header": {
+    "format": 3,
+    "versions": [
+      "3.x.x",
+      "3.5.6f4"
+    ],
+    "header_bytes": 60,
+    "header_sha256": "03f39f0cf381b25df32af5319eab7a741eff36716f5da3f521d4783e23e55f18",
+    "header_hex": "556e6974795765620000000003332e782e7800332e352e36663400003db9760000003c0000000100000001003db93a012779e8003db9760000025800",
+    "compressed_bytes": 4045114,
+    "payload_bytes": 19364328,
+    "lzma_known_length": 19364328,
+    "entries": 25
+  },
+  "candidate_header": {
+    "format": 3,
+    "versions": [
+      "3.x.x",
+      "3.5.6f4"
+    ],
+    "header_bytes": 60,
+    "header_sha256": "d5d1448293a627334f9cfa0f4796a89b417b66e6313f5b799107dcbfaab3480a",
+    "header_hex": "556e6974795765620000000003332e782e7800332e352e36663400003dae300000003c0000000100000001003dadf4012747e8003dae300000025800",
+    "compressed_bytes": 4042228,
+    "payload_bytes": 19351528,
+    "lzma_known_length": 19351528,
+    "entries": 25
+  },
+  "assembly_before": {
+    "bytes": 4485120,
+    "md5": "331bdb34276c566f558118311a61dcdb",
+    "sha256": "8a06f0b5cfcbaa08166cac264f7297999c06f25d85bd29f17945ca19a18f8ff0"
+  },
+  "assembly_after": {
+    "bytes": 4472320,
+    "md5": "f75712d3caabd7fa0a238375f2f3a17c",
+    "sha256": "2f344c4695b763482b3a18e94f43a5adb68baad3683a5c795ae343ce0d1b30d0"
+  },
+  "preserved_entries": {
+    "bgmusic.dll": {
+      "bytes": 5632,
+      "md5": "2eb429c3b7f4db7738c5317b51dc358b",
+      "sha256": "99d783a52664136bb6e72fd9102423b38afee5a077ae77807a252dde33e27265"
+    },
+    "UnityScript.Lang.dll": {
+      "bytes": 13824,
+      "md5": "c4c11f31ec49c819b706ee6bab8da3d2",
+      "sha256": "9971d08da65e50fc716a3d900c8a4fe0b0a209c3bdb09b23e4df69475b1dd56a"
+    },
+    "System.Xml.dll": {
+      "bytes": 1072128,
+      "md5": "79ce5324e9e242888675509480b2ce4a",
+      "sha256": "f487d000f52e54474f7c4d8cb8199b950c18dd41b723c0af69db1d11da76e8b1"
+    },
+    "PlayMaker.dll": {
+      "bytes": 117248,
+      "md5": "a88813c0b87e744fa450086a9c64618a",
+      "sha256": "e4b450579c3bbe01220d5fdac91caa7e65e6d7b6711e2804c3d30a54c194dcde"
+    },
+    "MsgPack.dll": {
+      "bytes": 36864,
+      "md5": "4924426c1f7d675f51649b5a3219fd46",
+      "sha256": "6dec974aa2f5bc8ca78ee240e695b6757a2b19042e744bc0f692f15546aae777"
+    },
+    "Irc.dll": {
+      "bytes": 3072,
+      "md5": "afe980eb64c4211afe77a54c407426ef",
+      "sha256": "e7f008793e05591babaa73a6997ec027e2adb5aa1632b1723870b27c5c5aa862"
+    },
+    "Ionic.Zlib.CF.dll": {
+      "bytes": 74240,
+      "md5": "bc2fd2175efbfc1d0e6f72dfb25c59d2",
+      "sha256": "29e3708aa002d1496bf1a0511b29fb92cf760885e758fbbce3820abc9c0b0a48"
+    },
+    "EventCodeCrypt.dll": {
+      "bytes": 11264,
+      "md5": "3b6571d0703cbf015245bb4f3c695a99",
+      "sha256": "c0f20ec6e05ea202c57d7e35be8ef9f8be68060f2966ab7e53addd6f11a69ee3"
+    },
+    "Boo.Lang.dll": {
+      "bytes": 125440,
+      "md5": "6040a547d505591312668b630c025a20",
+      "sha256": "1fcac84a170e98c03cab19dfe5ba657086e42003016d5bae48cb9f59fd9f578f"
+    },
+    "Assembly-UnityScript.dll": {
+      "bytes": 14336,
+      "md5": "a356fa7ab57251d8b3e49313096f3578",
+      "sha256": "b683a35150764a543487b95d24e36c5103c27bfe3695c6059348b6d61a36d186"
+    },
+    "Assembly-CSharp-firstpass.dll": {
+      "bytes": 366080,
+      "md5": "4a6eddd2798bf9c86f7e7676b3243cf7",
+      "sha256": "35c255bad3d04f6edff8d1b1dc2365cffaf1190aaf480ff8179defc82538176c"
+    },
+    "sharedassets0.assets": {
+      "bytes": 234885,
+      "md5": "ab83f6d62bb3bbe5aa9875420105dbc8",
+      "sha256": "8a7e3d82e74faf2c06bf2acace802332b25048fa5f9edecd8ad07e478bf3b65c"
+    },
+    "resources.assets": {
+      "bytes": 1035724,
+      "md5": "2af96f8f7ba36f73d85cb36247ac0a71",
+      "sha256": "64b5b9f5ac8e3d98cb2f99479ded1ea5ee16bdf92cca13cd8c731826f8189432"
+    },
+    "mainData": {
+      "bytes": 78488,
+      "md5": "f994962808e8b2696bff099d970a7346",
+      "sha256": "e0e8ee166afbfe58f3a4c7c3415bc87e4c8c7f4809d79f46318b3ace9ff82bda"
+    },
+    "sharedassets1.assets": {
+      "bytes": 4120,
+      "md5": "4cb0f7f1b17eb3c0d039ada1b5d7336f",
+      "sha256": "2d73731a3bb228b23cb24f459e95eff53e5e69e609ebb467ffb132fc65adf15a"
+    },
+    "level0": {
+      "bytes": 8904,
+      "md5": "5247cf6303115f25fd65159555eb5266",
+      "sha256": "08e6f900bb334ca6da0788e14672fcffcd3a41ad81b36b46b147ae5fa9563f13"
+    },
+    "sharedassets2.assets": {
+      "bytes": 11569000,
+      "md5": "89abdb8762f60b21a104cbfa637bf773",
+      "sha256": "50d86add1abf25699648270aee0ae1f31aed3d75637eea01922f3150a3623ce2"
+    },
+    "level1": {
+      "bytes": 69712,
+      "md5": "036b911595bf4afea8df49c073427e10",
+      "sha256": "62c1b3e35e0f187744fdd30c2c3d213b5adbbd661f170dc01b0dbef779d51bdb"
+    },
+    "sharedassets3.assets": {
+      "bytes": 4128,
+      "md5": "b1fc6bf1e35943428edd3a79f29e906e",
+      "sha256": "a4ddd36104a03a91e00187e12de082b78a6edb522b67ca591843f272b101ecf1"
+    },
+    "level2": {
+      "bytes": 11352,
+      "md5": "343dfd594c195ccd963a1994f9300f03",
+      "sha256": "b6d8fe0579722bd889a1cba9bb90595f51b3c046400bd9eff2e4faf6c8111660"
+    },
+    "sharedassets4.assets": {
+      "bytes": 4104,
+      "md5": "e958ff75ba1134da8bdaa99d7d533581",
+      "sha256": "42b2827144373dc5a3aabf2105554c70a46ddaf28f9c192de5d224ec375b556d"
+    },
+    "level3": {
+      "bytes": 6468,
+      "md5": "fcb730a0c16f50ed95ab4001be395e0e",
+      "sha256": "1e0f0d14902581bc4b997a4a57034f477b39671c7b5f6b5f6a31731236f1b4d7"
+    },
+    "sharedassets5.assets": {
+      "bytes": 4112,
+      "md5": "2b50409940235999546363985ba2d057",
+      "sha256": "97b0d5d4dd49eb2d8491d388e91497917e8b1c1c3225c1831f57b74d40d4864a"
+    },
+    "level4": {
+      "bytes": 7480,
+      "md5": "36b3a0afb1a2ff807e1002f8c05575b8",
+      "sha256": "348c2323aa692bb8f86f4b859d68bf5ee457ccfc925447fd69cb52ade4bc75be"
+    }
+  },
+  "il_verification": "WebApiClient: verified; PoliticMissionProgressList: verified; preserved_methods=26709; added_methods=2; changed_original_methods=2; runtime_and_references=unchanged; callers=exact_except_hooks",
+  "original_filename": "app.original.unity3d",
+  "candidate_filename": "app.unity3d",
+  "original_mono_probe": {
+    "runtime": {
+      "bytes": 2105928,
+      "md5": "92cd70804ffc314248fa075547b6ba9e",
+      "sha256": "9cf0a6ef7ae39fa4b8ba0c70f386f61eda449cda1704454536c20524b5a62a66"
+    },
+    "targets": [
+      {
+        "token": "060016fc",
+        "owner": "WebApiClient",
+        "method": "oniDispatchRecoverable25"
+      },
+      {
+        "token": "06001725",
+        "owner": "WebApiClient/<_httpCall>c__Iterator6E",
+        "method": "MoveNext"
+      },
+      {
+        "token": "06002d51",
+        "owner": "PoliticMissionProgressList",
+        "method": "<makeUpdateStatusList>m__2FF"
+      },
+      {
+        "token": "06002d53",
+        "owner": "PoliticMissionProgressList",
+        "method": "oniMissionOverflow25"
+      }
+    ],
+    "verification": "original_mono_jit token=060016fc ok\noriginal_mono_jit token=06001725 ok\noriginal_mono_jit token=06002d51 ok\noriginal_mono_jit token=06002d53 ok\nassembly_loaded=true; game_code_executed=false; Unity_scene_playtest=pending",
+    "boundary": "assembly metadata/JIT only; Unity bundle loading, rendering and panel behavior remain pending"
+  },
+  "engine_playtest": "pending; no running client or server was changed",
+  "base_commit": "4a9ce6c53a10c01fd676e3523c35342a8611766c",
+  "standalone_il_verifier": {
+    "valid": true,
+    "assembly": "Assembly-CSharp.patched.dll",
+    "sha256": "2f344c4695b763482b3a18e94f43a5adb68baad3683a5c795ae343ce0d1b30d0",
+    "methoddef_total": 26713,
+    "with_body": 25199,
+    "without_body": 1514,
+    "decoded": 25199,
+    "instruction_count": 677904,
+    "non_returning_br": 3,
+    "failure_count": 0,
+    "failures": []
+  },
+  "unittest": {
+    "tests": 1988,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 120,
+    "seconds": 268.859
+  },
+  "contract": {
+    "endpoints": 402,
+    "edges": 392,
+    "batches": 111,
+    "response_keys": 1167,
+    "typed_response_keys": 824,
+    "issues": 0
+  },
+  "independent_metadata_comparison": {
+    "typedefs_before": 4176,
+    "typedefs_after": 4176,
+    "fields_before": 22749,
+    "fields_after": 22749,
+    "field_names_and_signatures_equal": true,
+    "module_mvid_equal": true
+  },
+  "rollback": {
+    "bytes": 4045174,
+    "sha256": "693ad56180d5dbe20f6ba6dbc2422c3e8b3983ac6c374821fc8199b45001466a",
+    "byte_identical": true
+  }
+}
