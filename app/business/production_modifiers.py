@@ -42,6 +42,30 @@ def validate_formation(player: dict) -> None:
 
 
 class ProductionModifiers(CityServices):
+    def intelligence(self, player: dict) -> dict[str, tuple[int, int]]:
+        """Shared production/travel stats: saved total + eligible equipment.
+
+        equipped_cards owns occupied-post, ownership, uniqueness and equipGrade
+        checks. Saved int already includes intAdd doping on both card types.
+        Keep one projection so production and journey thresholds cannot drift.
+        """
+        deck = (player.get("decks") or {}).get("politic", {}).get("0", {})
+        if not isinstance(deck, dict):
+            raise ValueError("no stub response: invalid politic deck")
+        slots = deck.get("equip", {})
+        equipment = equipped_cards(player, deck, self.table("equip") if isinstance(slots, dict)
+                                   and any(v != "empty" for v in slots.values()) else {})
+        result = {}
+        for slot, value in deck.get("ids", {}).items():
+            if value == "empty":
+                continue
+            base = integer(player["characters"][character_id(value)].get("int"))
+            added = integer(equipment.get(slot, {}).get("int", 0))
+            integer(base + added)
+            result[slot] = (base, added)
+        integer(sum(base + added for base, added in result.values()))
+        return result
+
     @staticmethod
     def cells(record: dict, row: dict) -> set[tuple[int, int]]:
         size = row.get("size")
@@ -58,16 +82,12 @@ class ProductionModifiers(CityServices):
     def skills(self, player: dict) -> tuple[list[dict], int]:
         validate_formation(player)
         deck = (player.get("decks") or {}).get("politic", {}).get("0", {})
-        slots = deck.get("equip", {})
-        equipment = equipped_cards(player, deck, self.table("equip") if isinstance(slots, dict)
-                                   and any(v != "empty" for v in slots.values()) else {})
-        active, intelligence = [], 0
+        stats = self.intelligence(player)
+        active, intelligence = [], sum(base + added for base, added in stats.values())
         for position, value in sorted(deck.get("ids", {}).items()):
             if value == "empty":
                 continue
             card = player["characters"][character_id(value)]
-            # *Add records removable doping already included in the saved total.
-            intelligence += integer(card.get("int", 0))
             skills = card.get("skills") or {}
             if not isinstance(skills, dict):
                 raise ValueError("no stub response: invalid saved character skills")
@@ -88,7 +108,6 @@ class ProductionModifiers(CityServices):
                         continue
                     active = [v for v in active if v.get("group") != row.get("group")]
                 active.append(row)
-        intelligence += sum(integer(equip.get("int", 0)) for equip in equipment.values())
         return active, intelligence
 
     def plan(self, player: dict, key: str, reward: dict, *, seed: str) -> tuple[dict, dict]:

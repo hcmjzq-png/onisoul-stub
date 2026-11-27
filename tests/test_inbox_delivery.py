@@ -132,3 +132,117 @@ class InboxDeliveryTests(unittest.TestCase):
         self.assertEqual(reply["successful"][pid]["rewards"],{})
         self.assertEqual(reply["inventoryStatus"]["characterCount"],len(after["characters"]))
         self.assertEqual(self.saved(),after)
+
+    def test_exact_500_limit_and_501_rejection_do_not_partially_claim(self):
+        player = self.saved()
+        code = self.codes["jewel"]
+        player["socialInbox"]["pending"] = {str(i): {"createdTime": 1000,
+            "rewards": {code: 1}} for i in range(501)}
+        self.h.states.save(player, self.h.a["playerId"])
+        rejected = self.claim(*map(str, range(501)))
+        self.assertFalse(rejected["succeeded"], rejected)
+        self.assertEqual(self.saved(), player)
+        response = self.claim(*map(str, range(500)))
+        self.assertEqual(len(response["successful"]), 500)
+        self.assertEqual(response["failed"], {})
+        after = self.saved()
+        self.assertEqual(after["items"][code], player.get("items", {}).get(code, 0) + 500)
+        self.assertEqual(set(after["socialInbox"]["pending"]), {"500"})
+        replay = self.claim(*map(str, range(500)))
+        self.assertTrue(all(row["rewards"] == {} for row in replay["successful"].values()))
+        self.assertEqual(replay["inventoryStatus"]["inboxParcelCount"], 1)
+        self.assertEqual(self.saved(), after)
+
+    def test_overlapping_500_parcel_concurrent_batches_credit_each_id_once(self):
+        player = self.saved()
+        code = self.codes["jewel"]
+        player["socialInbox"]["pending"] = {str(i): {"createdTime": 1000,
+            "rewards": {code: 1}} for i in range(600)}
+        self.h.states.save(player, self.h.a["playerId"])
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda start: self.claim(*map(str, range(start, start + 500))),
+                                    (0, 100, 0, 100)))
+        self.assertEqual(sum(row["rewards"].get(code, 0)
+            for response in results for row in response["successful"].values()), 600)
+        self.assertTrue(all(response["failed"] == {} for response in results))
+        after = self.saved()
+        self.assertEqual(after["items"][code], player.get("items", {}).get(code, 0) + 600)
+        self.assertEqual(after["socialInbox"]["pending"], {})
+        self.assertEqual(len(after["socialInbox"]["resolved"]), 600)
+
+    def test_mixed_capacity_parallel_retry_preserves_pending_and_snapshot_without_double_rewards(self):
+        code = self.codes["jewel"]
+        full = self.stage({code: 4, "item11_0000201": 5}, "wood-full")
+        free = self.stage({code: 3}, "free-stack")
+        player = self.saved()
+        player["resources"]["wood"]["amount"] = player["resources"]["wood"]["maxAmount"]
+        self.h.states.save(player, self.h.a["playerId"])
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: self.claim(full, free), range(8)))
+        self.assertTrue(all(set(r["failed"]) == {full} for r in results))
+        self.assertEqual(sum(r["successful"][free]["rewards"].get(code, 0) for r in results), 3)
+        after = self.saved()
+        self.assertEqual(after["resources"], player["resources"])
+        self.assertEqual(after["items"].get(code, 0), player["items"].get(code, 0) + 3)
+        self.assertEqual(set(after["socialInbox"]["pending"]), {full})
+        self.assertNotIn(full, after["socialInbox"]["resolved"])
+        after["resources"]["wood"]["amount"] -= 5
+        self.h.states.save(after, self.h.a["playerId"])
+        response = self.claim(full, free)
+        self.assertEqual(response["failed"], {})
+        self.assertEqual(response["successful"][free]["rewards"], {})
+        self.assertEqual(response["successful"][full]["rewards"], {code: 4., "item11_0000201": 5.})
+        claimed = self.saved()
+        replay = self.claim(full, free)
+        self.assertEqual(replay["inventoryStatus"]["resources"], claimed["resources"])
+        self.assertEqual(replay["inventoryStatus"]["inboxParcelCount"], 0)
+        self.assertTrue(all(row["rewards"] == {} for row in replay["successful"].values()))
+        self.assertEqual(self.saved(), claimed)
+        replay["inventoryStatus"]["resources"]["wood"]["amount"] = -1
+        self.assertEqual(self.saved(), claimed)
+
+    def test_identical_display_names_keep_item_ids_separate_and_same_id_stacks(self):
+        code, other = self.codes["jewel"], "item08_9999902"
+        self.tables["item08"][code]["name"] = "same-name"
+        self.tables["item08"][other] = {**self.tables["item08"][code], "parameterId": "another-jewel"}
+        first = self.stage({code: 2, other: 3}, "same-name-1")
+        second = self.stage({code: 4}, "same-name-2")
+        before = self.saved()
+        response = self.claim(first, second)
+        self.assertEqual(response["failed"], {})
+        after = self.saved()
+        self.assertEqual(after["items"].get(code, 0), before["items"].get(code, 0) + 6)
+        self.assertEqual(after["items"].get(other, 0), before["items"].get(other, 0) + 3)
+        self.assertEqual(self.claim(first, second)["successful"],
+                         {first: {"rewards": {}}, second: {"rewards": {}}})
+        self.assertEqual(self.saved(), after)
+
+    def test_stack_integer_overflow_rolls_back_whole_parcel_and_later_parcel_succeeds(self):
+        code, other = self.codes["jewel"], self.codes["artifact"]
+        full = self.stage({other: 5, code: 2}, "stack-overflow")
+        free = self.stage({other: 3}, "other-stack")
+        player = self.saved()
+        player["items"][code] = 2147483646
+        self.h.states.save(player, self.h.a["playerId"])
+        response = self.claim(full, free)
+        self.assertEqual(set(response["failed"]), {full})
+        self.assertEqual(set(response["successful"]), {free})
+        after = self.saved()
+        self.assertEqual(after["items"][code], 2147483646)
+        self.assertEqual(after["items"].get(other, 0), player["items"].get(other, 0) + 3)
+        self.assertIn(full, after["socialInbox"]["pending"])
+        # Exact integer maximum is supported without wrapping or clipping.
+        after["items"][code] -= 1
+        self.h.states.save(after, self.h.a["playerId"])
+        self.assertEqual(self.claim(full)["failed"], {})
+        self.assertEqual(self.saved()["items"][code], 2147483647)
+
+    def test_distinct_item_ids_aliasing_one_tactic_accumulate_atomically(self):
+        code, alias = self.codes["tactics"], "item03_9999902"
+        self.tables["item03"][alias] = deepcopy(self.tables["item03"][code])
+        parcel = self.stage({code: 2, alias: 3}, "tactic-alias")
+        self.assertEqual(self.claim(parcel)["failed"], {})
+        after = self.saved()
+        self.assertEqual(after["tactics"]["tactic"]["amount"], 5)
+        self.assertEqual(self.claim(parcel)["successful"][parcel]["rewards"], {})
+        self.assertEqual(self.saved(), after)
