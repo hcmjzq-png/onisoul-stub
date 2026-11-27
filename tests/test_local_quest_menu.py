@@ -151,8 +151,10 @@ class ClosedModeMenuRegistryTest(unittest.TestCase):
                         self.assertEqual(status, 200, body)
                         self.assertNotIn("errorReason", body, body)
                         if name == "openQuest":
+                            quest_ids = ({f"quest_2_{quest:04}": {} for quest in range(1, 6)}
+                                         if params["questType"] == "random" else {})
                             self.assertEqual(body, dict(succeeded=True, now=body["now"],
-                                questType=params["questType"], questIds={}, addWork=False))
+                                questType=params["questType"], questIds=quest_ids, addWork=False))
                             self.assertIs(type(body["now"]), float)
                             self.assertIs(body["succeeded"], True)
                             self.assertIs(body["addWork"], False)

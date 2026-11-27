@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "source": "original PC tableAssets scene bundle; no numeric edits",
+  "tables": {
+    "character.json": {
+      "sha256": "dd21e8fafa826765fd02aaeadb91306789c2674dd8629e75a52b6173d91ad620",
+      "sourceSha256": "811b7dc8d58563dc287cfdce07104cabf5bda49823d976e1fd9440f0f05f90c8",
+      "rows": 143,
+      "extraction": "unaltered original row subset"
+    },
+    "draft.json": {
+      "sha256": "df510a3862855dd75af73493e076f0ea30c9d780a495810dfcbd68ea146593b1",
+      "sourceSha256": "d92f775087b21acdbbaac789471687808dc08b159907783bc4ea8f771bf0a1c7",
+      "rows": 100,
+      "extraction": "unaltered original row subset"
+    },
+    "item01.json": {
+      "sha256": "1915066d2a328c5cc07525458d003b1138c23b94a5d4e5deb0fcb6dfcb679a3e",
+      "sourceSha256": "fa24a7fd786d9a3ee347848b25547ce50a5cf1fb4fad02a32b265af6eb62344f",
+      "rows": 143,
+      "extraction": "unaltered original row subset"
+    },
+    "item03.json": {
+      "sha256": "aaee36eb7341d9ee0979a6a5968679ec832d03f2af70155e83c03e6551eec713",
+      "sourceSha256": "f1b7a947a5268bb6afc4b3179eb705c88a5d5ef410d3f5c9c0b22989c85cd15f",
+      "rows": 5,
+      "extraction": "unaltered original row subset"
+    },
+    "item04.json": {
+      "sha256": "efeea1a6c24412e5201d853bfab0868c4af8f6590a8978bc3edeacff945cae01",
+      "sourceSha256": "25c45e584410b906060b0ba44850c4f2a9bb74e085bbbd35dfdf09d67b87e086",
+      "rows": 100,
+      "extraction": "unaltered original row subset"
+    },
+    "item07.json": {
+      "sha256": "d3a3aeaab33a7b973608786b0698f24dddaa7b19d74bd1f5942f6a5605afde0e",
+      "sourceSha256": "5650159c1fd4e5ff3d3b44bc6a4dfd25ea7d9b339c526b10f714cbe99256bf92",
+      "rows": 8,
+      "extraction": "unaltered original row subset"
+    },
+    "item08.json": {
+      "sha256": "1a65ca733fa3bd2a919ca84b51b2cdbb686f22782c66ca0fc51e1fd35ce4d9e8",
+      "sourceSha256": "7946ce46ad7d811d10fe50f26d6cb1b34f5a3f3b30c64922ca6014169048c017",
+      "rows": 15,
+      "extraction": "unaltered original row subset"
+    },
+    "item11.json": {
+      "sha256": "6a4db349bd937e9c850147051b1f5568c79bccc675bc337ff41ea3fb45b975b5",
+      "sourceSha256": "a09e50e911f785ee03a68c8a7224421ea8cacd2ab3e1c1801a7f40ed5abb6523",
+      "rows": 6,
+      "extraction": "unaltered original row subset"
+    },
+    "monster_random_1.json": {
+      "sha256": "93b15fdbca039ab9e32e7eb13bd9f3c9471bd1be31db94b37e13e722950befc8",
+      "sourceSha256": "45bb24ff5c6d5a6e6884e505e081c9875c2390665ba044000c0596a371a8c394",
+      "rows": 2000,
+      "extraction": "unaltered original row subset"
+    },
+    "monsterMessage.json": {
+      "sha256": "da7450bf8fcea41a8193256f3fcaed6e8b6dde2fc013641ada283f9e8c9a099f",
+      "sourceSha256": "58e8332cee29d41104b934738fb5138da045df16a0851ee46f0567ae3ee54a94",
+      "rows": 77,
+      "extraction": "unaltered original row subset"
+    },
+    "potion.json": {
+      "sha256": "5b1f555ebc999d31e01c0aab2630bf530b2342bda585f8a42e3f8d28998269bc",
+      "sourceSha256": "8120c12f4f93dad913f82392a1d06af5d999cdd029b319c129397211d338dbfd",
+      "rows": 8,
+      "extraction": "unaltered original row subset"
+    },
+    "quest_2_0001.json": {
+      "sha256": "b90601104290b3c567cba8f3ec3edd081eaad3583581c20ef1c82e42e3fa0ab3",
+      "sourceSha256": "b90601104290b3c567cba8f3ec3edd081eaad3583581c20ef1c82e42e3fa0ab3",
+      "rows": 501,
+      "extraction": "whole original file"
+    },
+    "quest_2_0001_reward.json": {
+      "sha256": "f70f75747071e35587f074b7d7c49cff016b96bffa49e248c11f27a640ae7c89",
+      "sourceSha256": "f70f75747071e35587f074b7d7c49cff016b96bffa49e248c11f27a640ae7c89",
+      "rows": 32,
+      "extraction": "whole original file"
+    },
+    "quest_2_0002.json": {
+      "sha256": "56103c869c70b606cdd7635d7387463525c7df36115c893daa2fb11456e40562",
+      "sourceSha256": "56103c869c70b606cdd7635d7387463525c7df36115c893daa2fb11456e40562",
+      "rows": 501,
+      "extraction": "whole original file"
+    },
+    "quest_2_0002_reward.json": {
+      "sha256": "1b757275f8d521c910f1adcbf227eb485d01cc45d1aba360344b7b7699dcbddd",
+      "sourceSha256": "1b757275f8d521c910f1adcbf227eb485d01cc45d1aba360344b7b7699dcbddd",
+      "rows": 32,
+      "extraction": "whole original file"
+    },
+    "quest_2_0003.json": {
+      "sha256": "7d91fb026d8da7f804872564519ebed61ae398ded7bd02ce472a8539fc0856a0",
+      "sourceSha256": "7d91fb026d8da7f804872564519ebed61ae398ded7bd02ce472a8539fc0856a0",
+      "rows": 501,
+      "extraction": "whole original file"
+    },
+    "quest_2_0003_reward.json": {
+      "sha256": "10335a50abc93577249058382d26e2d2c671f7a2f3dd55a39b424f601dde6af8",
+      "sourceSha256": "10335a50abc93577249058382d26e2d2c671f7a2f3dd55a39b424f601dde6af8",
+      "rows": 32,
+      "extraction": "whole original file"
+    },
+    "quest_2_0004.json": {
+      "sha256": "719c8fd169739d20c20c6192d7015ec4b41cbcaf5ef28ef2069a0e727c7d846d",
+      "sourceSha256": "719c8fd169739d20c20c6192d7015ec4b41cbcaf5ef28ef2069a0e727c7d846d",
+      "rows": 501,
+      "extraction": "whole original file"
+    },
+    "quest_2_0004_reward.json": {
+      "sha256": "8f7f1a180e0793a99413f2049b3b983da56d5116980e270422ed1b7d0199a5ec",
+      "sourceSha256": "8f7f1a180e0793a99413f2049b3b983da56d5116980e270422ed1b7d0199a5ec",
+      "rows": 32,
+      "extraction": "whole original file"
+    },
+    "quest_2_0005.json": {
+      "sha256": "c7887afca72545f243ed8628048cd33a86a9bdbd8d84cc77f1012b9f0b8239f6",
+      "sourceSha256": "c7887afca72545f243ed8628048cd33a86a9bdbd8d84cc77f1012b9f0b8239f6",
+      "rows": 501,
+      "extraction": "whole original file"
+    },
+    "quest_2_0005_reward.json": {
+      "sha256": "100d489de9d0a36f5890748ecf37fc510bd8297ef975b008bed832d2c1249014",
+      "sourceSha256": "100d489de9d0a36f5890748ecf37fc510bd8297ef975b008bed832d2c1249014",
+      "rows": 32,
+      "extraction": "whole original file"
+    },
+    "quest_2_index.json": {
+      "sha256": "f383e6d4f7f33dcc6b766d9fc2770123c9ae06e1617978e9223240b604e574d6",
+      "sourceSha256": "f383e6d4f7f33dcc6b766d9fc2770123c9ae06e1617978e9223240b604e574d6",
+      "rows": 25,
+      "extraction": "whole original file"
+    },
+    "reward11_treasurebox.json": {
+      "sha256": "55576f7d2acc80390494ba259513a231f7e7bca28ef0f74b0c71903a8da22ac2",
+      "sourceSha256": "55576f7d2acc80390494ba259513a231f7e7bca28ef0f74b0c71903a8da22ac2",
+      "rows": 9,
+      "extraction": "whole original file"
+    },
+    "reward99_country.json": {
+      "sha256": "2911880bb75e51c1073aaa583f6b33c5d209029d30d554f123634239c959f2fd",
+      "sourceSha256": "042a8ab8e900eb2f58e5ab94da1a804e46bfe14c93564ab33631273e609c9118",
+      "rows": 14,
+      "extraction": "unaltered original row subset"
+    },
+    "tactics.json": {
+      "sha256": "c86daa58386363340bd8ab6ca7368a50559dbe551e5db26f234d8f231843a611",
+      "sourceSha256": "4b3d489d969b4d03200fb047a244afe1304395cbe56e99439a69a95723726556",
+      "rows": 5,
+      "extraction": "unaltered original row subset"
+    }
+  }
+}

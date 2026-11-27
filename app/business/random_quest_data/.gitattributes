@@ -1,0 +1,2 @@
+# Preserve original/extracted byte hashes on Windows and Linux checkouts.
+*.json -text whitespace=cr-at-eol

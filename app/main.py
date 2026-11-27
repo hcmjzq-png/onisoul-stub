@@ -32,6 +32,7 @@ from app.business.resource_auction import ResourceAuction
 from app.business.gigantic_raids import GiganticRaids
 from app.business.story_quest import StoryQuest
 from app.business.story_tutorial import StoryTutorial
+from app.business.random_quest import RandomQuestService
 from app.business.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 from app.transport.local_library_assets import LibraryOverlay
@@ -61,6 +62,7 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     StoryQuest(gameplay).register(registry)
     StoryTutorial(gameplay).register(registry)
     register_closed_mode_open_quest(registry, gameplay)
+    RandomQuestService(gameplay).register(registry)
     register_local_quest_debug(registry, gameplay)
     register_local_lottery(registry, gameplay)
     register_local_inventory_debug(registry, gameplay)
