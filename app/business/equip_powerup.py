@@ -13,6 +13,7 @@ from app.business.character_powerup import CharacterPowerUp, single
 from app.business.item_delivery import EQUIP_HIGH_WATER
 from app.business.decks import character_id
 from app.business.player_services import integer
+from app.business.growth_rules import power_up_outcome
 
 API = "deck/powerUpEquip"
 GROWTH = "equipStrengtheningV1"  # Internal anchor, never an HTTP field.
@@ -70,7 +71,7 @@ class EquipPowerUp(CharacterPowerUp):
 
     def power_up(self, player: dict, params: dict) -> dict:
         self.require_player(player)
-        if set(params) - {"token", "baseId", "materialIds", "itemId"}:
+        if set(params) - {"token", "baseId", "materialIds", "itemId", "operationId"}:
             raise ValueError("武具强化请求包含未知字段。")
         if params.get("itemId") != "empty":
             raise ValueError("普通武具强化不使用辅助道具。")
@@ -103,7 +104,6 @@ class EquipPowerUp(CharacterPowerUp):
             row = self.row("equipLevel", f"{food_grade}_{food_level}")
             amount = integer(row.get("materialPoint")) + integer(material.get("materialPoint"))
             points = single(points + single(amount))  # No character faction bonus.
-        gained = integer(int(points))
         cost = integer(int(single(integer(self.row("equipLevel", f"{grade}_{level}").get("cost")) * len(materials))))
         gold = integer(player["resources"]["gold"].get("amount"))
         if gold < cost:
@@ -111,6 +111,8 @@ class EquipPowerUp(CharacterPowerUp):
         remaining = integer(target.get("exp"))
         if remaining >= integer(self.row("equipLevel", f"{grade}_{level + 1}").get("exp"), 1):
             raise ValueError("no stub response: saved equipment EXP needs repair")
+        rank, multiplier = power_up_outcome()
+        gained = integer(int(single(points * multiplier)))
         remaining, new_level = integer(remaining + gained), level
         while new_level < cap:
             need = integer(self.row("equipLevel", f"{grade}_{new_level + 1}").get("exp"), 1)
@@ -136,6 +138,6 @@ class EquipPowerUp(CharacterPowerUp):
         player.setdefault("counters", {})["equipCount"] = len(owned)
         return {"usedIds": {str(index): float(key) for index, key in enumerate(materials)},
                 "usedResources": {"gold": float(cost)}, "addExp": float(gained),
-                "addLevel": float(new_level - level), "powerUpRank": 1.0,
+                "addLevel": float(new_level - level), "powerUpRank": float(rank),
                 "addParams": {stat: attributes[stat] - target[stat] for stat in STATS},
                 "equipData": upgraded}

@@ -22,11 +22,16 @@ class LocalEquipDebugTest(unittest.TestCase):
                        "skills": {"6": {"id": self.skill, "learning": "2"}}}
         self.player = {"entity": {"created": True}, "equips": {}, "counters": {"equipCount": 0}}
         self.record = None
-        tables = {"equip": {self.base: {"atkMin": 180, "defMin": 0, "intMin": 0}},
+        tables = {"equip": {self.base: {"equipCode": 401, "rarity": 1,
+                                       "atkMin": 180, "atkMax": 180, "defMin": 0,
+                                       "defMax": 0, "intMin": 0, "intMax": 0}},
                   "item16": {"item16_0000001": {"category": "equip", "enable": True, "parameterId": self.base}},
                   "equipGrade": {"1": {"levelCap": 2}, "2": {"levelCap": 3}},
                   "equipLevel": {"1_1": {"exp": 0}, "1_2": {"exp": 31}},
-                  "equipSkill": {self.skill: {}}}
+                  "equipSkill": {self.skill: {"id": self.skill, "type": "battle", "rarity": 1,
+                                             "inheritGrade": 1, "inheritClass": ["all"],
+                                             "inheritConditions": [], "desc": "desc"}},
+                  "equipSkillMessage.json": {"desc": {"tw": "自身的攻击上升10%。"}}}
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__),
                                     _possession_limits=lambda player: {"equip": {"result": 2}})
         self.equipment = LocalEquipDebug(self.game)
@@ -76,7 +81,7 @@ class LocalEquipDebugTest(unittest.TestCase):
             self.assertEqual(inventory, {"3": self.record["equipment"]})
             self.assertEqual((inventory["3"]["grade"], inventory["3"]["level"], inventory["3"]["atk"],
                               inventory["3"]["def"], inventory["3"]["int"]), (1, 1, 180, 0, 0))
-            self.assertEqual(inventory["3"]["skills"], {})
+            self.assertEqual(inventory["3"]["skills"]["1"]["id"], self.skill)
             self.assertEqual(self.player["counters"]["equipCount"], 1)
             self.equipment.finish("test", remove=True)
             self.assertEqual(registry.dispatch("common/getEquips", {}, session), (200, {}))

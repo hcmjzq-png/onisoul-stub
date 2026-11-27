@@ -1,8 +1,10 @@
-"""Original PC skill inheritance without auxiliary items or invented pools.
+"""Original PC skill inheritance, including the verified donor-protection potion.
 
 Eligibility and preview: DeckConflate_Skill. The explicit local policy for
 failure points is recorded in character-inheritance.md. Successful inheritance
 resets the skill to level 1, as the native panel explicitly instructs.
+Unkeyed ordinary calls remain compatible; protection requires the source shim's
+operationId because its donor can survive failure. No binary is installed here.
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ from secrets import randbelow
 from app.business.character_powerup import CharacterPowerUp
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
+from app.business.growth_rules import auxiliary
 
 API = "deck/inheritCharacterSkill"
 EMPTY = (None, "", "empty", "none")
@@ -69,10 +72,13 @@ class CharacterInheritance(CharacterPowerUp):
 
     def inherit(self, player: dict, params: dict) -> dict:
         self.require_player(player)
-        if set(params) - {"token", "destCharacterId", "destSkillSlot", "srcCharacterId", "srcSkillSlot", "potionId"}:
+        if set(params) - {"token", "destCharacterId", "destSkillSlot", "srcCharacterId", "srcSkillSlot", "potionId", "operationId"}:
             raise ValueError("技能继承请求包含未知字段。")
-        if params.get("potionId") != "empty":
-            raise ValueError("辅助道具继承尚未接入，请先取消辅助道具。")
+        items, bonus = auxiliary(self, player, params.get("potionId"), "inheritskill")
+        if items:
+            # A protected donor survives failure; without an intent identity a
+            # transport retry could consume a second potion and fee.
+            self.require_identity(params)
         dest = character_id(params.get("destCharacterId"))
         src = character_id(params.get("srcCharacterId"))
         dest_slot = str(integer(params.get("destSkillSlot"), 0, 2))
@@ -98,7 +104,7 @@ class CharacterInheritance(CharacterPowerUp):
         if odds <= 0:
             raise ValueError("当前技能继承成功率为零。")
         points = integer(player.get("inheritPoint", 0), 0, 10)
-        chance = 100 if points == 10 else odds
+        chance = 100 if points == 10 else min(100, odds + bonus)
         cost = integer(definition.get("inheritCost"))
         balance = integer(player["resources"]["gold"].get("amount"))
         if balance < cost:
@@ -114,15 +120,18 @@ class CharacterInheritance(CharacterPowerUp):
         succeeded = chance == 100 or randbelow(100) < chance
         if succeeded:
             upgraded["skills"][dest_slot] = replacement
-        # Ordinary mode consumes the donor on both outcomes; protected-donor
-        # paid items are intentionally not accepted by this handler.
-        del owned[src]
+        removed = succeeded or not items
+        if removed:
+            del owned[src]
         owned[dest] = upgraded
         player["resources"]["gold"]["amount"] = balance - cost
+        if items:
+            player.setdefault("items", {}).update(items)
         player["inheritPoint"] = 0 if succeeded else min(10, points + 1)
         player[CHARACTER_DEBUG_HIGH_WATER] = high
         player.setdefault("counters", {})["characterCount"] = len(owned)
         return {"isSucceed": succeeded, "useCost": {"gold": float(cost)},
                 # PC calls .ToString() and compares this with the source ID.
-                "removeCharacterId": src, "useItems": {},
+                "removeCharacterId": src if removed else "empty",
+                "useItems": {"0": params["potionId"]} if items else {},
                 "inheritPoint": float(player["inheritPoint"]), "destCharacter": character_wire(upgraded)}

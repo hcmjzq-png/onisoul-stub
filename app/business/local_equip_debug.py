@@ -1,8 +1,13 @@
 """Local equipment generation for the original debug wrapper."""
 from __future__ import annotations
 
-from app.business.local_card_debug import ATTRIBUTES, LocalCardDebug, enabled
+import hashlib
+import json
+import random
+
+from app.business.local_card_debug import LocalCardDebug, enabled
 from app.business.item_delivery import EQUIP_HIGH_WATER
+from app.business.equip_generation import EquipGeneration
 
 
 API = "debug/debugCreateEquip"
@@ -22,8 +27,18 @@ class LocalEquipDebug(LocalCardDebug):
     slot_count = 6
 
     def default_card(self, base: str, row: dict) -> dict:
-        return {"baseId": base, "combinedPoint": 0, "skills": {},
-                **{field: row[f"{field}Min"] for field in ATTRIBUTES}}
+        return EquipGeneration(self.service, draw=self._debug_draw).create(base, row)
+
+    def blueprint(self, base, status, skills):
+        # The reversible debug action compares its blueprint with a saved
+        # receipt on retries. Seed this debug-only blueprint by its full input;
+        # ordinary rewards call EquipGeneration directly and roll independently.
+        seed = hashlib.sha256(json.dumps([base, status, skills], sort_keys=True).encode()).digest()
+        self._debug_draw = random.Random(seed).randrange
+        card = super().blueprint(base, status, skills)
+        EquipGeneration(self.service, draw=self._debug_draw).awaken(
+            card, self.table("equip")[base], 1, card["grade"])
+        return card
 
 
 def register(registry, gameplay) -> None:

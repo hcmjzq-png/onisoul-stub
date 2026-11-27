@@ -24,7 +24,13 @@ public class OniPaidPackCompat : MonoBehaviour
     public static void PrepareMutation(string api, Hashtable args)
     {
         if (args == null) return;
-        if (api != "politic/lottery/lot" && api != "politic/errantry/send3" && api != "politic/errantry/receive3" && api != "politic/errantry/call3") return;
+        // One identity per httpCall intent, retained by its existing retry
+        // coroutine. Required for repeatable skill-coin/credit purchases and
+        // inheritance whose protective potion can leave the donor alive.
+        if (api != "politic/lottery/lot" && api != "politic/errantry/send3" && api != "politic/errantry/receive3" && api != "politic/errantry/call3"
+            && api != "deck/powerUpCharacter" && api != "deck/powerUpEquip"
+            && api != "deck/gradeUpCharacter" && api != "deck/gradeUpEquip"
+            && api != "deck/inheritCharacterSkill" && api != "deck/setSkillcoins" && api != "deck/setSkillSlot") return;
         if (!args.ContainsKey("operationId")) args["operationId"] = Guid.NewGuid().ToString("N");
         if ((api == "politic/errantry/receive3" || api == "politic/errantry/call3") && !args.ContainsKey("journeyId")) args["journeyId"] = travelJourney;
     }

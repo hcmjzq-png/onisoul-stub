@@ -33,7 +33,11 @@ class GeneralInventoryDebugTests(unittest.TestCase):
             self.tables[table] = {base: {}}
         self.tables["character"]["chara"] = {"atk": 10, "def": 20, "int": 30, "voice": "voice"}
         self.tables["building"]["farm"] = {"durability": 100}
-        self.tables["equip"]["equip"] = {"atkMin": 1, "defMin": 2, "intMin": 3}
+        self.tables["equip"]["equip"] = {"equipCode": 401, "rarity": 1,
+            "atkMin": 1, "atkMax": 1, "defMin": 2, "defMax": 2, "intMin": 3, "intMax": 3}
+        self.tables["equipSkill"] = {"eskill1_01001_01": {"id": "eskill1_01001_01", "type": "battle",
+            "rarity": 1, "inheritGrade": 1, "inheritClass": ["all"], "inheritConditions": [], "desc": "desc"}}
+        self.tables["equipSkillMessage.json"] = {"desc": {"tw": "自身的攻击上升10%。"}}
         self.tables["equipGrade"] = {"1": {"levelCap": 1}}
         self.tables["equipLevel"] = {"1_1": {"exp": 0}}
 

@@ -67,7 +67,8 @@ class EquipPowerUpTests(unittest.TestCase):
     def call(self, **changes):
         params = dict(baseId=80, materialIds=[90], itemId="empty")
         params.update(changes)
-        status, body = self.registry.dispatch(API, params, self.session)
+        with patch("app.business.growth_rules.randbelow", return_value=0):
+            status, body = self.registry.dispatch(API, params, self.session)
         self.assertEqual(status, 200, body)
         return body
 
@@ -226,8 +227,8 @@ class EquipPowerUpTests(unittest.TestCase):
         player = self.saved()
         with patch.object(self.service, "_possession_limits", return_value={"equip": {"result": 100}}):
             # Allocation uses the shared highwater before consulting its blueprint.
-            from app.business.local_equip_debug import LocalEquipDebug
-            with patch.object(LocalEquipDebug, "blueprint", return_value=self.card()):
+            from app.business.equip_generation import EquipGeneration
+            with patch.object(EquipGeneration, "create", return_value=self.card()):
                 ItemDelivery(self.service).instances(player, "equip", BASE, 1)
         self.assertIn("92", player["equips"])
         self.assertNotIn("90", player["equips"])

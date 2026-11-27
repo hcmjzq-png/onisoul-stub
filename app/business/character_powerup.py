@@ -1,8 +1,8 @@
 """Ordinary character strengthening through the original PC request/callback.
 
 Preview/callback evidence: DeckConflate_Conflate, ConflateCharacterName and
-character{Level,Grade} tables. This server supports ordinary success (rank 1),
-without a campaign coefficient or an invented great-success distribution.
+character{Level,Grade} tables. Rank odds/multipliers are the explicit server
+policy in growth_rules, not recovered original-server odds.
 Attribute growth and capped EXP policy are documented in character-powerup.md.
 """
 from __future__ import annotations
@@ -12,9 +12,10 @@ from functools import partial
 import math
 import struct
 
-from app.business.card_growth_services import CardGrowthServices
+from app.business.growth_transactions import GrowthTransactions
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
+from app.business.growth_rules import power_up_outcome
 
 API = "deck/powerUpCharacter"
 ATTRIBUTES = ("atk", "def", "int")
@@ -31,7 +32,7 @@ def single(value: float) -> float:
     return result
 
 
-class CharacterPowerUp(CardGrowthServices):
+class CharacterPowerUp(GrowthTransactions):
     def register(self, registry) -> None:
         registry.register(API, self.service._guard(API, partial(self.call, API, self.power_up)))
 
@@ -53,7 +54,7 @@ class CharacterPowerUp(CardGrowthServices):
 
     def power_up(self, player: dict, params: dict) -> dict:
         self.require_player(player)
-        if set(params) - {"token", "baseId", "materialIds", "itemId"}:
+        if set(params) - {"token", "baseId", "materialIds", "itemId", "operationId"}:
             raise ValueError("强化请求包含未知字段。")
         if params.get("itemId") != "empty":
             raise ValueError("普通强化不使用辅助道具。")
@@ -101,7 +102,6 @@ class CharacterPowerUp(CardGrowthServices):
             amount = integer(material_row.get("materialPoint")) + integer(material.get("materialPoint"))
             factor = 1.5 if material.get("attribute") == attribute else 1.0
             points = single(points + single(single(amount) * factor))
-        gained = integer(int(points))
         cost_row = self.row("characterLevel", f"{grade}_{level}")
         cost = integer(int(single(integer(cost_row.get("cost")) * len(materials))))
         gold = integer(player["resources"]["gold"].get("amount"))
@@ -112,6 +112,8 @@ class CharacterPowerUp(CardGrowthServices):
         next_exp = integer(self.row("characterLevel", f"{grade}_{level + 1}").get("exp"), 1)
         if remaining >= next_exp:
             raise ValueError("no stub response: saved character EXP requires repair")
+        rank, multiplier = power_up_outcome()
+        gained = integer(int(single(points * multiplier)))
         remaining = integer(remaining + gained)
         upgraded = deepcopy(target)
         additions = dict.fromkeys(ATTRIBUTES, 0)
@@ -147,4 +149,4 @@ class CharacterPowerUp(CardGrowthServices):
                 "usedResources": {"gold": float(cost)}, "addExp": float(gained),
                 "addLevel": float(level - old_level),
                 "addParams": {field: float(value) for field, value in additions.items()},
-                "powerUpRank": 1.0, "characterData": character_wire(upgraded)}
+                "powerUpRank": float(rank), "characterData": character_wire(upgraded)}
