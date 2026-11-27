@@ -7,6 +7,7 @@ from app.business.combat_rules import Fighter, POSITIONS, STATS
 from app.business.decks import character_id
 from app.business.player_services import PlayerServices, integer
 from app.business.player_skill_effects import skill_description
+from app.business.vs_skill_effects import prepare_equipment_condition
 
 MAX_DURABLE_STAT = 2**63 - 1
 
@@ -81,7 +82,40 @@ class QuestBattleFormation(PlayerServices):
             cards[order] = dict(stats, name=name, characterCode=str(base["characterCode"]),
                                 troopClass=base["troopClass"], attribute=base["attribute"], sex=base["sex"],
                                 baseId=base_id, grade=grade, level=card["level"], voice=card["voice"],
-                                skills=deepcopy(skills), bonus={})
+                                # Inventory remains 0 based; BattleLogManager.Character
+                                # reads exactly 1/2/3 (PC BattleLogManager.cs:486).
+                                skills={str(int(i) + 1): deepcopy(skill) for i, skill in skills.items()}, bonus={})
         if not fighters:
             raise ValueError("no stub response: empty battle formation")
         return fighters, cards
+
+    def equip_formation(self, player: dict, deck: dict, fighters: list[Fighter], cards: dict) -> None:
+        """Attach owned raid equipment; ignore legacy assignments to empty slots."""
+        used = set()
+        for fighter in fighters:
+            slot = str(POSITIONS.index(fighter.position))
+            equipment = deck.get("equip", {}).get(slot, "empty")
+            if equipment == "empty":
+                continue
+            equipment = str(equipment)
+            if equipment in used or equipment not in player.get("equips", {}):
+                raise ValueError("invalid raid equipment ownership or duplicate assignment")
+            used.add(equipment)
+            owned = player["equips"][equipment]
+            definition = self.definition("equip", owned["baseId"])
+            if fighter.grade < integer(definition.get("equipGrade"), 1, 10):
+                continue
+            grade = integer(owned["grade"], 1, 10)
+            for stat in STATS.values():
+                fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
+            for _, skill in sorted(owned.get("skills", {}).items(), key=lambda item: int(item[0])):
+                if skill.get("id") in (None, "", "none", "empty") or skill.get("learning", 0) > grade:
+                    continue
+                row = self.definition("equipSkill", skill["id"])
+                if row.get("type") == "battle":
+                    row = prepare_equipment_condition(dict(row, _equipment=True,
+                        _description=skill_description(self.table("equipSkillMessage.json"), row)))
+                    fighter.skills.append((row, integer(skill["level"], 1)))
+            # Equipment has no separate PC replay card: totals include it and
+            # execSkill carries its native eskill ID (RoundSkill.cs:123).
+            cards[fighter.position].update(fighter.stats)

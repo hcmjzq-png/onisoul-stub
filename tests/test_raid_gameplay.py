@@ -291,7 +291,9 @@ class RaidGameplayTests(TestCase):
 
     def test_compatible_jewel_drop_uses_original_rate_and_role_coefficient(self):
         from random import Random
-        row = dict(jewelRatioBase=[100, 100], jewelCoefOwner=1, jewelCoefFriend=0)
-        self.assertIn(self.raid.jewel_drop(row, 1, "Owner", Random(1)),
-                      [f"item08_01001{i:02}" for i in range(1, 6)])
-        self.assertIsNone(self.raid.jewel_drop(row, 1, "Friend", Random(1)))
+        row = dict(jewelRatioBase=[100, 100], jewelCoefOwner=1, jewelCoefFriend=0, jewelReward="pool")
+        tables = {"reward02_battle": {"pool": {"itemId1": "item08_0102001"}},
+                  "item08": {"item08_0102001": {"enable": True, "category": "jewel"}}}
+        with patch.object(self.raid, "table", side_effect=tables.__getitem__):
+            self.assertEqual(self.raid.jewel_drop(row, 1, "Owner", Random(1)), "item08_0102001")
+            self.assertIsNone(self.raid.jewel_drop(row, 1, "Friend", Random(1)))

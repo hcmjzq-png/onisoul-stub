@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
@@ -18,7 +20,7 @@ from app.business.gameplay import GameplayService, TUTORIAL_FINALE
 from app.business.social_inbox_services import SocialInboxServices
 from app.tables import TableCatalog
 from tools.gameplay_smoke import MemorySessions, MemoryState
-from tools.patch_recoverable_error_client import ORIGINAL, RECOVERABLE, transform
+from tools.patch_recoverable_error_client import MISSION_ORIGINAL, ORIGINAL, RECOVERABLE, transform
 
 FIXTURES = Path(__file__).parent / "fixtures/gameplay/tables"
 REAL_TABLES = Path(os.environ["ONISOUL_REAL_TABLE_DIR"]) if os.environ.get("ONISOUL_REAL_TABLE_DIR") else None
@@ -116,6 +118,7 @@ class RecoverableErrorTests(Batch1Fixture):
                     self.assertEqual(json.loads(json.dumps(body))["succeeded"], False)
 
     def test_bare_map_refusals_keep_only_error_reason_including_deck_save(self):
+        self.assertEqual(len(response_shapes.BARE_MAP_ENDPOINTS), 31)
         self.assertIn("deck/setDecks", response_shapes.BARE_MAP_ENDPOINTS)
         for api in sorted(response_shapes.BARE_MAP_ENDPOINTS):
             for reason in ("invalid deck parameters", "insufficient gold", "state changed concurrently; retry"):
@@ -397,6 +400,44 @@ class OriginalMissionPredicateTests(unittest.TestCase):
 
 
 class RecoverableClientPatchTests(unittest.TestCase):
+    def test_offline_cli_round_trips_both_callbacks_without_original_client_sources(self):
+        # Minimal source fixtures exercise the CLI only; no runtime client is read.
+        sources = {
+            "WebApiClient": ('public class WebApiClient {\n'
+                'private IEnumerator _httpCall(Parameter param) {\n'
+                'if (errorFilter_(result)) { yield break; }\n' + ORIGINAL +
+                '\n}\npublic bool CheckExceedTimes(object result) { return false; }\n}\n'),
+            "PoliticMissionProgressList": ('public class PoliticMissionProgressList {\n' +
+                MISSION_ORIGINAL + '\n}\n'),
+        }
+        tool = Path(__file__).resolve().parents[1] / "tools/patch_recoverable_error_client.py"
+        with tempfile.TemporaryDirectory() as folder:
+            for name, source in sources.items():
+                for newline in ("\n", "\r\n"):
+                    with self.subTest(callback=name, newline=repr(newline)):
+                        original = source.replace("\n", newline).encode("utf-8")
+                        prefix = Path(folder) / (name + ("-crlf" if newline == "\r\n" else "-lf"))
+                        input_path, patched, restored = (prefix.with_suffix(suffix)
+                            for suffix in (".cs", ".patched.cs", ".restored.cs"))
+                        input_path.write_bytes(original)
+                        result = subprocess.run([sys.executable, str(tool), str(input_path), str(patched)],
+                                                capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertNotEqual(patched.read_bytes(), original)
+                        result = subprocess.run([sys.executable, str(tool), str(patched), str(restored), "--revert"],
+                                                capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(restored.read_bytes(), original)
+                        self.assertEqual(input_path.read_bytes(), original)
+                        output_before = patched.read_bytes()
+                        result = subprocess.run([sys.executable, str(tool), str(input_path), str(patched)],
+                                                capture_output=True, text=True)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("output must be a new source file", result.stderr)
+                        self.assertEqual(patched.read_bytes(), output_before)
+                        with self.assertRaises(ValueError):
+                            transform(output_before.decode("utf-8"))
+
     @unittest.skipUnless(PC_SOURCE is not None and (PC_SOURCE / "PoliticMissionProgressList.cs").is_file(), "set ONISOUL_PC_SOURCE to original PC source")
     def test_batch_callback_uses_each_missions_overflow_and_patch_reverts(self):
         with (PC_SOURCE / "PoliticMissionProgressList.cs").open(encoding="utf-8", newline="") as handle:

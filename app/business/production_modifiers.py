@@ -11,7 +11,7 @@ import random
 import re
 
 from app.business.city_services import CityServices
-from app.business.decks import character_id
+from app.business.decks import character_id, equipped_cards
 from app.business.player_services import integer
 from app.business.production_inventory import RESOURCES, PLAYER_EXP, ProductionInventory
 
@@ -25,7 +25,9 @@ def validate_formation(player: dict) -> None:
     for deck in decks.values():
         if not isinstance(deck, dict):
             raise ValueError("no stub response: invalid politic deck")
-        for field, inventory in (("ids", "characters"), ("equip", "equips"), ("tactics", "tactics")):
+        # Historical equipment assignments are filtered by equipped_cards at
+        # read/settlement time. Only deck saving rejects those stale slots.
+        for field, inventory in (("ids", "characters"), ("tactics", "tactics")):
             values = deck.get(field, {})
             if not isinstance(values, dict):
                 raise ValueError("no stub response: invalid politic deck slots")
@@ -56,12 +58,16 @@ class ProductionModifiers(CityServices):
     def skills(self, player: dict) -> tuple[list[dict], int]:
         validate_formation(player)
         deck = (player.get("decks") or {}).get("politic", {}).get("0", {})
+        slots = deck.get("equip", {})
+        equipment = equipped_cards(player, deck, self.table("equip") if isinstance(slots, dict)
+                                   and any(v != "empty" for v in slots.values()) else {})
         active, intelligence = [], 0
         for position, value in sorted(deck.get("ids", {}).items()):
             if value == "empty":
                 continue
             card = player["characters"][character_id(value)]
-            intelligence += integer(card.get("int", 0)) + integer(card.get("intAdd", 0))
+            # *Add records removable doping already included in the saved total.
+            intelligence += integer(card.get("int", 0))
             skills = card.get("skills") or {}
             if not isinstance(skills, dict):
                 raise ValueError("no stub response: invalid saved character skills")
@@ -82,10 +88,7 @@ class ProductionModifiers(CityServices):
                         continue
                     active = [v for v in active if v.get("group") != row.get("group")]
                 active.append(row)
-        for value in deck.get("equip", {}).values():
-            if value != "empty":
-                equip = player["equips"][str(value)]
-                intelligence += integer(equip.get("int", 0)) + integer(equip.get("intAdd", 0))
+        intelligence += sum(integer(equip.get("int", 0)) for equip in equipment.values())
         return active, intelligence
 
     def plan(self, player: dict, key: str, reward: dict, *, seed: str) -> tuple[dict, dict]:

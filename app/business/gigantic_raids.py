@@ -12,6 +12,8 @@ from random import Random
 from secrets import randbits
 import hashlib
 import json
+import os
+from pathlib import Path
 from time import time
 from typing import Any, Callable
 
@@ -21,6 +23,7 @@ from app.business.action_points import sync_action_point_timers
 from app.business.combat_rules import Fighter, SkillBattleMode
 from app.business.collection_rewards import CollectionServices
 from app.business.gigantic_schedule import GiganticSchedule, Window
+from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.raid_battles import RaidBattles, PURPLE_SOUL
@@ -28,6 +31,8 @@ from app.business.reward_delivery import grant_or_parcel
 from app.business.rpc_identity import operation_id
 from app.business.trophy_rewards import grant_trophy, inventory_status, trophy_result
 from app.business.vs_combat import VsFormation
+from app.minijson import parse_json_document
+from app.tables import MissingTableError, TableError, UnknownTableError
 
 KEY = ("gigantic_raids_v1", "events")
 LEDGER = "giganticRaidsV1"
@@ -124,6 +129,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         return event
 
     def enter(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        self.require_unlocked(player)
         w = self.window(params,now)
         if now>=w.end-10:
             raise ValueError("gigantic admission closed")
@@ -202,11 +208,123 @@ class GiganticRaids(RaidBattles, VsFormation):
     def remember(self, player: dict, operation: str, signature: str, result: dict, period: str) -> None:
         self.actor_ledger(player)["operations"][operation] = dict(signature=signature,result=deepcopy(result),eventId=period)
 
+    def require_unlocked(self, player: dict) -> None:
+        # Real accounts derive this permission from mission states. An absent
+        # permission model is the historical minimal-fixture compatibility edge.
+        if "missions" in player and callable(getattr(self.service, "_unlock_bits", None)):
+            unlocked = bool(self.service._unlock_bits(player) & UNLOCK_BITS["unlockGiganticRaidBoss"])
+        elif "unlockBits" in player:
+            unlocked = bool(integer(player["unlockBits"]) & UNLOCK_BITS["unlockGiganticRaidBoss"])
+        elif isinstance(player.get("unlocks"), dict):
+            unlocked = player["unlocks"].get("unlockGiganticRaidBoss") in (True, 1)
+        else:
+            return
+        if not unlocked:
+            raise ValueError("gigantic raid requires unlockGiganticRaidBoss")
+
+    def extra_table(self, name: str) -> dict:
+        """Read optional original data without extending the shared manifest.
+
+        reward15 is absent from the PC accessor manifest. Prefer a future
+        catalog entry; otherwise use its normal overlay/table directory, or the
+        explicit read-only ONISOUL_GIGANTIC_REWARD_TABLE file. Never substitute
+        invented items. Invalid installed data must fail rather than disappear.
+        """
+        configured = os.environ.get("ONISOUL_GIGANTIC_REWARD_TABLE") if name == "reward15_gigantic" else None
+        if configured:
+            candidates = [Path(configured)]
+        else:
+            try:
+                return self.service.catalog.load(name)
+            except (KeyError, MissingTableError, UnknownTableError):
+                pass
+            except TableError as exc:
+                raise ValueError("invalid gigantic reward table: " + name) from exc
+            candidates = [Path(root) / (name + ".json") for root in
+                          (getattr(self.service.catalog, "overlay_dir", None),
+                           getattr(self.service.catalog, "table_dir", None)) if root is not None]
+        for path in candidates:
+            if not path.is_file():
+                if configured:
+                    raise ValueError("configured gigantic reward table is missing")
+                continue
+            try:
+                document = parse_json_document(path.read_bytes())
+                rows = document[name]
+                if not isinstance(rows, dict):
+                    raise ValueError("invalid gigantic reward table root")
+                return rows
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                raise ValueError("invalid gigantic reward table: " + name) from exc
+        return {}
+
+    def participation_tier(self, phase: int) -> dict | None:
+        # PC accessor: lower inclusive, upper exclusive; -1 is unbounded.
+        matches = [dict(row, id=row.get("id", key)) for key, row in
+                   self.extra_table("giganticParticipationReward").items()
+                   if (row["range"][0] == -1 or row["range"][0] <= phase)
+                   and (row["range"][1] == -1 or phase < row["range"][1])]
+        if len(matches) > 1:
+            raise ValueError("overlapping gigantic participation ranges")
+        return matches[0] if matches else None
+
+    def extra_rewards(self, player: dict, *, period: str, phase: int, chain: int,
+                      lucky: dict | None, operation: str, damage: int, now: int) -> tuple[dict, dict]:
+        """Per-operation lucky / per-participated-phase receipts, one atomic save.
+
+        Participation timing is an explicit local policy: first damaging attack
+        in a phase, once per actor/event/phase, priced by the original phase
+        range. PC proves the phase ranges, not the retired server's grant time.
+        Pending references automatically resolve on the next new attack after
+        the original pool is installed; reads and immutable replays never grant.
+        """
+        receipts = self.actor_ledger(player)["events"][period].setdefault("extraRewards", {})
+        tier = self.participation_tier(phase) if damage else None
+        for key, kind, row, reward in (
+            ("lucky:" + operation, "luckyCount", lucky, (lucky or {}).get("reward")),
+            ("participation:" + str(phase), "participation", tier, (tier or {}).get("rewardId")),
+        ):
+            if row is not None:
+                receipts.setdefault(key, dict(kind=kind, tierId=row.get("id", "count_" + str(chain)),
+                    phase=phase, chain=chain, source=deepcopy(row), rewardId=reward or "",
+                    operationId=operation, status="pending" if reward else "noItemReference"))
+        pool = self.extra_table("reward15_gigantic") if any(r["status"] == "pending" for r in receipts.values()) else {}
+        awarded, deferred = Counter(), Counter()
+        for key in list(receipts):
+            receipt = self.actor_ledger(player)["events"][period]["extraRewards"][key]
+            if receipt["status"] != "pending" or receipt["rewardId"] not in pool:
+                continue
+            definition = deepcopy(pool[receipt["rewardId"]])
+            # All 65 participation and 46 lucky source rows use independent,
+            # guaranteed slots. Reject unsupported odds instead of turning a
+            # percentage slot into a guaranteed weighted group.
+            for index in range(1, 11):
+                if definition.get("itemId" + str(index)) in (None, "", "none"):
+                    continue
+                if definition.get("group" + str(index)) == "none":
+                    if (definition.get(f"ratio{index}min"), definition.get(f"ratio{index}max")) != (100, 100):
+                        raise ValueError("unsupported gigantic independent reward probability")
+                    definition["group" + str(index)] = "fixed_slot_" + str(index)
+            rng = Random("gigantic-extra-v1:" + period + ":" + player["entity"]["playerId"] + ":" + key)
+            rewards = CollectionServices(self.service, random_number=rng.randrange).reward(
+                receipt["rewardId"], player["entity"]["country"], table="reward15_gigantic", definition=definition)
+            overflow = grant_or_parcel(self.service, player, rewards,
+                issuance_id="gigantic-extra:" + period + ":" + key,
+                authority="gigantic", reference=receipt["rewardId"], created_time=now)
+            # Delivery replaces player contents; never mutate a detached receipt.
+            receipt = self.actor_ledger(player)["events"][period]["extraRewards"][key]
+            receipt.update(status="issued", reward=deepcopy(rewards), toInbox=deepcopy(overflow),
+                settledBy=operation, rewardSource=deepcopy(pool[receipt["rewardId"]]))
+            awarded.update(rewards)
+            deferred.update(overflow)
+        return dict(awarded), dict(deferred)
+
     def attack(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
         operation,signature,saved = self.receipt(player,"attack",params)
         if saved is not None:
             saved["inventoryStatus"] = inventory_status(player)
             return saved
+        self.require_unlocked(player)
         info = params.get("battleInformation",{})
         w,event,boss,member,mine = self.context(player,info,store,now)
         if not info.get("eventId"):
@@ -242,8 +360,11 @@ class GiganticRaids(RaidBattles, VsFormation):
         points = max(1,pools["punishPoint"]*damage//maximum) if damage else 0
         souls = max(1,pools["soul"]*damage//maximum) if damage else 0
         chain = boss["chain"]+1 if boss["chainUntil"]>now else 1
-        lucky = next((r for r in self.table("giganticLuckyCount").values() if r["count"]==chain),None)
+        lucky = next((dict(r, id=r.get("id", key)) for key, r in self.table("giganticLuckyCount").items()
+                      if r["count"]==chain),None)
         bonus = integer(lucky["contributePoint"]) if lucky else 0
+        extra, extra_deferred = self.extra_rewards(player, period=w.id, phase=boss["phase"],
+            chain=chain, lucky=lucky, operation=operation, damage=damage, now=now)
         rewards = {PURPLE_SOUL:souls} if souls else {}
         deferred = grant_or_parcel(self.service,player,rewards,issuance_id="gigantic:"+operation,
             authority="gigantic",reference=w.id,created_time=now) if rewards else {}
@@ -259,7 +380,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         if boss["phase"] not in member["phases"]:
             member["phases"].append(boss["phase"])
         boss.update(hp=remaining,chain=chain,chainUntil=now+event["chainTTL"])
-        if lucky:
+        if lucky and lucky.get("isRecord", 1):
             boss["lucky"].append(dict(username=member["username"],count=chain))
         killed = remaining==0
         phase = boss["phase"]
@@ -270,7 +391,8 @@ class GiganticRaids(RaidBattles, VsFormation):
         boss["logs"].append(dict(playerName=member["username"],damage=float(damage),time=float(now),chain=chain,punish=killed))
         boss["logs"] = boss["logs"][-100:]
         additional = dict(chain=chain,contributePoint=points+bonus,punishPoint=points,
-            chainBonus={},chainId={},bonusContributePoint={},reward={},toInbox={})
+            chainBonus={"0":chain} if lucky else {},chainId={"0":lucky["id"]} if lucky else {},
+            bonusContributePoint={"0":bonus} if lucky else {},reward=extra,toInbox=extra_deferred)
         feed["giganticResult"] = dict(chain=chain,damage=float(damage),phase=phase,
             winner="attacker" if killed else "defender")
         feed["additionalResult"] = additional

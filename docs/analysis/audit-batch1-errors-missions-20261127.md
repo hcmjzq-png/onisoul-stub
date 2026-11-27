@@ -210,3 +210,35 @@ tests/test_war_campaigns_services.py
 交付分支：`codex/audit-batch1-b-errors-missions-20261127`，未合并 PR 为 [#142](https://github.com/hcmjzq-png/onisoul-stub/pull/142)，目标 `main`，由 owner 按上述依赖顺序评审合并；本轮提交号及远端 mergeable 检查由最终交付回执提供。生产源码仍只修改 `app/business/gameplay.py`（错误分层 :248、任务状态/奖励 :1080、教程严格校验 :1211、交付 :1290）、`app/business/mission_validation.py`（测量 :62、比较 :161、支付 :193）；独立补丁（`transform` :56）本轮未改，未安装。
 
 客户端源码输出和运行程序集均未部署；回滚服务端提交即可回到本批前逻辑，离线源码输出可用 `--revert` 精确还原。新增包裹/收据属于受现有版本化 reader 支持的正常账本，不自动删玩家已得奖励。下一个验收闭环是合并后在既有 PC 测试端批次回归可恢复错误窗口、任务领奖/HUD 与收件箱；本批不新增业务路由。
+
+## 2026-11-27 最新 main 同步
+
+本轮从 #142 头 `95af386` 合入 `origin/main` 的 `5f9e5eb`，包含已合并的 #137、#139、#140、#141、#143、#144、#145、#146、#147、#148；采用保留历史的 merge，没有文本冲突。`tests/test_travel_trade.py` 自动合并同时保留 #140 的总智略预期修正和 #142 的失败契约检查。本轮额外修改仅为测试与本记录，没有改变已经批准的两份生产文件或离线补丁工具。
+
+逐项检查新增测试的 X01 断言：
+
+| 来源 PR / 测试文件 | 对齐结果 |
+| --- | --- |
+| #137 / `test_story_playtest_a_fixes.py` | 旧步数、两次 CAS、非法恶鬼时限共四处改用 `failure_message`；仍验证原诊断、`succeeded=false`、可恢复拒绝无 `errorReason` 且有 `errorCode`，保留全部存档回滚检查 |
+| #140 / `test_audit_batch1_integrity.py` | 未开放占位写入口的独立错误构造、`deck/setDecks` 裸映射错误仍断言 `errorReason`；成功回包的无 `errorReason` 断言保留 |
+| #141 / `test_audit_batch1_gacha_evo.py` | `_failure` 是隔离的测试替身，没有受影响的线协议失败断言；原表门禁改为仅 `ONI_AUDIT_TABLE_DIR`，未配置或目录不存在时跳过 |
+| #143 / `test_audit_batch2_combat_raids_vs.py` | 未认证请求继续断言 `errorReason`；原表门禁改为仅 `ONI_TABLE_DIR`，未配置或缺 `raidBoss.json` 时跳过 |
+| #144 / `test_audit_batch3_items_daily.py` | 已验证布尔失败与诊断，兼容可恢复拒绝和独立日常错误构造，无需迁移 |
+| #145 / `test_audit_batch3_gigantic.py` | 已验证布尔失败与诊断，无需迁移 |
+| #147 / `test_audit_batch3_city_replay.py` | 已验证布尔失败、诊断及无写入／防重，无需迁移；未认证错误保留 |
+
+安全回归继续遍历全部裸映射端点，并新增精确 **31** 个的计数断言；`auth/createPlayer` 校验与重名拒绝继续强制保留 `errorReason`。其他非裸映射的可恢复拒绝仍与全局联机中断分离。
+
+离线补丁新增不依赖原客户端目录的 CLI 检查：两种回调的最小源码 fixture 分别以 LF、CRLF 输入，生成新源码、`--revert` 字节级还原，确认输入未动、已有输出不能覆盖、重复打补丁被拒绝；既有内存 C# probe 继续验证回调清理、无全局错误通知和无线上响应对象改写。本轮仅验证源码 fixture 与内存 probe，原客户端源码和原表未配置，相关用例按门禁跳过；未编译安装完整客户端，客户端仍待后续批次回归。
+
+验证时清除进程级 `ONI_*`、`ONISOUL_*`、`STUB_*` 外部配置，使原表、原源码和 MySQL 用例只按显式环境门禁跳过，没有读取本机运行配置。
+
+| 本轮验证 | 结果 |
+| --- | --- |
+| `python -m unittest discover -s tests -q`（Python 3.15.0） | **1809 tests，0 failures / 0 errors，93 skipped，275.702 秒**；完整日志保留在工作树忽略目录 `logs/pr142-sync-unittest.log` |
+| `python tools/contract_check.py` | **402 端点、392 调用边、111 批次、0 issues** |
+| 对 PR 差异中全部 50 份测试文件做 AST 字符串扫描 | **0 个盘符绝对路径字面量** |
+| 对已批准头 `95af386` 比较两份生产文件和离线补丁工具 | **无差异** |
+| 离线补丁 CLI 双回调／双换行往返、拒绝覆盖与重复补丁、内存 C# probe | **通过**；未配置原客户端目录的实源测试保持跳过 |
+
+公开配置检查、最新提交号及推送后的远端状态由本轮最终交付回执记录。PR #142 只推送原远端分支，保持未合并，等待 DeepSeek 复核及 owner 批准；本轮没有访问或操作运行目录、MySQL、客户端进程或云端服务。

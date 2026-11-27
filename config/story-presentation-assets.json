@@ -1,0 +1,38 @@
+{
+  "schema": "story-presentation-assets-v1",
+  "source_status": "bundle",
+  "episodes": [1, 2],
+  "quest_assets": {
+    "bundle": "questAssets",
+    "source_sha256": "47044ff1c0f5f96175c4d5c920ce51449fbb7ba0110e4e969d53109528b099eb",
+    "required_prefab": "eff1_100006_01",
+    "source_game_object": 143,
+    "source_animation": 682,
+    "source_loop_clip": 75
+  },
+  "collection": {
+    "source_status": "bundle",
+    "scope": "four collection slots and every character in eventType=3 reward pools of the first twenty areas",
+    "fallback_source": "chara1_00498_01",
+    "fallback_status": "visual_fallback",
+    "fallback_reason": "Original target portrait unavailable; visible original art from a different character, reversible by replacing this overlay bundle."
+  },
+  "footsteps": ["se100", "se101", "se102", "se251", "se252", "se253", "se254", "se255", "se256", "se257", "se258", "se259"],
+  "bgm": [
+    {"requested_clip": "mm_07", "source_clip": "mm_01", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_08", "source_clip": "mm_02", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_09", "source_clip": "mm_03", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_09_rhythm_mute", "source_clip": "mm_03", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_11", "source_clip": "mm_01", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_12", "source_clip": "mm_02", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_13", "source_clip": "mm_03", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_14_rhythm", "source_clip": "mm_01", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_16_strings_mute", "source_clip": "mm_02", "source_status": "audio_fallback", "restored_original": false},
+    {"requested_clip": "mm_17_rhythm", "source_clip": "mm_03", "source_status": "audio_fallback", "restored_original": false}
+  ],
+  "local_prompts": {
+    "source_status": "待验证",
+    "authorship": "本服通用获将提示、小怪战斗演出选择和恶鬼兼容提醒；不是失传原版台词。"
+  },
+  "rollback": "Remove only the presentation overlay/manifest or restore its backed-up files; original bundles and music.json are unchanged."
+}
