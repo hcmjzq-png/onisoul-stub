@@ -97,7 +97,20 @@ giganticBack 必须原来就是 empty-root，遇到 renderer/material/mesh/shade
 - 4首BGM × 3模式共12包，UnityPy回读、头/版本/平台/AudioClip和时长校验通过；全量纹理1,236包及巨恶修订2包分别verify通过，解析错误0，源文件SHA一致。
 - 新增8项合成单测覆盖转码参数/完整时长、Raw/LZMA、类型树/对象字节、可重复编码、黑白名单、块对齐、名牌/empty-root、透明泄漏与PSNR拒绝、路径/运行目录保护、增量、回滚及篡改检测；相关集成14项通过。
 - 协议契约402端点/392调用边/111批次，问题0；生产TableCatalog 708/710，只有既有缺表 `combo.json`、`strategy_battlefield.json`，无额外校验问题。
-- 首轮全量2,312项出现2个既有旧断言失败：仍将已挂载的随机探索getQuestEncountWorks列为占位，且要求后续物语返回占位错误。仅更新两份集成测试，保留未实现模式拒绝和鉴权前零DB访问断言，未改业务代码；修正后全量结果见后续记录。
-- 防泄露扫描、暂存差异与最终全量结果在提交前记录；资产/音频/原件副本不入库。
+- 首轮全量2,312项出现2个既有旧断言失败：仍将已挂载的随机探索getQuestEncountWorks列为占位，且要求后续物语返回占位错误。仅更新两份集成测试，保留未实现模式拒绝和鉴权前零DB访问断言，未改业务代码；修正后全量 **2,312项 / 643.983秒 / 0失败 / 125项按既有环境条件跳过**，新增巨恶弱抖动后媒体8项定向测试另行通过。
+- 防泄露全仓扫描1,539文件0发现；两次代码暂存扫描分别2文件/7文件0发现，暂存差异人工检查及 `git diff --check` 通过，Git历史未扫描；资产/音频/原件副本不入库。仓库无远程CI配置，本轮以这些本地门禁为准。
 
 剩余工作：由PM安排DeepSeek评审，owner合并后另行备份和部署；既有本地客户端只做一次定向UnityRaw播放/循环及典型BC3画面验收。未进行云端部署或配置修改。
+
+## 文件定位
+
+| 文件 / 行 | 改动 |
+| --- | --- |
+| [legacy_pc_container.py:40](../../tools/legacy_pc_container.py#L40) | 旧format3容器读写，已知长度无EOS兼容 |
+| [optimize_pc_media.py:188](../../tools/optimize_pc_media.py#L188) | BGM、BC3、质量门禁、增量与离线回滚 |
+| [report_pc_media.py:53](../../tools/report_pc_media.py#L53) | 选择索引、完整音频/视觉QA、全量指标 |
+| [test_perf_tier2_media.py:64](../../tests/test_perf_tier2_media.py#L64) | 8项合成媒体与保护规则测试 |
+| [test_parallel_342_integration.py:27](../../tests/test_parallel_342_integration.py#L27) | 同步已挂载随机探索读接口预期 |
+| [test_research331_b_integration.py:35](../../tests/test_research331_b_integration.py#L35) | 物语后续章节/随机探索鉴权与占位模式边界 |
+| [系统台账:193](../project-status/README.md#L193) | S12.2离线交付与待验收范围 |
+| [工具索引:54](../../tools/README.md#L54) | 使用入口与只写离线目录范围 |
