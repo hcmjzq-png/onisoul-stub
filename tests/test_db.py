@@ -58,6 +58,10 @@ class SchemaBootstrapTest(unittest.TestCase):
 
 
 class TransactionTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(db, "_pool", db.ConnectionPool()))
+        self.addCleanup(db._pool.close_idle)
+
     def test_nested_connection_cannot_commit_outside_outer_transaction(self):
         connection = MagicMock()
         with patch.object(db, "_connect", return_value=connection) as connect:
@@ -77,7 +81,7 @@ class TransactionTest(unittest.TestCase):
                     raise KeyboardInterrupt()
             with db.connection():
                 pass
-        connection.rollback.assert_called_once()
+        self.assertEqual(connection.rollback.call_count, 2)  # failure + successful lease cleanup
         connection.commit.assert_called_once()
 
     def test_commit_failure_rolls_back_and_closes_connection(self):

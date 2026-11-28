@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import mimetypes
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from typing import TYPE_CHECKING
 
 from app import paths, environment
@@ -22,6 +22,8 @@ CROSSDOMAIN_XML = (
 
 NO_STORE = "no-store, no-cache, must-revalidate"
 ASSET_CACHE = "public, max-age=600"
+OVERLAY_CACHE = "public, max-age=0, must-revalidate"
+# Cache bytes, revalidate each use: same-release repairs become visible at once.
 
 
 class StaticPathError(ValueError):
@@ -36,6 +38,7 @@ class StaticResource:
     last_modified: float | None = None
     path: Path | None = None
     body: bytes | None = None
+    cache_key: str = ""
 
     @property
     def size(self) -> int:
@@ -161,17 +164,21 @@ class StaticFiles:
         traversal-like paths raise ``StaticPathError`` so the HTTP layer can
         distinguish a bad request from a missing asset.
         """
-        path = urlsplit(target).path
+        parsed = urlsplit(target)
+        path = parsed.path
         parts = _safe_parts(path)
+        versioned = any(parse_qs(parsed.query).get(key, [""])[0] for key in ("r", "rootRevision"))
+        overlay_cache = OVERLAY_CACHE if versioned else NO_STORE
         if self.library_overlay is not None:
             relative = self.library_overlay.relative(parts)
             if relative is not None:
-                return self._file(self.library_overlay.directory, Path(relative), cache_control=NO_STORE)
+                resource = self._file(self.library_overlay.directory, Path(relative), cache_control=overlay_cache)
+                return replace(resource, cache_key=target) if resource is not None else None
         if self.local_patrol_assets:
             from app.transport.patrol_assets import resolve as resolve_patrol
-            patrol = resolve_patrol(self, parts)
+            patrol = resolve_patrol(self, parts, asset_cache=overlay_cache)
             if patrol is not None:
-                return patrol
+                return replace(patrol, cache_key=target)
         if not parts:
             return self._file(self.web_dir, Path("client") / "app.html", cache_control=NO_STORE)
 

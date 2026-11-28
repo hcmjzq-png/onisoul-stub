@@ -50,7 +50,7 @@ class LocalEquipDebugTest(unittest.TestCase):
     @contextmanager
     def routes(self):
         """Use the real registration, guards and normal inventory projection."""
-        game = GameplayService(catalog=self.game.catalog)
+        game = GameplayService(catalog=self.game.catalog, load_state=lambda _: {})
 
         def load(player_id):
             self.assertEqual(player_id, "test")

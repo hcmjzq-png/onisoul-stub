@@ -56,6 +56,7 @@ class StoryQuest(PlayerServices):
         super().__init__(service)
         self.atomic, self.clock = atomic or state.atomic, clock
         self.load = load or service.load_state
+        self.read_load = (load if load is not None else lambda actor: service._read_state(actor, prepare=False)[0])
 
     @cached_property
     def config(self) -> dict:
@@ -134,7 +135,7 @@ class StoryQuest(PlayerServices):
             if name in {"executeQuestEx", "checkCompleteQuestEx"}:
                 self.location(params)
             if name in READS or name == "getAutoStep":
-                player = deepcopy(self.load(actor))
+                player = self.read_load(actor)
                 tutorial_read = (name in {"getQuestProgress", "getQuestEncount"}
                     and params.get("questId", 0) == 0 and self.pending_tutorial(player))
                 if tutorial_read:

@@ -28,7 +28,7 @@ MOUNTED = {
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
     "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
-    # RandomQuest now mounts this read through a functools.partial adapter.
+    # The bounded RandomQuest encounter-works read uses a functools.partial adapter.
     "quest/getQuestEncountWorks",
 }
 HELD = {

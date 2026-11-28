@@ -18,6 +18,7 @@ ERR_BAD_REQUEST = "BAD_REQUEST"
 ERR_UNAUTHORIZED = "UNAUTHORIZED"
 ERR_NOT_FOUND = "NOT_FOUND"
 ERR_INTERNAL = "INTERNAL"
+ERR_UNAVAILABLE = "SERVICE_UNAVAILABLE"
 
 
 def _now() -> float:
@@ -80,3 +81,13 @@ def error(code: str, message: str = "", payload: Mapping[str, Any] | None = None
     if payload:
         body.update(dict(payload))
     return body
+
+
+def retryable_unavailable() -> dict[str, Any]:
+    """Transport-level overload, never an invalid credential or fatal business reply.
+
+    These retry hints are server compatibility extensions, not original fields.
+    They do not cause the server to replay any operation automatically.
+    """
+    return error(ERR_UNAVAILABLE, "server temporarily busy; retry", {
+        "recoverable": True, "retryable": True, "retryAfter": 1})

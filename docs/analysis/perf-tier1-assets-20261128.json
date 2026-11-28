@@ -1,0 +1,108 @@
+{
+  "mission/b0ed2f3cab3b0de0260a79b247b1cffa.unity3d": {
+    "files": [],
+    "table_names": [
+      "politicMission.json:mission_000025"
+    ],
+    "original_pc_manifest": false
+  },
+  "chara/9b4ae6d7beaf9908965db49b46b5af85.unity3d": {
+    "files": [
+      "root3/gacha-raid-media-review-20261127/bundles/chara/9b4ae6d7beaf9908965db49b46b5af85.unity3d",
+      "root3/gacha-raid-media-build-history-20261127/gacha-raid-media-review-20261127-preflight/bundles/chara/9b4ae6d7beaf9908965db49b46b5af85.unity3d",
+      "root3/gacha-raid-media-build-history-20261127/before-avatar-128-review/bundles/chara/9b4ae6d7beaf9908965db49b46b5af85.unity3d"
+    ],
+    "table_names": [
+      "character.json:chara1_01566_01",
+      "item01.json:chara1_01566_01"
+    ],
+    "original_pc_manifest": false
+  },
+  "card/5af3c2fdafa14364e16bfbdeda00b1ea.unity3d": {
+    "files": [],
+    "table_names": [
+      "tactics.json:card1_00001"
+    ],
+    "original_pc_manifest": false
+  },
+  "card/3dacf674f19cde32e286c1aa03403f77.unity3d": {
+    "files": [],
+    "table_names": [
+      "tactics.json:card1_00100"
+    ],
+    "original_pc_manifest": false
+  },
+  "scr/cfa0b1df860d1ed4e0b69ecfdc4201cf.unity3d": {
+    "files": [],
+    "table_names": [],
+    "original_pc_manifest": false
+  },
+  "card/ad573b38ca25cff20a98b03e2c012a56.unity3d": {
+    "files": [],
+    "table_names": [
+      "tactics.json:card1_00105"
+    ],
+    "original_pc_manifest": false
+  },
+  "chara/bf22e0fd9cc489eebe36911e9164669f.unity3d": {
+    "files": [
+      "root3/gacha-raid-media-review-20261127/bundles/chara/bf22e0fd9cc489eebe36911e9164669f.unity3d",
+      "root3/gacha-raid-media-build-history-20261127/gacha-raid-media-review-20261127-preflight/bundles/chara/bf22e0fd9cc489eebe36911e9164669f.unity3d",
+      "root3/gacha-raid-media-build-history-20261127/before-avatar-128-review/bundles/chara/bf22e0fd9cc489eebe36911e9164669f.unity3d"
+    ],
+    "table_names": [
+      "character.json:chara1_01545_01",
+      "item01.json:chara1_01545_01"
+    ],
+    "original_pc_manifest": false
+  },
+  "card/673fe70f2a26d2ec799c61b39a0a4f5e.unity3d": {
+    "files": [],
+    "table_names": [
+      "tactics.json:card1_00027"
+    ],
+    "original_pc_manifest": false
+  },
+  "skillplate/260b4e6365c443afcf0702353223a3d6.unity3d": {
+    "files": [],
+    "table_names": [
+      "skill.json:skill1_09365_01"
+    ],
+    "original_pc_manifest": false
+  },
+  "mskillplate/f48d39f8f7868f6553609e5ca00f2fc4.unity3d": {
+    "files": [],
+    "table_names": [
+      "giganticRaidBoss.json:mskill1_00084_01",
+      "monsterSkill.json:mskill1_00084_01"
+    ],
+    "original_pc_manifest": false
+  },
+  "client/assets/item/7b602930/3ba69d0e.png": {
+    "files": [],
+    "table_names": [
+      "item11.json:item11_0001601",
+      "quest_3_0022_reward.json:item11_0001601",
+      "quest_3_0104_reward.json:item11_0001601",
+      "quest_3_0140_reward.json:item11_0001601",
+      "quest_6_0005_reward.json:item11_0001601",
+      "reward06_trophy.json:item11_0001601",
+      "reward15_gigantic.json:item11_0001601"
+    ],
+    "original_pc_manifest": false
+  },
+  "client/assets/item/91f164c0/4cbd7cae.png": {
+    "files": [],
+    "table_names": [
+      "item01.json:item01_0002040"
+    ],
+    "original_pc_manifest": false
+  },
+  "client/assets/item/7892c1f5/69d62372.png": {
+    "files": [],
+    "table_names": [
+      "item01.json:item01_0002046"
+    ],
+    "original_pc_manifest": false
+  }
+}

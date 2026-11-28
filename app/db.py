@@ -5,12 +5,105 @@
 from __future__ import annotations
 
 import contextlib
+import os
+import threading
+import time
 from contextvars import ContextVar
 from typing import Iterator
 
 from app import config, paths
 
 _active_connection: ContextVar[bool] = ContextVar("oni_database_transaction", default=False)
+DEFAULT_POOL_SIZE = 16
+MAX_POOL_SIZE = 128
+
+
+class ConnectionPoolTimeout(TimeoutError):
+    """No connection lease was obtained; no SQL in this transaction was run."""
+
+
+def _configured_pool_size() -> int:
+    try:
+        size = int(os.environ.get("ONI_DB_POOL_SIZE", str(DEFAULT_POOL_SIZE)))
+    except (ValueError, TypeError):
+        return DEFAULT_POOL_SIZE
+    return size if 1 <= size <= MAX_POOL_SIZE else DEFAULT_POOL_SIZE
+
+
+class ConnectionPool:
+    """Bounded exclusive leases. Reconnect only BEFORE a transaction begins."""
+    def __init__(self, maximum: int = 16, timeout: float = 8.0) -> None:
+        if maximum < 1:
+            raise ValueError("connection pool maximum must be positive")
+        self.maximum, self.timeout = maximum, timeout
+        self.condition = threading.Condition()
+        self.idle: list[tuple[object, object]] = []
+        self.total = 0
+
+    @staticmethod
+    def _close(con) -> None:
+        try:
+            con.close()
+        except Exception:
+            pass
+
+    def acquire(self, key, factory):
+        deadline = time.monotonic() + self.timeout
+        while True:
+            con = None
+            with self.condition:
+                while self.idle:
+                    old_key, candidate = self.idle.pop()
+                    if old_key == key:
+                        con = candidate
+                        break
+                    self._close(candidate)
+                    self.total -= 1
+                if con is None:
+                    if self.total < self.maximum:
+                        self.total += 1
+                        break
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise ConnectionPoolTimeout("database connection pool exhausted")
+                    self.condition.wait(remaining)
+                    continue
+            try:
+                con.ping(reconnect=False)
+                return con
+            except Exception:
+                self.discard(con)
+                if time.monotonic() >= deadline:
+                    raise ConnectionPoolTimeout("database connection pool reconnect timed out")
+        try:
+            return factory()
+        except BaseException:
+            with self.condition:
+                self.total -= 1
+                self.condition.notify()
+            raise
+
+    def discard(self, con) -> None:
+        self._close(con)
+        with self.condition:
+            self.total -= 1
+            self.condition.notify()
+
+    def release(self, key, con) -> None:
+        with self.condition:
+            self.idle.append((key, con))
+            self.condition.notify()
+
+    def close_idle(self) -> None:
+        with self.condition:
+            for _, con in self.idle:
+                self._close(con)
+                self.total -= 1
+            self.idle.clear()
+            self.condition.notify_all()
+
+
+_pool = ConnectionPool(maximum=_configured_pool_size())
 
 
 def duplicate_player_name(exc: BaseException) -> bool:
@@ -66,17 +159,38 @@ def connection(*, select_database: bool = True) -> Iterator:
     """One transaction; nested independent commits in the same context are forbidden."""
     if _active_connection.get():
         raise RuntimeError("nested database transaction; use the current unit of work")
-    con = _connect(select_database=select_database)
+    cfg = config.load_config().db
+    # Configuration/connector identity prevents leases crossing database changes.
+    key = (cfg, _connect)
+    con = (_pool.acquire(key, lambda: _connect(select_database=True)) if select_database
+           else _connect(select_database=False))
     token = _active_connection.set(True)
+    healthy = False
     try:
         yield con
         con.commit()
+        healthy = True
     except BaseException:
-        con.rollback()
+        try:
+            con.rollback()
+        except Exception:
+            pass  # Preserve the original error; never replay a lost COMMIT.
         raise
     finally:
         try:
-            con.close()
+            if select_database and healthy:
+                try:
+                    con.rollback()  # End any residual transaction before reuse.
+                    con.autocommit(False)
+                    con.select_db(cfg.name)  # A caller may have used USE.
+                except Exception:
+                    _pool.discard(con)
+                else:
+                    _pool.release(key, con)
+            elif select_database:
+                _pool.discard(con)
+            else:
+                con.close()
         finally:
             _active_connection.reset(token)
 

@@ -47,7 +47,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
     @contextmanager
     def routes(self):
         """Exercise real registration, guards and the normal character projection."""
-        game = GameplayService(catalog=self.game.catalog)
+        game = GameplayService(catalog=self.game.catalog, load_state=lambda _: {})
 
         def load(player_id):
             self.assertEqual(player_id, "test")

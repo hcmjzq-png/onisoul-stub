@@ -43,7 +43,7 @@ class InventoryDebugTests(unittest.TestCase):
 
     @contextmanager
     def routes(self):
-        game = GameplayService(catalog=self.game.catalog)
+        game = GameplayService(catalog=self.game.catalog, load_state=lambda _: {})
 
         def load(player_id):
             self.assertEqual(player_id, self.player_id)

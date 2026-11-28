@@ -10,7 +10,7 @@ from unittest.mock import patch
 from app.main import build_registry, main
 from app.business.gigantic_raids import READ as GIGANTIC_READ
 from app.transport.local_library_assets import LibraryOverlay
-from app.transport.static import NO_STORE, StaticFiles, StaticPathError
+from app.transport.static import NO_STORE, OVERLAY_CACHE, StaticFiles, StaticPathError
 from tools.local_library_overlay import edit_rows, enable_existing_rows, serve
 
 
@@ -55,7 +55,8 @@ class LibraryOverlayTest(TestCase):
         for prefix in ("assets", "assets2"):
             resource = files.resolve(f"/client/pc/jp/{prefix}/scene/catalogue.unity3d?r=25")
             self.assertEqual(resource.path.read_bytes(), b"catalogue")
-            self.assertEqual(resource.cache_control, NO_STORE)
+            self.assertEqual(resource.cache_control, OVERLAY_CACHE)
+        self.assertEqual(files.resolve("/client/pc/jp/assets/scene/catalogue.unity3d").cache_control, NO_STORE)
         self.write(self.directory / "scene/not-published.unity3d", b"private")
         self.assertIsNone(files.resolve("/client/pc/jp/assets/scene/not-published.unity3d"))
         self.write(self.assets / "bundles/scene/base.unity3d", b"base")

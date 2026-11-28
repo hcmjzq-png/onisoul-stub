@@ -48,12 +48,35 @@ def _load_manifest(path, mtime_ns, size):
 
 
 @lru_cache(maxsize=512)
-def _file_matches(path, mtime_ns, size, ctime_ns, expected_sha256):
+def _file_matches(path, mtime_ns, size, ctime_ns, expected_sha256, inode=0):
     try:
         with path.open("rb") as stream:
             return hashlib.file_digest(stream, "sha256").hexdigest() == expected_sha256
     except OSError:
         return False
+
+
+def _metadata(info):
+    return (info.st_mtime_ns, info.st_ctime_ns, info.st_size, info.st_ino,
+            info.st_mode, getattr(info, "st_file_attributes", 0))
+
+
+@lru_cache(maxsize=8)
+def _path_index(root, records):
+    """Lexical allowlisted children, built once per manifest revision."""
+    files = {name: (root / name, size, digest) for name, size, digest in records}
+    parents = tuple(sorted({target.parent for target, _, _ in files.values()}))
+    return files, parents
+
+
+@lru_cache(maxsize=512)
+def _inside(root, path, metadata):
+    # Resolve only changed directories/reparse points, not every ordinary file.
+    return path.resolve().is_relative_to(root)
+
+
+def _is_link(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
 
 def presentation_file(stage, relative):
@@ -68,25 +91,30 @@ def presentation_file(stage, relative):
         if loaded is None:
             return None
         records, disabled = loaded
-        # Re-stat every declared file even on a cached manifest. Atomic syncs
-        # and repairs become visible immediately without reparsing/hashing all
-        # unchanged bundles on each HTTP request.
-        for name, expected_size, digest in records:
-            target = (root / name).resolve()
-            if not target.is_relative_to(root):
+        index, parents = _path_index(root, records)
+        # Keep the complete delivery gate on EVERY request. Check ancestors before
+        # opening children; changed junctions/symlinks cannot bypass containment.
+        for parent in parents:
+            info = parent.lstat()
+            if not _inside(root, parent, _metadata(info)):
                 return None
-            info = target.stat()
+        for target, expected_size, digest in index.values():
+            info = target.lstat()
+            if _is_link(info):
+                if not _inside(root, target, _metadata(info)):
+                    return None
+                info = target.stat()
             if (not stat.S_ISREG(info.st_mode) or info.st_size != expected_size or
-                    not _file_matches(target, info.st_mtime_ns, info.st_size, info.st_ctime_ns, digest)):
+                    not _file_matches(target, info.st_mtime_ns, info.st_size, info.st_ctime_ns, digest, info.st_ino)):
                 return None
     except OSError:
         return None
-    if relative.split("/")[0] not in disabled and any(name == relative for name, _, _ in records):
+    if relative.split("/")[0] not in disabled and relative in index:
         return root, Path(relative)
     return None
 
 
-def resolve(files, parts):
+def resolve(files, parts, *, asset_cache="no-store"):
     if environment.identity().get("environment") != "local-test":
         return None
     stage = files.bundle_dir.parent / "patrol-first-two"
@@ -103,9 +131,9 @@ def resolve(files, parts):
             and parts[3] in {"assets", "assets2"}):
         candidate = presentation_file(stage, "/".join(parts[4:]))
         if candidate:
-            result = files._file(*candidate, cache_control="no-store")
+            result = files._file(*candidate, cache_control=asset_cache)
             if result is not None:
                 return result
         if parts[4] in {"stq", "cch", "qbg"}:
-            return files._file(stage, Path(*parts[4:]), cache_control="no-store")
+            return files._file(stage, Path(*parts[4:]), cache_control=asset_cache)
     return None

@@ -51,7 +51,7 @@ class LocalProductionDebugTest(unittest.TestCase):
     @contextmanager
     def routes(self):
         """Keep real registration, guards and both normal map timer projections."""
-        game = GameplayService(catalog=self.game.catalog)
+        game = GameplayService(catalog=self.game.catalog, load_state=lambda _: {})
 
         def load(player_id):
             self.assertEqual(player_id, "local")

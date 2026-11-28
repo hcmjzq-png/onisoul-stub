@@ -132,6 +132,20 @@ class TableCatalog:
         """Load rows with the content revision used for hot-reload caches."""
         return self._load_with_digest(name)
 
+    def read_signature(self) -> tuple:
+        """Invalidate prepared player views when any already-used table changes."""
+        with self._lock:
+            names = tuple(sorted(self._cache))
+        result = []
+        for name in names:
+            path = self.path_for(name)
+            try:
+                info = path.stat()
+                result.append((name, str(path), info.st_mtime_ns, info.st_size))
+            except OSError:
+                result.append((name, str(path), None, None))
+        return tuple(result)
+
     def _load_with_digest(self, name: str) -> tuple[dict[str, Any], str]:
         entry = self.resolve(name)
         path = self.path_for(name)
