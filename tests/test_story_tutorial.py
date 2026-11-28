@@ -160,6 +160,16 @@ class StoryTutorialTests(TutorialHarness):
             self.okay(self.call("politic/mission/changeState",dict(missionIds=["po_mission_00012"],states=[target])))
         sentinel=lambda p,s:dict(delegated=True)
         self.assertEqual(self.tutorial.route("quest/getQuestProgress","getQuestProgress",sentinel,{},self.session),dict(delegated=True))
+        self.mount()
+        self.session, _ = self.service._issue_login("tutorial-qa")
+        frozen = self.saved()
+        self.assertEqual(frozen["adventureV1"]["progress"]["story"]["current"]["quest"], 0)
+        position = dict(quest=1, chapter=1, area=1, step=0)
+        self.assertEqual(self.okay(self.call("getQuestProgress", {}))["story"], dict(current=position, last=position))
+        self.assertEqual(self.saved(), frozen)
+        ordinary = dict(PARAMS, questId=1, expectedStep=0, operationId="f" * 32)
+        self.okay(self.call("executeQuestEx", ordinary))
+        self.assertEqual(self.okay(self.call("getQuestProgress", {}))["story"]["current"], dict(position, step=1))
 
     def test_native_pending_relogin_restores_encounter_from_apis_only(self):
         self.mission12()
@@ -174,6 +184,8 @@ class StoryTutorialTests(TutorialHarness):
             self.mount()
             self.session,_=self.service._issue_login("tutorial-qa")
             before=self.saved()
+            self.assertEqual(self.okay(self.call("getQuestProgress", {}))["story"]["current"],
+                             dict(quest=0, chapter=1, area=1, step=step))
             with patch("app.business.story_tutorial.randbelow",side_effect=AssertionError("recovery rerolled encounter")):
                 found=self.okay(self.call("getQuestEncount",{}))["story"]
                 recovered=self.okay(self.call("executeQuestEx",params))

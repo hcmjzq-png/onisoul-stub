@@ -86,7 +86,8 @@ class StoryTutorial(PlayerServices):
         legacy = adventure.get("storyLifecycle", {})
         # Recognition only. ensure/read still run the unchanged strict v1 validator.
         return (legacy.get("producer") == "research331-story-prefix-v1"
-                and adventure.get("progress", {}).get("story", {}).get("current", {}).get("quest") == 0)
+                and adventure.get("progress", {}).get("story", {}).get("current", {}).get("quest") == 0
+                and not episode_facts(player, 0, 1))
 
     def selected(self, name: str, params: dict, player: dict) -> bool:
         kind = params.get("questType")

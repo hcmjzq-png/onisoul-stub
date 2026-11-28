@@ -17,7 +17,7 @@ SLOT_NAMES = {2: "g2", 4: "g4", 6: "g6"}
 
 def _number(value: object, *, probability: bool = False) -> bool:
     return (type(value) in (int, float) and isfinite(value)
-            and (0 <= value <= 1 if probability else value > 0))
+            and (0 <= value < 1 if probability else value > 0))
 
 
 def validate_config(config: dict) -> dict:
@@ -31,13 +31,12 @@ def validate_config(config: dict) -> dict:
         slots = entry.get("slots")
         if not isinstance(slots, dict) or not slots or slots.keys() - set(SLOT_NAMES.values()):
             raise ValueError("invalid unique skill slots")
-        # Disjoint configured pools prevent an earlier roll stealing a later
-        # guaranteed skill, while issuance excludes all these IDs from fallback.
+        # Keep one skill ID in at most one configured slot per character.
         used = set()
         for rule in slots.values():
-            if not isinstance(rule, dict) or rule.get("mode") not in ("guaranteed", "chance"):
+            if not isinstance(rule, dict) or rule.get("mode") != "chance":
                 raise ValueError("invalid unique skill mode")
-            if rule["mode"] == "chance" and not _number(rule.get("chance"), probability=True):
+            if not _number(rule.get("chance"), probability=True):
                 raise ValueError("invalid unique skill probability")
             pool = rule.get("pool")
             if not isinstance(pool, list) or not pool:

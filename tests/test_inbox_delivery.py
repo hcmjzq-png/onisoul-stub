@@ -4,7 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 
+from app.business.character_skill_policy import AWAKENING_SLOTS
 from app.business.reward_delivery import grant_or_parcel
+from tests.test_character_skill_generation import fixture_tables
 from tests import test_social_services as social
 
 
@@ -45,13 +47,18 @@ class InboxDeliveryTests(unittest.TestCase):
     def claim(self,*ids):return self.fixture.resolve({key:"accept"for key in ids})
 
     def test_mixed_entities_stacks_tactics_drafts_real_ids_readback_and_replay(self):
+        self.tables.update({name: rows for name, rows in fixture_tables().items() if name.startswith("skill")})
         rewards={code:2 for code in self.codes.values()};pid=self.stage(rewards);before=self.saved()
         response=self.claim(pid);after=self.saved()
         self.assertEqual(response["successful"][pid]["rewards"],rewards)
         for kind in ("characters","equips"):
             added=after[kind].keys()-before[kind].keys();self.assertEqual(len(added),2)
             self.assertGreater(min(map(int,added)),max(map(int,before[kind]),default=0))
-        for key in after["characters"].keys()-before["characters"].keys():self.assertEqual(after["characters"][key]["skills"],{})
+        for key in after["characters"].keys() - before["characters"].keys():
+            skills = after["characters"][key]["skills"]
+            self.assertEqual({slot: row["learning"] for slot, row in skills.items()}, AWAKENING_SLOTS)
+            self.assertEqual(len({row["id"] for row in skills.values()}), 3)
+        self.assertEqual({key: after["characters"][key] for key in before["characters"]}, before["characters"])
         self.assertEqual(after["tactics"]["tactic"]["amount"],2)
         self.assertEqual(after["items"][self.codes["draft"]],2)
         self.assertEqual(response["inventoryStatus"]["characterCount"],len(after["characters"]))

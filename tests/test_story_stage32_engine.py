@@ -4,6 +4,7 @@ Missing inventory stat definitions use explicitly synthetic unit-test cards;
 their IDs/categories are audited, their battle balance is NOT original evidence.
 """
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from copy import deepcopy
 from functools import lru_cache
 import json
@@ -19,6 +20,7 @@ from app.business.story_completion_facts import KEY as FACTS, PROOF_VERSION, epi
 from app.business.story_policy import StoryPolicy
 from app.business.story_quest import KEY, StoryQuest, area_key
 from app.business.story_rewards import LEDGER, StoryRewards, digest
+from app.state.transactions import _encode
 from tests.test_story_quest_mvp import PARAMS, StoryHarness
 from tests.test_story_stage22 import RewardCatalog
 from tests import test_story_stage31_patrol35 as patrol31
@@ -443,14 +445,71 @@ class StoryStage32EngineTests(StoryHarness):
         before = battle_record(player,current,1)
         compact_story(player,keep_runs=1)
         self.assertEqual(len(saved["archivedBattleOutcomes"]),2)
-        # Include a JSON round trip to exercise list-valued saved outcomes.
-        player = json.loads(json.dumps(player))
+        # Apply the production commit guard before reading the retained outcomes.
+        player = json.loads(_encode(player, player["_revision"] + 1))
         self.assertEqual(battle_record(player,current,1),before)
         player[KEY]["runs"]["1"]["status"] = "completed"
         compact_story(player,keep_runs=1)
         self.assertEqual(battle_record(player,current,1),before)
         self.assertEqual(player[KEY]["archivedBattleOutcomes"],{})
         self.assertEqual(before["consecutiveWin"]["value"],3)
+
+    def test_archive_orders_legacy_and_new_runs_after_json_key_sort(self):
+        self.play(1, 1, 1)
+        player = self.saved()
+        saved = player[KEY]
+        original = deepcopy(self.story.current(player))
+        saved["runs"] = {}
+        for rid, fields in (
+            ("a-newest", dict(runSequence=2, createdAt=100)),  # Clock moved backward.
+            ("b-older", dict(runSequence=1, createdAt=200)),
+            ("y-legacy", dict(paidSteps=[{"createdAt": 90}])),
+            ("z-legacy", dict(createdAt=95)),
+        ):
+            run = dict(deepcopy(original), runId=rid, paidSteps=[])
+            run.pop("runSequence")
+            run.pop("createdAt")
+            run.update(fields)
+            saved["runs"][rid] = run
+        saved["areaRunIds"] = {"1_1": "a-newest"}
+        saved["currentRunId"] = "a-newest"
+        player = json.loads(_encode(player, player["_revision"] + 1))
+        compact_story(player, keep_runs=2)
+        self.assertEqual(set(player[KEY]["runs"]), {"a-newest", "b-older"})
+        self.assertEqual([summary["runId"] for summary in player[KEY]["runSummaries"]], ["y-legacy", "z-legacy"])
+        compact_story(player, keep_runs=1)
+        self.assertEqual(set(player[KEY]["runs"]), {"a-newest"})
+
+    def test_saved_area_four_victory_retries_settlement_and_unlocks_area_five(self):
+        @contextmanager
+        def strict_atomic(*, player_ids):
+            with self.atomic(player_ids=player_ids) as unit:
+                yield unit
+                for player in unit.players.values():
+                    _encode(player, player["_revision"] + 1)
+
+        for area in range(1, 4):
+            self.play(1, 1, area)
+        for _ in range(15):
+            response = self.okay(self.execute(1, 1, 4))
+            if response["eventInfo"]["eventType"] in (6, 7):
+                self.assertEqual(self.okay(self.battle())["log"]["winner"], "attacker")
+        saved = self.saved()
+        self.states.save(json.loads(_encode(saved, saved["_revision"])), self.pid)
+        frozen = self.saved()
+        run = self.story.current(frozen)
+        self.assertEqual(run["status"], "won_unclaimed")
+        self.assertIn("active story encounter", failure_message(self, self.execute(1, 1, 1)))
+        self.assertIn("trusted completion", failure_message(self, self.execute(1, 1, 5)))
+        self.assertEqual(self.saved(), frozen)
+        with patch.object(self.story, "atomic", strict_atomic):
+            first = self.okay(self.settle(1, 1, 4))
+            self.assertTrue(first["reward"]["area"])
+            after = self.saved()
+            self.assertEqual(self.story.current(after)["status"], "completed")
+            self.assertEqual(self.okay(self.settle(1, 1, 4))["reward"], dict(area={}, chapter={}, quest={}))
+            self.assertEqual(self.saved(), after)
+            self.assertEqual(self.okay(self.execute(1, 1, 5))["executeInfo"]["step"], 1)
 
     def test_each_campaign_road_battle_credits_original_payment_and_bonus(self):
         self.story.config["scope"]["quests"] = list(range(1,9))

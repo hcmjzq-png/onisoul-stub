@@ -109,11 +109,8 @@ class CharacterSkillGenerationTests(unittest.TestCase):
                             continue
                         unique_ids = {item["skill_id"] for item in rule["pool"]}
                         hits = [sample[slot]["id"] for sample in samples if sample[slot]["id"] in unique_ids]
-                        if rule["mode"] == "guaranteed":
-                            self.assertEqual(len(hits), 100)
-                        else:
-                            self.assertGreater(len(hits), 10)
-                            self.assertLess(len(hits), 80)
+                        self.assertGreater(len(hits), 10)
+                        self.assertLess(len(hits), 80)
                         self.assertEqual(set(hits), unique_ids)
                         self.assertTrue(all(sample[other]["id"] not in unique_ids for sample in samples
                                             for other in AWAKENING_SLOTS if other != slot))
@@ -161,6 +158,26 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         self.service._tutorial_card_sources = lambda items: {"item01_0031801": (FIRST, source)}
         self.service._grant_tutorial_cards(player, {"item01_0031801": 1})
         self.assert_presets(player["characters"]["3"])
+
+    def test_mission_and_story_rewards_keep_presets_without_refilling_legacy_cards(self):
+        item = "item01_0031801"
+        source = "quest_1_0001_test"
+        self.tables["item01"] = {item: dict(enable=True, category="character", parameterId=FIRST)}
+        self.tables["quest_1_0001_reward"] = {source: dict(
+            itemId1=item, group1="fixed", ratio1min=100, ratio1max=100, count1min=1, count1max=1)}
+        legacy = self.service._new_character(FIRST, self.tables["character"][FIRST], skills={})
+        player = dict(characters={"1": deepcopy(legacy)}, counters={}, items={},
+                      resources={"gold": {"amount": 0}}, entity={"country": "country01"})
+        self.service._grant_items(player, {item: 1}, issuance_id="politic-mission:test", reference="test")
+        self.assert_presets(player["characters"]["2"])
+        rewards = StoryRewards(self.service)
+        receipt = rewards.issue(player, source, "first:1:1:1", "seed", 1000)
+        self.assertEqual(receipt["characterIds"], ["3"])
+        self.assert_presets(player["characters"]["3"])
+        self.assertEqual(player["characters"]["1"], legacy)
+        after = deepcopy(player)
+        self.assertTrue(rewards.issue(player, source, "first:1:1:1", "seed", 1001)["replay"])
+        self.assertEqual(player, after)
 
     def test_active_debug_lottery_generates_presets_and_replays_without_reroll(self):
         from tests.test_local_lottery import LocalLotteryTests
@@ -214,7 +231,8 @@ class CharacterSkillGenerationTests(unittest.TestCase):
             self.assertNotIn(policy.select({}, 2, set())["id"], {"missing-description", "unsupported", "vs-only", "politic"})
 
     def test_invalid_config_probabilities_weights_slots_and_duplicates_fail_validation(self):
-        for field, value in (("chance", -0.01), ("chance", 1.01), ("chance", True), ("chance", float("nan")),
+        for field, value in (("chance", -0.01), ("chance", 1), ("chance", 1.01), ("chance", True),
+                             ("chance", float("nan")), ("mode", "guaranteed"),
                              ("weight", 0), ("weight", -1), ("weight", float("inf")), ("weight", True)):
             config = deepcopy(self.config)
             rule = next(iter(config["characters"][FIRST]["slots"].values()))
@@ -236,10 +254,35 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         rule["pool"][0]["weight"], rule["pool"][1]["weight"] = 0.1, 0.3
         policy = CharacterSkillPolicy(self.service.catalog, config=validate_config(self.config))
         for ticket, expected in ((0, 0), (1, 1), (3, 1)):
-            with patch("app.business.character_skill_policy.randbelow", return_value=ticket) as choose:
+            with patch("app.business.character_skill_policy.randbelow", side_effect=[0, ticket]) as choose:
                 result = policy.select(self.tables["character"][FIRST], 2, set())
                 self.assertEqual(result["id"], rule["pool"][expected]["skill_id"])
-                choose.assert_called_once_with(4)
+                self.assertEqual([call.args for call in choose.call_args_list], [(2,), (4,)])
+
+    def test_configured_skills_cannot_leak_to_another_character_version(self):
+        policy = CharacterSkillPolicy(self.service.catalog, config=self.config)
+        rule = self.config["characters"][FIRST]["slots"]["g2"]
+        reserved = rule["pool"][0]["skill_id"]
+        self.tables["skillRefreshG2"][reserved] = {"id": reserved}
+        # Make the injected skill otherwise legal so only the global reservation
+        # prevents it from entering the generic pool.
+        self.tables["skill"][reserved].update(inheritClass=["all"], inheritGrade=1, inheritConditions=[])
+        owner = self.tables["character"][FIRST]
+        other = dict(owner, id=FIRST[:-2] + "99")
+        with patch("app.business.character_skill_policy.randbelow", side_effect=[0, 0]):
+            self.assertEqual(policy.select(owner, 2, set())["id"], reserved)
+
+        def pick(candidates):
+            self.assertNotIn(reserved, candidates)
+            return candidates[0]
+
+        with patch("app.business.character_skill_policy.choice", side_effect=pick), patch(
+                "app.business.character_skill_policy.randbelow", return_value=1) as roll:
+            self.assertNotEqual(policy.select(owner, 2, set())["id"], reserved)
+            roll.assert_called_once_with(2)
+            roll.reset_mock()
+            self.assertNotEqual(policy.select(other, 2, set())["id"], reserved)
+            roll.assert_not_called()
 
     def test_invalid_unique_reference_fails_before_itemdelivery_commit_even_on_chance_miss(self):
         rule = next(iter(self.config["characters"][FIRST]["slots"].values()))

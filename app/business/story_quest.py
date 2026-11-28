@@ -25,7 +25,7 @@ from app.business.reward_delivery import grant_or_parcel
 from app.business.story_combat import StoryCombat
 from app.business.story_archive import compact_story
 from app.business.story_completion_facts import (
-    episode_complete, record_ordinary_episode, record_ordinary_area, record_ordinary_quest,
+    episode_complete, episode_facts, record_ordinary_episode, record_ordinary_area, record_ordinary_quest,
 )
 from app.business.story_policy import StoryPolicy
 from app.business.story_rewards import StoryRewards, digest, LEDGER
@@ -291,7 +291,9 @@ class StoryQuest(PlayerServices):
                         if q == 1 or self.unlocked(player, 1, 1, q)})
         if name == "getQuestProgress":
             result = deepcopy(player.get("adventureV1", {}).get("progress", {}))
-            if (not run or self.pending_tutorial(player)) and result.get("story", {}).get("current", {}).get("quest") == 0:
+            if ((not run or self.pending_tutorial(player))
+                    and result.get("story", {}).get("current", {}).get("quest") == 0
+                    and not episode_facts(player, 0, 1)):
                 return result
             position = self.position(run)
             if self.full_rewards and self.status(run) == "completed":
@@ -441,14 +443,16 @@ class StoryQuest(PlayerServices):
                 if points["point"] < cost:
                     raise ValueError("insufficient mission points")
             run_id = token_hex(16)
+            sequence = saved.get("nextRunSequence", 1)
             run = dict(schemaVersion=self.config["schemaVersion"], policyVersion=self.config["policyVersion"], type="story", quest=quest,
                 chapter=chapter, area=area, runId=run_id, step=0, paidSteps=[], status="in_progress", winner=None,
                 battleSeed=token_hex(16), rewardSeed=token_hex(16), eventSeed=token_hex(16),
                 config=deepcopy(self.config), configDigest=digest(self.config), sourceDigest=layout["sourceDigest"],
-                maxStep=layout["steps"], foundItems=[], createdAt=now)
+                maxStep=layout["steps"], foundItems=[], createdAt=now, runSequence=sequence)
             if self.full_rewards:
                 run["layout"] = deepcopy(layout)
             saved["runs"][run_id] = run
+            saved["nextRunSequence"] = sequence + 1
             self.set_status(run, "in_progress")
         saved["currentRunId"] = run["runId"]
         saved.setdefault("areaRunIds", {})[area_key(quest, chapter, area)] = run["runId"]
