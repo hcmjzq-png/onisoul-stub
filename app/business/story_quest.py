@@ -19,6 +19,7 @@ from app.business.decks import character_id
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import PlayerServices, integer
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.raid_battles import RaidBattles
 from app.business.raid_encounters import RaidEncounters
 from app.business.reward_delivery import grant_or_parcel
@@ -499,7 +500,8 @@ class StoryQuest(PlayerServices):
             else:
                 reward = self.policy.rewards(event, run["rewardSeed"], run["step"])
                 to_inbox = grant_or_parcel(self.service, player, reward, issuance_id=f"story-event:{run_id}:{run['step']}",
-                    authority="story-quest-stage21", reference=run_id, created_time=now)
+                    authority="story-quest-stage21", reference=run_id, created_time=now,
+                    card_issuance=CardIssuance(CardChannel.STORY, event["source"][3]))
             saved = player[KEY]  # grant_or_parcel can replace the entire dict
             run = saved["runs"][run_id]
             receipt = run["paidSteps"][-1]

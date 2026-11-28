@@ -30,7 +30,7 @@ class LocalLotteryTests(unittest.TestCase):
                                    _player_id=lambda session: (session or {}).get("playerId"),
                                    _failure=lambda api, error: {"succeeded": False, "errorReason": error},
                                    _possession_limits=lambda player: {"character": {"result": 20}},
-                                   _new_character=lambda base, definition: {"baseId": base, "skills": {}})
+                                   _new_character=lambda base, definition, **kw: {"baseId": base, "skills": {}})
         self.service = local_lottery.LocalLottery(gameplay)
         self.params = {"lotteryId": "oni", "times": 2}
         for patched in (patch.object(local_lottery.state, "atomic", self.atomic),

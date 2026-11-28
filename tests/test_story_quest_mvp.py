@@ -22,6 +22,7 @@ from app.business.patrol_story import PatrolStory
 from app.business.registry import Registry
 from app.business.story_combat import StoryCombat
 from app.business.story_quest import KEY, QUEST, StoryQuest
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.story_rewards import FIXED, StoryRewards, digest
 from app.main import build_registry
 from app.tables import TableCatalog, TableError
@@ -466,6 +467,9 @@ class StoryMvpTests(StoryHarness):
         ids = set(saved["characters"]) - set(before["characters"])
         self.assertEqual({saved["characters"][k]["baseId"] for k in ids}, {"chara1_00330_01", "chara1_00540_01"})
         receipt = saved[KEY]["firstClear"]
+        for key in ids:
+            self.assertEqual(saved["characters"][key][CARD_ISSUANCE],
+                             CardIssuance(CardChannel.STORY, receipt["sourceId"]).record())
         self.assertEqual(set(receipt["characterIds"]), ids)
         self.assertEqual({k for k, v in receipt["components"].items() if v["issued"]}, {"A", "B", "C"})
         self.assertFalse(receipt["originalFullRewardIssued"])
@@ -487,7 +491,8 @@ class StoryMvpTests(StoryHarness):
         self.assertEqual(saved["characters"], before["characters"])
         self.assertEqual(saved["resources"], before["resources"])
         receipt = saved[KEY]["firstClear"]
-        self.assertIn(receipt["issuedId"], saved["socialInboxIssuances"]["grants"])
+        parcel = saved["socialInboxIssuances"]["grants"][receipt["issuedId"]]
+        self.assertEqual(parcel[CARD_ISSUANCE], CardIssuance(CardChannel.STORY, receipt["sourceId"]).record())
         self.assertEqual(receipt["toInbox"], REWARDS)
         replay = self.query("checkCompleteQuestEx")
         self.assertEqual(replay["reward"], dict(area={}, chapter={}, quest={}))

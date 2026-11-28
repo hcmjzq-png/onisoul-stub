@@ -9,6 +9,7 @@ from copy import deepcopy
 from random import Random
 from typing import TYPE_CHECKING
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.collection_rewards import CollectionServices
 from app.business.reward_delivery import grant_or_parcel
 
@@ -54,7 +55,8 @@ def grant_basic(raids: "GiganticRaids", player: dict, event: dict, row: dict, di
                 reference, country, table="reward15_gigantic", definition=definition)
             overflow = grant_or_parcel(raids.service, player, granted,
                 issuance_id="gigantic-basic:" + eid + ":" + operation,
-                authority="gigantic", reference=reference, created_time=now)
+                authority="gigantic", reference=reference, created_time=now,
+                card_issuance=CardIssuance(CardChannel.GIGANTIC, eid + ":" + reference))
             receipt.update(reward=granted, toInbox=overflow)
         receipt.update(unresolvedSlots=unresolved, status="pending" if unresolved else "issued")
     player["giganticRaidsV1"]["events"][eid].setdefault("basicRewards", {})[operation] = receipt

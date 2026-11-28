@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.character_skill_policy import AWAKENING_SLOTS
 from app.business.registry import Registry
 from app.business.travel_trade import TravelTrade, STATE_KEY, RECEIPTS
@@ -256,13 +257,16 @@ class TravelTradeTests(unittest.TestCase):
         row = self.tables["reward07_errantry"]["reward07_0007"]
         row.update(itemId1="item01_9999999", count1min=1, count1max=1)
         self.tables["item01"] = {"item01_9999999": dict(enable=True, category="character", parameterId=base)}
-        self.assertTrue(self.call("send3")["succeeded"])
+        start = self.call("send3")
+        self.assertTrue(start["succeeded"])
         self.fixture.now = 1900
         self.assertTrue(self.call("receive3")["succeeded"])
         after = self.saved()["characters"]
         added = after.keys() - before["characters"].keys()
         self.assertEqual(len(added), 1)
-        skills = after[added.pop()]["skills"]
+        card = after[added.pop()]
+        self.assertEqual(card[CARD_ISSUANCE], CardIssuance(CardChannel.TRAVEL, start["journeyId"]).record())
+        skills = card["skills"]
         self.assertEqual({slot: row["learning"] for slot, row in skills.items()}, AWAKENING_SLOTS)
         self.assertTrue(all(row["id"] in self.tables["skill"] for row in skills.values()))
         self.assertEqual({key: after[key] for key in before["characters"]}, before["characters"])

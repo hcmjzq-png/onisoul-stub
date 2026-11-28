@@ -10,6 +10,7 @@ from copy import deepcopy
 from functools import partial
 from secrets import randbelow, token_hex
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.economy_trade_services import EconomyTradeServices
 from app.business.item_delivery import ItemDelivery
 from app.business.player_services import integer
@@ -268,7 +269,7 @@ class TravelTrade(EconomyTradeServices):
         candidate = deepcopy(player)
         to_inbox = grant_or_parcel(self.service, candidate, rewards,
             issuance_id="travel:"+journey, authority="travel", reference=journey,
-            created_time=float(self.clock()))
+            created_time=float(self.clock()), card_issuance=CardIssuance(CardChannel.TRAVEL, journey))
         candidate[STATE_KEY].update(phase="received", receivedTime=int(self.clock()))
         candidate.setdefault("counters", {})["errantryTimes"] = integer(
             candidate.get("counters", {}).get("errantryTimes", 0) + 1)

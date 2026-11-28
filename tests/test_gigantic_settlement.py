@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.gigantic_raids import KEY, LEDGER, ENTRY, EVENT_RESULT, EXECUTE
 from app.business.gigantic_reward_tables import DATA, fixed_reward, freeze_tables, original_table
 from app.business.gigantic_schedule import GiganticSchedule
@@ -104,6 +105,7 @@ class SettlementTests(TestCase):
         self.score("idle", 99999, 0, attacks=0)
         self.score("zero", 0, 0)
         self.close()
+        before = set(self.rows["alice"]["characters"])
         self.settlement.run("1000")
         e = self.records[KEY]["events"]["1000"]
         ranks = e["settlement"]["ranks"]["country01"]
@@ -116,6 +118,9 @@ class SettlementTests(TestCase):
         for pid in ("alice", "bob", "eve"):
             award = next(r for r in self.receipts(pid).values() if r["category"] == "contribution")
             self.assertEqual(award["rewardId"], "reward08_36_00001")
+        cards = [card for key, card in self.rows["alice"]["characters"].items() if key not in before]
+        self.assertIn(CardIssuance(CardChannel.GIGANTIC, "1000:contribution:reward08_36_00001").record(),
+                      [card[CARD_ISSUANCE] for card in cards])
         for api in ("ranking/getRankersInGiganticRaidBoss", "ranking/getRankersOfMaxDamageInGiganticRaidBoss"):
             result = self.call(partial(self.raids.ranking, api=api), params={"country": "country02"})
             self.assertEqual(result["entries"], 3)

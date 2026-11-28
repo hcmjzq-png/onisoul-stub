@@ -5,8 +5,16 @@ import copy
 import math
 from typing import Any
 
+from app.business.card_issuance import CARD_ISSUANCE
+
 KINDS = ("attack", "defense", "politic", "quest", "strategy", "siege")
 CHARACTER_DEBUG_HIGH_WATER = "localCharacterDebugHighWater"
+
+
+def character_payload(card: dict) -> dict:
+    result = copy.deepcopy(card)
+    result.pop(CARD_ISSUANCE, None)
+    return result
 
 
 def character_wire(card: dict) -> dict:
@@ -15,7 +23,7 @@ def character_wire(card: dict) -> dict:
     CharacterStatus creates an empty Skill from id=empty without reading other
     fields. Keep padding out of the save so it cannot become a learned skill.
     """
-    result = copy.deepcopy(card)
+    result = character_payload(card)
     skills = result.get("skills") or {}
     result["skills"] = {str(slot): skills.get(str(slot), {"id": "empty"}) for slot in range(3)}
     return result

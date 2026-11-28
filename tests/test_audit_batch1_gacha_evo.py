@@ -17,9 +17,11 @@ import unittest
 from unittest.mock import patch
 
 from app.business import ordinary_lottery as lottery
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.character_evolution import CharacterEvolution
+from app.business.character_inheritance import CharacterInheritance
 from app.business.character_skill_policy import AWAKENING_SLOTS, CharacterSkillPolicy
-from app.business.decks import character_wire
+from app.business.decks import character_payload, character_wire
 from app.business.gameplay import GameplayService
 from app.protocol.legacy_msgpack import NativeMsgpackResponse, pack, unpack
 from app.tables import MissingTableError, TableCatalog
@@ -28,12 +30,13 @@ from tests import test_character_evolution as existing_evolution
 TABLE_DIR = Path(os.environ["ONI_AUDIT_TABLE_DIR"]) if os.environ.get("ONI_AUDIT_TABLE_DIR") else None
 BASE = "chara1_00001_01"
 # Actual original refresh IDs; the small metadata below is a test fixture.
-CODES = ("skill1_03127_01", "skill1_03690_01", "skill1_03794_01")
+CODES = ("skill1_06336_01", "skill1_03690_01", "skill1_03794_01")
 
 
 def small_catalog() -> SimpleNamespace:
     tables = {"skill": {code: {"id": code, "type": "battle", "inheritClass": ["all"],
                                "inheritGrade": 1, "inheritConditions": [], "desc": "desc",
+                               "inheritFlag": True, "inheritRatio": 65, "rarity": 2,
                                "minActivateRatio": 100, "maxActivateRatio": 100, "changeLevel": 1,
                                "conditionType": "normal", "sign": "none", "condition1B": "none"}
                          for code in CODES},
@@ -273,30 +276,23 @@ class ProductionTableTests(unittest.TestCase):
 
     def assert_legal_skills(self, card: dict) -> None:
         from app.business.character_skill_eligibility import issuance_rule_status
-        from app.business.character_unique_skills import character_config, load_config
-
         source = self.catalog.load("character")[card["baseId"]]
         if CharacterSkillPolicy.material(source):
             self.assertEqual(card["skills"], {})
             return
         self.assertEqual(set(card["skills"]), set(AWAKENING_SLOTS))
         self.assertEqual(len({row["id"] for row in card["skills"].values()}), 3)
-        source = self.catalog.load("character")[card["baseId"]]
+        policy = CharacterSkillPolicy(self.catalog)
         for slot, threshold in AWAKENING_SLOTS.items():
             row = card["skills"][slot]
             self.assertEqual(row["learning"], threshold)
             self.assertGreater(row["learning"], card["grade"])
-            entry = character_config(source, load_config())
-            configured = {item["skill_id"] for rule in entry.get("slots", {}).values() for item in rule["pool"]}
-            self.assertIn(row["id"], self.catalog.load(f"skillRefreshG{threshold}").keys() | configured)
+            self.assertIn(row["id"], self.catalog.load(f"skillRefreshG{threshold}"))
+            self.assertNotIn(row["id"], policy.reserved_ids)
             definition = self.catalog.load("skill")[row["id"]]
             self.assertEqual(issuance_rule_status(definition, self.catalog.load("skillMessage.json")), "ready")
-            self.assertIn(definition["type"], ("battle", "politic"))
-            self.assertTrue("all" in definition["inheritClass"] or source["troopClass"] in definition["inheritClass"])
-            self.assertLessEqual(definition["inheritGrade"], threshold)
-            for condition in definition["inheritConditions"]:
-                self.assertEqual(condition.split("_")[:2], ["sex", "invalid"])
-                self.assertNotIn(source["sex"], condition.split("_")[2:])
+            self.assertIn(definition["rarity"], (1, 2))
+            self.assertGreater(CharacterInheritance.odds(definition, source, threshold), 0)
 
     def test_original_pool_counts_ids_and_absence_of_innate_mapping(self):
         for grade, count in ((2, 200), (4, 235), (6, 158)):
@@ -325,7 +321,9 @@ class ProductionTableTests(unittest.TestCase):
                                                                     "operationId": "a" * 32})
                         card = payload["characters"]["0"]
                         self.assert_legal_skills(card)
-                        self.assertEqual(next(iter(player["characters"].values())), card)
+                        saved = next(iter(player["characters"].values()))
+                        self.assertEqual(saved[CARD_ISSUANCE], CardIssuance(CardChannel.SOUL, pool).record())
+                        self.assertEqual(character_payload(saved), card)
                         native = NativeMsgpackResponse(payload).native_payload()
                         self.assertEqual(unpack(pack(native))["characters"][0]["skills"], card["skills"])
                 offset += weight

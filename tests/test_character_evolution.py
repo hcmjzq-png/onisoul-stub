@@ -86,8 +86,9 @@ class CharacterEvolutionTests(unittest.TestCase):
         self.assertEqual(result["characterData"], character_wire(after["characters"]["80"]))
         self.assertEqual((result["characterData"]["grade"], result["characterData"]["level"],
                           result["characterData"]["exp"]), (2.0, 1.0, 0.0))
-        for key in before["characters"]["80"].keys() - {"grade", "level", "exp"}:
-            self.assertEqual(result["characterData"][key], character_wire(before["characters"]["80"])[key])
+        previous_wire = character_wire(before["characters"]["80"])
+        for key in previous_wire.keys() - {"grade", "level", "exp"}:
+            self.assertEqual(result["characterData"][key], previous_wire[key])
         self.reload()
         self.session, _ = self.service._issue_login("evolution")
         _, cards = self.registry.dispatch("common/getCharacters", {}, self.session)

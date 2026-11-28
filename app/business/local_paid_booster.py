@@ -10,7 +10,9 @@ from secrets import choice
 
 from app import environment, state
 from app.business import response_shapes
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.card_growth_services import CardGrowthServices
+from app.business.decks import character_payload
 from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
 
@@ -26,7 +28,7 @@ POOL = ("item01_0032401", "item01_0000601")
 
 class LocalPaidBooster(ItemDelivery):
     def __init__(self, service, *, choose=choice):
-        super().__init__(service)
+        super().__init__(service, issuance=CardIssuance(CardChannel.PAID_PACK, PACK))
         self.choose = choose
 
     def register(self, registry):
@@ -111,7 +113,7 @@ class LocalPaidBooster(ItemDelivery):
                 player["resources"]["credit"]["amount"] -= price
                 counts = player.setdefault(STEPS, {"single": 0, "gift": 0})
                 counts["single"] += 1
-                characters = {key: deepcopy(value) for key, value in player["characters"].items()
+                characters = {key: character_payload(value) for key, value in player["characters"].items()
                               if key not in before["characters"]}
                 result = {"boosterPackId": PACK, "items": {"0": {code: 1}}, "characters": characters,
                           "extraItems": {}, "toInbox": {}, "remains": -1,

@@ -9,6 +9,7 @@ from copy import deepcopy
 from functools import partial
 import time
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.item_delivery import ItemDelivery
 from app.business.player_services import PlayerServices, integer
 
@@ -100,7 +101,8 @@ class DailyMissions(PlayerServices):
             if points(row) < required:
                 raise ValueError("活跃点数不足。")
             # Caller stages the save; this shared delivery also rolls back its batch.
-            ItemDelivery(self.service).grant(player, {code: amount})
+            issuance = CardIssuance(CardChannel.MISSION, f"daily:{field}:{index}")
+            ItemDelivery(self.service, issuance=issuance).grant(player, {code: amount})
             row[field].append(index)
             if exchange:
                 row["spent"] += required

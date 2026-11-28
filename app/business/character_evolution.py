@@ -11,7 +11,7 @@ from functools import partial
 from secrets import randbelow
 
 from app.business.character_powerup import CharacterPowerUp
-from app.business.character_skill_policy import CharacterSkillPolicy
+from app.business.character_skill_policy import skill_policy
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
 from app.business.growth_rules import auxiliary
@@ -39,7 +39,7 @@ class CharacterEvolution(CharacterPowerUp):
             integer(skill.get("learning"), 1, 10)
 
     def awaken(self, card: dict, old_grade: int, new_grade: int) -> dict:
-        CharacterSkillPolicy(self.service.catalog).fill_crossed_slots(
+        skill_policy(self.service).fill_crossed_slots(
             card, self.row("character", card["baseId"]), old_grade, new_grade)
         newly = {}
         for slot, skill in (card.get("skills") or {}).items():

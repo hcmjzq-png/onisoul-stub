@@ -27,6 +27,7 @@ from app.business.combat_rules import Combat, Fighter, POSITIONS, SkillBattleMod
 from app.business.decks import character_id
 from app.business.raid_settlement import (archive_key, archive_receipts, operation_digest,
                                          read_rankings)
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.reward_delivery import grant_or_parcel
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
@@ -522,7 +523,8 @@ class RaidBattles(QuestBattleFormation):
         # Delivery replaces the player's dict: reacquire mutable references.
         to_inbox = grant_or_parcel(self.service, player, rewards,
             issuance_id=f"{encounter_id}:{actor}:attack:{index}", authority="raid-attack",
-            reference=encounter_id, created_time=now) if rewards else {}
+            reference=encounter_id, created_time=now,
+            card_issuance=CardIssuance(CardChannel.RAID, boss)) if rewards else {}
         ledger = self.ledger(player)
         if actor == owner_id:
             owner = player
@@ -613,7 +615,8 @@ class RaidBattles(QuestBattleFormation):
                 point, souls = amount("Point"), amount("Soul")
                 rewards = {PURPLE_SOUL: souls} if souls else {}
                 inbox = grant_or_parcel(self.service, player, rewards, issuance_id=identity,
-                    authority="raid-participant", reference=encounter_id, created_time=now) if rewards else {}
+                    authority="raid-participant", reference=encounter_id, created_time=now,
+                    card_issuance=CardIssuance(CardChannel.RAID, boss)) if rewards else {}
                 self.rollover(player)
                 player["raidBossPoint"] = integer(player.get("raidBossPoint", 0) + point)
                 if ranks is not None and point:
@@ -690,8 +693,10 @@ class RaidBattles(QuestBattleFormation):
         if progress["status"] != "complete":
             raise ValueError("raid trophy target not met or all tiers claimed")
         row = self.trophy_rules()[progress["level"] - 1]
+        period = self.ledger(player)["scoreWeek"]
+        reference = ":".join((period, row["id"], row["clearReward"]))
         payload = grant_trophy(self.service, player, row, scope="raidBoss",
-            period=self.ledger(player)["scoreWeek"], now=self.clock())
+            period=period, now=self.clock(), card_issuance=CardIssuance(CardChannel.RAID, reference))
         ledger = self.ledger(player)
         ledger.setdefault("trophyClaims", {})[row["id"]] = {"rewards": deepcopy(payload["rewards"])}
         ledger.setdefault("trophyOperations", {})[operation] = deepcopy(payload)

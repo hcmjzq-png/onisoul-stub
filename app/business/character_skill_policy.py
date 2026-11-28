@@ -1,13 +1,8 @@
-"""SERVER_COMPAT_SKILL_POLICY: shared new-card/awakening skill selection.
+"""Channel-gated G2/G4/G6 presets and evolution for newly empty slots.
 
-The original refresh tables supply legal IDs, NOT original initial-skill odds
-or per-character innate skills. Generic defaults use uniform selection without
-replacement, with conservative inheritance class/grade/sex limits. Curated
-character pools have their own explicitly configured weights/odds. These choices
-and G2/G4/G6 presets are server compatibility policy; see the batch audit report.
-Wire fields are bundle-backed (CharacterStatus/Skill); initial level/EXP and
-visibility are compatibility defaults. Visible unopened names follow
-CharacterConflatePreviewSkill.cs:211; original acquisition odds are 待验证.
+The original refresh tables supply candidate IDs. Issuance uses a uniform,
+filtered subset and separately approved exact-channel slot rules. The paid
+refresh endpoint keeps the unfiltered original tables and their own weights.
 """
 from __future__ import annotations
 
@@ -16,22 +11,31 @@ from math import lcm
 from secrets import choice, randbelow
 from typing import Any
 
-from app.business.player_services import integer
+from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardIssuance
+from app.business.character_inheritance import CharacterInheritance
 from app.business.character_skill_eligibility import issuance_rule_status
-from app.business.character_unique_skills import SLOT_NAMES, character_config, load_config
+from app.business.character_unique_skills import SLOT_NAMES, approvals, load_config
 from app.tables import TableError, UnknownTableError
 
-SERVER_COMPAT_SKILL_POLICY = "combat-safe-curated-presets-v2"
 AWAKENING_SLOTS = {"0": 2, "1": 4, "2": 6}
 EMPTY_IDS = (None, "", "empty", "none")
+
+
+def skill_policy(service: Any) -> "CharacterSkillPolicy":
+    policy = getattr(service, "_character_skill_policy", None)
+    if policy is None:
+        policy = service._character_skill_policy = CharacterSkillPolicy(service.catalog)
+    return policy
 
 
 class CharacterSkillPolicy:
     def __init__(self, catalog: Any, *, config: dict | None = None) -> None:
         self.catalog = catalog
         self.config = load_config() if config is None else config
-        self.reserved_ids = frozenset(item["skill_id"] for entry in self.config["characters"].values()
-                                      for rule in entry["slots"].values() for item in rule["pool"])
+        self.approved = approvals(self.config)
+        research = (rule for entry in self.config["characters"].values() for rule in entry["slots"].values())
+        self.reserved_ids = frozenset(self.config.get("research_blocklist", ())) | frozenset(
+            item["skill_id"] for rule in (*research, *self.approved.values()) for item in rule["pool"])
         self._checked: dict[str, tuple[dict, str, str]] = {}
 
     def ready(self, definition: dict, messages: dict) -> bool:
@@ -57,24 +61,42 @@ class CharacterSkillPolicy:
         return {"id": code, "learning": float(threshold),
                 "level": 1.0, "exp": 0.0, "visible": True}
 
-    def unique(self, source: dict, threshold: int, excluded: set[str],
-               definitions: dict, messages: dict) -> str | None:
-        entry = character_config(source, self.config)
-        rule = entry.get("slots", {}).get(SLOT_NAMES[threshold])
+    def validate_rule(self, rule: dict, definitions: dict, messages: dict) -> None:
+        for item in rule["pool"]:
+            definition = definitions.get(item["skill_id"])
+            if (not isinstance(definition, dict) or definition.get("id") != item["skill_id"]
+                    or type(definition.get("inheritFlag")) is not bool or not self.ready(definition, messages)):
+                raise ValueError("no stub response: configured unique skill is not combat executable")
+
+    def skill_tables(self) -> tuple[dict, dict]:
+        try:
+            return self.catalog.load("skill"), self.catalog.load("skillMessage.json")
+        except (TableError, KeyError) as exc:
+            raise ValueError("stub has no assets: required skill table") from exc
+
+    def validate_issuance(self, base: str, source: dict, issuance: CardIssuance) -> None:
+        # Validate a matching approval before a full-inventory parcel can bind it.
+        scope = (issuance.channel, issuance.reference, base)
+        rules = [self.approved[(*scope, slot)] for slot in SLOT_NAMES.values() if (*scope, slot) in self.approved]
+        if rules and not self.material(source):
+            definitions, messages = self.skill_tables()
+            for rule in rules:
+                self.validate_rule(rule, definitions, messages)
+
+    def unique(self, source: dict, threshold: int, excluded: set[str], definitions: dict,
+               messages: dict, issuance: CardIssuance) -> str | None:
+        rule = self.approved.get((issuance.channel, issuance.reference, source.get("id"), SLOT_NAMES[threshold]))
         if not rule:
             return None
         # Validate before the chance roll; broken config must never become a
         # probabilistic production error.
-        for item in rule["pool"]:
-            definition = definitions.get(item["skill_id"])
-            if not isinstance(definition, dict) or not self.ready(definition, messages):
-                raise ValueError("no stub response: configured unique skill is not combat executable")
-        probability = Fraction(str(rule["chance"]))
-        if randbelow(probability.denominator) >= probability.numerator:
-            return None
+        self.validate_rule(rule, definitions, messages)
         candidates = [item for item in rule["pool"] if item["skill_id"] not in excluded]
         if not candidates:
-            raise ValueError("no stub response: unique skill pool exhausted")
+            return None  # An inherited skill may already occupy another slot.
+        probability = Fraction(str(rule["chance"]))
+        if probability < 1 and randbelow(probability.denominator) >= probability.numerator:
+            return None
         # Exact decimal weights avoid float overflow and do not quantize small
         # probabilities to a fixed million-ticket grid.
         weights = [Fraction(str(item["weight"])) for item in candidates]
@@ -87,7 +109,8 @@ class CharacterSkillPolicy:
                 return item["skill_id"]
         return candidates[-1]["skill_id"]
 
-    def select(self, source: dict, threshold: int, excluded: set[str]) -> dict | None:
+    def select(self, source: dict, threshold: int, excluded: set[str], *,
+               issuance: CardIssuance = GENERIC_ISSUANCE) -> dict | None:
         try:
             pool = self.catalog.load(f"skillRefreshG{threshold}")
         except (UnknownTableError, KeyError):
@@ -96,14 +119,17 @@ class CharacterSkillPolicy:
             return None
         except TableError as exc:
             raise ValueError("stub has no assets: required awakening pool") from exc
-        try:
-            definitions = self.catalog.load("skill")
-            messages = self.catalog.load("skillMessage.json")
-        except TableError as exc:
-            raise ValueError("stub has no assets: required skill table") from exc
-        code = self.unique(source, threshold, excluded, definitions, messages)
+        definitions, messages = self.skill_tables()
+        code = self.unique(source, threshold, excluded, definitions, messages, issuance)
         if code is not None:
             return self.record(code, threshold)
+        candidates = self.generic_candidates(source, threshold, excluded, pool, definitions, messages)
+        if not candidates:
+            raise ValueError("no stub response: no compatible awakening skill")
+        return self.record(choice(candidates), threshold)
+
+    def generic_candidates(self, source: dict, threshold: int, excluded: set[str], pool: dict,
+                           definitions: dict, messages: dict) -> list[str]:
         candidates = []
         for key, row in pool.items():
             code = row.get("id")
@@ -111,36 +137,25 @@ class CharacterSkillPolicy:
             if (code != key or not isinstance(code, str) or not isinstance(definition, dict)
                     or definition.get("id") != code):
                 raise ValueError("no stub response: invalid refresh skill reference")
-            if code in excluded or code in self.reserved_ids or not self.ready(definition, messages):
+            rarity = definition.get("rarity")
+            if (code in excluded or code in self.reserved_ids or type(rarity) is not int or rarity not in (1, 2)
+                    or not self.ready(definition, messages)):
                 continue
-            classes = definition.get("inheritClass", [])
-            if "all" not in classes and source.get("troopClass") not in classes:
+            try:
+                eligible = CharacterInheritance.odds(definition, source, threshold) > 0
+            except ValueError:
                 continue
-            if integer(definition.get("inheritGrade"), 1, 10) > threshold:
-                continue
-            allowed = True
-            for condition in definition.get("inheritConditions", []):
-                parts = condition.split("_")
-                if len(parts) < 3 or parts[:2] != ["sex", "invalid"]:
-                    # Unknown acquisition constraints are excluded, not guessed.
-                    allowed = False
-                    break
-                if source.get("sex") is None or source["sex"] in parts[2:]:
-                    allowed = False
-                    break
-            if allowed:
+            if eligible:
                 candidates.append(code)
-        if not candidates:
-            raise ValueError("no stub response: no compatible awakening skill")
-        return self.record(choice(candidates), threshold)
+        return candidates
 
-    def initial(self, source: dict) -> dict:
+    def initial(self, source: dict, *, issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
         if self.material(source):
             return {}
         skills = {}
         used = set()
         for slot, threshold in AWAKENING_SLOTS.items():
-            skill = self.select(source, threshold, used)
+            skill = self.select(source, threshold, used, issuance=issuance)
             if skill is not None:
                 skills[slot] = skill
                 used.add(skill["id"])
@@ -155,6 +170,7 @@ class CharacterSkillPolicy:
         if self.material(source):
             return
         skills = card.get("skills") or {}
+        issuance = CardIssuance.from_record(card.get(CARD_ISSUANCE))
         used = {skill["id"] for skill in skills.values() if skill.get("id") not in EMPTY_IDS}
         for slot, threshold in AWAKENING_SLOTS.items():
             if not old_grade < threshold <= new_grade:
@@ -164,7 +180,7 @@ class CharacterSkillPolicy:
                 continue
             if skills.get(slot, {}).get("id") not in EMPTY_IDS:
                 continue
-            skill = self.select(source, threshold, used)
+            skill = self.select(dict(source, id=card["baseId"]), threshold, used, issuance=issuance)
             if skill is not None:
                 skills[slot] = skill
                 used.add(skill["id"])
