@@ -15,6 +15,7 @@ from app.business import response_shapes
 from app.business.player_services import PlayerServices, integer
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
 from app.business.rpc_identity import operation_id
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.story_completion_facts import story_quest_clear_times
 from app.business.trophy_rewards import inventory_status
 
@@ -218,7 +219,8 @@ class AccountProgressTrophies(PlayerServices):
         amounts = self.reward(rule)
         cards, equips = set(player.get("characters", {})), set(player.get("equips", {}))
         to_inbox = grant_or_parcel(self.service, player, amounts, issuance_id="trophy:" + tier,
-            authority="trophy", reference=tier, created_time=time.time())
+            authority="trophy", reference=tier, created_time=time.time(),
+            card_issuance=CardIssuance(CardChannel.EVENT, "trophy:" + tier))
         stored = player.setdefault("accountProgress", {})  # grant replaces its draft.
         stored.setdefault("trophyClaims", {})[tier] = {"rewards": copy.deepcopy(amounts)}
         stored.setdefault("trophyNoticesV1", {})[tier] = True

@@ -12,6 +12,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app import state
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.gameplay import GameplayService
 from app.business.raid_battles import EXECUTE, RANK_KEY, STARTER
 from app.business.raid_settlement import (ARCHIVE_TRIGGER, RECEIPT_KEEP, RECEIPT_WINDOW,
@@ -242,6 +243,9 @@ class RaidSettlementTests(TestCase):
         self.assertEqual(result["awards"]["other"]["rules"], ["raidBoss_personal_daily_1"])
         self.assertEqual(result["awards"]["friend"]["rules"], ["raidBoss_personal_daily_2"])
         self.assertGreater(len(self.rows["owner"]["characters"]), 1)
+        scope = CardIssuance(CardChannel.RAID_RANKING, "daily:2026-11-29:raidBoss_personal_daily_1")
+        for key in self.rows["owner"]["characters"].keys() - before["owner"]["characters"].keys():
+            self.assertEqual(self.rows["owner"]["characters"][key][CARD_ISSUANCE], scope.record())
         before = deepcopy((self.rows, self.records))
         self.assertEqual(self.settlement.settle_period("daily", "2026-11-29"), result)
         self.assertEqual((self.rows, self.records), before)
@@ -285,7 +289,10 @@ class RaidSettlementTests(TestCase):
         self.assertEqual(result["paid"]["owner"]["toInbox"], expected)
         self.assertEqual(len(self.rows["owner"]["characters"]), 1)
         self.assertEqual(len(self.rows["owner"]["socialInbox"]["pending"]), 1)
-        self.assertEqual(next(iter(self.rows["owner"]["socialInbox"]["pending"].values()))["rewards"], expected)
+        parcel = next(iter(self.rows["owner"]["socialInbox"]["pending"].values()))
+        self.assertEqual(parcel["rewards"], expected)
+        self.assertEqual(parcel[CARD_ISSUANCE],
+                         CardIssuance(CardChannel.RAID_RANKING, "weekly:2026-11-23:raidBoss_personal_1").record())
 
     def test_concurrent_daily_and_weekly_settlements_zero_double_credit(self):
         self.score("owner", 100)

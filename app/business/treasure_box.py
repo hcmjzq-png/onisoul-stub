@@ -6,6 +6,7 @@ from random import Random
 from secrets import token_hex
 from typing import Any
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.player_services import integer
 from app.business.reward_delivery import grant_or_parcel
 from app.business.story_rewards import StoryRewards, SKILL_EXP, digest
@@ -31,7 +32,8 @@ class RandomRewards(StoryRewards):
             chosen["skillOverflow"] = skill if not chosen["skillGrowth"] else 0
         rewards = {k: v for k, v in chosen["reward"].items() if k != SKILL_EXP}
         overflow = grant_or_parcel(self.service, player, rewards, issuance_id=issuance,
-            authority=POLICY, reference=source, created_time=now) if rewards else {}
+            authority=POLICY, reference=source, created_time=now,
+            card_issuance=CardIssuance(CardChannel.STORY, source)) if rewards else {}
         return dict(reward=chosen["reward"], toInbox=overflow, sourceDigest=chosen["sourceDigest"],
                     components=chosen["components"], skillGrowth=chosen.get("skillGrowth", {}),
                     skillOverflow=chosen.get("skillOverflow", 0))

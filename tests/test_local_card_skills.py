@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from app.business.adventure_events import AdventureEvents
 from app.business.gameplay import GameplayService
+from app.business.card_issuance import CARD_ISSUANCE
 from app.business.local_card_skills import COMMON_POOL, ENABLE_FILE, LEGACY_MARKER, LocalCardSkills
 from app.business.registry import Registry
 from app import paths
@@ -77,6 +78,7 @@ class LocalCardSkillsTest(TestCase):
         old = self.states.load(self.player_id)
         for card in old["characters"].values():
             card["skills"] = {}  # Historical pre-policy save, not a new card.
+            card.pop(CARD_ISSUANCE, None)
         self.assertNotIn(LEGACY_MARKER, old)
         old["storedCharacters"] = {"100": deepcopy(old["characters"]["1"])}
         existing = {"2": dict(id=COMMON_POOL[0], learning=4, level=3, exp=17, visible=False)}

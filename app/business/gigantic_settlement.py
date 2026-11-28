@@ -10,6 +10,7 @@ from copy import deepcopy
 from random import Random
 from typing import Any, Callable, TYPE_CHECKING
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.collection_rewards import CollectionServices
 from app.business.gigantic_reward_tables import fixed_reward, freeze_tables, gain_percent
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
@@ -82,8 +83,10 @@ class GiganticSettlement:
         saved = ledger.get("settlementReceipts", {}).get(key)
         if saved:
             return saved
+        reference = ":".join((event["id"], category, source["rewardId"]))
         overflow = grant_or_parcel(self.service, player, rewards, issuance_id=key,
-            authority="gigantic-settlement", reference=event["id"], created_time=now)
+            authority="gigantic-settlement", reference=event["id"], created_time=now,
+            card_issuance=CardIssuance(CardChannel.GIGANTIC, reference))
         receipt = dict(eventId=event["id"], countryId=country, playerId=pid,
             category=category, status="issued", rewards=deepcopy(rewards),
             toInbox=deepcopy(overflow), at=now, rewardVersion=event["rewardTables"]["sha256"], **source)

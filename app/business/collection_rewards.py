@@ -13,6 +13,7 @@ from secrets import randbelow
 
 from app import environment, state
 from app.business import response_shapes
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.card_growth_services import CardGrowthServices
 from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
@@ -147,7 +148,8 @@ class CollectionServices(ItemDelivery):
                 # Stock and either direct rewards or a durable parcel share this transaction.
                 to_inbox = grant_or_parcel(self.service, player, amounts,
                     issuance_id="collection:"+operation, authority="collection",
-                    reference=kind+":"+series, created_time=time.time())
+                    reference=kind+":"+series, created_time=time.time(),
+                    card_issuance=CardIssuance(CardChannel.COLLECTION, kind + ":" + series + ":" + reward_id))
                 for item in items:
                     legacy = player.get(LEGACY, {}).get(kind, {}).get(series, {})
                     take = min(units, integer(legacy.get(item, 0)))

@@ -27,6 +27,7 @@ from app.business import gigantic_eligibility
 from app.business.gigantic_reward_tables import freeze_tables, gain_percent, original_table
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.player_services import integer
 from app.business.raid_battles import RaidBattles, PURPLE_SOUL
 from app.business.reward_delivery import grant_or_parcel
@@ -362,7 +363,8 @@ class GiganticRaids(RaidBattles, VsFormation):
                 receipt["rewardId"], player["entity"]["country"], table="reward15_gigantic", definition=definition)
             overflow = grant_or_parcel(self.service, player, rewards,
                 issuance_id="gigantic-extra:" + period + ":" + key,
-                authority="gigantic", reference=receipt["rewardId"], created_time=now)
+                authority="gigantic", reference=receipt["rewardId"], created_time=now,
+                card_issuance=CardIssuance(CardChannel.GIGANTIC, period + ":" + receipt["rewardId"]))
             # Delivery replaces player contents; never mutate a detached receipt.
             receipt = self.actor_ledger(player)["events"][period]["extraRewards"][key]
             receipt.update(status="issued", reward=deepcopy(rewards), toInbox=deepcopy(overflow),
@@ -421,7 +423,8 @@ class GiganticRaids(RaidBattles, VsFormation):
         basic, basic_deferred = grant_basic(self, player, event, row, difficulty, operation, now)
         rewards = {PURPLE_SOUL:souls} if souls else {}
         deferred = grant_or_parcel(self.service,player,rewards,issuance_id="gigantic:"+operation,
-            authority="gigantic",reference=w.id,created_time=now) if rewards else {}
+            authority="gigantic",reference=w.id,created_time=now,
+            card_issuance=CardIssuance(CardChannel.GIGANTIC, w.id)) if rewards else {}
         rewards = dict(Counter(rewards) + Counter(basic))
         deferred = dict(Counter(deferred) + Counter(basic_deferred))
         # Delivery can replace the actor dict; reacquire ledger references.
@@ -505,7 +508,9 @@ class GiganticRaids(RaidBattles, VsFormation):
             raise ValueError("gigantic trophy target not met")
         rule = self.trophy_rules()[progress["level"]-1]
         rewards = self.target_reward(rule, mine["country"])
-        result = grant_trophy(self.service,player,rule,scope="giganticRaidBoss",period=w.id,now=now,rewards=rewards)
+        reference = ":".join((w.id, "target", rule["id"], rule["clearReward"]))
+        result = grant_trophy(self.service, player, rule, scope="giganticRaidBoss", period=w.id, now=now,
+            rewards=rewards, card_issuance=CardIssuance(CardChannel.GIGANTIC, reference))
         mine = self.actor_ledger(player)["events"][w.id]
         mine["claims"][rule["id"]]=deepcopy(result)
         self.remember(player,operation,signature,result,w.id)

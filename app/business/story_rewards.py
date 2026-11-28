@@ -12,6 +12,7 @@ import json
 from random import Random
 import re
 
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.player_services import PlayerServices, integer
 from app.business.reward_delivery import grant_or_parcel
 from app.business.decks import character_id
@@ -133,7 +134,8 @@ class StoryRewards(PlayerServices):
         before = set(player["characters"])
         balance = player["resources"]["gold"]["amount"]
         overflow = grant_or_parcel(self.service, player, inventory, issuance_id=issuance,
-            authority=POLICY, reference=source_id, created_time=now) if inventory else {}
+            authority=POLICY, reference=source_id, created_time=now,
+            card_issuance=CardIssuance(CardChannel.STORY, source_id)) if inventory else {}
         receipt.update(issued=True, issuedId=issuance, createdAt=now, toInbox=overflow,
                        goldDelta=player["resources"]["gold"]["amount"] - balance,
                        characterIds=sorted(set(player["characters"]) - before), originalFullRewardIssued=not skip)
@@ -224,7 +226,8 @@ class StoryRewards(PlayerServices):
         before = set(player["characters"])
         balance = player["resources"]["gold"]["amount"]
         to_inbox = grant_or_parcel(self.service, player, rewards, issuance_id=issuance,
-                                   authority="story-quest-mvp", reference=run_id, created_time=now)
+                                   authority="story-quest-mvp", reference=run_id, created_time=now,
+                                   card_issuance=CardIssuance(CardChannel.STORY, source_id))
         for group in FIXED:
             components[group]["issued"] = True
             components[group]["issuedId"] = issuance

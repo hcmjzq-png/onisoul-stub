@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import state
+from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.collection_rewards import CLAIMS, LEGACY, NAMESPACE, OPERATIONS, REWARD_APIS, CollectionServices
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
 from app.business.gameplay import GameplayService
@@ -71,6 +72,8 @@ class CollectionRewardTests(unittest.TestCase):
         self.assertEqual(body["toInbox"], {})
         self.assertEqual([self.player["items"][item] for item in self.jewels], [1] * 5)
         self.assertEqual(len(self.player["characters"]), 1)
+        card = next(iter(self.player["characters"].values()))
+        self.assertEqual(card[CARD_ISSUANCE], CardIssuance(CardChannel.COLLECTION, f"jewel:{self.series}:first").record())
         self.assertEqual(self.player[CLAIMS]["jewel"][self.series], 1)
 
     def test_same_operation_retries_without_spending_but_next_click_uses_repeat_reward(self):

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from app import db
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.local_turf_campaign import read_record
 from app.business.player_services import integer
 from app.business.reward_delivery import grant_or_parcel
@@ -230,9 +231,10 @@ class RaidSettlement:
                     raise ValueError("created raid ranking recipient required")
                 award = current["awards"][pid]
                 identity = "raid-ranking:" + kind + ":" + start + ":" + pid
+                scope = ":".join((kind, start, *sorted(award["rules"])))
                 inbox = grant_or_parcel(self.delivery_service, player, award["rewards"],
                     issuance_id=identity, authority="raid-ranking", reference=identity,
-                    created_time=current["frozenAt"])
+                    created_time=current["frozenAt"], card_issuance=CardIssuance(CardChannel.RAID_RANKING, scope))
                 current["paid"][pid] = dict(toInbox=inbox)
         with self.atomic(player_ids=(), shared_keys=(key,)) as unit:
             current = unit.records[key]

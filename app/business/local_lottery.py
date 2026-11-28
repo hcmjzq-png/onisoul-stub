@@ -6,6 +6,7 @@ from secrets import choice, token_hex
 
 from app import environment, state
 from app.business import decks, response_shapes
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.card_growth_services import CardGrowthServices
 from app.business.player_services import PlayerServices, integer
 from app.business.ordinary_lottery import OrdinaryLottery
@@ -113,6 +114,7 @@ class LocalLottery(PlayerServices):
         index = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
         index = max(index, player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0))
         grants, characters, prizes, items = {}, {}, {}, []
+        issuance = CardIssuance(CardChannel.LOCAL_SOUL, record["pool"])
         for draw_index in range(count):
             item_id = choice(pool["items"])
             item = item_table.get(item_id, {})
@@ -122,9 +124,9 @@ class LocalLottery(PlayerServices):
             if not item.get("enable") or item.get("category") != "character" or not card or not name:
                 raise ValueError("本地鬼签奖品缺少武将表或中文名称。")
             instance = decks.character_id(index + draw_index + 1)
-            grants[instance] = self.service._new_character(base, card)
+            grants[instance] = self.service._new_character(base, card, issuance=issuance)
             # PC walks both Hashtables in enumeration order to associate each card with its prize.
-            characters[str(draw_index)] = grants[instance]
+            characters[str(draw_index)] = decks.character_payload(grants[instance])
             prizes[str(draw_index)] = {item_id: 1}
             items.append({"name": name, "rarity": card["rarity"], "instance": instance})
 

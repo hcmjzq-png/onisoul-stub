@@ -14,6 +14,7 @@ import math
 from functools import partial
 from typing import Any
 
+from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardIssuance
 from app.business.player_services import PlayerServices, integer
 from app.business.production_inventory import RESOURCES
 from app.business.reward_delivery import RewardDelivery
@@ -25,7 +26,8 @@ class SocialInboxServices(PlayerServices):
     BATCH_LIMIT = 500
 
     def stage_parcel(self, player: dict, *, issuance_id: str, source: dict,
-                     rewards: dict, created_time: float) -> str:
+                     rewards: dict, created_time: float,
+                     card_issuance: CardIssuance = GENERIC_ISSUANCE) -> str:
         """Trusted gameplay/admin only, inside the caller's player transaction.
 
         Never register this as an RPC or pass request params here. The caller
@@ -43,6 +45,8 @@ class SocialInboxServices(PlayerServices):
                        or len(source[k]) > 500 for k in ("authority", "reference"))):
             raise ValueError("trusted issuer provenance required")
         parcel = self.parcel({"createdTime": created_time, "rewards": rewards})
+        if any(item.startswith("item01_") for item in parcel["rewards"]):
+            parcel[CARD_ISSUANCE] = card_issuance.record()
         pid = player["entity"].get("playerId")
         if not isinstance(pid, str) or not pid:
             raise ValueError("persisted recipient ID required")
@@ -57,13 +61,16 @@ class SocialInboxServices(PlayerServices):
         receipt = {"parcelId": parcel_id, "source": copy.deepcopy(source), **parcel}
         previous = issuance["grants"].get(issuance_id)
         if previous is not None:
-            if (not isinstance(previous, dict) or set(previous) != set(receipt)
+            if (not isinstance(previous, dict) or previous.keys() - {CARD_ISSUANCE} != receipt.keys() - {CARD_ISSUANCE}
                     or previous["parcelId"] != parcel_id or previous["source"] != source
-                    or previous["rewards"] != parcel["rewards"]):
+                    or previous["rewards"] != parcel["rewards"]
+                    or CARD_ISSUANCE in previous and previous[CARD_ISSUANCE] != parcel.get(CARD_ISSUANCE)):
                 raise ValueError("issuance ID already bound to different contents")
             stored = self.parcel({k: previous[k] for k in ("createdTime", "rewards")})
             if parcel_id in ledger["pending"]:
-                if self.parcel(ledger["pending"][parcel_id]) != stored:
+                pending = ledger["pending"][parcel_id]
+                if (self.parcel(pending) != stored
+                        or pending.get(CARD_ISSUANCE) != previous.get(CARD_ISSUANCE)):
                     raise ValueError("no stub response: issuance/parcel mismatch requires repair")
             elif parcel_id not in ledger["resolved"]:
                 raise ValueError("no stub response: issuance receipt has no parcel or tombstone")
@@ -107,7 +114,7 @@ class SocialInboxServices(PlayerServices):
 
     def parcel(self, row: Any) -> dict:
         # Exact private schema prevents unknown expiry/conditions being ignored.
-        if not isinstance(row, dict) or set(row) != {"createdTime", "rewards"}:
+        if not isinstance(row, dict) or row.keys() - {CARD_ISSUANCE} != {"createdTime", "rewards"}:
             raise ValueError("no stub response: unsupported stored parcel schema")
         stamp = row["createdTime"]
         if (type(stamp) not in (int, float) or not math.isfinite(stamp)
@@ -173,7 +180,6 @@ class SocialInboxServices(PlayerServices):
                 or any(not isinstance(key, str) or not key for key in requests)):
             raise ValueError("responses must be a parcel-ID map of at most 500 entries")
         successful, failed = {}, {}
-        inventory = RewardDelivery(self.service)
         for parcel_id, decision in requests.items():
             try:
                 if decision != "accept":
@@ -185,9 +191,11 @@ class SocialInboxServices(PlayerServices):
                     continue
                 if parcel_id not in ledger["pending"]:
                     raise ValueError("unknown parcel for this player")
-                row = self.parcel(ledger["pending"][parcel_id])
+                pending = ledger["pending"][parcel_id]
+                row = self.parcel(pending)
+                issuance = CardIssuance.from_record(pending.get(CARD_ISSUANCE))
                 # Inventory validates the whole reward before updating any balance.
-                inventory.grant(player, row["rewards"])
+                RewardDelivery(self.service, issuance=issuance).grant(player, row["rewards"])
                 del ledger["pending"][parcel_id]
                 ledger["resolved"][parcel_id] = True
                 successful[parcel_id] = {"rewards": row["rewards"]}

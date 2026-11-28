@@ -38,7 +38,8 @@ from app.business.city_production_services import CityProductionServices
 from app.business.card_growth_services import CardGrowthServices
 from app.business.character_powerup import CharacterPowerUp
 from app.business.character_evolution import CharacterEvolution
-from app.business.character_skill_policy import CharacterSkillPolicy
+from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardChannel, CardIssuance
+from app.business.character_skill_policy import skill_policy
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
 from app.business.equip_powerup import EquipPowerUp
@@ -581,16 +582,16 @@ class GameplayService:
                 continue
             seen.add(base_id)
             source = characters.get(base_id) or {}
-            record = self._new_character(base_id, source)
+            record = self._new_character(base_id, source, issuance=CardIssuance(CardChannel.STARTER, country))
             result[str(len(result) + 1)] = record
         return result
 
-    def _new_character(self, base_id: str, source: dict, *, skills: dict | None = None) -> dict:
+    def _new_character(self, base_id: str, source: dict, *, skills: dict | None = None,
+                       issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
+        provenance = {}
         if skills is None:
-            policy = getattr(self, "_character_skill_policy", None)
-            if policy is None:
-                policy = self._character_skill_policy = CharacterSkillPolicy(self.catalog)
-            skills = policy.initial(dict(source, id=base_id))
+            skills = skill_policy(self).initial(dict(source, id=base_id), issuance=issuance)
+            provenance[CARD_ISSUANCE] = issuance.record()
         return {
             "atk": float(source.get("atk") or 0),
             "def": float(source.get("def") or 0),
@@ -606,6 +607,7 @@ class GameplayService:
             "purchasedVoiceId": "",
             "voice": str(source.get("voice") or ""),
             "skills": copy.deepcopy(skills),
+            **provenance,
         }
 
     def _create_player(
@@ -1290,8 +1292,9 @@ class GameplayService:
         last_id = max((int(decks.character_id(key)) for key in owned.keys() | stored.keys()), default=0)
         last_id = max(last_id, integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
         granted = {}
-        for offset, (base, source) in enumerate(self._tutorial_card_sources(items).values(), 1):
-            granted[decks.character_id(last_id + offset)] = self._new_character(base, source)
+        for offset, (item_id, (base, source)) in enumerate(self._tutorial_card_sources(items).items(), 1):
+            granted[decks.character_id(last_id + offset)] = self._new_character(
+                base, source, issuance=CardIssuance(CardChannel.MISSION, item_id))
         owned.update(granted)
         player[decks.CHARACTER_DEBUG_HIGH_WATER] = last_id + len(granted)
         player["counters"]["characterCount"] = len(owned)
@@ -1356,7 +1359,8 @@ class GameplayService:
         candidate = _deep(player)
         if issuance_id in candidate.get("socialInboxIssuances", {}).get("grants", {}):
             raise ValueError("no stub response: mission reward receipt requires repair")
-        delivery = RewardDelivery(self)
+        issuance = CardIssuance(CardChannel.MISSION, reference)
+        delivery = RewardDelivery(self, issuance=issuance)
         overflow = {}
         for item_id, amount in items.items():
             amount = integer(amount, 1)
@@ -1398,7 +1402,7 @@ class GameplayService:
         if overflow:
             SocialInboxServices(self).stage_parcel(candidate, issuance_id=issuance_id,
                 source={"kind": "gameplay", "authority": "politic/mission/changeState", "reference": reference},
-                rewards=overflow, created_time=_now())
+                rewards=overflow, created_time=_now(), card_issuance=issuance)
         player.clear()
         player.update(candidate)
         return overflow

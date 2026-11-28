@@ -22,6 +22,7 @@ from typing import Any
 
 from app.business import decks, response_shapes
 from app.business.adventure_obstacle_services import displayed_cost, section_at
+from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.adventure_services import AdventureServices, mapping
 from app.business.player_services import integer
 
@@ -304,7 +305,8 @@ class AdventureEvents(AdventureServices):
                 last_id = max(max((int(key) for key in ids), default=0),
                               integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
                 instance = str(integer(last_id + 1, 1))
-                owned[instance] = self.service._new_character(base, source)
+                owned[instance] = self.service._new_character(base, source,
+                    issuance=CardIssuance(CardChannel.STORY, reward_id))
                 mapping(player.get("counters"))["characterCount"] = len(owned)
                 player[decks.CHARACTER_DEBUG_HIGH_WATER] = int(instance)
                 grants[item] = {"characterId": instance}

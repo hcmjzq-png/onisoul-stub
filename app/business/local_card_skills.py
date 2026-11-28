@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from secrets import choice
 
+from app.business.card_issuance import CARD_ISSUANCE
+
 
 # Plain defensive skills with definitions and descriptions in the PC bundle.
 COMMON_POOL = ("skill1_04001_01", "skill1_04006_01", "skill1_04011_01")
@@ -37,7 +39,7 @@ class LocalCardSkills:
             if not isinstance(cards, dict):
                 continue
             for card in cards.values():
-                if not isinstance(card, dict) or not card.get("baseId"):
+                if not isinstance(card, dict) or not card.get("baseId") or CARD_ISSUANCE in card:
                     continue
                 if card.get("skills") not in (None, {}):
                     continue

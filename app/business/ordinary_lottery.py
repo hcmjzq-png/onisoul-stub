@@ -12,6 +12,8 @@ from secrets import randbelow, token_hex
 
 from app import state
 from app.business import response_shapes
+from app.business.card_issuance import CardChannel, CardIssuance
+from app.business.decks import character_payload
 from app.business.item_delivery import ItemDelivery
 from app.business.daily_missions import record_progress
 from app.business.player_services import PlayerServices, integer
@@ -77,7 +79,7 @@ class OrdinaryLottery(PlayerServices):
             raise ValueError("魂不足。")
         # A failed delivery must not leave even an earlier prize or ID allocation.
         candidate = deepcopy(player)
-        delivery = ItemDelivery(self.service)
+        delivery = ItemDelivery(self.service, issuance=CardIssuance(CardChannel.SOUL, pool_id))
         prizes, characters, equips = {}, {}, {}
         total = sum(row[1] for row in rows)
         for index in range(count):
@@ -96,7 +98,8 @@ class OrdinaryLottery(PlayerServices):
                     raise ValueError("鬼签实例发放数量异常。")
                 instance = issued.pop()
                 target = characters if category == "character" else equips
-                target[str(len(target))] = deepcopy(candidate[inventory][instance])
+                card = candidate[inventory][instance]
+                target[str(len(target))] = character_payload(card) if category == "character" else deepcopy(card)
         candidate["souls"][color] = balance - cost
         record_progress(candidate, "daily_mission_9", count)
         payload = {"id": token_hex(16), "prizes": prizes, "characters": characters, "equips": equips}

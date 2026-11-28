@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+from app.business.card_issuance import GENERIC_ISSUANCE, CardIssuance
+from app.business.character_skill_policy import skill_policy
 from app.business.item_delivery import ItemDelivery, InventoryFull
 from app.business.player_services import integer
 from app.business.production_inventory import RESOURCES, SOULS, PLAYER_EXP
@@ -61,9 +63,10 @@ class RewardDelivery(ItemDelivery):
                         raise ValueError("reward item parameter reference is invalid")
                     if kind == "consumable" and definition.get("itemID") != code:
                         raise ValueError("reward consumable reverse reference is invalid")
-                    if kind == "character" and any(type(definition.get(stat)) not in (int, float)
-                                                    for stat in ("atk", "def", "int")):
-                        raise ValueError("reward character statistics are missing")
+                    if kind == "character":
+                        if any(type(definition.get(stat)) not in (int, float) for stat in ("atk", "def", "int")):
+                            raise ValueError("reward character statistics are missing")
+                        skill_policy(self.service).validate_issuance(row["parameterId"], definition, self.issuance)
             result[code] = amount
         return result
 
@@ -82,20 +85,22 @@ class RewardDelivery(ItemDelivery):
 
 
 def grant_or_parcel(service, player: dict, rewards: dict, *, issuance_id: str,
-                    authority: str, reference: str, created_time: float) -> dict:
+                    authority: str, reference: str, created_time: float,
+                    card_issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
     """All direct, or one entire parcel; local policy, no silent truncation.
 
     The caller owns the same player transaction and its gameplay receipt. Bad
     items/rules fail before queueing. A capacity error alone may defer rewards.
     """
-    delivery = RewardDelivery(service)
+    already_queued = issuance_id in player.get("socialInboxIssuances", {}).get("grants", {})
+    delivery = RewardDelivery(service, issuance=GENERIC_ISSUANCE if already_queued else card_issuance)
     amounts = delivery.validate(rewards)
-    if issuance_id in player.get("socialInboxIssuances", {}).get("grants", {}):
+    if already_queued:
         from app.business.social_inbox_services import SocialInboxServices
 
         SocialInboxServices(service).stage_parcel(player, issuance_id=issuance_id,
             source={"kind": "gameplay", "authority": authority, "reference": reference},
-            rewards=amounts, created_time=created_time)
+            rewards=amounts, created_time=created_time, card_issuance=card_issuance)
         return deepcopy(amounts)
     candidate = deepcopy(player)
     try:
@@ -105,7 +110,7 @@ def grant_or_parcel(service, player: dict, rewards: dict, *, issuance_id: str,
 
         SocialInboxServices(service).stage_parcel(player, issuance_id=issuance_id,
             source={"kind": "gameplay", "authority": authority, "reference": reference},
-            rewards=amounts, created_time=created_time)
+            rewards=amounts, created_time=created_time, card_issuance=card_issuance)
         return deepcopy(amounts)
     player.clear()
     player.update(candidate)
