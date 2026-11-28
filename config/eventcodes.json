@@ -1,0 +1,28 @@
+{
+  "batches": [
+    {
+      "id": "local-welcome-v1",
+      "source": "compat",
+      "name": "本地序列号体验礼",
+      "localOnly": true,
+      "opensAt": 0,
+      "expiresAt": 2145916800,
+      "codeLimit": 1000,
+      "accountLimit": 1,
+      "codes": ["L0CA-LT35-T202-6A01"],
+      "rewards": {"item07_0010002": 1}
+    },
+    {
+      "id": "local-second-gift-v1",
+      "source": "compat",
+      "name": "本地序列号第二份体验礼",
+      "localOnly": true,
+      "opensAt": 0,
+      "expiresAt": 2145916800,
+      "codeLimit": 1000,
+      "accountLimit": 1,
+      "codes": ["L0CA-LT35-T202-6A02"],
+      "rewards": {"item07_0010003": 1}
+    }
+  ]
+}

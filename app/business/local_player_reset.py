@@ -8,6 +8,7 @@ import time
 
 from app import db, environment
 from app.business import decks, response_shapes
+from app.business import eventcodes, invitations
 from app.business.item_delivery import EQUIP_HIGH_WATER
 from app.business.player_services import integer
 
@@ -20,6 +21,9 @@ CHECKPOINTS = frozenset("local_character_debug_v1 local_collection_reward_v1 loc
     "local_gigantic_v1 local_inventory_debug_v1 local_lottery_debug_v1 local_migration_v1 "
     "local_national_power_v1 local_navigator_v1 local_paid_booster_v1 local_production_debug_v1 "
     "local_raid_debug_v1 local_state_debug_v1 local_cog_login_v1".split())
+# Role reset does not reopen account-level rewards or invalidate a published code.
+PERMANENT_CODES = {invitations.OWNER, invitations.CODE, invitations.RECEIPT, invitations.QUOTA,
+                   eventcodes.ACCOUNT, eventcodes.CODE}
 
 
 def enabled(): return environment.identity().get("environment") == "local-test"
@@ -142,7 +146,7 @@ class LocalPlayerReset:
                     related=record_key[1]==pid or references(record,pid)
                     if (related and record.get("active")) or (record_key==("local_turf_campaign_v1","active") and record.get("eventId")):
                         raise ValueError("restore/close active local scenarios before resetting")
-                    if related and record_key[0] not in CHECKPOINTS|{"local_turf_campaign_v1",NAMESPACE}:
+                    if related and record_key[0] not in CHECKPOINTS|PERMANENT_CODES|{"local_turf_campaign_v1",NAMESPACE}:
                         raise ValueError("unsupported shared reference: "+record_key[0])
                 before=deepcopy(unit.players);unit.players[pid]=self.fresh(pid,old)
                 for other,player in unit.players.items():

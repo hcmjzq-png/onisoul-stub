@@ -18,7 +18,7 @@ S07	auction/auctionResourceOnShelf	dedicated_handler	app.business.resource_aucti
 S07	auction/auctionResourceSale	dedicated_handler	app.business.resource_auction	call	本人槽位／过期托管及原税参数形状；默认费率为明确本服策略
 S07	auction/auctionResourceSearch	dedicated_handler	app.business.resource_auction	call	同源挂牌筛选与分页，原十进制字符串协议；不创建模拟商品
 S07	auction/auctionStatus	dedicated_handler	app.business.resource_auction	call	正常资源市场状态；原拍卖场景缺包，PC以F5 COMPAT面板使用；卡牌拍卖未接
-S01	auth/createPlayer	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
+S01	auth/createPlayer	dedicated_handler	app.business.gameplay	guarded	普通建角；携邀请码时事务内复核、写归因收据并投递双方本服兼容奖励
 S01	auth/gameLogin	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/guestLogin	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S01	auth/keepAliveContainer	dedicated_handler	app.business.progression	session_ack	会话保活确认
@@ -169,8 +169,8 @@ S08	giganticRaidBoss/getGiganticRaidBossEventResult	dedicated_handler	app.busine
 S08	giganticRaidBoss/getGiganticRaidBossInformation	dedicated_handler	app.business.gigantic_raids	call_giant	专用处理器；支持范围和验收见功能台账
 S09	inbox/getParcels	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S09	inbox/resolveParcels	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S09	invitation/getMyCode	contract_default	app.business.placeholders	placeholder_invitation_getMyCode	仅契约默认回包；未实现玩法
-S09	invitation/getPlayer	contract_default	app.business.placeholders	placeholder_invitation_getPlayer	仅契约默认回包；未实现玩法
+S09	invitation/getMyCode	dedicated_handler	app.business.invitations	my_code	返回本人稳定且唯一的邀请码；按原PC从invitation.myCode读取
+S09	invitation/getPlayer	dedicated_handler	app.business.invitations	lookup	鉴权查询，允许待建角账号；限频，拒绝本人码，不绑定
 S09	mailbox/deleteMails	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
 S09	mailbox/getMailBody	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
 S09	mailbox/getMailHeaders	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
@@ -237,7 +237,7 @@ S11	politic/mypage/getArtifactSeriesReward	contract_default	app.business.placeho
 S11	politic/mypage/getCharacterCollection	contract_default	app.business.placeholders	placeholder_politic_mypage_getCharacterCollection	仅契约默认回包；未实现玩法
 S11	politic/mypage/getCredit2Logs	contract_default	app.business.placeholders	placeholder_politic_mypage_getCredit2Logs	仅契约默认回包；未实现玩法
 S11	politic/mypage/getCreditLogs	contract_default	app.business.placeholders	placeholder_politic_mypage_getCreditLogs	仅契约默认回包；未实现玩法
-S11	politic/mypage/getEventcodeLogs	contract_default	app.business.placeholders	placeholder_politic_mypage_getEventcodeLogs	仅契约默认回包；未实现玩法
+S11	politic/mypage/getEventcodeLogs	dedicated_handler	app.business.eventcodes	logs	本人真实兑换记录，数字序号及兼容时间筛选
 S11	politic/mypage/getJewelSeries	contract_default	app.business.placeholders	placeholder_politic_mypage_getJewelSeries	仅契约默认回包；未实现玩法
 S11	politic/mypage/getJewelSeriesReward	contract_default	app.business.placeholders	placeholder_politic_mypage_getJewelSeriesReward	仅契约默认回包；未实现玩法
 S03	politic/mypage/getLessonStates	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
@@ -250,7 +250,7 @@ S11	politic/mypage/migrate	contract_default	app.business.placeholders	placeholde
 S06	politic/mypage/playNineGridGacha	explicit_failure	app.business.placeholders	placeholder_politic_mypage_playNineGridGacha	缺少 九宫格抽取尚未开放，未扣除资源
 S02	politic/mypage/setSelfIntroduction	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S03	politic/mypage/takeLesson	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S11	politic/mypage/useEventcode	contract_default	app.business.placeholders	placeholder_politic_mypage_useEventcode	仅契约默认回包；未实现玩法
+S11	politic/mypage/useEventcode	dedicated_handler	app.business.eventcodes	use	兼容发行批次、限额、原生结果及收件箱；演示码仅本地测试服
 S07	politic/shop/buyBackgroundItem	contract_default	app.business.placeholders	placeholder_politic_shop_buyBackgroundItem	仅契约默认回包；未实现玩法
 S07	politic/shop/buyShopItem	dedicated_handler	app.business.gameplay	guarded	普通商店整套购买接受客户端 index=-1；图纸可接续施工
 S07	politic/shop/buyShopItemCredit	contract_default	app.business.placeholders	placeholder_politic_shop_buyShopItemCredit	仅契约默认回包；未实现玩法
