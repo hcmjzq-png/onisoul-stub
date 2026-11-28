@@ -2,7 +2,7 @@
 
 ## 原 PC 消费方式
 
-- `mypageInvitation.cs:84–97` 读取 `invitation.myCode`。`LoginNameEntry.cs:32–55` 与 `LoginTransInvitationCodeEntry.cs:137–163` 在建角流程中提供特典码步骤及跳过。`LoginEnvironment.cs:228–247,287–298` 通过嵌套 `invitation.playerId` 存在性判断查询结果，并将输入传入建角。客户端资源中的该入口开关需要实机核对。
+- `mypageInvitation.cs:84–97` 读取 `invitation.myCode`。`LoginNameEntry.cs:32–55` 与 `LoginTransInvitationCodeEntry.cs:137–163` 在建角流程中提供特典码步骤及跳过。`LoginEnvironment.cs:228–247,287–298` 通过嵌套 `invitation.playerId` 存在性判断查询结果，并将输入传入建角。本地登录场景 `BuildPlayer-login` 的对象 64 中 `enableInvitationCode_` 为 1。
 - `mypageSerialCodeWindow.cs:111–139,197–260` 对照四段输入允许范围与 `error` 原生提示分支。成功时以 `name` 为标题，按 `itemIds` 显示道具数量，并提示去收件箱。`mypageSerialCode.cs:118–150` 发送 `0,-1`，把数字序号转换为整数排序，再在本地分页。
 - `Configs.cs:517–604,1360–1365` 将原特典预览 URL 交给网页桥接。`app.js` 对该地址使用同源兼容说明页。
 
@@ -12,7 +12,7 @@
 - 含邀请码的建角在同一数据库事务中锁定两位角色并重新读取邀请码、邀请额度和新账号收据。建角、归因及双方收件箱一起提交。已建账号不可补绑，自邀被拒绝，同一码重放已完成的建角不会再次发奖。
 - `config/invitations.json` 标明 `compat`。当前双方各发 100 小判。邀请人最多获奖 5 次，达到上限后新账号仍可绑定并领取自己的奖励。奖励以包裹投递，资源满额时可待腾出容量后再领取。
 - `config/eventcodes.json` 按批次设置开放时间、过期时间、单码全服次数、每账号每批次数和奖品。每账号同一码最多成功一次。发奖、额度及记录同事务提交，兼容的 `operationId` 可重放旧成功回包，原客户端自然重试使用 `used` 提示。时间以 Unix 秒记，开始含、截止不含。
-- 记录页使用从零起的稳定兑换序号，`start/end` 均含端点，`end=-1` 读到末尾。可选 `fromTime/toTime` 按 Unix 秒同样含两端。邀请码和序列号各用自己的命名空间，本地角色重置保留账号收据。
+- 记录页使用从零起的稳定兑换序号，`start/end` 均含端点，`end=-1` 读到末尾。可选 `fromTime/toTime` 按 Unix 秒同样含两端。邀请码和序列号各用自己的命名空间，本地角色重置保留账号收据。代理采集仅保留这些 RPC 的元数据，建角请求中的邀请码脱敏。
 
 ## 本地实机步骤
 

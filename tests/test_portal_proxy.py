@@ -129,6 +129,25 @@ class ProxyNavigationTests(unittest.TestCase):
         self.assertEqual(EchoHandler.requests[-1], ("POST", path, data))
         self.assertEqual({logs[0][key] for key in ("req_body", "req_query", "resp_body")}, {"<private mail>"})
 
+    def test_reward_code_capture_redacts_preview_and_character_creation(self):
+        path = "/api/invitation/getPlayer?code=invite-query"
+        data = b'{"code":"invite-body"}'
+        ready = threading.Event()
+        logs = []
+
+        def record(row):
+            logs.append(row)
+            ready.set()
+
+        with patch.object(proxy80, "write_rec", side_effect=record):
+            status, _, _ = self.request("POST", path, "static.86joy.com", data)
+            self.assertTrue(ready.wait(2))
+        self.assertEqual(status, 200)
+        self.assertEqual(EchoHandler.requests[-1], ("POST", path, data))
+        self.assertEqual({logs[0][key] for key in ("req_body", "req_query", "resp_body")}, {"<private reward code>"})
+        self.assertEqual(proxy80.redact({"invitationCode": "raw-code", "countryId": "country01"}),
+                         {"invitationCode": "<redacted>", "countryId": "country01"})
+
 
 if __name__ == "__main__":
     unittest.main()

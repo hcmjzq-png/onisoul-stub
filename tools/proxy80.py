@@ -26,7 +26,9 @@ MAX_REQUEST_BODY = 2 * 1024 * 1024
 HOP_HEADERS = {"connection", "proxy-connection", "keep-alive", "te", "trailer",
                "transfer-encoding", "upgrade", "proxy-authorization", "proxy-authenticate"}
 SECRET_FIELDS = {"password", "passwd", "token", "sessionkey", "loginhash", "key",
-                 "authorization", "cookie", "salt", "password_hash"}
+                 "authorization", "cookie", "salt", "password_hash", "invitationcode"}
+REWARD_CODE_APIS = {"invitation/getMyCode", "invitation/getPlayer",
+                    "politic/mypage/useEventcode", "politic/mypage/getEventcodeLogs"}
 _log_lock = threading.Lock()
 
 
@@ -124,7 +126,10 @@ class Handler(BaseHTTPRequestHandler):
         sent_headers = False
         binary = path.lower().endswith(BINARY_EXT)
         decoded_path = unquote(path)
-        private_mail = decoded_path.startswith("/api/") and decoded_path[5:].strip("/").startswith("mailbox/")
+        api = decoded_path[5:].strip("/") if decoded_path.startswith("/api/") else ""
+        privacy = "<private mail>" if api.startswith("mailbox/") else ""
+        if api in REWARD_CODE_APIS:
+            privacy = "<private reward code>"
         try:
             conn.request(self.command, upstream_path, body=body, headers=headers)
             resp = conn.getresponse()
@@ -141,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.command != "HEAD" and status not in (204, 304):
                 while chunk := resp.read(64 * 1024):
                     size += len(chunk)
-                    if not binary and not private_mail and len(captured) <= MAX_BODY_LOG:
+                    if not binary and not privacy and len(captured) <= MAX_BODY_LOG:
                         captured.extend(chunk)
                     self.wfile.write(chunk)
         except (OSError, http.client.HTTPException):
@@ -150,8 +155,8 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             conn.close()
             login = path.startswith("/index.php/gwz/client/login")
-            if private_mail:
-                query_log = request_log = response_log = "<private mail>"
+            if privacy:
+                query_log = request_log = response_log = privacy
             else:
                 query_log = ("<redacted login>" if login or path == "/client/app.html"
                              else capture_body(target.query.encode(), "application/x-www-form-urlencoded", request=True))
