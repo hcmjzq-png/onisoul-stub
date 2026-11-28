@@ -102,6 +102,8 @@ giganticBack 必须原来就是 empty-root，遇到 renderer/material/mesh/shade
 
 PR #178复审：协调者回报DeepSeek为0项P0、0项P1；按复审意见在写入settings前规范化include路径，补充合成报告manifest测试，并清理JSON写入失败时的临时文件。小修验证为 `test_perf_tier2_media` **11项通过**、契约检查0问题；覆盖 `./` 路径的verify/restore/增量等价性、报告候选覆盖/统计/回滚索引、写失败后旧manifest保持与临时文件清理。
 
+合入PR #176后的 `origin/main`（35f0fc7）：仅两份旧集成测试发生冲突，保留随机探索鉴权及物语后续章节/未知模式拒绝边界；宽屏与媒体功能均保留。冲突文件两组测试和媒体专项共 **17项通过**，使用普通merge提交与push。
+
 剩余工作：owner合并后另行备份和部署；既有本地客户端只做一次定向UnityRaw播放/循环及典型BC3画面验收。未进行云端部署或配置修改。
 
 ## 文件定位

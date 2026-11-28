@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "public_config_scan": {
+    "tracked_files_checked": 1550,
+    "findings": 0,
+    "staged_batches_findings": 0,
+    "git_history_scanned": false
+  },
+  "base_commit": "e9466c9",
+  "unity": {
+    "source": {
+      "bytes": 4059107,
+      "md5": "9584163a0042c4dd685c448c03657be8",
+      "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
+    },
+    "candidate": {
+      "bytes": 4059867,
+      "md5": "d4d43e4828f849a09874ec527347cb61",
+      "sha256": "1cb4a705b1347677913adc06550e5d3feca4b83d2d8f449fb07885b2182ccf1a"
+    },
+    "assembly_before": {
+      "bytes": 4523008,
+      "md5": "cea1231d6425e8ef26937767bff80720",
+      "sha256": "7240d96f7fcbe903049bff9ae1f0788cc0ab8498aae2bc7406408ac1f7655c00"
+    },
+    "assembly_after": {
+      "bytes": 4527616,
+      "md5": "d9e27a5119fcf8cb387ac3f70b8274ba",
+      "sha256": "e2be7c058a4b36ecd3c873045969039f39e80a5526dd77d257e99d949c68eb37"
+    },
+    "preservation": "preserved_methods=26815; changed_original_methods=19; prior_Wave4=preserved; references=resolved; gui_wrappers=6",
+    "jit_methods": 50,
+    "native_jit_excluded": {
+      "PoliticMapCamera.execute": "original type initializer requires Unity Quaternion internal calls; additive prefix checked by Cecil and structural IL verifier; helper Map itself is JIT verified"
+    }
+  },
+  "unity_container": {
+    "entries": 25,
+    "unrelated_entries_preserved": 24,
+    "format": 3,
+    "versions": [
+      "3.x.x",
+      "3.5.6f4"
+    ],
+    "lzma_known_length": 19406824
+  },
+  "structural_il": {
+    "valid": true,
+    "methoddef_total": 26866,
+    "decoded": 25352,
+    "without_body": 1514,
+    "failure_count": 0
+  },
+  "shell": {
+    "borderless1080": {
+      "width": 1920,
+      "height": 1080,
+      "sha256": "d729e99f83e96dfde0d6b3710bb811f6f9533b9a4e58be6ee45f6a879d6251ff",
+      "checksum": 2294973,
+      "dpi": "PerMonitorV2,PerMonitor",
+      "original_dependencies_preserved": true
+    },
+    "window900": {
+      "width": 1600,
+      "height": 900,
+      "sha256": "9f3f178fb7991ba7ff5c19373f04cbcd73f7a13881f797a027c33f2ad762a3c1",
+      "checksum": 2292823,
+      "dpi": "PerMonitorV2,PerMonitor",
+      "original_dependencies_preserved": true
+    },
+    "legacy720": {
+      "width": 1280,
+      "height": 720,
+      "sha256": "b0359a3882668eaeaee4f7629441954879ac6aa544d953c573bbb234fd427f29",
+      "checksum": 2290503,
+      "dpi": "PerMonitorV2,PerMonitor",
+      "original_dependencies_preserved": true
+    }
+  },
+  "pe_independent": {
+    "borderless1080": {
+      "sha256": "d729e99f83e96dfde0d6b3710bb811f6f9533b9a4e58be6ee45f6a879d6251ff",
+      "pefile_checksum": true,
+      "imports_identical": true,
+      "windows_resource_loader": "DPI manifest read successfully; LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE; no executable code or GUI",
+      "manifest_bytes": 1182,
+      "warnings": []
+    },
+    "window900": {
+      "sha256": "9f3f178fb7991ba7ff5c19373f04cbcd73f7a13881f797a027c33f2ad762a3c1",
+      "pefile_checksum": true,
+      "imports_identical": true,
+      "windows_resource_loader": "DPI manifest read successfully; LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE; no executable code or GUI",
+      "manifest_bytes": 1182,
+      "warnings": []
+    },
+    "legacy720": {
+      "sha256": "b0359a3882668eaeaee4f7629441954879ac6aa544d953c573bbb234fd427f29",
+      "pefile_checksum": true,
+      "imports_identical": true,
+      "windows_resource_loader": "DPI manifest read successfully; LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE; no executable code or GUI",
+      "manifest_bytes": 1182,
+      "warnings": []
+    }
+  },
+  "shell_launcher_sha256": "05a6856f551bdf3337dc3465cca5d880fe3740c0aeb64af805aa5370d8fc16c7",
+  "native_monitor_selection_probe": {
+    "left": 0,
+    "top": 0,
+    "width": 1920,
+    "height": 1080,
+    "frameWidth": 16,
+    "frameHeight": 39,
+    "window900_preflight": true,
+    "game_started": false,
+    "window_created": false
+  },
+  "web": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "header_height": 0,
+      "player": {
+        "height": 1080,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      },
+      "centered_frames": 16,
+      "fullscreen_overlays": 1
+    },
+    {
+      "width": 1600,
+      "height": 900,
+      "header_height": 0,
+      "player": {
+        "height": 900,
+        "width": 1600,
+        "x": 0,
+        "y": 0
+      },
+      "centered_frames": 16,
+      "fullscreen_overlays": 1
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "header_height": 0,
+      "player": {
+        "height": 720,
+        "width": 1280,
+        "x": 0,
+        "y": 0
+      },
+      "centered_frames": 16,
+      "fullscreen_overlays": 1
+    }
+  ],
+  "dpi": {
+    "original_manifest_awareness": false,
+    "observed_system_dpi": 96,
+    "physical_monitor_probe": {
+      "process_awareness": 2,
+      "set_process_result": 0,
+      "effective_monitor_dpi": [
+        96,
+        96
+      ],
+      "scale_percent": 100.0,
+      "physical_screen": [
+        3440,
+        1440
+      ],
+      "system_display_settings_changed": false,
+      "monitors": [
+        {
+          "primary": false,
+          "rect": [
+            3440,
+            340,
+            5360,
+            1420
+          ],
+          "dpi": [
+            96,
+            96
+          ]
+        },
+        {
+          "primary": true,
+          "rect": [
+            0,
+            0,
+            3440,
+            1440
+          ],
+          "dpi": [
+            96,
+            96
+          ]
+        }
+      ],
+      "measurement_phase": "original delivery before review"
+    },
+    "live_125_150_percent_test": "pending after merge/local rollout"
+  },
+  "contract": {
+    "endpoints": 402,
+    "edges": 392,
+    "batches": 111,
+    "response_keys": 1167,
+    "typed_response_keys": 824,
+    "issues": 0
+  },
+  "production_table_catalog": {
+    "declared": 710,
+    "present_valid": 708,
+    "missing": [
+      "combo.json",
+      "strategy_battlefield.json"
+    ],
+    "new_regressions": 0,
+    "exception": "coordinator approved existing missing original tables as Item52 baseline"
+  },
+  "source_runtime_unmodified": true,
+  "gui_game_not_started": true,
+  "cloud_not_touched": true,
+  "full_unittest_first": {
+    "tests": 2311,
+    "failures": 3,
+    "errors": 0,
+    "skipped": 124,
+    "seconds": 507.099,
+    "reason": "stale quest routing/auth expectations and wall-clock tutorial snapshot race; tests corrected separately"
+  },
+  "full_unittest_second": {
+    "tests": 2313,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 124,
+    "seconds": 385.632,
+    "reason": "raid replay envelope now crossed a second; business content and persisted-state assertions retained, transport timestamp comparison corrected"
+  },
+  "rollback": {
+    "restored": {
+      "bytes": 4059107,
+      "md5": "9584163a0042c4dd685c448c03657be8",
+      "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
+    },
+    "byte_identical": true
+  },
+  "final_unittest": {
+    "returncode": 0,
+    "seconds": 429.929,
+    "summary": [
+      "Ran 2313 tests in 426.732s",
+      "OK (skipped=124)"
+    ],
+    "source_commit": "60e5277d99f9eddcadbf68bb391c848cd93e1a11"
+  },
+  "deployment": "pending PM cross-model review and owner merge; local rollout checklist in accompanying markdown",
+  "original_delivery_before_review": {
+    "commit": "60e5277d99f9eddcadbf68bb391c848cd93e1a11",
+    "unity": {
+      "source": {
+        "bytes": 4059107,
+        "md5": "9584163a0042c4dd685c448c03657be8",
+        "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
+      },
+      "candidate": {
+        "bytes": 4060431,
+        "md5": "d762c208655ceb374d56b244291cee46",
+        "sha256": "324175f6ef0863f5f51ddfec18196915eb7c609d3a22d19be067526eed4cf9fb"
+      },
+      "assembly_before": {
+        "bytes": 4523008,
+        "md5": "cea1231d6425e8ef26937767bff80720",
+        "sha256": "7240d96f7fcbe903049bff9ae1f0788cc0ab8498aae2bc7406408ac1f7655c00"
+      },
+      "assembly_after": {
+        "bytes": 4527104,
+        "md5": "87f1085c7e287a4f1d914ba61584713f",
+        "sha256": "0de81e437c1076fac818a04eada06c532811e6b9321c319f3ab655bbb6761410"
+      },
+      "preservation": "preserved_methods=26817; changed_original_methods=17; prior_Wave4=preserved; references=resolved; gui_wrappers=6",
+      "jit_methods": 44,
+      "native_jit_excluded": {
+        "PoliticMapCamera.execute": "original type initializer requires Unity Quaternion internal calls; additive prefix checked by Cecil and structural IL verifier; helper Map itself is JIT verified"
+      }
+    },
+    "structural_il": {
+      "valid": true,
+      "methoddef_total": 26862,
+      "decoded": 25348,
+      "without_body": 1514,
+      "failure_count": 0
+    },
+    "shell_launcher_sha256": "5a7c03e3b1332574eaf92bb8533c3ac5249af12b3f30441c2ab543d6c2f8c3e2"
+  },
+  "review_round1": {
+    "public_config_scan": {
+      "staged_files_checked": 9,
+      "findings": 0
+    },
+    "reviewed_commit": "60e5277d99f9eddcadbf68bb391c848cd93e1a11",
+    "findings_fixed": [
+      "P1-1 event-only discovery/cache, 720 steady frames zero scans/registry calls",
+      "P2-1 design range independent of Start order and both zoom preferences",
+      "P2-2 native monitor/frame/work-area preflight before Process.Start; reject unsupported mode with zero start calls; cleanup owned child on unexpected post-start failure",
+      "P3-3 high-resolution legacy fullscreen switch completes callback without changing resolution/fullscreen flag"
+    ],
+    "validation": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "summary": [
+        "Ran 9 tests in 2.741s",
+        "OK"
+      ],
+      "runtime_fixture": "runtime assertions=249; steady_frames=720; steady_discovery_child_scans_registrations=0; map_start_orders=2; zoom_preferences=2; map_roundtrips=12; scenes=9; no engine/GUI started",
+      "native_monitor_preflight": {
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080,
+        "frameWidth": 16,
+        "frameHeight": 39,
+        "window900_preflight": true,
+        "game_started": false,
+        "window_created": false
+      },
+      "il_hooks": {
+        "fullscreen_guard_first": true,
+        "scene_camera_invalidation_first": true,
+        "global_setup_hooks": 2,
+        "late_update_direct_scene_scans": 0,
+        "map_preserves_zoom_before_native_overwrite": true
+      },
+      "source_sha256_lf": {
+        "tools/client_widescreen.cs": "1b5085b70bf41af2f7fad126b4fb79f41f2c0b7745e62916d602d66b78544471",
+        "tools/patch_widescreen_client.cs": "0f671bfe9803367e5f6a70670cac37c85bdda291287f855a120adaac5069946a",
+        "tools/pc_window_launcher.cs": "3378395088b6502fe2a2fcbd277c28250f01857f01660ce7c66fd3126f763e3d"
+      }
+    },
+    "offline_artifacts_updated": [
+      "unity-deliver",
+      "shell-monitor-final"
+    ],
+    "previous_artifacts_retained": [
+      "before-review-r1-unity-deliver",
+      "before-review-r1-shell-monitor-final",
+      "before-review-r1-final-unity-deliver"
+    ],
+    "tests_scope": "9 affected tests, Node fixture, native read-only preflight, Mono JIT and IL; original 2313-test baseline retained, no unrelated full rerun",
+    "review_status": "awaiting PM DeepSeek re-review",
+    "live_runtime_changed": false,
+    "cloud_touched": false
+  }
+}

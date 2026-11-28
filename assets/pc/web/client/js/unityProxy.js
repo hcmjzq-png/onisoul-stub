@@ -3,8 +3,7 @@
 	var responseId = 0;
 	var unityTarget = "GameObject";
 	var frameId = "_frame";
-	var width;
-	var height;
+
 	return {
 		getUnity : function() {
 			if ( "unityPlayerObject" in window ) {
@@ -15,7 +14,7 @@
 			}
 			return null;
 		},
-		
+
 		isSupported : function() {
 			var name = navigator.userAgent;
 			var os   = navigator.platform;
@@ -27,7 +26,7 @@
 			}
 			return true;
 		},
-		
+
 		getEmbedTag : function() {
 			var tag = $("embed");
 			if ( tag.size() == 0 ) {
@@ -35,42 +34,36 @@
 			}
 			return tag;
 		},
-		
+
 		focus : function() {
 			var unity = unityProxy.getUnity();
 			if( null != unity ) {
 		        unity.contentEditable = true;
-        		unity.focus();
+				unity.focus();
 			}
 		},
-		
+
 		begin : function() {
 			if ( unityProxy.isSupported() ) {
 				return;
 			}
 			try {
-				var target = unityProxy.getEmbedTag();
-				width = target.css( "width" );
-				height= target.css( "height" );
-				target.css( "width", "1px" );
-				target.css( "height", "1px" );
+				oniViewport.suspend(true);
 			} catch( e ) {
 			}
 		},
-		
+
 		end : function() {
 			if ( unityProxy.isSupported() ) {
 				return;
 			}
 			try {
-				var target = unityProxy.getEmbedTag();
-				target.css( "width", width );
-				target.css( "height", height );
+				oniViewport.suspend(false);
 				unityProxy.focus();
 			} catch( e ) {
 			}
 		},
-		
+
 		open : function( targetName, src, id ) {
 			try {
 				unityTarget = targetName;
@@ -125,7 +118,7 @@
 
 			var responseKey = String( responseId++ );
 			receiveFunction[ responseKey ] = callback;
-			
+
 			var param = {
 				"receive" : "unityProxy.receive",
 				"argv"     : argv,

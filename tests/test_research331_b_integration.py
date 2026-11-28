@@ -15,14 +15,19 @@ class IntegrationPatchTest(unittest.TestCase):
         writes = [api for api in BLOCKED_WRITES if api.startswith(("quest/", "battle/", "giganticRaidBoss/"))]
         for api in writes:
             if api in ("battle/executeBattle", "battle/removeRaidBossWork", "battle/sendRescueRequest",
-                       "giganticRaidBoss/entryGiganticRaidBoss", "giganticRaidBoss/getGiganticRaidBossBattleResult"):
+                       "giganticRaidBoss/entryGiganticRaidBoss", "giganticRaidBoss/getGiganticRaidBossBattleResult",
+                       "quest/executeQuestEx2", "quest/openTreasureBox", "quest/useSoulToStep"):
                 self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
                 params = {"battleInformation": {"battleType": "RAIDBOSS_BATTLE"}} if api == "battle/executeBattle" else {}
+                if api.startswith("quest/"):
+                    params = {"questType": "random"}
                 with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
                     status, body = registry.dispatch(api, params, None)
                 connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
+                if api.startswith("quest/"):
+                    self.assertIn("no stub response", registry.dispatch(api, {"questType": "story"}, None)[1]["errorReason"])
                 continue
             if api in {"quest/openQuest", "quest/executeQuestEx", "quest/checkCompleteQuestEx"}:
                 self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
@@ -40,14 +45,6 @@ class IntegrationPatchTest(unittest.TestCase):
                 self.assertEqual(later["errorReason"], "authentication required")
                 # Unknown quest modes retain the compatibility refusal.
                 self.assertIn("no stub response", registry.dispatch(api, dict(params, questType="unimplemented"), None)[1]["errorReason"])
-                continue
-            if api in {"quest/executeQuestEx2", "quest/openTreasureBox", "quest/useSoulToStep"}:
-                self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
-                with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
-                    status, body = registry.dispatch(api, {"questType": "random"}, None)
-                connect.assert_not_called()
-                self.assertEqual(status, 200)
-                self.assertEqual(body["errorReason"], "authentication required")
                 continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)

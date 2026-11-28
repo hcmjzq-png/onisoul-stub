@@ -27,7 +27,9 @@ MOUNTED = {
     # Story and random exploration now replace these legacy placeholders.
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
-    "quest/getQuestBossPunish", "quest/checkCompleteQuestEx", "quest/getQuestEncountWorks",
+    "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
+    # RandomQuest now mounts this read through a functools.partial adapter.
+    "quest/getQuestEncountWorks",
 }
 HELD = {
     "politic/map/getBackgrounds", "politic/map/setBackground", "deck/transferStoreCharacters",
@@ -132,7 +134,7 @@ class ParallelIntegrationTest(unittest.TestCase):
             params = (dict(questType="story", questId=1, chapterId=1, areaId=1)
                       if api.startswith("quest/") else {})
             if api == "quest/getQuestEncountWorks":
-                params["questType"] = "random"
+                params = dict(questType="random", questId=1)
             result = self.registry.dispatch(api, params, None)[1]
             if api in {"friend/cancelFriendOffer", "friend/dissolutionFriend",
                        "friend/feedbackFriendOffer", "friend/sendFriendOffer"}:
