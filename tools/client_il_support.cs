@@ -86,8 +86,11 @@ public static class ClientIlSupport
         }
         TypeDefinition definition;
         if (types.TryGetValue(source.FullName, out definition)) return definition;
-        if (source.Scope is AssemblyNameReference && source.Scope.Name == "mscorlib")
-            return new TypeReference(source.Namespace, source.Name, target, target.TypeSystem.CoreLibrary, source.IsValueType);
+        if (source.Scope is AssemblyNameReference && source.Scope.Name == "mscorlib") {
+            var mapped = new TypeReference(source.Namespace, source.Name, target, target.TypeSystem.CoreLibrary, source.IsValueType);
+            if (source.DeclaringType != null) mapped.DeclaringType = Type(source.DeclaringType);
+            return mapped;
+        }
         return target.ImportReference(source);
     }
     private static MethodReference Method(MethodReference source)

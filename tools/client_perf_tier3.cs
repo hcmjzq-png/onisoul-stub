@@ -1,0 +1,337 @@
+// Unity 3.5 API / shipped Mono compatible. All policy numbers are local-server
+// compatibility choices, not claims about the original game's rules.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class OniPerfTier3
+{
+    public const float FrameSeconds = .0035f;
+    public const long CacheBytes = 64L * 1024 * 1024;
+    public const int CacheItems = 16;
+    public const float MissingSeconds = 60f;
+    const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+    // No enumeration, delegates, reflection or allocation on an idle/steady frame.
+    public static void Consume(Queue queue, bool running, int limit)
+    {
+        if (!running || queue.Count == 0) return;
+        int count = Math.Min(queue.Count, Math.Max(1, limit));
+        float start = Time.realtimeSinceStartup;
+        for (int n = 0; n < count && queue.Count != 0; n++) {
+            ((CallbackQueue.Callback)queue.Dequeue())();
+            if (Time.realtimeSinceStartup - start >= FrameSeconds) break;
+        }
+    }
+
+    public sealed class Negative
+    {
+        readonly Dictionary<string, float> entries = new Dictionary<string, float>();
+        readonly Queue order = new Queue();
+        public int Count { get { return entries.Count; } }
+        public bool Contains(string url, float now) {
+            float until;
+            if (!entries.TryGetValue(url, out until)) return false;
+            if (now < until) return true;
+            entries.Remove(url); return false;
+        }
+        public void Add(string url, float now) {
+            // Queue records are bounded too, including repeated expired keys.
+            if (entries.ContainsKey(url)) return;
+            while (order.Count >= 128) entries.Remove((string)order.Dequeue());
+            entries[url] = now + MissingSeconds; order.Enqueue(url);
+        }
+    }
+    static readonly Negative missing = new Negative();
+    public static bool Is404(string error, Dictionary<string, string> headers) {
+        if (error == null) return false;
+        if (headers != null) foreach (KeyValuePair<string,string> pair in headers)
+            if (String.Equals(pair.Key, "STATUS", StringComparison.OrdinalIgnoreCase)) {
+                string[] status = pair.Value.Split(' ');
+                return status.Length > 1 && status[0].StartsWith("HTTP/") && status[1] == "404";
+            }
+        // Legacy WWW often omits STATUS. Match a complete HTTP error, never an
+        // arbitrary URL/message containing the digits 404.
+        return String.Equals(error.Trim(), "404 Not Found", StringComparison.OrdinalIgnoreCase) ||
+            String.Equals(error.Trim(), "404: Not Found", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public sealed class Pool
+    {
+        public sealed class Entry {
+            public string Key; public AssetBundle Bundle; public Object[] Roots;
+            public long Bytes; public LinkedListNode<Entry> Node;
+        }
+        readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
+        readonly LinkedList<Entry> lru = new LinkedList<Entry>();
+        readonly long maxBytes; readonly int maxItems;
+        public long Bytes { get; private set; }
+        public int Count { get { return entries.Count; } }
+        public Pool(long bytes, int items) { maxBytes = bytes; maxItems = items; }
+        public AssetBundle Get(string key) {
+            Entry entry;
+            if (!entries.TryGetValue(key, out entry)) return null;
+            if (entry.Bundle == null) { Remove(entry, false); return null; }
+            lru.Remove(entry.Node); lru.AddLast(entry.Node); return entry.Bundle;
+        }
+        public void Acquire(AssetBundle bundle) {
+            // Only on asset acquisition, bounded to sixteen entries.
+            for (LinkedListNode<Entry> node = lru.First; node != null; node = node.Next)
+                if (node.Value.Bundle == bundle) { Remove(node.Value, false); return; }
+        }
+        public bool Put(string key, AssetBundle bundle, Object[] roots, long bytes) {
+            if (bytes <= 0 || bytes > maxBytes || maxItems <= 0) return false;
+            Entry old;
+            if (entries.TryGetValue(key, out old)) {
+                if (old.Bundle == bundle) return true;
+                Remove(old, true);
+            }
+            while (lru.Count != 0 && (Bytes + bytes > maxBytes || entries.Count >= maxItems)) Remove(lru.First.Value, true);
+            Entry entry = new Entry(); entry.Key = key; entry.Bundle = bundle; entry.Roots = roots; entry.Bytes = bytes;
+            entry.Node = lru.AddLast(entry); entries.Add(key, entry); Bytes += bytes; return true;
+        }
+        void Remove(Entry entry, bool unload) {
+            entries.Remove(entry.Key); lru.Remove(entry.Node); Bytes -= entry.Bytes;
+            if (unload && entry.Bundle != null) entry.Bundle.Unload(false);
+            entry.Roots = null;
+        }
+        public void Clear() { while (lru.Count != 0) Remove(lru.First.Value, true); }
+    }
+    static readonly Pool retained = new Pool(CacheBytes, CacheItems);
+    // Weak registration does not keep active bundles or decoded assets alive.
+    sealed class Registration { public WeakReference Bundle; public string Url; public long WireBytes; }
+    static readonly List<Registration> registrations = new List<Registration>();
+    static bool Eligible(string name) {
+        if (name.StartsWith("assets/", StringComparison.Ordinal)) name = name.Substring(7);
+        else if (name.StartsWith("assets2/", StringComparison.Ordinal)) name = name.Substring(8);
+        return name.StartsWith("bgm/", StringComparison.Ordinal) || name.StartsWith("building/", StringComparison.Ordinal) ||
+            name.StartsWith("chara/", StringComparison.Ordinal) || name.StartsWith("cch/", StringComparison.Ordinal);
+    }
+    static string Url(string name) { return Loader.getHashFilePath(Loader.getBaseUrl(name) + name); }
+    static void Register(string name, AssetBundle bundle, long bytes) {
+        if (!Eligible(name) || bundle == null) return;
+        for (int n = registrations.Count - 1; n >= 0; n--)
+            if (!registrations[n].Bundle.IsAlive || (AssetBundle)registrations[n].Bundle.Target == null || registrations[n].Bundle.Target == bundle)
+                registrations.RemoveAt(n);
+        // Bound metadata even for an abnormally large live scene; excess assets
+        // simply follow the original unload path.
+        if (registrations.Count >= 256) return;
+        Registration r = new Registration(); r.Bundle = new WeakReference(bundle); r.Url = Url(name); r.WireBytes = bytes; registrations.Add(r);
+    }
+    public static AssetBundle Reuse(AssetBundle original, string name) {
+        if (original != null || !Eligible(name)) return original;
+        return retained.Get(Url(name));
+    }
+    public static void Acquire(AssetBundle bundle) { if (bundle != null) retained.Acquire(bundle); }
+    public static long Cost(Object[] roots, long bundleBytes) {
+        // Include decoded audio (Vorbis can expand far beyond its wire size),
+        // full RGBA texture/mips and native profiler size. Reject unknown asset
+        // kinds instead of pretending that compressed HTTP bytes bound RAM.
+        long bytes = Math.Max(bundleBytes, 65536);
+        foreach (Object root in roots) {
+            if (root == null) continue;
+            long cost = Profiler.GetRuntimeMemorySize(root);
+            AudioClip audio = root as AudioClip;
+            Texture2D texture = root as Texture2D;
+            if (audio != null) cost = Math.Max(cost, (long)audio.samples * audio.channels * 4);
+            else if (texture != null) cost = Math.Max(cost, (long)texture.width * texture.height * 6);
+            else if (!(root is GameObject) && !(root is Material) && !(root is Mesh) && !(root is Shader) && !(root is TextAsset) && !(root is AnimationClip)) return -1;
+            bytes += Math.Max(cost, 4096) * 2; // native metadata/dependency safety margin
+            if (bytes > CacheBytes) return -1;
+        }
+        return bytes;
+    }
+    public static void Release(AssetCache.Cache cache) {
+        AssetBundle bundle = cache.asset_;
+        if (bundle == null) { cache.asset_ = null; return; }
+        Registration r = null;
+        for (int n = registrations.Count - 1; n >= 0; n--)
+            if (registrations[n].Bundle.Target == bundle) { r = registrations[n]; break; }
+        bool kept = false;
+        try {
+            if (Profiler.GetTotalReservedMemory() >= 384L * 1024 * 1024) retained.Clear();
+            else if (r != null && r.WireBytes <= 8L * 1024 * 1024) {
+                Object[] roots = bundle.LoadAll();
+                long cost = Cost(roots, Math.Max(r.WireBytes, Profiler.GetRuntimeMemorySize(bundle)));
+                if (Profiler.GetTotalReservedMemory() < 384L * 1024 * 1024) kept = retained.Put(r.Url, bundle, roots, cost);
+                else retained.Clear();
+            }
+        } catch (Exception e) { Debug.LogWarning("Tier3 cache admission: " + e.Message); }
+        if (!kept) bundle.Unload(false);
+        cache.asset_ = null;
+    }
+    public static void CollectPressure() {
+        if (Profiler.GetTotalReservedMemory() >= 384L * 1024 * 1024 || GC.GetTotalMemory(false) >= 64L * 1024 * 1024) {
+            retained.Clear(); GC.Collect();
+        }
+    }
+
+    sealed class Request {
+        public Loader Owner; public object Queue; public string Group, Name, Key;
+        public Dictionary<int, Loader.CallbackWWW> Callbacks;
+        public bool Valid { get { return (bool)Field(Queue, "isValid_") && !(bool)Field(Owner, "isDispose_"); } }
+    }
+    sealed class Transfer {
+        public readonly List<Request> Requests = new List<Request>();
+        public bool Done, Delivered; public AssetBundle Bundle; public bool Failed; public int Users; public WWW Active;
+        public bool Needed { get { foreach (Request r in Requests) if (r.Valid) return true; return false; } }
+    }
+    static readonly Dictionary<string, Transfer> transfers = new Dictionary<string, Transfer>();
+    public static void CancelDownloads(Loader owner) {
+        List<string> erase = new List<string>();
+        foreach (KeyValuePair<string, Transfer> item in transfers) {
+            Transfer t = item.Value;
+            foreach (Request request in t.Requests) if (request.Owner == owner) request.Callbacks.Clear();
+            // The game has one Loader; avoid a stopped coroutine retaining its
+            // WWW/subscribers when Unity does not dispose the iterator.
+            bool otherOwner = false;
+            foreach (Request request in t.Requests) if (request.Owner != owner && request.Valid) otherOwner = true;
+            if (!otherOwner) {
+                if (t.Active != null) { t.Active.Dispose(); t.Active = null; }
+                if (t.Bundle != null && !t.Delivered) t.Bundle.Unload(false);
+                t.Done = true; t.Bundle = null; t.Requests.Clear(); erase.Add(item.Key);
+            }
+        }
+        foreach (string key in erase) transfers.Remove(key);
+    }
+    static readonly Dictionary<string, FieldInfo> fields = new Dictionary<string, FieldInfo>();
+    static object Field(object instance, string name) {
+        string key = instance.GetType().FullName + ":" + name; FieldInfo field;
+        if (!fields.TryGetValue(key, out field)) { field = instance.GetType().GetField(name, Hidden); fields.Add(key, field); }
+        return field.GetValue(instance);
+    }
+    static bool Notify(Request r, AssetBundle bundle) {
+        if (!r.Valid) return false;
+        bool delivered = false;
+        // Snapshot IDs, then look up each subscriber again: cancellation during
+        // another subscriber's callback is respected, and exceptions are isolated.
+        int[] ids = new int[r.Callbacks.Count]; r.Callbacks.Keys.CopyTo(ids, 0);
+        foreach (int id in ids) {
+            Loader.CallbackWWW callback;
+            if (!r.Valid || !r.Callbacks.TryGetValue(id, out callback)) continue;
+            if (bundle != null) ServiceLocator<AssetCache>.Instance.load(r.Group, r.Name, bundle);
+            delivered = true;
+            try { callback(r.Name, bundle); } catch (Exception e) { Debug.LogWarning("Tier3 asset callback: " + e.Message); }
+        }
+        r.Callbacks.Clear();
+        return delivered;
+    }
+    public static IEnumerator Download(Loader owner, object queue) {
+        Request r = new Request(); r.Owner = owner; r.Queue = queue;
+        r.Group = (string)Field(queue, "groupName_"); r.Name = (string)Field(queue, "name_"); r.Key = r.Group + ":" + r.Name;
+        r.Callbacks = (Dictionary<int, Loader.CallbackWWW>)Field(queue, "callbackList_");
+        Hashtable table = (Hashtable)Field(owner, "loadingTable_"); table[r.Key] = queue; owner.loadCount_++;
+        string url = Url(r.Name); Transfer transfer = null;
+        try {
+            if (missing.Contains(url, Time.realtimeSinceStartup)) { table.Remove(r.Key); Notify(r, null); yield break; }
+            bool leader = !transfers.TryGetValue(url, out transfer);
+            if (leader) { transfer = new Transfer(); transfers.Add(url, transfer); }
+            transfer.Users++; transfer.Requests.Add(r);
+            if (leader) {
+                IEnumerator fetch = Fetch(r, transfer, url);
+                try {
+                    while (true) {
+                        bool next;
+                        try { next = fetch.MoveNext(); }
+                        catch (Exception e) { Debug.LogWarning("Tier3 download: " + e.Message); break; }
+                        if (!next) break;
+                        yield return fetch.Current;
+                    }
+                } finally {
+                    IDisposable dispose = fetch as IDisposable; if (dispose != null) dispose.Dispose();
+                    transfer.Failed = transfer.Bundle == null; transfer.Done = true;
+                }
+            } else while (!transfer.Done && r.Valid) yield return null;
+            if (transfer.Done) {
+                if (table[r.Key] == queue) table.Remove(r.Key);
+                transfer.Delivered |= Notify(r, transfer.Bundle);
+            }
+        } finally {
+            if (table[r.Key] == queue) table.Remove(r.Key);
+            owner.loadCount_ = Math.Max(0, owner.loadCount_ - 1);
+            if (transfer != null) {
+                transfer.Requests.Remove(r); transfer.Users--;
+                if (transfer.Users == 0) {
+                    if (transfers.ContainsKey(url) && transfers[url] == transfer) transfers.Remove(url);
+                    // No callbacks received a bundle after cancellation.
+                    if (transfer.Bundle != null && !transfer.Delivered) transfer.Bundle.Unload(false);
+                }
+            }
+        }
+    }
+
+    static IEnumerator Fetch(Request r, Transfer transfer, string url) {
+        try {
+            Configs config = ServiceLocator<Configs>.Instance;
+            for (int attempt = 0; attempt < 5 && transfer.Needed; attempt++) {
+                bool cached = (bool)Field(r.Queue, "isCacheDownLoad_") && !config.IsLocalHostSetting;
+                transfer.Active = cached ? WWW.LoadFromCacheOrDownload(url, config.RevisionNo) : new WWW(url);
+                WWW www = transfer.Active;
+                float start = Time.realtimeSinceStartup;
+                while (!www.isDone && www.error == null && transfer.Needed && Time.realtimeSinceStartup - start < config.downloadTimeOut_) yield return null;
+                if (!transfer.Needed) break;
+                if (www.isDone && www.error == null) {
+                    transfer.Bundle = www.assetBundle; Register(r.Name, transfer.Bundle, www.size); break;
+                }
+                if (Is404(www.error, www.responseHeaders)) { missing.Add(url, Time.realtimeSinceStartup); break; }
+                www.Dispose(); transfer.Active = null;
+                float retryAt = Time.realtimeSinceStartup + .2f * (attempt + 1);
+                while (Time.realtimeSinceStartup < retryAt && transfer.Needed) yield return null;
+            }
+        } finally { if (transfer.Active != null) { transfer.Active.Dispose(); transfer.Active = null; } }
+    }
+
+    public sealed class Reads
+    {
+        sealed class Flight { public string Key; public float Started; public bool Live = true; public readonly List<WebApiClient.Responder> Callbacks = new List<WebApiClient.Responder>(); }
+        readonly List<Flight> flights = new List<Flight>();
+        int epoch;
+        public int Count { get { return flights.Count; } }
+        public static bool Allowed(string api) {
+            return api == "deck/getDecks" || api == "deck/getDeckBonus" || api == "deck/getProtectedCharacterIds" ||
+                api == "deck/getProtectedEquipIds" || api == "deck/getCharacterStoreInfo";
+        }
+        public void Cancel() { epoch++; foreach (Flight f in flights) { f.Live = false; f.Callbacks.Clear(); } flights.Clear(); }
+        public void Barrier() { flights.Clear(); }
+        public WebApiClient.Responder Join(string api, string exactParameters, WebApiClient.Responder callback, float now) {
+            if (!Allowed(api) || callback == null) return callback;
+            string key = api + "\n" + exactParameters;
+            for (int n = flights.Count - 1; n >= 0; n--) {
+                Flight prior = flights[n];
+                if (now - prior.Started > 2f) { flights.RemoveAt(n); continue; } // old response still owns its callbacks
+                if (prior.Key == key && prior.Callbacks.Count < 32) { prior.Callbacks.Add(callback); return null; }
+            }
+            if (flights.Count >= 32) return callback;
+            Flight flight = new Flight(); flight.Key = key; flight.Started = now; flight.Callbacks.Add(callback); flights.Add(flight);
+            int generation = epoch;
+            return delegate(object result) {
+                if (!flight.Live || generation != epoch) return;
+                flights.Remove(flight); flight.Live = false;
+                WebApiClient.Responder[] callbacks = flight.Callbacks.ToArray(); flight.Callbacks.Clear();
+                foreach (WebApiClient.Responder cb in callbacks) {
+                    try { cb(Clone(result)); } catch (Exception e) { Debug.LogWarning("Tier3 read callback: " + e.Message); }
+                }
+            };
+        }
+        static object Clone(object result) {
+            Hashtable hash = result as Hashtable;
+            if (hash != null) { Hashtable copy = new Hashtable(); foreach (DictionaryEntry p in hash) copy.Add(p.Key, Clone(p.Value)); return copy; }
+            ArrayList list = result as ArrayList;
+            if (list != null) { ArrayList copy = new ArrayList(); foreach (object value in list) copy.Add(Clone(value)); return copy; }
+            return result;
+        }
+    }
+    static readonly Reads reads = new Reads();
+    static WebApiClient readOwner;
+    public static WebApiClient.Responder Read(WebApiClient owner, string api, WebApiClient.Responder callback) {
+        if (readOwner != owner) { reads.Cancel(); readOwner = owner; }
+        // These five native methods have exactly one wire parameter: token.
+        // The patcher verifies that shape before inserting this hook.
+        return reads.Join(api, (string)Field(owner, "token_"), callback, Time.realtimeSinceStartup);
+    }
+    public static void CancelReads() { reads.Cancel(); }
+    public static void RpcBoundary(string api) { if (!Reads.Allowed(api)) reads.Barrier(); }
+}
