@@ -2,9 +2,9 @@
   "schema": 1,
   "base_commit": "879076316a78306770bfd4977f677759cb1d4e2c",
   "candidate": {
-    "bytes": 4065735,
-    "md5": "b43fd5ab35388830b9ddc56f57d1f6e4",
-    "sha256": "e9d0c9329939bbdd7e7b3419d7c11389042a80e3b3b05e8bddb3a63a0fcaa615"
+    "bytes": 4066073,
+    "md5": "5ada12f156d89bb28891412ca05f7b2b",
+    "sha256": "cc01478d18dcfda5976146af876bbf13723d3acefb7e9a796baf6abf9a22d708"
   },
   "source": {
     "bytes": 4059107,
@@ -12,9 +12,9 @@
     "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
   },
   "assembly": {
-    "bytes": 4540416,
-    "md5": "597ae3a9f3a3239d9072d8482d627616",
-    "sha256": "f000a6bb82dbd55451623fac25bb0f4b79e98a2ce778787cf2eb54ca0b4963b6"
+    "bytes": 4540928,
+    "md5": "5f9de2176dc0f8e534c9351d9aa91175",
+    "sha256": "f7930d3254726fef970bb998313deb6a4f6936a28d54b1c7ce66603d964d09f0"
   },
   "layers": [
     {
@@ -217,30 +217,33 @@
         }
       ],
       "preserved_methods": 26850,
-      "jit_methods": 78,
-      "inflated_generic_jit_methods": 2
+      "jit_methods": 79,
+      "inflated_generic_jit_methods": 2,
+      "shape_checked_methods": 16,
+      "shape_mutation_rejections": 16,
+      "added_state_bridge": "Loader.oniPerfRequestValid"
     }
   ],
   "structural_il": {
     "valid": true,
-    "methoddef_total": 26929,
-    "with_body": 25415,
+    "methoddef_total": 26930,
+    "with_body": 25416,
     "without_body": 1514,
-    "decoded": 25415,
+    "decoded": 25416,
     "failure_count": 0
   },
   "preserved_non_assembly_entries": 24,
   "zero_method_conflicts": true,
   "source_hashes_lf": {
-    "tools/client_perf_tier3.cs": "78198c90af87881e20528328c45d0323ff7be36bf91c679a8c205abb14fd7c84",
-    "tools/patch_perf_tier3.cs": "ddced9a1b5023aa298840db77cee3026f0ca0f60c45bb6112bd68eafdd750480",
-    "tools/patch_perf_tier3.ps1": "eb118e7010829000dacd25195d0b599862fbca440fb4732df93513ae17a155ab",
-    "tools/client_il_support.cs": "7d5bb6ff7b4b6908dd978c62f271aa63921116b052a1aad97ed5a6096f9354e7",
-    "tools/build_perf_tier3.py": "5c715951802d77eeb67c0c85321c4250b01901b74e3ce8a11f57a25302e917d1",
+    "tools/client_perf_tier3.cs": "69f261892adc982aeac34d7c0a8c9673381a65a943b54db2cb932656c1205d7c",
+    "tools/patch_perf_tier3.cs": "ef39fdffde72eff3edab330b133af4b857df7d3059e0c11c1e6ab4759452e9c0",
+    "tools/patch_perf_tier3.ps1": "d613ef1150b0cb133c56e65798de9412f9ebd2b0e54204f49c68f65571a9d6ac",
+    "tools/client_il_support.cs": "a5f95220f8894be3b54ed85b970e5457e452aff8c68614028ca120f50dbae3b2",
+    "tools/build_perf_tier3.py": "4459982cca3c966fcea7dcde03409615067f8833715f38ea5455749da67f6402",
     "tools/check_perf_tier3_runtime.py": "0db47f8bcbf8eaa15d8a0bae9e254395275c41587ae77324a790d9a2ece0d8c7",
     "tools/verify_perf_tier3_mono.cs": "1a6c11903403c40a707705aa4ea9dd5759259ef8fd5e72f3d5316c4479764a5e",
-    "tests/fixtures/perf_tier3_runtime.cs": "3294f1910aad73be2585701ad65f16a7fee8ff1c016b4adf5cbef5b487da2609",
-    "tests/test_perf_tier3.py": "1b22d08df08cd85fd983dd111320d97a8b64c6f064fb0911d1fc2b0c0b0283e7"
+    "tests/fixtures/perf_tier3_runtime.cs": "6ff5661247b6269c698efc6f254914c8fe8ac7685abea7329a57502a230e5418",
+    "tests/test_perf_tier3.py": "0365ad9290b4f7581ddaaf34497555231a3b67e06dcedbd1eef382194a546595"
   },
   "validation": {
     "full_unittest": {
@@ -249,7 +252,9 @@
       "summary": [
         "Ran 2360 tests in 433.673s",
         "OK (skipped=124)"
-      ]
+      ],
+      "baseline_only": true,
+      "not_repeated_for_review_round1": true
     },
     "targeted_tier3": {
       "tests": 3,
@@ -262,7 +267,7 @@
       "skipped": 0
     },
     "original_mono_runtime_fixture": {
-      "output": "runtime assertions=56; steady_idle_frames=20000; steady_busy_frames=20000; steady_heap_delta_bytes=0; runtime/services/GUI untouched\noriginal_mono_runtime_fixture=passed; Unity_engine_started=false\nassembly_loaded=true; game_code_executed=false; Unity_scene_playtest=pending",
+      "output": "runtime assertions=68; steady_idle_frames=20000; steady_busy_frames=20000; download_wait_frames=20000; steady_heap_delta_bytes=0; load_all_calls=0; mid_dispatch_cancel=passed; runtime/services/GUI untouched\noriginal_mono_runtime_fixture=passed; Unity_engine_started=false\nassembly_loaded=true; game_code_executed=false; Unity_scene_playtest=pending",
       "mono": {
         "bytes": 2105928,
         "md5": "92cd70804ffc314248fa075547b6ba9e",
@@ -287,12 +292,12 @@
     "deterministic_recompile": {
       "recompiled_helper": true,
       "assembly_byte_identical": true,
-      "compressed_app_byte_identical": true,
       "candidate": {
-        "bytes": 4065735,
-        "md5": "b43fd5ab35388830b9ddc56f57d1f6e4",
-        "sha256": "e9d0c9329939bbdd7e7b3419d7c11389042a80e3b3b05e8bddb3a63a0fcaa615"
-      }
+        "bytes": 4066073,
+        "md5": "5ada12f156d89bb28891412ca05f7b2b",
+        "sha256": "cc01478d18dcfda5976146af876bbf13723d3acefb7e9a796baf6abf9a22d708"
+      },
+      "compressed_app_byte_identical": true
     },
     "rollback": {
       "byte_identical": true,
@@ -300,12 +305,89 @@
     }
   },
   "public_config": {
-    "staged_checked": 11,
+    "staged_checked": 9,
     "all_tracked_checked": 1579,
     "findings": 0,
     "history_scanned": false
   },
   "runtime_install": false,
   "engine_playtest": "pending after review/merge",
-  "cloud_touched": false
+  "cloud_touched": false,
+  "review_round1": {
+    "reviewed_commit": "cba863a8504a11ad803fc02eb516fb26cec48bba",
+    "previous_candidate": {
+      "bytes": 4065735,
+      "md5": "b43fd5ab35388830b9ddc56f57d1f6e4",
+      "sha256": "e9d0c9329939bbdd7e7b3419d7c11389042a80e3b3b05e8bddb3a63a0fcaa615"
+    },
+    "fixes": [
+      "P1-1",
+      "P2-1",
+      "P2-2",
+      "P2-3",
+      "P3-1",
+      "P3-4"
+    ],
+    "validation": {
+      "tests": 12,
+      "failures": 0,
+      "skipped": 0,
+      "seconds": 4.375,
+      "tier3_tests": 3,
+      "item52_tests": 9,
+      "mono_runtime": {
+        "output": "runtime assertions=68; steady_idle_frames=20000; steady_busy_frames=20000; download_wait_frames=20000; steady_heap_delta_bytes=0; load_all_calls=0; mid_dispatch_cancel=passed; runtime/services/GUI untouched\noriginal_mono_runtime_fixture=passed; Unity_engine_started=false\nassembly_loaded=true; game_code_executed=false; Unity_scene_playtest=pending",
+        "mono": {
+          "bytes": 2105928,
+          "md5": "92cd70804ffc314248fa075547b6ba9e",
+          "sha256": "9cf0a6ef7ae39fa4b8ba0c70f386f61eda449cda1704454536c20524b5a62a66"
+        },
+        "boundary": "production helper with controlled stubs; no Unity engine, client or services started"
+      },
+      "clr": {
+        "assertions": 68,
+        "steady_idle_frames": 20000,
+        "steady_busy_frames": 20000,
+        "download_wait_frames": 20000,
+        "allocated_bytes": 0,
+        "load_all_calls": 0,
+        "mid_dispatch_cancel": "passed"
+      },
+      "original_mono": {
+        "assertions": 68,
+        "download_wait_frames": 20000,
+        "steady_heap_delta_bytes": 0,
+        "load_all_calls": 0,
+        "mid_dispatch_cancel": "passed"
+      },
+      "il_shapes": {
+        "checked_methods": 16,
+        "mutation_rejections": 16
+      },
+      "deterministic_recompile": true,
+      "unrelated_full_suite_rerun": false,
+      "public_config": {
+        "staged_checked": 9,
+        "all_tracked_checked": 1579,
+        "findings": 0,
+        "history_scanned": false
+      },
+      "compressed_app_byte_identical": true
+    },
+    "added_state_bridge": "Loader.oniPerfRequestValid: direct private-field polling without reflection/boxing; original fields preserved",
+    "cache_policy": {
+      "bytes": 67108864,
+      "items": 16,
+      "wire_multiplier": 32,
+      "native_metadata_multiplier": 2,
+      "bgm_min_reservation": 33554432,
+      "other_min_reservation": 16777216,
+      "load_on_release": false,
+      "take_transfers_ownership": true
+    },
+    "prior_artifact_backup": "before-review-r1-deliver-cba863a",
+    "review_status": "pending PM DeepSeek incremental review",
+    "runtime_changed": false,
+    "cloud_touched": false
+  }
 }

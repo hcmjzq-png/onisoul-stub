@@ -16,6 +16,123 @@ public static class PatchPerfTier3
         using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "").ToLowerInvariant();
     }
     static string Json(string value) { return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
+    static MethodDefinition AddStateBridge(ModuleDefinition module) {
+        var loader = module.Types.Single(t => t.FullName == "Loader");
+        if (loader.Methods.Any(m => m.Name == "oniPerfRequestValid")) throw new InvalidDataException("Loader state bridge already exists");
+        var queue = loader.NestedTypes.Single(t => t.Name == "LoadQueue");
+        var bridge = new MethodDefinition("oniPerfRequestValid", MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig, module.TypeSystem.Boolean);
+        bridge.Parameters.Add(new ParameterDefinition("owner", ParameterAttributes.None, loader));
+        bridge.Parameters.Add(new ParameterDefinition("queue", ParameterAttributes.None, module.TypeSystem.Object));
+        loader.Methods.Add(bridge);
+        var il = bridge.Body.GetILProcessor(); var disposed = il.Create(OpCodes.Ldc_I4_0);
+        il.Append(il.Create(OpCodes.Ldarg_0)); il.Append(il.Create(OpCodes.Ldfld, loader.Fields.Single(f => f.Name == "isDispose_")));
+        il.Append(il.Create(OpCodes.Brtrue, disposed)); il.Append(il.Create(OpCodes.Ldarg_1)); il.Append(il.Create(OpCodes.Castclass, queue));
+        il.Append(il.Create(OpCodes.Ldfld, queue.Fields.Single(f => f.Name == "isValid_"))); il.Append(il.Create(OpCodes.Ret));
+        il.Append(disposed); il.Append(il.Create(OpCodes.Ret)); return bridge;
+    }
+    public static void PrepareReference(string input, string output) {
+        if (File.Exists(output)) throw new IOException("Reference output must be new");
+        var resolver=new DefaultAssemblyResolver();resolver.AddSearchDirectory(Path.GetDirectoryName(input));
+        using (var a = AssemblyDefinition.ReadAssembly(input,new ReaderParameters {AssemblyResolver=resolver})) { AddStateBridge(a.MainModule); a.Write(output); }
+    }
+    static bool Whitelisted(MethodDefinition m) {
+        var owner = m.DeclaringType.FullName; var name = m.Name;
+        return owner == "CallbackQueue" && name == "Update" || owner == "Loader" && (name == "process" || name == "cancelAllRequest") ||
+            owner == "AssetCache/Cache" && name == "clear" || owner == "AssetCache" && (name == "getCache" || name == "load") ||
+            owner == "RpcQueue" && name == "dropAllRequests" || owner.StartsWith("StreamingSceneChanger/<_process>") && name == "MoveNext" ||
+            owner.StartsWith("AsyncLoadAsset`1/<load>") && m.Parameters.Count == 2 && m.Parameters[1].ParameterType.FullName == "UnityEngine.AssetBundle" ||
+            owner == "WebApiClient" && new[] {"getDecks","getDeckBonus","getProtectCharacters","getProtectEquips","getCharacterStorageInfo","httpCall","clear"}.Contains(name);
+    }
+    static string Op(Instruction i) {
+        var name = i.OpCode.Name;
+        return i.OpCode.OperandType == OperandType.ShortInlineBrTarget ? name.Substring(0, name.Length - 2) : name;
+    }
+    static string Shape(MethodDefinition method, Instruction i) {
+        string value = Op(i);
+        var member = i.Operand as MemberReference;
+        if (member is TypeReference) return value + "@" + member.FullName;
+        if (member != null) return value + "@" + member.DeclaringType.FullName + "::" + member.Name;
+        if (i.Operand is Instruction) return value + "@" + method.Body.Instructions.IndexOf((Instruction)i.Operand);
+        if (i.Operand is ParameterDefinition) return value + "@" + (((ParameterDefinition)i.Operand).Index + (method.HasThis ? 1 : 0));
+        if (i.Operand is string) return value + "@" + i.Operand;
+        return value;
+    }
+    static void Require(MethodDefinition m, int offset, params string[] expected) {
+        if (m.Body.Instructions.Count < offset + expected.Length) throw new InvalidDataException("IL sequence too short: " + m.FullName);
+        for (int n = 0; n < expected.Length; n++) {
+            string actual = Shape(m, m.Body.Instructions[offset + n]); int star = expected[n].IndexOf('*');
+            bool matches = star < 0 ? actual == expected[n] : actual.StartsWith(expected[n].Substring(0, star)) && actual.EndsWith(expected[n].Substring(star + 1));
+            if (!matches) throw new InvalidDataException("Expected IL sequence changed: " + m.FullName + " at " + (offset + n) + "; expected " + expected[n] + "; actual " + actual);
+        }
+    }
+    // Normalize token references and short branches, but preserve every native
+    // instruction, parameter slot and jump target in bodies with inserted hooks.
+    static string[] Tape(MethodDefinition m, IList<Instruction> instructions, ISet<Instruction> returns) {
+        var indexes = instructions.Select((i,n) => new {i,n}).ToDictionary(x => x.i, x => x.n);
+        return instructions.Select(i => {
+            if (returns != null && returns.Contains(i)) return "ret:";
+            string value = Op(i); object operand = i.Operand;
+            if (operand is Instruction) return value + ":" + indexes[(Instruction)operand];
+            if (operand is Instruction[]) return value + ":" + String.Join(",", ((Instruction[])operand).Select(t => indexes[t]));
+            if (operand is MemberReference) return value + ":" + ((MemberReference)operand).FullName;
+            if (operand is VariableDefinition) return value + ":local" + ((VariableDefinition)operand).Index;
+            if (operand is ParameterDefinition) return value + ":arg" + (((ParameterDefinition)operand).Index + (m.HasThis ? 1 : 0));
+            return value + ":" + Convert.ToString(operand, System.Globalization.CultureInfo.InvariantCulture);
+        }).ToArray();
+    }
+    static void NativeTail(MethodDefinition m, int prefix, string[] expected) {
+        if (!Tape(m, m.Body.Instructions.Skip(prefix).ToList(), null).SequenceEqual(expected)) throw new InvalidDataException("Native tail changed: " + m.FullName);
+    }
+    static void VerifyShapes(Dictionary<string, MethodDefinition> methods, Dictionary<string, string[]> originals) {
+        foreach (var pair in originals) {
+            var m = methods[pair.Key]; string owner = m.DeclaringType.FullName, name = m.Name;
+            if (owner == "CallbackQueue") {
+                Require(m, 0, "ldarg.0","ldfld@CallbackQueue::requests_","ldarg.0","ldfld@CallbackQueue::isRunning_","ldarg.0","ldfld@CallbackQueue::maxRequestPerFrame_","call@OniPerfTier3::Consume","ret");
+                if (m.Body.Instructions.Count != 8) throw new InvalidDataException("Callback Update shape changed");
+            } else if (owner == "Loader" && name == "process") {
+                Require(m,0,"ldarg.0","ldarg.1","call@OniPerfTier3::Download","ret");
+                if (m.Body.Instructions.Count != 4) throw new InvalidDataException("Loader process shape changed");
+            } else if (owner == "AssetCache/Cache") {
+                Require(m,0,"ldarg.0","call@OniPerfTier3::Release","ret");
+                if (m.Body.Instructions.Count != 3) throw new InvalidDataException("Cache clear shape changed");
+            } else if (owner == "AssetCache" && name == "getCache") {
+                var native = new List<Instruction>(); var ret = new HashSet<Instruction>();
+                for (int n=0;n<m.Body.Instructions.Count;n++) {
+                    var i=m.Body.Instructions[n];
+                    if (n+1<m.Body.Instructions.Count && Shape(m,m.Body.Instructions[n+1])=="call@OniPerfTier3::Reuse") {
+                        Require(m,n,"ldarg.2","call@OniPerfTier3::Reuse","ret");native.Add(i);ret.Add(i);n+=2;
+                    } else native.Add(i);
+                }
+                if (ret.Count==0 || !Tape(m,native,ret).SequenceEqual(pair.Value)) throw new InvalidDataException("Cache get/Take suffix shape changed");
+            } else if (owner.StartsWith("AsyncLoadAsset`1/")) {
+                Require(m,0,"ldarg.2","brtrue@7","ldarg.0","ldfld@*::callback","ldnull","callvirt@AsyncLoadAssetHolder/Callback::Invoke","ret");
+                NativeTail(m,7,pair.Value);
+            } else if (owner.StartsWith("StreamingSceneChanger/")) {
+                var rows=m.Body.Instructions;var collect=rows.Where(i=>Shape(m,i)=="call@OniPerfTier3::CollectPressure").ToArray();
+                if (collect.Length!=1 || rows.Any(i => (i.Operand as MethodReference)!=null && ((MethodReference)i.Operand).DeclaringType.FullName=="System.GC")) throw new InvalidDataException("Scene GC expected sequence changed");
+                var async=rows.Single(i=>Shape(m,i)=="call@UnityEngine.Application::LoadLevelAsync");
+                var sync=rows.Single(i=>Shape(m,i)=="call@UnityEngine.Application::LoadLevel");
+                int syncIndex=rows.IndexOf(sync);bool found=false;
+                for(int n=0;n+2<syncIndex;n++) if(Op(rows[n])=="pop" && Op(rows[n+1])=="ldc.i4.1" && Op(rows[n+2])=="brtrue") {
+                    var target=rows[n+2].Operand as Instruction;int start=rows.IndexOf(target);
+                    if(start>syncIndex && start<=rows.IndexOf(async)) found=true;
+                }
+                if(!found || rows.Count!=pair.Value.Length+1 || rows.Count(i=>Shape(m,i)=="call@UnityEngine.Resources::UnloadUnusedAssets")!=1) throw new InvalidDataException("Scene async expected sequence changed");
+            } else if(owner=="WebApiClient" && name!="httpCall" && name!="clear") {
+                var api=new Dictionary<string,string>{{"getDecks","deck/getDecks"},{"getDeckBonus","deck/getDeckBonus"},{"getProtectCharacters","deck/getProtectedCharacterIds"},{"getProtectEquips","deck/getProtectedEquipIds"},{"getCharacterStorageInfo","deck/getCharacterStoreInfo"}}[name];
+                Require(m,0,"ldarg.0","ldstr@"+api,"ldarg.1","call@OniPerfTier3::Read","starg@1","ldarg.1","brtrue@8","ret");NativeTail(m,8,pair.Value);
+            } else {
+                string hook=owner=="Loader" ? "CancelDownloads" : owner=="AssetCache" ? "Acquire" : owner=="WebApiClient" && name=="httpCall" ? "RpcBoundary" : "CancelReads";
+                int prefix=hook=="CancelReads" ? 1:2;
+                if(prefix==1) Require(m,0,"call@OniPerfTier3::"+hook);
+                else Require(m,0,hook=="CancelDownloads" ? "ldarg.0":hook=="Acquire" ? "ldarg.3":"ldarg.1","call@OniPerfTier3::"+hook);
+                NativeTail(m,prefix,pair.Value);
+            }
+        }
+        var bridge=methods.Values.Single(m=>m.DeclaringType.FullName=="Loader" && m.Name=="oniPerfRequestValid");
+        Require(bridge,0,"ldarg.0","ldfld@Loader::isDispose_","brtrue@7","ldarg.1","castclass@Loader/LoadQueue","ldfld@Loader/LoadQueue::isValid_","ret","ldc.i4.0","ret");
+        if(bridge.Body.Instructions.Count!=9) throw new InvalidDataException("Loader field bridge shape changed");
+    }
     public static void Audit(string beforePath, string afterPath, string proofPath) {
         if (File.Exists(proofPath)) throw new IOException("Proof output must be new");
         using (var before = AssemblyDefinition.ReadAssembly(beforePath)) using (var after = AssemblyDefinition.ReadAssembly(afterPath)) {
@@ -48,9 +165,12 @@ public static class PatchPerfTier3
             foreach (var name in new[] { "oniDispatchRecoverable25", "oniMissionOverflow25" })
                 if (!types.Values.SelectMany(t => t.Methods).Any(m => m.Name == name)) throw new InvalidDataException("Missing Wave4 helper");
             var before = types.Values.SelectMany(t => t.Methods).ToDictionary(m => m.FullName, ClientIlSupport.Fingerprint);
+            var originals = types.Values.SelectMany(t => t.Methods).Where(Whitelisted).ToDictionary(m=>m.FullName,m=>Tape(m,m.Body.Instructions.ToList(),null));
+            if(originals.Count!=16) throw new InvalidDataException("Require exactly sixteen original whitelist methods");
             var references = module.AssemblyReferences.Select(r => r.FullName).ToArray();
             var fields = types.Values.SelectMany(t => t.Fields).Select(f => f.FullName).ToArray();
             var changed = new HashSet<string>();
+            AddStateBridge(module);
             var helper = ClientIlSupport.ImportHelper(module, AssemblyDefinition.ReadAssembly(helperPath, options), "OniPerfTier3");
             Func<string, MethodDefinition> h = name => helper.Methods.Single(m => m.Name == name);
             Action<MethodDefinition> mark = m => changed.Add(m.FullName);
@@ -139,6 +259,20 @@ public static class PatchPerfTier3
             a.Write(output);
             using (var read = AssemblyDefinition.ReadAssembly(output, options)) {
                 var methods = read.MainModule.Types.SelectMany(All).SelectMany(t => t.Methods).ToDictionary(m => m.FullName);
+                if(!changed.SetEquals(originals.Keys)) throw new InvalidDataException("Whitelist differs from sixteen expected methods");
+                VerifyShapes(methods,originals);
+                int rejected=0;
+                foreach(var name in originals.Keys) {
+                    var method=methods[name];var instruction=method.DeclaringType.FullName.StartsWith("StreamingSceneChanger/")
+                        ? method.Body.Instructions.Single(i=>Shape(method,i)=="call@OniPerfTier3::CollectPressure") : method.Body.Instructions[0];
+                    var opcode=instruction.OpCode;var operand=instruction.Operand;
+                    try {
+                        instruction.OpCode=OpCodes.Nop;instruction.Operand=null;
+                        try { VerifyShapes(methods,originals); }
+                        catch(InvalidDataException) { rejected++; }
+                    } finally { instruction.OpCode=opcode;instruction.Operand=operand; }
+                }
+                if(rejected!=16) throw new InvalidDataException("Expected IL assertions failed to reject all sixteen mutations");
                 foreach (var pair in before) if (!changed.Contains(pair.Key) && (!methods.ContainsKey(pair.Key) || ClientIlSupport.Fingerprint(methods[pair.Key]) != pair.Value))
                     throw new InvalidDataException("Non-whitelisted method changed: " + pair.Key);
                 if (!references.SequenceEqual(read.MainModule.AssemblyReferences.Select(r => r.FullName))) throw new InvalidDataException("Assembly references changed");
@@ -148,7 +282,7 @@ public static class PatchPerfTier3
                         if (i.Operand is MethodReference && ((MethodReference)i.Operand).Resolve() == null) throw new InvalidDataException("Unresolved method: " + i.Operand);
                         if (i.Operand is FieldReference && ((FieldReference)i.Operand).Resolve() == null) throw new InvalidDataException("Unresolved field: " + i.Operand);
                     }
-                var proof = new StringBuilder("{\"preserved_methods\":").Append(before.Count - changed.Count).Append(",\"wave4_preserved\":true,\"item52_preserved\":true,\"changes\":[");
+                var proof = new StringBuilder("{\"preserved_methods\":").Append(before.Count - changed.Count).Append(",\"shape_checked_methods\":16,\"shape_mutation_rejections\":16,\"added_state_bridge\":\"Loader.oniPerfRequestValid\",\"wave4_preserved\":true,\"item52_preserved\":true,\"changes\":[");
                 bool comma = false;
                 foreach (var name in changed.OrderBy(s => s)) {
                     if (comma) proof.Append(','); comma = true;

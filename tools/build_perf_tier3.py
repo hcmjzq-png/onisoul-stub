@@ -28,6 +28,11 @@ def tier(app: Path, cecil: Path, references: Path, csc: Path, mono: Path, output
     with TemporaryDirectory(prefix='oni-tier3-build-') as temporary:
         folder = Path(temporary)
         references_to(folder, references, entries)
+        original=folder/'item52.original.dll';original.write_bytes(entries['Assembly-CSharp.dll'])
+        prepared=folder/'prepared-reference.dll'
+        run(['powershell','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',Path(__file__).with_name('patch_perf_tier3.ps1'),
+            '-PrepareReference','-Original',original,'-Output',prepared,'-CecilPath',cecil])
+        (folder/'Assembly-CSharp.dll').write_bytes(prepared.read_bytes())
         helper, patched, proof_path = folder/'OniPerfTier3.dll', folder/'patched.dll', folder/'methods.json'
         wave4 = folder/'wave4.dll'; wave4.write_bytes(unpack(baseline)[1]['Assembly-CSharp.dll'])
         layer_proof = folder/'item52-methods.json'
@@ -37,7 +42,7 @@ def tier(app: Path, cecil: Path, references: Path, csc: Path, mono: Path, output
             *('/reference:'+str(folder/name) for name in ('mscorlib.dll', 'System.dll', 'UnityEngine.dll', 'Assembly-CSharp-firstpass.dll', 'Assembly-CSharp.dll')),
             local_source])
         patch_log = run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', Path(__file__).with_name('patch_perf_tier3.ps1'),
-            '-Original', folder/'Assembly-CSharp.dll', '-Output', patched, '-CecilPath', cecil, '-Helper', helper, '-Proof', proof_path,
+            '-Original', original, '-Output', patched, '-CecilPath', cecil, '-Helper', helper, '-Proof', proof_path,
             '-Wave4', wave4, '-LayerProof', layer_proof])
         # Re-import a freshly compiled helper into the same input, without
         # repeating Mono/IL tests, to prove compiler MVIDs/timestamps cannot
@@ -47,11 +52,13 @@ def tier(app: Path, cecil: Path, references: Path, csc: Path, mono: Path, output
             *('/reference:'+str(folder/name) for name in ('mscorlib.dll','System.dll','UnityEngine.dll','Assembly-CSharp-firstpass.dll','Assembly-CSharp.dll')), local_source])
         repeated = folder/'repeated.dll'
         run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', Path(__file__).with_name('patch_perf_tier3.ps1'),
-            '-Original', folder/'Assembly-CSharp.dll', '-Output', repeated, '-CecilPath', cecil, '-Helper', repeat_helper,
+            '-Original', original, '-Output', repeated, '-CecilPath', cecil, '-Helper', repeat_helper,
             '-Proof', folder/'repeat-methods.json', '-Wave4', wave4, '-LayerProof', folder/'repeat-item52.json'])
         if patched.read_bytes() != repeated.read_bytes(): raise ValueError('Tier3 assembly build is not deterministic')
         changed, offset = replace_entry(body, 'Assembly-CSharp.dll', patched.read_bytes())
         candidate = pack_app(source, changed, offset)
+        repeated_body,repeated_offset=replace_entry(body,'Assembly-CSharp.dll',repeated.read_bytes())
+        if candidate!=pack_app(source,repeated_body,repeated_offset): raise ValueError('Tier3 compressed container is not deterministic')
         proof = compare(source, candidate)
         extracted = folder/'candidate.dll'; extracted.write_bytes(unpack(candidate)[1]['Assembly-CSharp.dll'])
         structural = verify_assembly(extracted)
@@ -66,7 +73,7 @@ def tier(app: Path, cecil: Path, references: Path, csc: Path, mono: Path, output
         # verifier separately prepares all its methods with GameObject in Mono.
         tokens = [f'{model.method_token(rid):08x}' for rid, owner, row in model.iter_method_rows()
             if row.Rva and (owner.startswith('OniPerfTier3') or owner in {'CallbackQueue', 'AssetCache/Cache'} and str(row.Name) in {'Update','clear'} or
-                owner=='Loader' and str(row.Name) in {'process','cancelAllRequest'} or owner.startswith('StreamingSceneChanger/<_process>') and str(row.Name)=='MoveNext' or
+                owner=='Loader' and str(row.Name) in {'process','cancelAllRequest','oniPerfRequestValid'} or owner.startswith('StreamingSceneChanger/<_process>') and str(row.Name)=='MoveNext' or
                 owner=='WebApiClient' and str(row.Name) in {'getDecks','getDeckBonus','getProtectCharacters','getProtectEquips','getCharacterStorageInfo','httpCall','clear'} or
                 owner=='RpcQueue' and str(row.Name)=='dropAllRequests' or owner=='AssetCache' and str(row.Name) in {'getCache','load'})]
         probe = folder/'jit.exe'
@@ -108,7 +115,9 @@ def build(app: Path, cecil: Path, references: Path, csc: Path, mono: Path, outpu
                      helpers=['oniDispatchRecoverable25','oniMissionOverflow25'], mono_jit=perf['wave4_mono_jit']),
                 dict(name='Item52', source=item52['source'], candidate=item52['candidate'], preservation=item52['preservation'], jit_methods=item52['jit_methods'], methods=perf['item52_methods']),
                 dict(name='Tier3', source=perf['source'], candidate=perf['candidate'], changes=perf['methods']['changes'],
-                     preserved_methods=perf['methods']['preserved_methods'], wave4_preserved=True, item52_preserved=True)],
+                     preserved_methods=perf['methods']['preserved_methods'], shape_checked_methods=perf['methods']['shape_checked_methods'],
+                     shape_mutation_rejections=perf['methods']['shape_mutation_rejections'], added_state_bridge=perf['methods']['added_state_bridge'],
+                     wave4_preserved=True, item52_preserved=True)],
         zero_conflicts=True, preserved_non_assembly_entries=len(proof['preserved_entries']), deterministic_recompile=perf['deterministic_recompile'],
         original_mono_runtime_fixture=runtime_fixture,
         runtime_playtest='pending after review and merge; no install, client launch, service or cloud mutation')

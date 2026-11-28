@@ -5,7 +5,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 public static class OniPerfTier3
 {
@@ -29,20 +28,26 @@ public static class OniPerfTier3
 
     public sealed class Negative
     {
-        readonly Dictionary<string, float> entries = new Dictionary<string, float>();
-        readonly Queue order = new Queue();
+        sealed class Entry { public string Url; public float Until; }
+        readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
+        readonly Queue<Entry> order = new Queue<Entry>();
         public int Count { get { return entries.Count; } }
         public bool Contains(string url, float now) {
-            float until;
-            if (!entries.TryGetValue(url, out until)) return false;
-            if (now < until) return true;
+            Entry entry;
+            if (!entries.TryGetValue(url, out entry)) return false;
+            if (now < entry.Until) return true;
             entries.Remove(url); return false;
         }
         public void Add(string url, float now) {
             // Queue records are bounded too, including repeated expired keys.
-            if (entries.ContainsKey(url)) return;
-            while (order.Count >= 128) entries.Remove((string)order.Dequeue());
-            entries[url] = now + MissingSeconds; order.Enqueue(url);
+            Entry entry;
+            if (entries.TryGetValue(url, out entry) && now < entry.Until) return;
+            while (order.Count >= 128) {
+                Entry old = order.Dequeue(), current;
+                if (entries.TryGetValue(old.Url, out current) && System.Object.ReferenceEquals(old, current)) entries.Remove(old.Url);
+            }
+            entry = new Entry(); entry.Url = url; entry.Until = now + MissingSeconds;
+            entries[url] = entry; order.Enqueue(entry);
         }
     }
     static readonly Negative missing = new Negative();
@@ -62,7 +67,7 @@ public static class OniPerfTier3
     public sealed class Pool
     {
         public sealed class Entry {
-            public string Key; public AssetBundle Bundle; public Object[] Roots;
+            public string Key; public AssetBundle Bundle;
             public long Bytes; public LinkedListNode<Entry> Node;
         }
         readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
@@ -71,18 +76,20 @@ public static class OniPerfTier3
         public long Bytes { get; private set; }
         public int Count { get { return entries.Count; } }
         public Pool(long bytes, int items) { maxBytes = bytes; maxItems = items; }
-        public AssetBundle Get(string key) {
+        // Ownership transfers before returning, with no eviction window between
+        // getCache and the caller's subsequent AssetCache.load/Acquire.
+        public AssetBundle Take(string key) {
             Entry entry;
             if (!entries.TryGetValue(key, out entry)) return null;
             if (entry.Bundle == null) { Remove(entry, false); return null; }
-            lru.Remove(entry.Node); lru.AddLast(entry.Node); return entry.Bundle;
+            Remove(entry, false); return entry.Bundle;
         }
         public void Acquire(AssetBundle bundle) {
             // Only on asset acquisition, bounded to sixteen entries.
             for (LinkedListNode<Entry> node = lru.First; node != null; node = node.Next)
                 if (node.Value.Bundle == bundle) { Remove(node.Value, false); return; }
         }
-        public bool Put(string key, AssetBundle bundle, Object[] roots, long bytes) {
+        public bool Put(string key, AssetBundle bundle, long bytes) {
             if (bytes <= 0 || bytes > maxBytes || maxItems <= 0) return false;
             Entry old;
             if (entries.TryGetValue(key, out old)) {
@@ -90,19 +97,18 @@ public static class OniPerfTier3
                 Remove(old, true);
             }
             while (lru.Count != 0 && (Bytes + bytes > maxBytes || entries.Count >= maxItems)) Remove(lru.First.Value, true);
-            Entry entry = new Entry(); entry.Key = key; entry.Bundle = bundle; entry.Roots = roots; entry.Bytes = bytes;
+            Entry entry = new Entry(); entry.Key = key; entry.Bundle = bundle; entry.Bytes = bytes;
             entry.Node = lru.AddLast(entry); entries.Add(key, entry); Bytes += bytes; return true;
         }
         void Remove(Entry entry, bool unload) {
             entries.Remove(entry.Key); lru.Remove(entry.Node); Bytes -= entry.Bytes;
             if (unload && entry.Bundle != null) entry.Bundle.Unload(false);
-            entry.Roots = null;
         }
         public void Clear() { while (lru.Count != 0) Remove(lru.First.Value, true); }
     }
     static readonly Pool retained = new Pool(CacheBytes, CacheItems);
     // Weak registration does not keep active bundles or decoded assets alive.
-    sealed class Registration { public WeakReference Bundle; public string Url; public long WireBytes; }
+    sealed class Registration { public WeakReference Bundle; public string Url; public long WireBytes; public bool Bgm; }
     static readonly List<Registration> registrations = new List<Registration>();
     static bool Eligible(string name) {
         if (name.StartsWith("assets/", StringComparison.Ordinal)) name = name.Substring(7);
@@ -119,30 +125,21 @@ public static class OniPerfTier3
         // Bound metadata even for an abnormally large live scene; excess assets
         // simply follow the original unload path.
         if (registrations.Count >= 256) return;
-        Registration r = new Registration(); r.Bundle = new WeakReference(bundle); r.Url = Url(name); r.WireBytes = bytes; registrations.Add(r);
+        Registration r = new Registration(); r.Bundle = new WeakReference(bundle); r.Url = Url(name); r.WireBytes = bytes;
+        r.Bgm = name.StartsWith("bgm/", StringComparison.Ordinal) || name.StartsWith("assets/bgm/", StringComparison.Ordinal) || name.StartsWith("assets2/bgm/", StringComparison.Ordinal);
+        registrations.Add(r);
     }
     public static AssetBundle Reuse(AssetBundle original, string name) {
         if (original != null || !Eligible(name)) return original;
-        return retained.Get(Url(name));
+        return retained.Take(Url(name));
     }
     public static void Acquire(AssetBundle bundle) { if (bundle != null) retained.Acquire(bundle); }
-    public static long Cost(Object[] roots, long bundleBytes) {
-        // Include decoded audio (Vorbis can expand far beyond its wire size),
-        // full RGBA texture/mips and native profiler size. Reject unknown asset
-        // kinds instead of pretending that compressed HTTP bytes bound RAM.
-        long bytes = Math.Max(bundleBytes, 65536);
-        foreach (Object root in roots) {
-            if (root == null) continue;
-            long cost = Profiler.GetRuntimeMemorySize(root);
-            AudioClip audio = root as AudioClip;
-            Texture2D texture = root as Texture2D;
-            if (audio != null) cost = Math.Max(cost, (long)audio.samples * audio.channels * 4);
-            else if (texture != null) cost = Math.Max(cost, (long)texture.width * texture.height * 6);
-            else if (!(root is GameObject) && !(root is Material) && !(root is Mesh) && !(root is Shader) && !(root is TextAsset) && !(root is AnimationClip)) return -1;
-            bytes += Math.Max(cost, 4096) * 2; // native metadata/dependency safety margin
-            if (bytes > CacheBytes) return -1;
-        }
-        return bytes;
+    public static long Reservation(long wireBytes, long nativeBytes, bool bgm) {
+        // Accounting reservations, not decoded-size claims. Never decode or
+        // enumerate assets merely to decide whether a zero-reference bundle fits.
+        if (wireBytes <= 0 || wireBytes > CacheBytes / 32 || nativeBytes < 0 || nativeBytes > CacheBytes / 2) return -1;
+        long bytes = Math.Max(bgm ? 32L * 1024 * 1024 : 16L * 1024 * 1024, Math.Max(wireBytes * 32, nativeBytes * 2));
+        return bytes <= CacheBytes ? bytes : -1;
     }
     public static void Release(AssetCache.Cache cache) {
         AssetBundle bundle = cache.asset_;
@@ -153,11 +150,9 @@ public static class OniPerfTier3
         bool kept = false;
         try {
             if (Profiler.GetTotalReservedMemory() >= 384L * 1024 * 1024) retained.Clear();
-            else if (r != null && r.WireBytes <= 8L * 1024 * 1024) {
-                Object[] roots = bundle.LoadAll();
-                long cost = Cost(roots, Math.Max(r.WireBytes, Profiler.GetRuntimeMemorySize(bundle)));
-                if (Profiler.GetTotalReservedMemory() < 384L * 1024 * 1024) kept = retained.Put(r.Url, bundle, roots, cost);
-                else retained.Clear();
+            else if (r != null) {
+                long cost = Reservation(r.WireBytes, Profiler.GetRuntimeMemorySize(bundle), r.Bgm);
+                kept = retained.Put(r.Url, bundle, cost);
             }
         } catch (Exception e) { Debug.LogWarning("Tier3 cache admission: " + e.Message); }
         if (!kept) bundle.Unload(false);
@@ -171,9 +166,9 @@ public static class OniPerfTier3
 
     sealed class Request {
         public Loader Owner; public object Queue; public string Group, Name, Key;
-        public bool Detached;
+        public bool Detached, Cached;
         public Dictionary<int, Loader.CallbackWWW> Callbacks;
-        public bool Valid { get { return (bool)Field(Queue, "isValid_") && !(bool)Field(Owner, "isDispose_"); } }
+        public bool Valid { get { return Loader.oniPerfRequestValid(Owner, Queue); } }
     }
     sealed class Transfer {
         public readonly List<Request> Requests = new List<Request>();
@@ -200,14 +195,17 @@ public static class OniPerfTier3
             }
         }
         foreach (string key in erase) transfers.Remove(key);
-        ((Hashtable)Field(owner, "loadingTable_")).Clear();
+        ((Hashtable)LoaderTable.GetValue(owner)).Clear();
     }
-    static readonly Dictionary<string, FieldInfo> fields = new Dictionary<string, FieldInfo>();
-    static object Field(object instance, string name) {
-        string key = instance.GetType().FullName + ":" + name; FieldInfo field;
-        if (!fields.TryGetValue(key, out field)) { field = instance.GetType().GetField(name, Hidden); fields.Add(key, field); }
-        return field.GetValue(instance);
-    }
+    // Fixed slots are touched only when a request is registered, never while it
+    // waits. The injected Loader bridge reads the two booleans without boxing.
+    static readonly Type QueueType = typeof(Loader).GetNestedType("LoadQueue", Hidden);
+    static readonly FieldInfo QueueGroup = QueueType.GetField("groupName_", Hidden);
+    static readonly FieldInfo QueueName = QueueType.GetField("name_", Hidden);
+    static readonly FieldInfo QueueCallbacks = QueueType.GetField("callbackList_", Hidden);
+    static readonly FieldInfo QueueCached = QueueType.GetField("isCacheDownLoad_", Hidden);
+    static readonly FieldInfo LoaderTable = typeof(Loader).GetField("loadingTable_", Hidden);
+    static readonly FieldInfo Token = typeof(WebApiClient).GetField("token_", Hidden);
     static bool Notify(Request r, AssetBundle bundle) {
         if (!r.Valid) return false;
         bool delivered = false;
@@ -226,9 +224,10 @@ public static class OniPerfTier3
     }
     public static IEnumerator Download(Loader owner, object queue) {
         Request r = new Request(); r.Owner = owner; r.Queue = queue;
-        r.Group = (string)Field(queue, "groupName_"); r.Name = (string)Field(queue, "name_"); r.Key = r.Group + ":" + r.Name;
-        r.Callbacks = (Dictionary<int, Loader.CallbackWWW>)Field(queue, "callbackList_");
-        Hashtable table = (Hashtable)Field(owner, "loadingTable_"); table[r.Key] = queue; owner.loadCount_++;
+        r.Group = (string)QueueGroup.GetValue(queue); r.Name = (string)QueueName.GetValue(queue); r.Key = r.Group + ":" + r.Name;
+        r.Callbacks = (Dictionary<int, Loader.CallbackWWW>)QueueCallbacks.GetValue(queue);
+        r.Cached = (bool)QueueCached.GetValue(queue);
+        Hashtable table = (Hashtable)LoaderTable.GetValue(owner); table[r.Key] = queue; owner.loadCount_++;
         string url = Url(r.Name); Transfer transfer = null;
         try {
             if (missing.Contains(url, Time.realtimeSinceStartup)) { table.Remove(r.Key); Notify(r, null); yield break; }
@@ -274,7 +273,7 @@ public static class OniPerfTier3
         try {
             Configs config = ServiceLocator<Configs>.Instance;
             for (int attempt = 0; attempt < 5 && transfer.Needed; attempt++) {
-                bool cached = (bool)Field(r.Queue, "isCacheDownLoad_") && !config.IsLocalHostSetting;
+                bool cached = r.Cached && !config.IsLocalHostSetting;
                 transfer.Active = cached ? WWW.LoadFromCacheOrDownload(url, config.RevisionNo) : new WWW(url);
                 WWW www = transfer.Active;
                 float start = Time.realtimeSinceStartup;
@@ -306,7 +305,7 @@ public static class OniPerfTier3
 
     public sealed class Reads
     {
-        sealed class Flight { public string Key; public float Started; public bool Live = true; public readonly List<WebApiClient.Responder> Callbacks = new List<WebApiClient.Responder>(); }
+        sealed class Flight { public string Key; public float Started; public bool Live = true, Dispatching; public readonly List<WebApiClient.Responder> Callbacks = new List<WebApiClient.Responder>(); }
         readonly List<Flight> flights = new List<Flight>();
         int epoch;
         public int Count { get { return flights.Count; } }
@@ -328,12 +327,13 @@ public static class OniPerfTier3
             Flight flight = new Flight(); flight.Key = key; flight.Started = now; flight.Callbacks.Add(callback); flights.Add(flight);
             int generation = epoch;
             return delegate(object result) {
-                if (!flight.Live || generation != epoch) return;
-                flights.Remove(flight); flight.Live = false;
+                if (!flight.Live || flight.Dispatching || generation != epoch) return;
+                flights.Remove(flight); flight.Dispatching = true;
                 WebApiClient.Responder[] callbacks = flight.Callbacks.ToArray(); flight.Callbacks.Clear();
-                foreach (WebApiClient.Responder cb in callbacks) {
+                try { foreach (WebApiClient.Responder cb in callbacks) {
+                    if (!flight.Live || generation != epoch) break;
                     try { cb(Clone(result)); } catch (Exception e) { Debug.LogWarning("Tier3 read callback: " + e.Message); }
-                }
+                } } finally { flight.Live = false; }
             };
         }
         static object Clone(object result) {
@@ -350,7 +350,7 @@ public static class OniPerfTier3
         if (readOwner != owner) { reads.Cancel(); readOwner = owner; }
         // These five native methods have exactly one wire parameter: token.
         // The patcher verifies that shape before inserting this hook.
-        return reads.Join(api, (string)Field(owner, "token_"), callback, Time.realtimeSinceStartup);
+        return reads.Join(api, (string)Token.GetValue(owner), callback, Time.realtimeSinceStartup);
     }
     public static void CancelReads() { reads.Cancel(); }
     public static void RpcBoundary(string api) { if (!Reads.Allowed(api)) reads.Barrier(); }
