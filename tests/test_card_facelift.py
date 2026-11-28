@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageFont
 from tools.card_facelift import bundles, deploy, pilot, render, rollback
+from tools.card_facelift import batch, batch_render
 from tools.card_facelift.grades import digit_box, replace_grade
 from tools.card_facelift.specs import TARGETS
 from tools.card_facelift.templates import mode_pixels
@@ -17,6 +18,122 @@ from tools.legacy_pc_container import pack, unpack
 from tools.port_ps3_lottery_scene import encode
 from tools.port_ps3_quest_scene import serialize
 from tests.test_perf_tier2_media import texture_bundle
+
+
+def test_batch_preserves_native_small_and_detects_art_damage():
+    logical = "chara1_00474_01"
+    source = synthetic_card(pair=True)
+    candidate, _ = bundles.replace_cards(source, logical, {"_1_03": card_pixels()["_1_03"]})
+    assert batch.preservation(source, candidate, logical, ["_1_03"])["native_small_bytes_identical"]
+    header, archive, raw, sf, objects, index = bundles.read_bundle(candidate)
+    mapped = bundles.exports(objects, index.read_typetree())
+    art = mapped[logical+"_3_01"]
+    image = bundles.texture_image(art)
+    image.putpixel((400, 400), (1, 2, 3, 255))
+    dirty = art.save_typetree(bundles.rgba_tree(art.read_typetree(), image, logical+"_3_01"))
+    from tools.port_legacy_media import repack_serialized
+    corrupted = pack(header, archive, repack_serialized(raw, sf, {art.path_id: dirty}), "lzma")
+    with pytest.raises(ValueError, match="untouched object drift|original _3_01"):
+        batch.preservation(source, corrupted, logical, ["_1_03"])
+
+
+@pytest.mark.parametrize("image,expected", [
+    (Image.new("RGBA", (128, 256)), "transparent_or_sparse"),
+    (Image.new("RGBA", (128, 256), (24, 48, 66, 255)), "solid_placeholder"),
+    (Image.new("RGBA", (120, 160), "red"), "bad_dimensions"),
+])
+def test_batch_small_screening(image, expected):
+    assert batch.classify_small(image)["classification"] == expected
+
+
+def test_batch_blocks_transparent_portrait_and_retains_high_helmet():
+    with pytest.raises(ValueError, match="transparent"):
+        batch_render.visible_figure(Image.new("RGBA", (1024, 1024)))
+    art = Image.new("RGBA", (1024, 1024))
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(art)
+    draw.rectangle((350, 80, 650, 950), fill=(100, 110, 120, 255))
+    draw.rectangle((10, 15, 20, 25), fill="white")
+    cleaned, proof = batch_render.visible_figure(art)
+    assert cleaned.getpixel((400, 90))[3] == 255
+    assert cleaned.getpixel((15, 20))[3] == 0
+    assert proof["alpha_bbox"][1] == 80
+
+
+def test_batch_head_prior_ignores_small_gold_accessory():
+    art = Image.new("RGBA", (1024, 1024))
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(art)
+    draw.rectangle((400, 380, 650, 1000), fill=(80, 90, 100, 255))
+    draw.rectangle((480, 450, 580, 550), fill=(220, 170, 120, 255))
+    draw.rectangle((405, 390, 430, 420), fill=(220, 170, 120, 255))
+    spec, _, proof = batch_render.anchors(art, {"logical": "synthetic", "name": "甲", "faction": "human"})
+    face = proof["source_face_box"]
+    assert 500 <= (face[0]+face[2])/2 <= 550
+    assert 470 <= (face[1]+face[3])/2 <= 530
+    assert spec["scale"] <= .57
+
+
+def test_batch_missing_glyph_and_tofu_never_pass(monkeypatch):
+    fonts = [Path("YujiSyuku-Regular.ttf"), Path("MaShanZheng-Regular.ttf")]
+    with pytest.raises(ValueError, match="tofu"):
+        batch.glyph_audit(["□"], fonts)
+    def missing(*_):
+        raise ValueError("font chain lacks original glyph")
+    monkeypatch.setattr(batch, "select_glyph", missing)
+    with pytest.raises(ValueError, match="lacks original glyph"):
+        batch.glyph_audit(["稀"], fonts)
+
+
+def test_batch_long_name_fits_above_grade_badge():
+    from tools.card_facelift.typography import name_layout
+    assert name_layout(5) == (30, 30, 33)
+    step, _, height = name_layout(24)
+    assert 60+23*step+height/2 < 225
+
+
+def test_batch_manifest_hash_paths_and_art_consistency(tmp_path):
+    logical = "chara1_00474_01"
+    source = synthetic_card()
+    path = tmp_path/"source.unity3d"
+    path.write_bytes(source)
+    row = batch.scan_one(("chara/"+bundles.request_file(logical), str(path)))
+    images = card_pixels()
+    candidate, _ = bundles.replace_cards(source, logical, images)
+    destination = tmp_path/"payload"/row["file"]
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(candidate)
+    (tmp_path/"renders").mkdir()
+    for suffix, image in images.items():
+        image.save(tmp_path/"renders"/(logical+suffix+".png"))
+    row.update(priority="P1", name="一", action="dual_v3", changed_suffixes=list(images),
+               bytes=len(candidate), sha256=bundles.sha(candidate), inspection=bundles.inspect_bundle(candidate, logical),
+               render_proof={"glyphs": [{"char": "一", "cmap_and_non_notdef": True}]})
+    assert batch.validate_row(tmp_path, row)["original_art_pixels_identical"]
+    with pytest.raises(ValueError, match="MD5"):
+        batch.validate_row(tmp_path, row | {"file": "chara/wrong.unity3d"})
+    with pytest.raises(ValueError, match="original portrait digest"):
+        batch.validate_row(tmp_path, row | {"art_raw_sha256": "0"*64})
+    with pytest.raises(ValueError, match="hash mismatch"):
+        batch.validate_row(tmp_path, row | {"sha256": "0"*64})
+    row["recipe_fingerprint"] = "same-recipe"
+    batch.write_json(tmp_path/"records"/(logical+".json"), row)
+    with patch("tools.card_facelift.batch_render.render", side_effect=AssertionError("must resume without rendering")):
+        assert batch.build_one((row, str(tmp_path), "same-recipe"))["sha256"] == row["sha256"]
+    with pytest.raises(ValueError, match="resume recipe"):
+        batch.build_one((row, str(tmp_path), "different-recipe"))
+
+
+def test_batch_guard_and_unrelated_directory(tmp_path):
+    source = tmp_path/"source"
+    source.mkdir()
+    with pytest.raises(ValueError, match="overlaps"):
+        batch.guard(source/"stage", [source])
+    unrelated = tmp_path/"unrelated"
+    unrelated.mkdir()
+    (unrelated/"sentinel").write_text("keep")
+    with pytest.raises(ValueError, match="unrelated"):
+        batch.guard(unrelated, [])
 
 
 def index_schema() -> list:

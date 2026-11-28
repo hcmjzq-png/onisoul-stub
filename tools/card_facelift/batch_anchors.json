@@ -1,0 +1,90 @@
+{
+  "chara1_00127_01": {
+    "source_rgba_sha256": "3b104d7fec9e1a04175b4b5769bffa110b4b49ec195f8a9d21c2aa0955de65b6",
+    "face": [
+      478,
+      505,
+      548,
+      568
+    ],
+    "head_top": 440,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_00443_01": {
+    "source_rgba_sha256": "e831913bc773f91ab4e4069c7d3935751b47107857a43dbbf03579384b1726a1",
+    "face": [
+      480,
+      472,
+      548,
+      560
+    ],
+    "head_top": 440,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_00546_01": {
+    "source_rgba_sha256": "1b42954260f5406da9f2170650c217157e35b2c23ce856e75d2d2d927924c07a",
+    "face": [
+      474,
+      466,
+      548,
+      544
+    ],
+    "head_top": 421,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_01008_01": {
+    "source_rgba_sha256": "a4289f78a13acf6f3e4ab7b79e73d24c7f1b7102e373dadb3d6b56e45065ce28",
+    "face": [
+      466,
+      454,
+      532,
+      542
+    ],
+    "head_top": 402,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_01099_01": {
+    "source_rgba_sha256": "8b6a381ad2726c811ea6cb11cbff3d787ddbbe9c2640892e46d0d1bbe50e5cc9",
+    "face": [
+      469,
+      501,
+      543,
+      563
+    ],
+    "head_top": 400,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_01312_01": {
+    "source_rgba_sha256": "b924f1828f7702348225bfcca007203673f27b5a95fd3a23f8301232dc0703ca",
+    "face": [
+      475,
+      442,
+      535,
+      530
+    ],
+    "head_top": 340,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_01604_01": {
+    "source_rgba_sha256": "f6b35c845fdb40b89797606ccc96d3e0404dde99251380aa155d0ff69021e171",
+    "face": [
+      435,
+      498,
+      505,
+      558
+    ],
+    "head_top": 382,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  },
+  "chara1_02010_01": {
+    "source_rgba_sha256": "481745988b900b6682b9b38e47f4373361979824f9dce7f12f57f5844af8a619",
+    "face": [
+      489,
+      470,
+      559,
+      550
+    ],
+    "head_top": 424,
+    "evidence": "Visually measured on original 1024 portrait coordinate-grid contact sheet; offline crop review 2026-11-28"
+  }
+}

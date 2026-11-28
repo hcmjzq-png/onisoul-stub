@@ -124,8 +124,8 @@ def append_v9_objects(raw: bytes, sf, original: dict, replacements: dict[int, by
 
 
 def replace_cards(blob: bytes, logical: str, images: dict[str, Image.Image]) -> tuple[bytes, dict]:
-    if set(images) != {"_1_02", "_1_03"}:
-        raise ValueError("only the two card textures may be changed")
+    if not images or not set(images) <= {"_1_02", "_1_03"}:
+        raise ValueError("only card textures may be changed")
     header, archive, raw, sf, objects, index_obj = read_bundle(blob)
     original_objects = dict(objects)
     baseline = {pid: (o.get_raw_data(), schema_signature(o), o.type.name) for pid, o in objects.items()}
