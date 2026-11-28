@@ -1,4 +1,4 @@
-# Items 67、68｜原服武将固有技、开眼槽与产出考据
+# Items 67、68、70｜原服武将固有技、开眼槽与产出考据
 
 2026-11-28 至 11-29 · S06.5 武将卡技能产出、S08 物语／恶鬼奖励。第三轮累计对齐 **337 个 PC 卡面版本、266 个武将代码、462 对卡面与技能**，涉及 438 个不同技能 ID。其中 **336 个卡面的 526 条卡面–技能–槽位关系** 有出处。人、鬼、幻魔分别覆盖 118、107、112 个卡面版本。第三轮新增 **126 个卡面、172 对卡面与技能、211 条定槽关系**。逐条来源、继承限制和 PC 原表定位见[结构化档案](character_unique_skills_wiki_catalog.json)。
 
@@ -121,3 +121,25 @@ PC 魂签奖表记录奖励项和权重。按该快照，白池 119 奖位中有
 补证来源包括台服奇谭更新、日服精锐巨恶公告、当年日文卡表和日台玩家实录。[内海照日台服表](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=49847) · [日服奇谭表](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=48199) · [百花贰日文卡表](https://web.archive.org/web/20130306112243id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%BC%90) · [百花参日文卡表](https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82) · [日服安国寺惠琼实录](https://onimusya001.blog.fc2.com/blog-entry-208.html) · [直江兼续精锐奖位及招式表](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=62438)
 
 本轮完成 11 张 PC 原表哈希、574 条目录记录、239 处新增奖表引用和 32 组候选的只读一致性校验，并重算槽位与绑定索引。待核实余 **1 条缺槽、32 条未锁双 ID**。验收范围为原表对照和文档归档。
+
+## 第四轮补证
+
+2026-11-29 · Item 70，基于已含 PR #188／#189／#193 的 `main`。新增 **200 个卡面、294 对卡技、266 条定槽**。累计 **537 个卡面、756 对卡技、792 条定槽**。人、鬼、幻魔分别覆盖 183、173、181 个卡面。G2／G4／G6 分别有 301／336／155 条定槽。本轮新增 20 对不可继承的卡面绑定，累计 137 个卡面、160 对绑定。每条关系以当期卡面证据和 PC 的 `inheritFlag` 核对。[结构化档案](character_unique_skills_wiki_catalog.json)
+
+| 产出 | 本轮新增记录 | 已对齐的典型卡面与规则 |
+| --- | ---: | --- |
+| 经典 BP | 118 条定槽 | 奥羽大乱壹／贰 28 条，关东风云 18 条，神乐奉纳 15 条，四国镇魂 26 条，九州降魔 31 条。奥羽贰伊达政宗（00055）为 G6「东北王」。关东成田甲斐（00174）为 G4「结党紫艳刃」及日服 G6「紫樱缭乱」。神乐奉纳日服首周 G4 保底对应毛利元就（02093）、大内义隆（01329）及山中鹿之助（00898）等 15 张牌。九州同三围的立花宗茂（01074）在日服 G6 是「九州岛之一物」，台服 G6 是「刚勇不败」。[奥羽原卡页](https://web.archive.org/web/20130609071317id_/http://members.oni-soul.jp:80/payment/ouuBP/) · [关东日服原卡页](https://web.archive.org/web/20130705020518id_/http://members.oni-soul.jp:80/payment/kantouBP/) · [神乐原卡页](https://web.archive.org/web/20130903221953id_/http://members.oni-soul.jp:80/payment/kaguraBP/) · [神乐首周公告](https://www.4gamer.net/games/150/G015000/20130829008/) · [四国日服原卡页](https://web.archive.org/web/20130528020122id_/http://members.oni-soul.jp:80/payment/shikokuBP/) · [四国台服原卡页](https://web.archive.org/web/20130728224244id_/http://oni.capcom.com.tw:80/payment/shikokuBP/) · [九州日服原卡页](https://web.archive.org/web/20130626234549id_/http://members.oni-soul.jp:80/payment/kyushuBP/) · [九州台服原卡页](https://web.archive.org/web/20130920011741id_/http://oni.capcom.com.tw:80/payment/kyushuBP/) |
+| 联动 BP | 42 条定槽，30 对待定槽 | 卡普空女英雄台服 30 张覆盖三阵营，日服 9 月存档另证 12 条。春丽（01680）G4「气功掌」、狩魔冥（01292）G4「逆转乃鞭」、莉莉丝（01668）G2「愚昧人偶」均不可继承。战国 BASARA 的伊达政宗「TESTAMENT」、真田幸村「热血大喷火」等 30 对均以两地卡页三围和 PC 奖表锁定，卡页没有标开眼级。[女英雄台服原卡页](https://web.archive.org/web/20130831153804id_/http://oni.capcom.com.tw:80/payment/cap_heroines/) · [女英雄日服原卡页](https://web.archive.org/web/20130917112509id_/http://members.oni-soul.jp:80/payment/cap_heroines/) · [BASARA 台服原卡页](https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/) · [BASARA 日服原卡页](https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/) |
+| 幻梦周回／金箱 | 54／26 条定槽产出 | 朝仓小少将（01768）和岩濑御台（01834）等有整套 G2/G4/G6。岩濑御台、高源院、鸿巢御所的三槽保底有独立周回公告。远山夫人周回版（01663）与金箱版（01324）独立核对。丘丘多麻兰（01647）金箱版由公告三围和 PC 金箱奖位锁定，G6 有「兰花妖咲」及「大兰华」候选。金箱公告明确一般卡技能随机。[日服幻梦技能汇表](https://web.archive.org/web/20140223172147id_/http://cog-members.oni-soul.jp:80/sp/information/1392.html) · [日服周回三槽保底](https://web.archive.org/web/20130905113441id_/http://cog-members.oni-soul.jp:80/sp/information/1475.html) · [朝仓小少将周回公告](https://web.archive.org/web/20131118182650id_/http://cog-members.oni-soul.jp:80/sp/information/1803.html) · [金箱三围与奖项](https://www.rmtdream.com/gamenews-1919.html) |
+| 恶鬼罗刹／限定活动 | 7 条定槽 | 枫（01401）G2「铁锁交缚」、鬼小岛弥太郎（01556）G2「壮狂枪」来自当期家宝，均不可继承。白露溪谷区分沿途和通关。高源院鬼阵营版（01378）的 G2「妇女乃连带」来自沿途，幻梦人阵营版使用 01832。通关角色黑木氏用官方原页和 PC 一致的幻魔阵营。天级壹通关岩间小熊（02018）的 G6「一羽流‧熊斩击」为巨恶技，战斗效果含连锁＋1。[恶鬼家宝公告](https://web.archive.org/web/20131118182646id_/http://cog-members.oni-soul.jp:80/sp/information/1800.html) · [白露溪谷原公告](https://web.archive.org/web/20131117075301id_/http://cog-members.oni-soul.jp:80/sp/information/1805.html) · [天级壹原公告](https://web.archive.org/web/20140227064154id_/http://cog-members.oni-soul.jp:80/sp/information/1376.html) |
+| 巨恶排行 | 3 条定槽 | 大菩仁【极】（02046）的「集气炮击」可出现于 G2／G4／G6。2014-05-29 日服排行前三发放该档，单卡实际占几槽和单槽权重待验证。[日服排行公告转载](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=69557) |
+| 阶梯 BP／序列号特典 | 16／3 条定槽产出 | 奈多氏、千叶伊势、芦名八重、岛津于平共八个保底择一槽组。足利小侍从（01938）同三维与同技能也见日服原声 CD 序列号，公告发八张，独立于台服幻梦首层。三个槽已有定槽证据，本轮补齐第二条发卡渠道。[奈多氏阶梯](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=51317) · [千叶伊势／芦名八重阶梯](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=52316) · [岛津于平阶梯](https://forum.gamer.com.tw/Co.php?bsn=22241&sn=53128) · [原声 CD 公告](https://www.4gamer.net/games/150/G015000/20130913077/) |
+
+### 版本分歧与智略门槛
+
+- 风间晶（01540）的「破天 无影踢」在日台两地 BP 原页均为 G4。日服后期玩家记录列 G6，尚缺能判定发行期次、来源与出卡槽的原始证据。另有吉儿等五张女英雄的效果数值在台服卡页与本地快照有差异，档案保留来源与原表读数。奥羽壹伊达爱「报国乃爱【壹】」与森冈信元「反骨乃挽歌【壹】」各有两个同初始效果的 PC ID，暂留待核。[日服发售公告](https://www.4gamer.net/games/150/G015000/20130314048/) · [后期风间晶玩家记录](https://dourakukousuke.blog.fc2.com/blog-entry-142.html) · [奥羽原卡页](https://web.archive.org/web/20130609071317id_/http://members.oni-soul.jp:80/payment/ouuBP/)
+- PC 确实存在固定智略门槛。技能 `skill1_07193_01`「狡谋」的原表条件是 `self / intelligence / value / 30000 / higherEqual`，表示战斗时自身智略达到 **30,000** 才能发动。原 `inheritConditions` 全表所见条件为性别、主家与武将代码。原 BP 奖表可对齐卡面三围与奖位，但其字段未给技能套用的智略门槛。本轮仍缺能证明「初始智略超过某值才可能随卡产出」的史料，目录中的发卡规则保留待验证。[原表字段](table_schema.tsv) · [继承限制](character-inheritance.md)
+
+### 本机一致性校验
+
+对既有 PC 提取全表复算 **11 张核心表哈希、873 条目录记录、6,144 处原表引用、906 处奖位回连、16 个择一槽组和 32 组历史候选**。卡面和技能 ID、显示文案、继承属性、技能进化引用、刷新与已观察槽位索引均通过，**0 冲突、0 悬空 ID**。当前待定槽 31 条，包括新增的 BASARA 30 条及上一轮的恭云院。32 条旧候选保持待核。
