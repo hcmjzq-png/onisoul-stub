@@ -125,6 +125,18 @@ class StoryQuest(PlayerServices):
         if not self.service._unlock_bits(player) & UNLOCK_BITS["unlockQuest"]:
             raise ValueError("quest unlock prerequisites are not satisfied")
 
+    def empty_city_snapshot(self, name: str, params: dict, player: dict) -> bool:
+        # The PC queries these snapshots while entering town, before task 12.
+        if name == "getQuestProgress":
+            allowed = {"token"}
+        elif name == "getQuestCompleteFlags" and params.get("questType") == "story":
+            allowed = {"questType", "token"}
+        else:
+            return False
+        return (params.keys() <= allowed and player.get("entity", {}).get("created")
+                and "adventureV1" not in player and KEY not in player
+                and not self.service._unlock_bits(player) & UNLOCK_BITS["unlockQuest"])
+
     def call(self, api: str, name: str, params: dict, session: dict | None, previous: Callable) -> dict:
         actor = self.service._player_id(session)
         if not actor:
@@ -136,6 +148,8 @@ class StoryQuest(PlayerServices):
                 self.location(params)
             if name in READS or name == "getAutoStep":
                 player = self.read_load(actor)
+                if self.empty_city_snapshot(name, params, player):
+                    return response_shapes.success(api)
                 tutorial_read = (name in {"getQuestProgress", "getQuestEncount"}
                     and params.get("questId", 0) == 0 and self.pending_tutorial(player))
                 if tutorial_read:
