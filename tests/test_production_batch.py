@@ -14,6 +14,8 @@ FORESTRY = "building200_039_01_01_1_1"
 FIELD = "building200_041_01_01_1_1"
 WOOD_RECIPE = "product060_012_01_01_1_1"
 FIELD_RECIPE = "product060_023_01_01_1_1"
+NORMAL_FIELD_RECIPE = "product060_001_01_01_1_1"
+PRODUCTS = "politic/building/getProductsByBuilding"
 
 
 class ProductionBatchTest(ResourceProductionCase):
@@ -86,6 +88,60 @@ class ProductionBatchTest(ResourceProductionCase):
                 player["resources"][field]["amount"] = amount
             self.save(player)
             self.fails(BULK, buildingIds=[1, 2], productIds=[FURNITURE, FURNITURE])
+
+    def test_field_batch_uses_the_same_availability_as_the_ordinary_recipe_picker(self):
+        player = self.place_many([FIELD, FIELD, FORESTRY])
+        player["missions"].pop("5")
+        self.save(player)
+        accepted = self.call("politic/mission/changeState", missionIds=["po_mission_00005"], states=["accepted"])
+        self.assertTrue(accepted["succeeded"], accepted)
+        self.assertEqual(set(self.call(PRODUCTS, buildingId=1)["products"]), {FIELD_RECIPE})
+        self.fails(BULK, buildingIds=[3, 1], productIds=[WOOD_RECIPE, NORMAL_FIELD_RECIPE])
+        self.fails(BULK, buildingIds=[1, 2], productIds=[FIELD_RECIPE, FIELD_RECIPE])
+        self.assertTrue(self.call(START, buildingId=1, productId=FIELD_RECIPE)["succeeded"])
+        self.assertEqual(self.call(PRODUCTS, buildingId=2)["products"], {})
+        self.fails(BULK, buildingIds=[2], productIds=[FIELD_RECIPE])
+        self.fails(BULK, buildingIds=[2], productIds=[NORMAL_FIELD_RECIPE])
+        self.now += 10
+        self.assertTrue(self.call(HARVEST, buildingIds=[1])["succeeded"])
+        self.assertTrue(self.saved()["fieldLessonHarvested"])
+        self.assertIn(NORMAL_FIELD_RECIPE, self.call(PRODUCTS, buildingId=2)["products"])
+        self.fails(BULK, buildingIds=[3, 2], productIds=[WOOD_RECIPE, FIELD_RECIPE])
+
+        before = self.saved()
+        result = self.call(BULK, buildingIds=[1, 2, 3],
+                           productIds=[NORMAL_FIELD_RECIPE, NORMAL_FIELD_RECIPE, WOOD_RECIPE])
+        self.assertTrue(result["succeeded"], result)
+        self.assertEqual(set(result["producings"]), {"1", "2", "3"})
+        active = self.saved()
+        self.assertEqual(active["actionPoints"]["politicPoint"]["point"],
+                         before["actionPoints"]["politicPoint"]["point"] - 3)
+        costs = {}
+        for key, task in result["producings"].items():
+            self.assertEqual(task["dueTime"] - task["createdTime"], 900)
+            self.assertEqual(active["buildings"][key]["durability"], before["buildings"][key]["durability"])
+            product = TABLES["product"][task["productId"]]
+            for resource, amount in zip(product["costTypes"], product["costAmounts"]):
+                costs[resource] = costs.get(resource, 0) + amount
+        for resource, amount in costs.items():
+            self.assertEqual(active["resources"][resource]["amount"], before["resources"][resource]["amount"] - amount)
+        self.fails(BULK, buildingIds=[1, 2], productIds=[NORMAL_FIELD_RECIPE] * 2)
+
+    def test_normal_field_batch_rejects_unavailable_last_instance_or_cost(self):
+        baseline = self.place_many([FIELD, FIELD])
+        product = TABLES["product"][NORMAL_FIELD_RECIPE]
+        resource, amount = next((key, cost) for key, cost in zip(product["costTypes"], product["costAmounts"]) if cost)
+        for change in (
+            lambda p: p["buildings"]["2"].update(durability=0),
+            lambda p: p["buildings"]["2"].update(status="building"),
+            lambda p: p["buildings"]["2"].update(deployedMapKey="none"),
+            lambda p: p["actionPoints"]["politicPoint"].update(point=1),
+            lambda p: p["resources"][resource].update(amount=amount),
+        ):
+            player = copy.deepcopy(baseline)
+            change(player)
+            self.save(player)
+            self.fails(BULK, buildingIds=[1, 2], productIds=[NORMAL_FIELD_RECIPE] * 2)
 
     def test_early_or_corrupt_last_task_keeps_all_rewards_and_points(self):
         self.place_many([FORESTRY, FURNITURE])
