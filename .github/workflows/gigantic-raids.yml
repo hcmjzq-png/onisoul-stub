@@ -1,0 +1,30 @@
+name: Gigantic raid server
+
+on:
+  pull_request:
+    paths:
+      - 'app/business/gigantic_*.py'
+      - 'app/business/local_gigantic_schedule.py'
+      - 'tests/test_gigantic*.py'
+      - 'tests/test_local_gigantic_schedule.py'
+      - 'tests/test_audit_batch3_gigantic.py'
+      - 'tests/test_portal_gigantic.py'
+      - '.github/workflows/gigantic-raids.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gigantic-raid-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -r requirements-portal-test.txt pytest
+      - run: >-
+          python -m pytest -q tests/test_gigantic_raids.py tests/test_gigantic_schedule.py
+          tests/test_local_gigantic_schedule.py tests/test_gigantic_settlement.py
+          tests/test_gigantic_compat_envelope.py tests/test_audit_batch3_gigantic.py
+          tests/test_portal_gigantic.py

@@ -14,6 +14,7 @@ from app.business.gigantic_eligibility import REQUIRED, POLICY
 from app.business.gigantic_raids import ENTRY, EXECUTE, EVENT_RESULT, KEY, LEDGER
 from app.business.local_gigantic_schedule import LocalGiganticSchedule
 from app.business.mission_chain import MissionChain, UNLOCK_BITS
+from app.business.registry import Registry
 from tests import test_gigantic_raids as fixture
 
 
@@ -64,6 +65,13 @@ class LocalScheduleTests(TestCase):
         self.missions()
         event = self.control("start")["eventId"]
         before = deepcopy((self.f.rows, self.f.records))
+        registry = Registry()
+        self.f.giant.register(registry)
+        code, status = registry.dispatch("common/getEventStatuses",
+            {"unlockBits": UNLOCK_BITS["unlockFull"]}, {"playerId": "alice"})
+        self.assertEqual(code, 200)
+        self.assertTrue(status["succeeded"])
+        self.assertNotIn("giganticRaidBoss", status)
         refused = self.f.call(self.f.giant.enter, {"eventId": event, "unlockBits": UNLOCK_BITS["unlockFull"]}, api=ENTRY)
         self.assertFalse(refused["succeeded"])
         self.assertEqual((self.f.rows, self.f.records), before)
@@ -82,6 +90,7 @@ class LocalScheduleTests(TestCase):
         self.missions(REQUIRED & ~UNLOCK_BITS["unlockDeck"])
         self.f.rows["alice"]["missions"]["13"] = "C"
         self.control("start")
+        self.assertNotIn("giganticRaidBoss", self.f.call(self.f.giant.statuses))
         self.assertFalse(self.f.call(self.f.giant.enter, api=ENTRY)["succeeded"])
         self.assertNotIn("eligibility", self.f.rows["alice"].get(LEDGER, {}))
         self.control("end")
@@ -96,18 +105,28 @@ class LocalScheduleTests(TestCase):
         player["missions"]["13"] = "C"
         bit = UNLOCK_BITS["unlockGiganticRaidBoss"]
         self.assertFalse(self.f.service._unlock_bits(player) & bit)
-        self.f.call(self.f.giant.statuses)
+        self.assertNotIn("giganticRaidBoss", self.f.call(self.f.giant.statuses))
         self.assertFalse(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
         event = self.control("start")["eventId"]
         before = deepcopy((self.f.rows, self.f.records))
-        self.f.call(self.f.giant.statuses)
+        status = self.f.call(self.f.giant.statuses)["giganticRaidBoss"]
+        self.assertEqual((status["status"], status["isEntry"], status["eventId"]), ("open", False, event))
         self.assertEqual((self.f.rows, self.f.records), before)
         self.assertFalse(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
         self.f.enter()  # eligibility is committed only by the admission command
+        self.assertTrue(self.f.call(self.f.giant.statuses)["giganticRaidBoss"]["isEntry"])
         self.assertTrue(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
         self.assertEqual(self.f.rows["alice"][LEDGER]["eligibility"][event]["source"], "server-compatibility")
         self.f.rows["alice"]["missions"]["13"] = "L"
         self.assertFalse(self.f.service._unlock_bits(self.f.rows["alice"]) & bit)
+
+    def test_original_gigantic_unlock_allows_first_entry_without_compatibility_proof(self):
+        self.missions()
+        self.f.rows["alice"]["missions"]["503"] = "C"
+        self.control("start")
+        self.assertFalse(self.f.call(self.f.giant.statuses)["giganticRaidBoss"]["isEntry"])
+        self.f.enter()
+        self.assertNotIn("eligibility", self.f.rows["alice"][LEDGER])
 
     def test_end_racing_attack_serializes_score_and_receipt_together(self):
         lock, barrier = RLock(), Barrier(2)
