@@ -11,6 +11,14 @@ from tools.card_facelift.specs import COLORS
 K = 6
 
 
+def name_layout(length: int) -> tuple[float, float, float]:
+    """Retain pilot metrics through six glyphs; fit long names above the badge."""
+    if length < 1:
+        raise ValueError("empty card name")
+    step = min(30., 150./max(length-1, 1))
+    return step, min(30., step), min(33., step+3)
+
+
 def dilate(mask: Image.Image, radius: float) -> Image.Image:
     r = max(0, round(radius*K))
     if not r:
@@ -27,16 +35,22 @@ def layer(color: tuple, alpha: Image.Image) -> Image.Image:
 def brush_name(name: str, fonts: list[Path]) -> tuple[Image.Image, Image.Image, list[dict]]:
     mask = Image.new("L", (180*K, 240*K))
     size = 34 if len(name) == 5 else 34.5
+    step, max_width, max_height = name_layout(len(name))
     proof = []
     for i, char in enumerate(name):
         path = select_glyph(fonts, char)
+        if char.isspace():
+            proof.append(dict(char=char, font=path.name, cmap_and_non_notdef=True))
+            continue
         tmp = Image.new("L", (85*K, 85*K))
         ImageDraw.Draw(tmp).text((8*K, 4*K), char, font=ImageFont.truetype(str(path), round(size*K)), fill=255)
+        if tmp.getbbox() is None:
+            raise ValueError("empty rendered glyph: "+char)
         glyph = tmp.crop(tmp.getbbox())
-        ratio = min(1, 30*K/glyph.width, 33*K/glyph.height)
+        ratio = min(1, max_width*K/glyph.width, max_height*K/glyph.height)
         glyph = glyph.resize((round(glyph.width*ratio), round(glyph.height*ratio)), Image.Resampling.LANCZOS)
         glyph = dilate(glyph, .30 if path == fonts[0] else .10)
-        cx, cy = 21.3*K, (60+i*30)*K
+        cx, cy = 21.3*K, (60+i*step)*K
         mask.paste(glyph, (round(cx-glyph.width/2), round(cy-glyph.height/2)), glyph)
         proof.append(dict(char=char, font=path.name, cmap_and_non_notdef=True))
     outline = dilate(mask, 1.75)
@@ -49,7 +63,7 @@ def brush_name(name: str, fonts: list[Path]) -> tuple[Image.Image, Image.Image, 
 
 def ink_wash(spec: dict, native_brush: Image.Image) -> Image.Image:
     """Input is eff3_100001 crop [192,294,505,402], never a synthetic ellipse."""
-    end = 60+(len(spec["name"])-1)*30
+    end = 60+(len(spec["name"])-1)*name_layout(len(spec["name"]))[0]
     width, height = 43, 198
     raw = native_brush.getchannel("A").transpose(Image.Transpose.ROTATE_270).resize(
         (width*K, height*K), Image.Resampling.LANCZOS)
