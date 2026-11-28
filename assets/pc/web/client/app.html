@@ -9,7 +9,7 @@
 		<script type="text/javascript" src="js/jquery.cookie.js"></script>
 		<script type="text/javascript" src="js/login.js?r=30662"></script>
 		<!-- for ranking window and the others -->
-		<LINK href="app.css?r=30662" rel="stylesheet" type="text/css">
+		<LINK href="app.css?r=item52-v1" rel="stylesheet" type="text/css">
 
 		<script type="text/javascript">
 		<!--
@@ -71,7 +71,8 @@
 		-->
 		</script>
 		<script type="text/javascript" src="js/social.js?r=30662"></script>
-		<script type="text/javascript" src="js/unityProxy.js?r=30662"></script>
+		<script type="text/javascript" src="js/viewport.js?r=item52-v1"></script>
+		<script type="text/javascript" src="js/unityProxy.js?r=item52-v1"></script>
 		<script type="text/javascript" src="js/commontool.js?r=30662"></script>
 		<script type="text/javascript" src="js/app.js?r=30662"></script>
 		<script type="text/javascript">
@@ -86,7 +87,8 @@
 					progressbarimage: "img/progressBar.png",
 					progressframeimage: "img/progressFrame.png"
 				};
-				unityObject.embedUnity("unityPlayer", "app.unity3d?revision=" + ONI_SOUL_REVISION, 1280, 720, params, null, callback );
+				var viewport = oniViewport.size();
+				unityObject.embedUnity("unityPlayer", "app.unity3d?layout=item52-v1&revision=" + ONI_SOUL_REVISION, viewport.width, viewport.height, params, null, function () { callback(); oniViewport.fit(); } );
 
 			}
 		-->
@@ -105,9 +107,11 @@
 		object, embed {
 			outline: 0;
 		}
+		html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: #000; overflow: hidden; }
+		#unityPlayer object, #unityPlayer embed { display: block; }
 		body {
 			font-family: 'ＭＳ Ｐゴシック', Osaka, 'MS PGothic', Helvetica, Verdana, Arial, sans-serif;
-			background:url(img/bg_body.jpg) #000 no-repeat center top;
+			background: #000;
 			color: white;
 			text-align: center;
 		}
@@ -118,6 +122,7 @@
 			color: #bfbfbf;
 		}
 		p.header {
+			display: none; margin: 0; padding: 0; height: 0;
 			font-size: small;
 		}
 		p.header span {
@@ -127,8 +132,9 @@
 			font-size: x-small;
 		}
 		div.content {
-			margin: auto;
-			width: 1280px;
+			position: relative;
+			margin: 0; padding: 0;
+			width: 100%; height: 100%;
 		}
 		div.missing {
 			margin: auto;
@@ -146,8 +152,8 @@
 		}
 		div#unityPlayer {
 			cursor: default;
-			height: 720px;
-			width: 1280px;
+			height: 100%;
+			width: 100%;
 		}
 		-->
 		</style>

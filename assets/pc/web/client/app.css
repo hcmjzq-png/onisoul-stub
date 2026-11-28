@@ -1,93 +1,103 @@
-﻿#ranking_frame {
+#ranking_frame {
 	position:		absolute;
 	width:			800px;
 	height:			680px;
-	top:			20px;
-	left:			240px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -400px;
+	margin-top: -340px;
 }
-
 #onikuzi_frame {
 	position:		absolute;
 	width:			870px;
 	height:			720px;
-	top:			0px;
-	left:			210px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -435px;
+	margin-top: -360px;
 }
-
 #booster_frame {
 	position:		absolute;
 	width:			880px;
 	height:			720px;
-	top:			0px;
-	left:			210px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -440px;
+	margin-top: -360px;
 }
-
 #reward_frame {
 	position:		absolute;
 	width:			780px;
 	height:			720px;
-	top:			0px;
-	left:			210px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -390px;
+	margin-top: -360px;
 }
-
 #treasure_frame {
 	position:		absolute;
 	width:			760px;
 	height:			640px;
-	top:			40px;
-	left:			260px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -380px;
+	margin-top: -320px;
 }
-
 #mail_frame {
 	position:		absolute;
 	width:			830px;
 	height:			535px;
-	top:			0px;
-	left:			210px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -415px;
+	margin-top: -267.5px;
 }
-
 #mailbox_frame {
 	position:		absolute;
 	width:			1090px;
 	height:			650px;
-	top:			35px;
-	left:			95px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -545px;
+	margin-top: -325px;
 }
-
 #title_frame {
 	position:		absolute;
 	width:			720px;
 	height:			480px;
-	left:			280px;
-	top:			120px;
+	left: 50%;
+	top: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -360px;
+	margin-top: -240px;
 }
-
 #strategyMatch_frame {
 	position:		absolute;
 	width:			800px;
 	height:			680px;
-	top:			20px;
-	left:			240px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -400px;
+	margin-top: -340px;
 }
-
 #siege_frame {
 	position:		absolute;
 	width:			800px;
 	height:			680px;
-	top:			20px;
-	left:			240px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -400px;
+	margin-top: -340px;
 }
-
 #bbs_frame {
 	position:	absolute;
 	width:		100%;
@@ -96,58 +106,63 @@
 	left:		0px;
 	border:		hidden 0px #000000;
 }
-
 #strategy_frame {
 	position:		absolute;
 	width:			840px;
 	height:			680px;
-	top:			20px;
-	left:			240px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -420px;
+	margin-top: -340px;
 }
-
 #_frame {
 	position:		absolute;
 	width:			800px;
 	height:			680px;
-	align:			left;
-	top:			20px;
-	left:			240px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -400px;
+	margin-top: -340px;
 }
-
 #inbox_frame {
 	position:		absolute;
 	width:			1100px;
 	height:			700px;
-	top:			10px;
-	left:			90px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -550px;
+	margin-top: -350px;
 }
-
 #result_frame {
 	position:		absolute;
 	width:			772px;
 	height:			700px;
-	top:			10px;
-	left:			265px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -386px;
+	margin-top: -350px;
 }
-
 #siegeResult_frame {
 	position:		absolute;
 	width:			750px;
 	height:			720px;
-	top:			0px;
-	left:			265px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -375px;
+	margin-top: -360px;
 }
-
 #chatConfirm_frame {
 	position:		absolute;
 	width:			1280px;
 	height:			720px;
-	top:			0px;
-	left:			0px;
+	top: 50%;
+	left: 50%;
 	border:			hidden 0px #000000;
+	margin-left: -640px;
+	margin-top: -360px;
 }
