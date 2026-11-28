@@ -1,0 +1,22 @@
+{
+  "logical": "chara1_01566_01",
+  "files_examined": 97350,
+  "zip_archives_examined": 29,
+  "search_errors": 0,
+  "roots": [
+    "<art-archive>/oni-soul",
+    "<downloads>/鬼武者魂台服最后的告别",
+    "<analysis>",
+    "<workspace>/work"
+  ],
+  "verified_real_art_sources": [],
+  "historical_compatibility_evidence": {
+    "manifest": "<analysis>/gacha-raid-media-review-20261127/gacha-raid-media-manifest.json",
+    "file_sha256": "8e6ee4ed9bead5ec72c53c918bdf07f0c7769c34ad1d14a81b311309360336bf",
+    "classification": "visual_fallback",
+    "visual_inspection": "COMPAT text placeholder; ORIGINAL ART UNAVAILABLE"
+  },
+  "substitute_01561_used": false,
+  "conclusion": "指定目录及归档索引未找到可核验真原图；历史兼容占位包已排除，匿名截图尚不能逐张认定全机绝无原图。建议由 PM 使用内置生图模型绘制战国漆器金杯底图后再套 v3 工艺，并标注兼容派生。",
+  "limitation": "Unlabelled screenshots cannot be identified by a filename search; no false universal absence claim."
+}
