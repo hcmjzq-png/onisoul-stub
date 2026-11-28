@@ -20,6 +20,7 @@ from app.business.raid_settlement import (ARCHIVE_TRIGGER, RECEIPT_KEEP, RECEIPT
 from app.business.reward_delivery import grant_or_parcel
 from app.state.transactions import _keys
 from tests.test_raid_gameplay import Raids, player, request
+from tests.test_audit_batch1_gacha_evo import small_catalog
 
 
 def stamp(value):
@@ -43,13 +44,14 @@ class RaidSettlementTests(TestCase):
         self.records = {RANK_KEY: None}
         self.lock, self.capacity, self.fail_commit, self.lose_ack = RLock(), 1000, None, None
         self.tables = source_tables()
+        self.skill_tables = small_catalog().tables
         self.service = SimpleNamespace(_player_id=lambda s: (s or {}).get("playerId"),
             _prepare_state=lambda p, pid: deepcopy(p),
             _failure=lambda api, message, **kw: {"errorReason": message, **kw.get("payload", {})},
             catalog=SimpleNamespace(load=lambda name: {"soul_limit": {"value": 60000}}
-                                    if name == "defines" else self.tables.get(name, {})),
-            _possession_limits=lambda p: {"character": {"result": self.capacity}},
-            _new_character=GameplayService._new_character)
+                                    if name == "defines" else self.skill_tables.get(name, self.tables.get(name, {}))),
+            _possession_limits=lambda p: {"character": {"result": self.capacity}})
+        self.service._new_character = GameplayService._new_character.__get__(self.service)
         self.raid = FixRaids(self.service, clock=lambda: self.now, atomic=self.atomic)
         self.raid.ranking_reader = lambda: deepcopy(self.records[RANK_KEY])
         self.settlement = RaidSettlement(self.raid)
@@ -468,7 +470,7 @@ class RaidSettlementTests(TestCase):
 
     def test_ranking_delivery_is_self_contained_without_external_reward_tables(self):
         self.score("owner", 100)
-        self.service.catalog.load = lambda name: {}
+        self.service.catalog.load = lambda name: self.skill_tables.get(name, {})
         result = self.settlement.settle_period("weekly", "2026-11-23")
         self.assertTrue(result["complete"])
         self.assertGreater(len(self.rows["owner"]["characters"]), 1)

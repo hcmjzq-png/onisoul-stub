@@ -189,7 +189,11 @@ class StoryRaidNoticeTests(PlaytestAHarness):
                         self.assertEqual(response["toInbox"]["reward"], response["rewardInfo"])
                 self.assertEqual(self.target()["storyNotice"]["status"], "pending" if kind == 3 else "published")
                 replay = self.okay(self.step(0, f"{self.operation:032x}"))
-                self.assertEqual(replay, response)
+                # The outer envelope reports this response's wall clock; only
+                # the persisted business payload (including executeInfo.now)
+                # must replay exactly across a second boundary.
+                self.assertEqual({key: value for key, value in replay.items() if key != "now"},
+                                 {key: value for key, value in response.items() if key != "now"})
                 self.assertEqual(self.saved(), saved)
                 if kind == 3:
                     self.assert_notice(self.paid())

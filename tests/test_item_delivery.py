@@ -17,7 +17,7 @@ class GeneralInventoryDebugTests(unittest.TestCase):
                            storedCharacters={"9": {"baseId": "stored"}}, tactics={},
                            counters={"characterCount": 1, "equipCount": 0, "buildingCount": 0, "nextBuildingId": 3})
         self.game._possession_limits = lambda _: {k: {"result": 10} for k in ("character", "equip", "building")}
-        self.game._new_character = GameplayService._new_character
+        self.game._new_character = GameplayService._new_character.__get__(self.game)
         self.codes = {"character": "item01_0000101", "tactics": "item03_0000101", "draft": "item04_0200002",
                       "building": "item05_0200002", "ticket": "item06_0000101", "jewel": "item08_0101601",
                       "artifact": "item09_3000101", "product": "item10_0060001", "navigator": "item12_8000101",

@@ -38,6 +38,7 @@ from app.business.city_production_services import CityProductionServices
 from app.business.card_growth_services import CardGrowthServices
 from app.business.character_powerup import CharacterPowerUp
 from app.business.character_evolution import CharacterEvolution
+from app.business.character_skill_policy import CharacterSkillPolicy
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_items import CharacterItems
 from app.business.equip_powerup import EquipPowerUp
@@ -341,6 +342,7 @@ class GameplayService:
         return None
 
     def initial_card_skills(self, *source: str) -> dict:
+        """Legacy marker API; normal new cards use CharacterSkillPolicy."""
         policy = self._local_card_skills
         return policy.roll(source) if policy is not None else {}
 
@@ -577,12 +579,15 @@ class GameplayService:
             seen.add(base_id)
             source = characters.get(base_id) or {}
             record = self._new_character(base_id, source)
-            record["skills"] = self.initial_card_skills("starter", country, item_id)
             result[str(len(result) + 1)] = record
         return result
 
-    @staticmethod
-    def _new_character(base_id: str, source: dict) -> dict:
+    def _new_character(self, base_id: str, source: dict, *, skills: dict | None = None) -> dict:
+        if skills is None:
+            policy = getattr(self, "_character_skill_policy", None)
+            if policy is None:
+                policy = self._character_skill_policy = CharacterSkillPolicy(self.catalog)
+            skills = policy.initial(dict(source, id=base_id))
         return {
             "atk": float(source.get("atk") or 0),
             "def": float(source.get("def") or 0),
@@ -597,7 +602,7 @@ class GameplayService:
             "combinedPoint": 0.0,
             "purchasedVoiceId": "",
             "voice": str(source.get("voice") or ""),
-            "skills": {},
+            "skills": copy.deepcopy(skills),
         }
 
     def _create_player(

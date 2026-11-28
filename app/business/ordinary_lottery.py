@@ -12,7 +12,6 @@ from secrets import randbelow, token_hex
 
 from app import state
 from app.business import response_shapes
-from app.business.character_skill_policy import CharacterSkillPolicy
 from app.business.item_delivery import ItemDelivery
 from app.business.daily_missions import record_progress
 from app.business.player_services import PlayerServices, integer
@@ -96,10 +95,6 @@ class OrdinaryLottery(PlayerServices):
                 if len(issued) != 1:
                     raise ValueError("鬼签实例发放数量异常。")
                 instance = issued.pop()
-                if category == "character":
-                    card = candidate[inventory][instance]
-                    card["skills"] = CharacterSkillPolicy(self.service.catalog).initial(
-                        self.table("character")[card["baseId"]])
                 target = characters if category == "character" else equips
                 target[str(len(target))] = deepcopy(candidate[inventory][instance])
         candidate["souls"][color] = balance - cost

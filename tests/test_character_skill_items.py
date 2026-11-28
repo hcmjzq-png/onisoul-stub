@@ -83,6 +83,20 @@ class CharacterSkillItemTests(unittest.TestCase):
         self.assertEqual(cards["90"], body["character"])
         self.reject()
 
+    def test_hard_skills_use_slow_curves_with_real_pearl_inventory(self):
+        for curve, fallback in (("hard1", "verySlow"), ("hard2", "exSlow"), ("hard3", "superSlow")):
+            with self.subTest(curve=curve):
+                player = self.saved()
+                player["characters"]["90"]["skills"]["1"].update(level=1.0, exp=0.0)
+                player["items"][self.item] = 1
+                self.save(player)
+                self.catalog.training["skill"][CODE]["levelUpType"] = curve
+                self.catalog.training["skillLevel"]["2"][fallback] = 60
+                self.catalog.training["skillLevel"]["3"][fallback] = 100
+                skill = self.call(count=1)["character"]["skills"]["1"]
+                self.assertEqual((skill["level"], skill["exp"]), (2.0, 15.0))
+                self.assertEqual(self.saved()["items"][self.item], 0)
+
     def test_change_level_follows_next_skill_id_and_carries_excess_exp(self):
         player = self.saved()
         player["characters"]["90"]["skills"]["1"].update(level=19.0, exp=1490.0)

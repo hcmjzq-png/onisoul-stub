@@ -27,8 +27,8 @@ class LocalCharacterDebugTest(unittest.TestCase):
                      "characterLevel": {"1_1": {"exp": 0}, "1_2": {"exp": 31}},
                      "skill": {self.skill: {}}}
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=catalogue.__getitem__),
-                                    _possession_limits=lambda _: {"character": {"result": 2}},
-                                    _new_character=GameplayService._new_character)
+                                    _possession_limits=lambda _: {"character": {"result": 2}})
+        self.game._new_character = GameplayService._new_character.__get__(self.game)
         self.debug = LocalCharacterDebug(self.game)
         self.params = {"baseId": self.base, "status": {"level": "2", "atk": "888"},
                        "skills": {"3": {"id": self.skill, "learning": "2"}}}

@@ -99,6 +99,8 @@ class CharacterInheritance(CharacterPowerUp):
         _, food_grade, _, _ = self.card(food)
         previous = self.learned(target, dest_slot, grade)
         selected = self.learned(food, src_slot, food_grade)
+        if integer(previous["learning"], 1, 10) != integer(selected["learning"], 1, 10):
+            raise ValueError("只能在习得品阶相同的技能槽之间继承。")
         definition = self.row("skill", selected["id"])
         odds = self.odds(definition, target_row, grade)
         if odds <= 0:

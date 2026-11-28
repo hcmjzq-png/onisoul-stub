@@ -304,14 +304,7 @@ class AdventureEvents(AdventureServices):
                 last_id = max(max((int(key) for key in ids), default=0),
                               integer(player.get(decks.CHARACTER_DEBUG_HIGH_WATER, 0)))
                 instance = str(integer(last_id + 1, 1))
-                # Local skill assignment requires its explicit local-only marker;
-                # the default remains the bounded grade-one schema with no skills.
-                owned[instance] = {**{key: float(integer(source.get(key))) for key in ("atk", "def", "int")},
-                                   "atkAdd": 0.0, "defAdd": 0.0, "intAdd": 0.0,
-                                   "grade": 1.0, "level": 1.0, "baseId": base, "exp": 0.0,
-                                   "combinedPoint": 0.0, "purchasedVoiceId": "",
-                                   "voice": source["voice"], "skills": self.service.initial_card_skills(
-                                       "tutorial-reward", reward_id, item)}
+                owned[instance] = self.service._new_character(base, source)
                 mapping(player.get("counters"))["characterCount"] = len(owned)
                 player[decks.CHARACTER_DEBUG_HIGH_WATER] = int(instance)
                 grants[item] = {"characterId": instance}
