@@ -15,31 +15,34 @@ class IntegrationPatchTest(unittest.TestCase):
         writes = [api for api in BLOCKED_WRITES if api.startswith(("quest/", "battle/", "giganticRaidBoss/"))]
         for api in writes:
             if api in ("battle/executeBattle", "battle/removeRaidBossWork", "battle/sendRescueRequest",
-                       "giganticRaidBoss/entryGiganticRaidBoss", "giganticRaidBoss/getGiganticRaidBossBattleResult"):
+                       "giganticRaidBoss/entryGiganticRaidBoss", "giganticRaidBoss/getGiganticRaidBossBattleResult",
+                       "quest/executeQuestEx2", "quest/openTreasureBox", "quest/useSoulToStep"):
                 self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
                 params = {"battleInformation": {"battleType": "RAIDBOSS_BATTLE"}} if api == "battle/executeBattle" else {}
+                if api.startswith("quest/"):
+                    params = {"questType": "random"}
                 with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
                     status, body = registry.dispatch(api, params, None)
                 connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
+                if api.startswith("quest/"):
+                    self.assertIn("no stub response", registry.dispatch(api, {"questType": "story"}, None)[1]["errorReason"])
                 continue
-            if api in {"quest/openQuest", "quest/executeQuestEx", "quest/checkCompleteQuestEx",
-                       "quest/executeQuestEx2", "quest/openTreasureBox", "quest/useSoulToStep"}:
+            if api in {"quest/openQuest", "quest/executeQuestEx", "quest/checkCompleteQuestEx"}:
                 self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
-                params = dict(questType="random" if api in {"quest/executeQuestEx2", "quest/openTreasureBox",
-                              "quest/useSoulToStep"} else "story", questId=1, chapterId=1, areaId=1)
+                params = dict(questType="story", questId=1, chapterId=1, areaId=1)
                 with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
                     status, body = registry.dispatch(api, params, None)
                 connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
-                # Current StoryQuest supports later arcs but always authenticates
-                # before exposing any progress or attempting a database read.
+                # Later story arcs are mounted too; authenticate before exposing
+                # progress or checking quest/mode support.
                 with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
-                    body = registry.dispatch(api, dict(params, questId=2), None)[1]
+                    rejected = registry.dispatch(api, dict(params, questId=2), None)[1]
                 connect.assert_not_called()
-                self.assertEqual(body["errorReason"], "authentication required")
+                self.assertEqual(rejected["errorReason"], "authentication required")
                 continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)

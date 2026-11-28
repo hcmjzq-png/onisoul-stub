@@ -94,6 +94,13 @@ class RaidSettlementTests(TestCase):
     def current(self):
         return self.rows["owner"]["localRaidV1"]["encounters"][STARTER]
 
+    def assert_attack_replay(self, actual, expected):
+        # Transport now is freshly stamped; receipt/business content must replay
+        # exactly even if archiving crosses a wall-clock second.
+        self.assertIs(type(actual["now"]), float)
+        self.assertEqual({k: v for k, v in actual.items() if k != "now"},
+                         {k: v for k, v in expected.items() if k != "now"})
+
     def rescue(self):
         for pid in ("friend", "other"):
             self.rows["owner"]["friends"][pid] = {}
@@ -127,7 +134,7 @@ class RaidSettlementTests(TestCase):
         self.assertTrue(awards["other"]["includedInAttack"])
         self.assertTrue(awards["friend"]["issuanceId"].endswith(":friend:participantAward"))
         before = deepcopy((self.rows, self.records))
-        self.assertEqual(self.attack("other", 2, "last_hit_operation_0001"), result)
+        self.assert_attack_replay(self.attack("other", 2, "last_hit_operation_0001"), result)
         self.assertEqual((self.rows, self.records), before)
         self.assertEqual(self.records[RANK_KEY]["players"]["friend"]["days"]["2026-11-30"], 40)
 
@@ -155,7 +162,7 @@ class RaidSettlementTests(TestCase):
             self.assertEqual(len(parcels), 1)
             self.assertEqual(next(iter(parcels.values()))["rewards"], {"item11_0001101": count})
         before = deepcopy((self.rows, self.records))
-        self.assertEqual(self.attack("other", 2), first)
+        self.assert_attack_replay(self.attack("other", 2), first)
         self.assertEqual((self.rows, self.records), before)
 
     def test_concurrent_finish_and_retries_never_double_grant(self):
@@ -365,7 +372,7 @@ class RaidSettlementTests(TestCase):
         self.assertEqual(len(archive["digest"]), 64)
         self.assertEqual(archive["operations"][operation_digest("historical_operation_000001")], ["owner", 1, 0])
         saved = deepcopy((self.rows, self.records))
-        self.assertEqual(self.attack(index=10021, operation="new_active_operation_001"), result)
+        self.assert_attack_replay(self.attack(index=10021, operation="new_active_operation_001"), result)
         self.assertEqual((self.rows, self.records), saved)
         self.assertIn("errorReason", self.attack(index=10022, operation="historical_operation_000001"))
         self.assertEqual((self.rows, self.records), saved)

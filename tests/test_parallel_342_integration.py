@@ -28,7 +28,7 @@ MOUNTED = {
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
     "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
-    # Current main mounts the bounded random-quest encounter-works projection.
+    # The bounded RandomQuest encounter-works read uses a functools.partial adapter.
     "quest/getQuestEncountWorks",
 }
 HELD = {
@@ -131,9 +131,10 @@ class ParallelIntegrationTest(unittest.TestCase):
     def test_authentication_identity_and_soul_root_types(self):
         before = self.saved()
         for api in MOUNTED:
-            params = (dict(questType="random" if api == "quest/getQuestEncountWorks" else "story",
-                           questId=1, chapterId=1, areaId=1)
+            params = (dict(questType="story", questId=1, chapterId=1, areaId=1)
                       if api.startswith("quest/") else {})
+            if api == "quest/getQuestEncountWorks":
+                params = dict(questType="random", questId=1)
             result = self.registry.dispatch(api, params, None)[1]
             if api in {"friend/cancelFriendOffer", "friend/dissolutionFriend",
                        "friend/feedbackFriendOffer", "friend/sendFriendOffer"}:
