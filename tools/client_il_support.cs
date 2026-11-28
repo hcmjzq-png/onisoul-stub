@@ -20,8 +20,12 @@ public static class ClientIlSupport
         if(inserted.Length!=1||inserted[0].Name!=name||target.Types.Any(t=>t.Name==name))throw new InvalidDataException("Unexpected standalone helper");
         foreach(var t in inserted.SelectMany(All))
         {
+            // Cecil resolves these lazily using the owning module's metadata.
+            // Materialize before reparenting, or a changed nested-type layout
+            // can read an unrelated target InterfaceImpl/MethodImpl row.
+            foreach(var implementation in t.Interfaces){var force=implementation.InterfaceType.FullName;}
             foreach(var f in t.Fields){var force=f.FieldType.FullName;if(f.HasConstant){var value=f.Constant;}}
-            foreach(var m in t.Methods){var signature=m.FullName;if(m.HasBody){var force=m.Body.Instructions.ToArray();}}
+            foreach(var m in t.Methods){var signature=m.FullName;foreach(var declaration in m.Overrides){var force=declaration.FullName;}if(m.HasBody){var force=m.Body.Instructions.ToArray();}}
         }
         foreach(var t in inserted){addition.MainModule.Types.Remove(t);target.Types.Add(t);}
         var owner=typeof(TypeReference).GetField("module",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
@@ -31,10 +35,12 @@ public static class ClientIlSupport
         foreach(var t in inserted.SelectMany(All))
         {
             t.BaseType=Type(t.BaseType);
+            foreach(var implementation in t.Interfaces)implementation.InterfaceType=Type(implementation.InterfaceType);
             foreach(var f in t.Fields)f.FieldType=Type(f.FieldType);
             foreach(var m in t.Methods)
             {
                 m.ReturnType=Type(m.ReturnType);foreach(var p in m.Parameters)p.ParameterType=Type(p.ParameterType);
+                for(int index=0;index<m.Overrides.Count;index++)m.Overrides[index]=Method(m.Overrides[index]);
                 if(!m.HasBody)continue;
                 foreach(var v in m.Body.Variables)v.VariableType=Type(v.VariableType);
                 foreach(var e in m.Body.ExceptionHandlers)if(e.CatchType!=null)e.CatchType=Type(e.CatchType);
@@ -86,8 +92,11 @@ public static class ClientIlSupport
         }
         TypeDefinition definition;
         if (types.TryGetValue(source.FullName, out definition)) return definition;
-        if (source.Scope is AssemblyNameReference && source.Scope.Name == "mscorlib")
-            return new TypeReference(source.Namespace, source.Name, target, target.TypeSystem.CoreLibrary, source.IsValueType);
+        if (source.Scope is AssemblyNameReference && source.Scope.Name == "mscorlib") {
+            var mapped = new TypeReference(source.Namespace, source.Name, target, target.TypeSystem.CoreLibrary, source.IsValueType);
+            if (source.DeclaringType != null) mapped.DeclaringType = Type(source.DeclaringType);
+            return mapped;
+        }
         return target.ImportReference(source);
     }
     private static MethodReference Method(MethodReference source)
