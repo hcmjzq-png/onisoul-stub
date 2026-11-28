@@ -70,13 +70,6 @@ public static class PatchPlaytestBatch2
         il.Emit(OpCodes.Newobj, constructor);
     }
 
-    private static Instruction[] Delegate(ModuleDefinition module, MethodDefinition target, TypeReference type)
-    {
-        var scratch = new MethodDefinition("unused", MethodAttributes.Static, module.TypeSystem.Void);
-        Delegate(scratch.Body.GetILProcessor(), module, target, type);
-        return scratch.Body.Instructions.ToArray();
-    }
-
     private static void Daily(TypeDefinition paid, TypeDefinition helper, HashSet<string> changed)
     {
         var module = paid.Module;
@@ -140,35 +133,6 @@ public static class PatchPlaytestBatch2
         il.Emit(OpCodes.Call, drawHook);
         il.Emit(OpCodes.Ret);
         changed.Add(draw.FullName);
-    }
-
-    private static void Bulk(Dictionary<string, TypeDefinition> types, TypeDefinition helper, HashSet<string> changed)
-    {
-        var buildings = types["PoliticBuildingList"];
-        var fsm = types["PoliticFSMCollectiveProduce"];
-        var list = Method(buildings, "makeCollectiveProduceList");
-        ReplaceCall(list, "PoliticBuilding", "get_IsSingleProduce", Method(helper, "CanBatch"));
-        changed.Add(list.FullName);
-        var select = Method(fsm, "selectProduceAll");
-        foreach (var native in new[] { Method(buildings, "calcCollectiveProduceCount"), select, Method(fsm, "payoutCosts") })
-        {
-            ReplaceCall(native, "PoliticBuilding", "get_SingleProduceCode", Method(helper, "BatchRecipe"));
-            changed.Add(native.FullName);
-        }
-        var prepare = Method(helper, "PrepareBulk");
-        var proceed = select.Body.Instructions[0];
-        var il = select.Body.GetILProcessor();
-        var code = new List<Instruction> {
-            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldarg_0),
-            Instruction.Create(OpCodes.Call, Method(types["PoliticFSMBase"], "get_Map")), Instruction.Create(OpCodes.Ldarg_1)
-        };
-        code.AddRange(Delegate(fsm.Module, Method(fsm, "lockOperate"), prepare.Parameters[3].ParameterType));
-        code.AddRange(new[] {
-            Instruction.Create(OpCodes.Call, prepare), Instruction.Create(OpCodes.Starg, select.Parameters[0]),
-            Instruction.Create(OpCodes.Ldarg_1), Instruction.Create(OpCodes.Ldc_I4, Int32.MinValue),
-            Instruction.Create(OpCodes.Bne_Un, proceed), Instruction.Create(OpCodes.Ldc_I4_0), Instruction.Create(OpCodes.Ret)
-        });
-        Prefix(select, code.ToArray());
     }
 
     private static void ScriptWait(Dictionary<string, TypeDefinition> types, TypeDefinition helper, HashSet<string> changed)
@@ -247,7 +211,6 @@ public static class PatchPlaytestBatch2
             changed.Add(color.FullName);
 
             Daily(types["OniPaidPackCompat"], helper, changed);
-            Bulk(types, helper, changed);
             updated.Write(output);
             using (var reread = AssemblyDefinition.ReadAssembly(output, reader))
             {
