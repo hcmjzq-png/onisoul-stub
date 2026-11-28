@@ -50,7 +50,10 @@
       "round_four_coverage",
       "round_five_coverage",
       "round_six_coverage",
-      "round_seven_coverage"
+      "round_seven_coverage",
+      "round_eight_coverage",
+      "round_eight_status",
+      "round_eight_note"
     ],
     "待验证": [
       "null 的日文名、槽位、概率以及 unresolved_claims"
@@ -89,24 +92,24 @@
     "onoff_table.json": "16b79b62a8d8d48212714a6da18d05b5bfd35f9ceda2ffcca69df48b25f2631b"
   },
   "counts": {
-    "character_versions_with_ids": 931,
-    "characters_with_slots": 918,
-    "character_families_with_ids": 632,
-    "distinct_card_skill_pairs": 1449,
-    "distinct_skill_ids": 1293,
-    "distinct_card_skill_slot_tuples": 1529,
-    "slotted_acquisition_records": 1594,
-    "unslotted_acquisition_records": 17,
+    "character_versions_with_ids": 948,
+    "characters_with_slots": 936,
+    "character_families_with_ids": 640,
+    "distinct_card_skill_pairs": 1479,
+    "distinct_skill_ids": 1321,
+    "distinct_card_skill_slot_tuples": 1560,
+    "slotted_acquisition_records": 1625,
+    "unslotted_acquisition_records": 16,
     "unresolved_claims": 31,
     "by_faction_card_versions": {
-      "human": 353,
-      "oni": 277,
-      "evil": 301
+      "evil": 305,
+      "human": 360,
+      "oni": 283
     },
     "by_slot_card_skill_tuples": {
-      "2": 696,
-      "4": 536,
-      "6": 297
+      "2": 712,
+      "4": 548,
+      "6": 300
     }
   },
   "pc_refresh_membership": {
@@ -74878,6 +74881,1485 @@
         "https://web.archive.org/web/20130414104314id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%82%AA%E9%AC%BC%E7%BE%85%E5%88%B9%EF%BC%89",
         "https://web.archive.org/web/20130919073617id_/http://oni.capcom.com.tw:80/update/update_130917.html"
       ]
+    },
+    {
+      "character_id": "chara1_00778_01",
+      "character_name_zh": "小野阿通",
+      "character_name_ja": "小野お通",
+      "faction": "oni",
+      "character_code": 377,
+      "card_art_id": "chara1_00778",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_03097_01",
+      "skill_name_zh": "阿通流",
+      "skill_name_ja": "お通流",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "historical_card_record",
+      "source_scope": "日服早期鬼签｜小野阿通初期卡",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "小野お通",
+      "source_skill_name": "お通流",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0077801",
+        "character.json#chara1_00778_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "skill.json#skill1_03097_01",
+        "skillMessage.json#SKILL_MSG_1_03097_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03097_01_DESC"
+      ],
+      "note": "日服鬼签把小野阿通与 G2、60% 及增攻70%和敌方智防互换明确列在同一行。普通鬼签行与百花壹及七夕活动武将分列。",
+      "additional_source_urls": [
+        "https://forum.gamer.com.tw/C.php?bsn=22241&snA=4505"
+      ]
+    },
+    {
+      "character_id": "chara1_00872_01",
+      "character_name_zh": "上杉谦信",
+      "character_name_ja": "上杉謙信",
+      "faction": "oni",
+      "character_code": 226,
+      "card_art_id": "chara1_00872",
+      "card_expansion": "【恶鬼罗刹】",
+      "skill_id": "skill1_03474_01",
+      "skill_name_zh": "龙乃气魄",
+      "skill_name_ja": "龍乃気魄",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "raid_relic",
+      "source_scope": "日服早期恶鬼罗刹｜诹访原寛幸画版",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130325023055id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%94%BB%E6%92%83%E3%83%BB%E3%83%A9%E3%83%B3%E3%82%AF%E7%84%A1%E3%81%97%EF%BC%89?sid=a0aa3e63d0e07ae28a5ade7ca483b34d",
+      "source_date": "2013-03-25",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "上杉謙信",
+      "source_skill_name": "龍乃気魄",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0087201",
+        "character.json#chara1_00872_01",
+        "characterMessage.json#EXPANSION_MSG_161_NAME",
+        "skill.json#skill1_03474_01",
+        "skillMessage.json#SKILL_MSG_1_03474_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03474_01_DESC"
+      ],
+      "note": "日服早期表明列恶鬼上杉谦信 G2。59%、五刀条件、50%和5%与 PC 相符。早期公开记录对应诹访原寛幸版，后续积分奖另有アヤノマリナ画版。台服 8 月 6 日初始率为64%，9月10日改列59%。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130414104314id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%82%AA%E9%AC%BC%E7%BE%85%E5%88%B9%EF%BC%89",
+        "https://web.archive.org/web/20130912223734id_/http://oni.capcom.com.tw:80/update/update_130910.html"
+      ]
+    },
+    {
+      "character_id": "chara1_01591_01",
+      "character_name_zh": "本多忠胜",
+      "character_name_ja": "本多忠勝",
+      "faction": "oni",
+      "character_code": 1674,
+      "card_art_id": "chara1_01591",
+      "card_expansion": "CAPCOM 合作",
+      "skill_id": "skill1_03607_01",
+      "skill_name_zh": "炮击形态",
+      "skill_name_ja": "砲撃形態",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "raid_relic",
+      "source_scope": "日服战国 BASARA 联动恶鬼",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130325023055id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%94%BB%E6%92%83%E3%83%BB%E3%83%A9%E3%83%B3%E3%82%AF%E7%84%A1%E3%81%97%EF%BC%89?sid=a0aa3e63d0e07ae28a5ade7ca483b34d",
+      "source_date": "2013-03-25",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "本多忠勝",
+      "source_skill_name": "砲撃形態",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0159101",
+        "character.json#chara1_01591_01",
+        "characterMessage.json#EXPANSION_MSG_155_NAME",
+        "skill.json#skill1_03607_01",
+        "skillMessage.json#SKILL_MSG_1_03607_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03607_01_DESC"
+      ],
+      "note": "日服技能表明列恶鬼版 G4，并给出64%及50%／10%。同期发行稿列塗具足所得联动卡。国服攻略另见本多的 G4 炮击。PC 恶鬼版 01591 与联动 BP 01416 的奖位不同。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20121115062/",
+        "https://gwz.yeyou.com/news/09172014/101523189.shtml"
+      ]
+    },
+    {
+      "character_id": "chara1_01596_01",
+      "character_name_zh": "真田幸村",
+      "character_name_ja": "真田幸村",
+      "faction": "human",
+      "character_code": 626,
+      "card_art_id": "chara1_01596",
+      "card_expansion": "CAPCOM 合作",
+      "skill_id": "skill1_03608_01",
+      "skill_name_zh": "凰凤落",
+      "skill_name_ja": "鳳凰落",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "raid_relic",
+      "source_scope": "日服战国 BASARA 联动恶鬼",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130325023055id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%94%BB%E6%92%83%E3%83%BB%E3%83%A9%E3%83%B3%E3%82%AF%E7%84%A1%E3%81%97%EF%BC%89?sid=a0aa3e63d0e07ae28a5ade7ca483b34d",
+      "source_date": "2013-03-25",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "真田幸村",
+      "source_skill_name": "鳳凰落",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0159601",
+        "character.json#chara1_01596_01",
+        "characterMessage.json#EXPANSION_MSG_155_NAME",
+        "skill.json#skill1_03608_01",
+        "skillMessage.json#SKILL_MSG_1_03608_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03608_01_DESC"
+      ],
+      "note": "日服技能表列恶鬼版 G2、64%及100%／减智40%。同期官方稿列和鞍兑换版；结合台服同渠道已锁的「大红莲脚」区分 CAPCOM 合作卡 01596 和付费联动 BP 01434。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20121115062/",
+        "https://web.archive.org/web/20130925022831id_/http://oni.capcom.com.tw:80/update/update_130924.html"
+      ]
+    },
+    {
+      "character_id": "chara1_00799_01",
+      "character_name_zh": "中川清秀",
+      "character_name_ja": "中川清秀",
+      "faction": "evil",
+      "character_code": 912,
+      "card_art_id": "chara1_00799",
+      "card_expansion": "鬼签登场武将",
+      "skill_id": "skill1_03686_01",
+      "skill_name_zh": "豪杰濑兵卫",
+      "skill_name_ja": "豪傑瀬兵衛",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜幻魔中川清秀",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "中川清秀",
+      "source_skill_name": "豪傑瀬兵衛",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0079901",
+        "character.json#chara1_00799_01",
+        "characterMessage.json#EXPANSION_MSG_184_NAME",
+        "skill.json#skill1_03686_01",
+        "skillMessage.json#SKILL_MSG_1_03686_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03686_01_DESC"
+      ],
+      "note": "日服技能及鬼签实录均列幻魔中川清秀 G2，台服更新也列同名、同槽及相同槍兵限制和倍率。PC 仅一张可用同名卡。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130325023055id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%94%BB%E6%92%83%E3%83%BB%E3%83%A9%E3%83%B3%E3%82%AF%E7%84%A1%E3%81%97%EF%BC%89?sid=a0aa3e63d0e07ae28a5ade7ca483b34d",
+        "https://web.archive.org/web/20140109192744id_/http://oni.capcom.com.tw:80/update/update_140107.html"
+      ]
+    },
+    {
+      "character_id": "chara1_01734_01",
+      "character_name_zh": "山中长俊 樱",
+      "character_name_ja": "山中長俊 櫻",
+      "faction": "oni",
+      "character_code": 1628,
+      "card_art_id": "chara1_01734",
+      "card_expansion": "事件",
+      "skill_id": "skill1_08550_01",
+      "skill_name_zh": "甜蜜苹果",
+      "skill_name_ja": "あまい林檎",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "山中長俊 櫻",
+      "source_skill_name": "あまい林檎",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0173401",
+        "character.json#chara1_01734_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_08550_01",
+        "skillMessage.json#SKILL_MSG_1_08550_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08550_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（先鋒发动、敌方全队减防20%），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/"
+      ]
+    },
+    {
+      "character_id": "chara1_01734_01",
+      "character_name_zh": "山中长俊 樱",
+      "character_name_ja": "山中長俊 櫻",
+      "faction": "oni",
+      "character_code": 1628,
+      "card_art_id": "chara1_01734",
+      "card_expansion": "事件",
+      "skill_id": "skill1_09322_01",
+      "skill_name_zh": "诱惑之苦雫",
+      "skill_name_ja": "誘惑の苦雫",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "山中長俊 櫻",
+      "source_skill_name": "誘惑の苦雫",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0173401",
+        "character.json#chara1_01734_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_09322_01",
+        "skillMessage.json#SKILL_MSG_1_09322_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09322_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（先鋒主动战败后对方后三席减防40%），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/"
+      ]
+    },
+    {
+      "character_id": "chara1_01735_01",
+      "character_name_zh": "出云阿国",
+      "character_name_ja": "出雲阿国",
+      "faction": "human",
+      "character_code": 158,
+      "card_art_id": "chara1_01735",
+      "card_expansion": "事件",
+      "skill_id": "skill1_03967_01",
+      "skill_name_zh": "笹子舞踊",
+      "skill_name_ja": "笹子舞踊",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "出雲阿国",
+      "source_skill_name": "笹子舞踊",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0173501",
+        "character.json#chara1_01735_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_03967_01",
+        "skillMessage.json#SKILL_MSG_1_03967_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03967_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（对幻魔且本方前三席攻增35%），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/",
+        "https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14111814184",
+        "https://www.ptt.cc/bbs/Oni_soul/M.1375944537.A.D87.html"
+      ]
+    },
+    {
+      "character_id": "chara1_01735_01",
+      "character_name_zh": "出云阿国",
+      "character_name_ja": "出雲阿国",
+      "faction": "human",
+      "character_code": 158,
+      "card_art_id": "chara1_01735",
+      "card_expansion": "事件",
+      "skill_id": "skill1_03968_01",
+      "skill_name_zh": "破魔舞魁",
+      "skill_name_ja": "破魔舞魁",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "出雲阿国",
+      "source_skill_name": "破魔舞魁",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0173501",
+        "character.json#chara1_01735_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_03968_01",
+        "skillMessage.json#SKILL_MSG_1_03968_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03968_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（副将的50%攻击给前三席并自减100%），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/"
+      ]
+    },
+    {
+      "character_id": "chara1_01849_01",
+      "character_name_zh": "莫妮卡",
+      "character_name_ja": "モリガン",
+      "faction": "evil",
+      "character_code": 1363,
+      "card_art_id": "chara1_01849",
+      "card_expansion": "事件",
+      "skill_id": "skill1_06447_01",
+      "skill_name_zh": "寄生虫暴风雨",
+      "skill_name_ja": "パラサイト テンペスト",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "モリガン",
+      "source_skill_name": "パラサイト テンペスト",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0184901",
+        "character.json#chara1_01849_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_06447_01",
+        "skillMessage.json#SKILL_MSG_1_06447_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06447_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（本方男性防御增30%），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/"
+      ]
+    },
+    {
+      "character_id": "chara1_01849_01",
+      "character_name_zh": "莫妮卡",
+      "character_name_ja": "モリガン",
+      "faction": "evil",
+      "character_code": 1363,
+      "card_art_id": "chara1_01849",
+      "card_expansion": "事件",
+      "skill_id": "skill1_07166_01",
+      "skill_name_zh": "死亡之刀",
+      "skill_name_ja": "デス ブレイド",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_clear_or_raid_relic",
+      "source_scope": "日服纳凉盂兰盆会｜2014年7月复刻",
+      "source_region": "JP",
+      "source_url": "https://dourakukousuke.blog.fc2.com/blog-entry-210.html",
+      "source_date": "2014-08-08",
+      "source_authority": "同期日服活动实录",
+      "source_character_name": "モリガン",
+      "source_skill_name": "デス ブレイド",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0184901",
+        "character.json#chara1_01849_01",
+        "characterMessage.json#EXPANSION_MSG_160_NAME",
+        "quest_3_0203_reward.json#quest_3_0203_09_001",
+        "skill.json#skill1_07166_01",
+        "skillMessage.json#SKILL_MSG_1_07166_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_07166_01_DESC"
+      ],
+      "note": "复刻实录逐卡列 G4 与效果（双方男性人数乘10%增智并把25%自身智略加给己方后三席防御），同名三张活动卡在 PC 盂兰盆会首通奖位同现，2013年首发稿也列同一奖组。两条同槽记录为史料记载的随机候选。",
+      "additional_source_urls": [
+        "https://www.gamer.ne.jp/news/201308080075/"
+      ]
+    },
+    {
+      "character_id": "chara1_00112_01",
+      "character_name_zh": "芦名盛兴",
+      "character_name_ja": null,
+      "faction": "human",
+      "character_code": 63,
+      "card_art_id": "chara1_00112",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_06021_01",
+      "skill_name_zh": "盘梯山乃灵威",
+      "skill_name_ja": null,
+      "unlock_grade": 6,
+      "slot_index": 2,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "story_drop",
+      "source_scope": "国服物语沿途武将｜2014-07-31",
+      "source_region": "CN",
+      "source_url": "https://gwz.yeyou.com/news/07312014/153620326_4.shtml",
+      "source_date": "2014-07-31",
+      "source_authority": "同期国服玩家实录",
+      "source_character_name": "芦名盛兴",
+      "source_skill_name": "磐梯山乃灵威",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0011201",
+        "character.json#chara1_00112_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "quest_1_0001_reward.json#quest_1_0001_03_004",
+        "skill.json#skill1_06021_01",
+        "skillMessage.json#SKILL_MSG_1_06021_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06021_01_DESC"
+      ],
+      "note": "国服攻略明列芦名盛兴 G6 和人阵营三人触发的团防。同名实卡唯一并在 PC 沿途奖表。原 PC 技能字形为「盘梯山」且团防50%，攻略记45%，保留版本差异。",
+      "additional_source_urls": [
+        "https://www.ptt.cc/bbs/Oni_soul/M.1374672388.A.E9D.html"
+      ]
+    },
+    {
+      "character_id": "chara1_02009_01",
+      "character_name_zh": "蛎崎基广",
+      "character_name_ja": "蠣崎基広",
+      "faction": "oni",
+      "character_code": 1920,
+      "card_art_id": "chara1_02009",
+      "card_expansion": "鬼签登场武将",
+      "skill_id": "skill1_06337_01",
+      "skill_name_zh": "密谋诅咒",
+      "skill_name_ja": "密謀呪詛",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜蠣崎基広",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "蠣崎基広",
+      "source_skill_name": "密謀呪詛",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0200901",
+        "character.json#chara1_02009_01",
+        "characterMessage.json#EXPANSION_MSG_184_NAME",
+        "lottery_blue.json#item01_0200901",
+        "skill.json#skill1_06337_01",
+        "skillMessage.json#SKILL_MSG_1_06337_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06337_01_DESC"
+      ],
+      "note": "日服鬼签和防御专表双证 G4。75%、受发动率提升时团防增60%和团技率减10%吻合。台服尾崎局另见后续变体，未混录。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130106184556id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E9%98%B2%E5%BE%A1%EF%BC%89?sid=264de16b7807836c5da84c9e1028150e"
+      ]
+    },
+    {
+      "character_id": "chara1_01149_01",
+      "character_name_zh": "大友茱莉亚",
+      "character_name_ja": "大友ジュリア",
+      "faction": "evil",
+      "character_code": 306,
+      "card_art_id": "chara1_01149",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_07003_01",
+      "skill_name_zh": "丑闻乃陷阱",
+      "skill_name_ja": "醜聞乃陥穽",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜大友茱莉亚初期卡",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "大友ジュリア",
+      "source_skill_name": "醜聞乃陥穽",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0114901",
+        "character.json#chara1_01149_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_oni.json#item01_0114901",
+        "skill.json#skill1_07003_01",
+        "skillMessage.json#SKILL_MSG_1_07003_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_07003_01_DESC"
+      ],
+      "note": "日服普通鬼签列幻魔持有者、G2、60%和敌方三女性时团智增50%。普通鬼签版 01149 与追加百花 BP 版 01150 分列。台服另有幻梦掉落实录。",
+      "additional_source_urls": [
+        "https://www.ptt.cc/bbs/Oni_soul/M.1377113882.A.2AC.html"
+      ]
+    },
+    {
+      "character_id": "chara1_00707_01",
+      "character_name_zh": "浅井江",
+      "character_name_ja": null,
+      "faction": "oni",
+      "character_code": 1637,
+      "card_art_id": "chara1_00707",
+      "card_expansion": "《鬼武者魂》",
+      "skill_id": "skill1_07010_01",
+      "skill_name_zh": "天启",
+      "skill_name_ja": null,
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "login_reward",
+      "source_scope": "台服浅井三姐妹登入卡｜初期 G2",
+      "source_region": "TW",
+      "source_url": "https://www.ptt.cc/bbs/Oni_soul/M.1375455849.A.A5B.html",
+      "source_date": "2013-08-02",
+      "source_authority": "同期台服玩家实录",
+      "source_character_name": "淺井江",
+      "source_skill_name": "天啟",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0070701",
+        "character.json#chara1_00707_01",
+        "characterMessage.json#EXPANSION_MSG_138_NAME",
+        "skill.json#skill1_07010_01",
+        "skillMessage.json#SKILL_MSG_1_07010_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_07010_01_DESC"
+      ],
+      "note": "台服玩家明记浅井江持天启，日服玩家明确将天啓列为三姐妹早期随机 G2，并标 VOFAN 画、鬼阵营槍兵。PC 的 00707 与当期登入卡吻合。其余两姐妹缺逐卡实物。",
+      "additional_source_urls": [
+        "https://27.blog.jp/archives/1704005.html"
+      ]
+    },
+    {
+      "character_id": "chara1_00497_01",
+      "character_name_zh": "饭尾连龙",
+      "character_name_ja": null,
+      "faction": "human",
+      "character_code": 126,
+      "card_art_id": "chara1_00497",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_08030_01",
+      "skill_name_zh": "地道攻击",
+      "skill_name_ja": null,
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "国服赤魂鬼签｜2014-08-12",
+      "source_region": "CN",
+      "source_url": "https://gwz.yeyou.com/news/08122014/095236460_4.shtml",
+      "source_date": "2014-08-12",
+      "source_authority": "同期国服玩家实录",
+      "source_character_name": "饭尾连龙",
+      "source_skill_name": "地道攻击",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0049701",
+        "character.json#chara1_00497_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_turf_war.json#item01_0049701",
+        "skill.json#skill1_08030_01",
+        "skillMessage.json#SKILL_MSG_1_08030_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08030_01_DESC"
+      ],
+      "note": "国服攻城攻略明确将地道攻击列为赤魂饭尾连龙 G4，且说明智略判定。PC 仅有一张有效同名卡且在赤签奖位。"
+    },
+    {
+      "character_id": "chara1_00281_01",
+      "character_name_zh": "直江景纲",
+      "character_name_ja": "直江景綱",
+      "faction": "oni",
+      "character_code": 900,
+      "card_art_id": "chara1_00281",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_08031_01",
+      "skill_name_zh": "兵粮攻击",
+      "skill_name_ja": "兵糧攻め",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "historical_card_record",
+      "source_scope": "日服早期武将实录｜直江景纲",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130120060413id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%88%A6%E9%97%98%EF%BC%89?sid=a85659b928384d956c059f7904fb683e",
+      "source_date": "2013-01-20",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "直江景綱",
+      "source_skill_name": "兵糧攻め",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0028101",
+        "character.json#chara1_00281_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_turf_war.json#item01_0028101",
+        "skill.json#skill1_08031_01",
+        "skillMessage.json#SKILL_MSG_1_08031_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08031_01_DESC"
+      ],
+      "note": "日服两张技能表与同期武将资料馆均列直江景纲 G4，55%、副将与敌防减60%吻合，且 PC 只有一张同名有效卡。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130106184631id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB?sid=264de16b7807836c5da84c9e1028150e",
+        "https://onimusya001.blog.fc2.com/blog-entry-72.html"
+      ]
+    },
+    {
+      "character_id": "chara1_00671_01",
+      "character_name_zh": "本多小松",
+      "character_name_ja": "本多小松",
+      "faction": "human",
+      "character_code": 1117,
+      "card_art_id": "chara1_00671",
+      "card_expansion": "百花缭乱‧贰",
+      "skill_id": "skill1_08031_01",
+      "skill_name_zh": "兵粮攻击",
+      "skill_name_ja": "兵糧攻め",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "日服百花缭乱贰 BP｜早期技能表",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130120060413id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%88%A6%E9%97%98%EF%BC%89?sid=a85659b928384d956c059f7904fb683e",
+      "source_date": "2013-01-20",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "本多小松",
+      "source_skill_name": "兵糧攻め",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0067101",
+        "character.json#chara1_00671_01",
+        "characterMessage.json#EXPANSION_MSG_149_NAME",
+        "booster_hyakkaryoran_002_pack.json#item01_0067101",
+        "skill.json#skill1_08031_01",
+        "skillMessage.json#SKILL_MSG_1_08031_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08031_01_DESC"
+      ],
+      "note": "日服战斗表的同技能同一行另外列百花缭乱贰本多小松 G2，PC 百花贰仅 00671。台服同卡不同期次另列 G2 美狮子。"
+    },
+    {
+      "character_id": "chara1_00086_01",
+      "character_name_zh": "安东爱季",
+      "character_name_ja": "安東愛季",
+      "faction": "human",
+      "character_code": 118,
+      "card_art_id": "chara1_00086",
+      "card_expansion": "鬼签登场武将",
+      "skill_id": "skill1_08031_01",
+      "skill_name_zh": "兵粮攻击",
+      "skill_name_ja": "兵糧攻め",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜安东爱季",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "安東愛季",
+      "source_skill_name": "兵糧攻め",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0008601",
+        "character.json#chara1_00086_01",
+        "characterMessage.json#EXPANSION_MSG_184_NAME",
+        "skill.json#skill1_08031_01",
+        "skillMessage.json#SKILL_MSG_1_08031_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08031_01_DESC"
+      ],
+      "note": "日服鬼签人阵营列安东爱季 G2；效果、不可继承及55%吻合。PC 00085 为初始城主，00086 为有效鬼签卡，同卡另有奥羽贰 BP 证据。"
+    },
+    {
+      "character_id": "chara1_00067_01",
+      "character_name_zh": "片仓喜多",
+      "character_name_ja": "片倉喜多",
+      "faction": "oni",
+      "character_code": 419,
+      "card_art_id": "chara1_00067",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_08048_01",
+      "skill_name_zh": "姊乃叱正",
+      "skill_name_ja": "姉乃叱正",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜片仓喜多初期卡",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "片倉喜多",
+      "source_skill_name": "姉乃叱正",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0006701",
+        "character.json#chara1_00067_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_green.json#item01_0006701",
+        "skill.json#skill1_08048_01",
+        "skillMessage.json#SKILL_MSG_1_08048_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08048_01_DESC"
+      ],
+      "note": "同期鬼签与战斗表均列初期鬼阵营片仓喜多 G2，55%和对鬼减攻60%与 PC 一致。百花壹追加版在不同栏目。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130120060413id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%88%A6%E9%97%98%EF%BC%89?sid=a85659b928384d956c059f7904fb683e",
+        "https://web.archive.org/web/20130106184631id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB?sid=264de16b7807836c5da84c9e1028150e"
+      ]
+    },
+    {
+      "character_id": "chara1_01147_01",
+      "character_name_zh": "奈多氏",
+      "character_name_ja": "奈多氏",
+      "faction": "human",
+      "character_code": 929,
+      "card_art_id": "chara1_01147",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_08049_01",
+      "skill_name_zh": "伊莎贝尔乃愤怒",
+      "skill_name_ja": "イザベル乃憤怒",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "日服早期鬼签｜奈多氏初期卡",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+      "source_date": "2013-08-15",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "奈多氏",
+      "source_skill_name": "イザベル乃憤怒",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0114701",
+        "character.json#chara1_01147_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_oni.json#item01_0114701",
+        "skill.json#skill1_08049_01",
+        "skillMessage.json#SKILL_MSG_1_08049_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08049_01_DESC"
+      ],
+      "note": "早期鬼签表和资料馆皆列奈多氏 G2，55%与对人减攻60%对应 PC。鬼签表另列画师叶椰川みほ的 BP 奈多氏，广告版也属于后期发行。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130120060413id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%88%A6%E9%97%98%EF%BC%89?sid=a85659b928384d956c059f7904fb683e",
+        "https://onimusya001.blog.fc2.com/blog-entry-102.html"
+      ]
+    },
+    {
+      "character_id": "chara1_00065_01",
+      "character_name_zh": "伊达爱",
+      "character_name_ja": null,
+      "faction": "oni",
+      "character_code": 797,
+      "card_art_id": "chara1_00065",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_09269_01",
+      "skill_name_zh": "爱乃消息文",
+      "skill_name_ja": null,
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "台服绿魂追加固有｜2013-09-17",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130919073617id_/http://oni.capcom.com.tw:80/update/update_130917.html",
+      "source_date": "2013-09-17",
+      "source_authority": "Capcom 台服运营更新存档",
+      "source_character_name": "伊達愛",
+      "source_skill_name": "愛乃消息文",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0006501",
+        "character.json#chara1_00065_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_green.json#item01_0006501",
+        "skill.json#skill1_09269_01",
+        "skillMessage.json#SKILL_MSG_1_09269_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09269_01_DESC"
+      ],
+      "note": "台服公告在绿魂表内跨行列出伊达爱两个随机 G2 固有。同期玩家编成明确把爱乃消息文放在 G2。PC 00065 在绿签，00066 是奥羽壹 BP。",
+      "additional_source_urls": [
+        "https://www.ptt.cc/bbs/Oni_soul/M.1383373449.A.B05.html"
+      ]
+    },
+    {
+      "character_id": "chara1_01086_01",
+      "character_name_zh": "龙造寺玉鹤",
+      "character_name_ja": null,
+      "faction": "oni",
+      "character_code": 1335,
+      "card_art_id": "chara1_01086",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_09271_01",
+      "skill_name_zh": "玉碎",
+      "skill_name_ja": null,
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "soul_lottery",
+      "source_scope": "台服紫签与绿签改版｜2013-11-12",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20131115115703id_/http://oni.capcom.com.tw:80/update/update_131112.html",
+      "source_date": "2013-11-12",
+      "source_authority": "Capcom 台服运营更新存档",
+      "source_character_name": "龍造寺玉鶴",
+      "source_skill_name": "玉碎",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0108601",
+        "character.json#chara1_01086_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "lottery_oni.json#item01_0108601",
+        "skill.json#skill1_09271_01",
+        "skillMessage.json#SKILL_MSG_1_09271_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09271_01_DESC"
+      ],
+      "note": "台服同页列卡号1086与玉碎 G2，75%和主动战败后的团防50%与 PC 一致。日服早期表同槽、团防35%。百花贰与蓝签的00967是另版。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com:80/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89"
+      ]
+    },
+    {
+      "character_id": "chara1_01064_01",
+      "character_name_zh": "一条兼定",
+      "character_name_ja": "一条兼定",
+      "faction": "evil",
+      "character_code": 167,
+      "card_art_id": "chara1_01064",
+      "card_expansion": "初期登场武将",
+      "skill_id": "skill1_06010_01",
+      "skill_name_zh": "云上人乃威光",
+      "skill_name_ja": "雲上人乃威光",
+      "unlock_grade": 6,
+      "slot_index": 2,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "historical_card_record",
+      "source_scope": "日服早期技能表｜一条兼定",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130106184631id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB?sid=264de16b7807836c5da84c9e1028150e",
+      "source_date": "2013-01-06",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "一条兼定",
+      "source_skill_name": "雲上人乃威光",
+      "confidence": "medium",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0106401",
+        "character.json#chara1_01064_01",
+        "characterMessage.json#EXPANSION_MSG_103_NAME",
+        "skill.json#skill1_06010_01",
+        "skillMessage.json#SKILL_MSG_1_06010_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06010_01_DESC"
+      ],
+      "note": "两份日服早期技能表和国服实录皆列 G6。国服记录的智略判定与防御90%吻合 PC；另一份资料馆所写 G2／60% 与此不同，保留为历史分歧。",
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130106184556id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E9%98%B2%E5%BE%A1%EF%BC%89?sid=264de16b7807836c5da84c9e1028150e",
+        "https://gwz.yeyou.com/news/07312014/153620326_4.shtml"
+      ]
+    },
+    {
+      "character_id": "chara1_01606_01",
+      "character_name_zh": "武田信玄",
+      "character_name_ja": null,
+      "faction": "evil",
+      "character_code": 774,
+      "card_art_id": "chara1_01606",
+      "card_expansion": "CAPCOM 合作",
+      "skill_id": "skill1_03609_01",
+      "skill_name_zh": "其疾如风",
+      "skill_name_ja": null,
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "raid_relic",
+      "source_scope": "台服战国 BASARA 联动恶鬼｜2013-09-24",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130925022831id_/http://oni.capcom.com.tw:80/update/update_130924.html",
+      "source_date": "2013-09-24",
+      "source_authority": "Capcom 台服运营更新存档",
+      "source_character_name": "武田信玄",
+      "source_skill_name": "其疾如風",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0160601",
+        "character.json#chara1_01606_01",
+        "characterMessage.json#EXPANSION_MSG_155_NAME",
+        "skill.json#skill1_03609_01",
+        "skillMessage.json#SKILL_MSG_1_03609_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03609_01_DESC"
+      ],
+      "note": "官方 9 月 24 日家宝表的武田信玄、幻魔、G2 三列各跨两行，明列其疾如风与64%、先鋒100%增攻和10%暴击率。对应 PC 唯一 CAPCOM 恶鬼武田信玄 01606，单独于 BASARA BP 01433。",
+      "additional_source_urls": [
+        "https://forum.gamer.com.tw/Co.php?bsn=22241&sn=62067"
+      ]
+    },
+    {
+      "character_id": "chara1_02000_01",
+      "character_name_zh": "仙石权兵卫 秀久",
+      "character_name_ja": "仙石権兵衛 秀久",
+      "faction": "human",
+      "character_code": 1905,
+      "card_art_id": "chara1_02000",
+      "card_expansion": "合作限定",
+      "skill_id": "skill1_03757_01",
+      "skill_name_zh": "阎魔乃金棒",
+      "skill_name_ja": "閻魔乃金棒",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_relic",
+      "source_scope": "日服战国漫画首期联动｜2013-04-25",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130630050348id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+      "source_date": "2013-04-25",
+      "source_authority": "Capcom 日服联动特设页存档",
+      "source_character_name": "仙石権兵衛 秀久",
+      "source_skill_name": "閻魔乃金棒",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0200001",
+        "character.json#chara1_02000_01",
+        "characterMessage.json#EXPANSION_MSG_153_NAME",
+        "reward99_country.json#country_00220",
+        "skill.json#skill1_03757_01",
+        "skillMessage.json#SKILL_MSG_1_03757_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03757_01_DESC"
+      ],
+      "note": "原厂首期日文卡表给出阵营、兵科、三围、开眼和固有技效果，均与 PC 同版对应。首期公告另见家宝兑换路径，两个仙石版须按三围区分。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20130425002/"
+      ]
+    },
+    {
+      "character_id": "chara1_02004_01",
+      "character_name_zh": "坂井久藏",
+      "character_name_ja": "坂井久蔵",
+      "faction": "human",
+      "character_code": 1909,
+      "card_art_id": "chara1_02004",
+      "card_expansion": "合作限定",
+      "skill_id": "skill1_03759_01",
+      "skill_name_zh": "勇战乃长刀",
+      "skill_name_ja": "勇戦乃長刀",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "event_relic",
+      "source_scope": "日服战国漫画首期联动｜2013-04-25",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130630050348id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+      "source_date": "2013-04-25",
+      "source_authority": "Capcom 日服联动特设页存档",
+      "source_character_name": "坂井久蔵",
+      "source_skill_name": "勇戦乃長刀",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0200401",
+        "character.json#chara1_02004_01",
+        "characterMessage.json#EXPANSION_MSG_153_NAME",
+        "reward99_country.json#country_00220",
+        "skill.json#skill1_03759_01",
+        "skillMessage.json#SKILL_MSG_1_03759_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03759_01_DESC"
+      ],
+      "note": "原厂首期日文卡表给出阵营、兵科、三围、开眼和固有技效果，均与 PC 同版对应。首期公告另见家宝兑换路径，两个仙石版须按三围区分。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20130425002/"
+      ]
+    },
+    {
+      "character_id": "chara1_02083_01",
+      "character_name_zh": "仙石权兵卫 秀久",
+      "character_name_ja": "仙石権兵衛 秀久",
+      "faction": "human",
+      "character_code": 1905,
+      "card_art_id": "chara1_02083",
+      "card_expansion": "合作限定",
+      "skill_id": "skill1_08539_01",
+      "skill_name_zh": "汤山奉行",
+      "skill_name_ja": "湯山奉行",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "serial_code_bonus",
+      "source_scope": "日服《センゴク一統記》卷4序列号｜2013-07-05",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130831013551id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+      "source_date": "2013-07-05",
+      "source_authority": "Capcom 日服联动特设页存档",
+      "source_character_name": "仙石権兵衛 秀久",
+      "source_skill_name": "湯山奉行",
+      "confidence": "high",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0208301",
+        "character.json#chara1_02083_01",
+        "characterMessage.json#EXPANSION_MSG_153_NAME",
+        "skill.json#skill1_08539_01",
+        "skillMessage.json#SKILL_MSG_1_08539_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08539_01_DESC"
+      ],
+      "note": "原厂二期书籍版独用人阵营骑马和1159／888／203，且列出三道开眼、各自初始率和效果。与 PC 02083 逐项匹配，首期合战版 02000 的兵科与三围不同。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20130704073/",
+        "https://web.archive.org/web/20130828104926id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B3%E3%83%A9%E3%83%9C%E5%95%86%E5%93%81%E7%89%B9%E5%85%B8"
+      ]
+    },
+    {
+      "character_id": "chara1_02083_01",
+      "character_name_zh": "仙石权兵卫 秀久",
+      "character_name_ja": "仙石権兵衛 秀久",
+      "faction": "human",
+      "character_code": 1905,
+      "card_art_id": "chara1_02083",
+      "card_expansion": "合作限定",
+      "skill_id": "skill1_03888_01",
+      "skill_name_zh": "战国马上枪",
+      "skill_name_ja": "センゴク馬上槍",
+      "unlock_grade": 4,
+      "slot_index": 1,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "serial_code_bonus",
+      "source_scope": "日服《センゴク一統記》卷4序列号｜2013-07-05",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130831013551id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+      "source_date": "2013-07-05",
+      "source_authority": "Capcom 日服联动特设页存档",
+      "source_character_name": "仙石権兵衛 秀久",
+      "source_skill_name": "センゴク馬上槍",
+      "confidence": "high",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0208301",
+        "character.json#chara1_02083_01",
+        "characterMessage.json#EXPANSION_MSG_153_NAME",
+        "skill.json#skill1_03888_01",
+        "skillMessage.json#SKILL_MSG_1_03888_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03888_01_DESC"
+      ],
+      "note": "原厂二期书籍版独用人阵营骑马和1159／888／203，且列出三道开眼、各自初始率和效果。与 PC 02083 逐项匹配，首期合战版 02000 的兵科与三围不同。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20130704073/",
+        "https://web.archive.org/web/20130828104926id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B3%E3%83%A9%E3%83%9C%E5%95%86%E5%93%81%E7%89%B9%E5%85%B8"
+      ]
+    },
+    {
+      "character_id": "chara1_02083_01",
+      "character_name_zh": "仙石权兵卫 秀久",
+      "character_name_ja": "仙石権兵衛 秀久",
+      "faction": "human",
+      "character_code": 1905,
+      "card_art_id": "chara1_02083",
+      "card_expansion": "合作限定",
+      "skill_id": "skill1_03889_01",
+      "skill_name_zh": "回归虚无！",
+      "skill_name_ja": "無になれ！",
+      "unlock_grade": 6,
+      "slot_index": 2,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "serial_code_bonus",
+      "source_scope": "日服《センゴク一統記》卷4序列号｜2013-07-05",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130831013551id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+      "source_date": "2013-07-05",
+      "source_authority": "Capcom 日服联动特设页存档",
+      "source_character_name": "仙石権兵衛 秀久",
+      "source_skill_name": "無になれ！",
+      "confidence": "high",
+      "historical_skill_presence": "unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0208301",
+        "character.json#chara1_02083_01",
+        "characterMessage.json#EXPANSION_MSG_153_NAME",
+        "skill.json#skill1_03889_01",
+        "skillMessage.json#SKILL_MSG_1_03889_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03889_01_DESC"
+      ],
+      "note": "原厂二期书籍版独用人阵营骑马和1159／888／203，且列出三道开眼、各自初始率和效果。与 PC 02083 逐项匹配，首期合战版 02000 的兵科与三围不同。",
+      "additional_source_urls": [
+        "https://www.4gamer.net/games/150/G015000/20130704073/",
+        "https://web.archive.org/web/20130828104926id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B3%E3%83%A9%E3%83%9C%E5%95%86%E5%93%81%E7%89%B9%E5%85%B8"
+      ]
+    },
+    {
+      "character_id": "chara1_00707_01",
+      "character_name_zh": "浅井江",
+      "character_name_ja": "浅井江",
+      "faction": "oni",
+      "character_code": 1637,
+      "card_art_id": "chara1_00707",
+      "card_expansion": "《鬼武者魂》",
+      "skill_id": "skill1_06040_01",
+      "skill_name_zh": "瞬瞬回避",
+      "skill_name_ja": "瞬々回避",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": false,
+      "inherit_ratio_pct": 0,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [],
+      "pc_skill_change_id": null,
+      "source_kind": "login_reward",
+      "source_scope": "日服浅井三姐妹登入卡｜初期 G2",
+      "source_region": "JP",
+      "source_url": "https://web.archive.org/web/20130106184556id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E9%98%B2%E5%BE%A1%EF%BC%89?sid=264de16b7807836c5da84c9e1028150e",
+      "source_date": "2013-01-06",
+      "source_authority": "同期日服 FC2 Wiki",
+      "source_character_name": "浅井江",
+      "source_skill_name": "瞬々回避",
+      "confidence": "medium",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0070701",
+        "character.json#chara1_00707_01",
+        "characterMessage.json#EXPANSION_MSG_138_NAME",
+        "skill.json#skill1_06040_01",
+        "skillMessage.json#SKILL_MSG_1_06040_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06040_01_DESC"
+      ],
+      "note": "日服防御表明列浅井江 G2，60% 和战中已胜一场后自身增防60%均与 PC 相同。玩家记录确认该批登录卡的 VOFAN、鬼阵营、枪兵和抽取期次。",
+      "additional_source_urls": [
+        "https://27.blog.jp/archives/1704005.html"
+      ]
     }
   ],
   "unslotted": [
@@ -75584,53 +77066,6 @@
         "skillMessage.json#SKILL_MSG_1_09202_01_DESC"
       ],
       "note": "日服鬼签表列沟口秀胜持有该技。PC 唯一同名有效卡及技能初阶对齐。开眼栏空白。"
-    },
-    {
-      "character_id": "chara1_01064_01",
-      "character_name_zh": "一条兼定",
-      "character_name_ja": "一条兼定",
-      "faction": "evil",
-      "character_code": 167,
-      "card_art_id": "chara1_01064",
-      "card_expansion": "初期登场武将",
-      "skill_id": "skill1_06010_01",
-      "skill_name_zh": "云上人乃威光",
-      "skill_name_ja": "雲上人乃威光",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": false,
-      "inherit_ratio_pct": 0,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [],
-      "pc_skill_change_id": null,
-      "source_kind": "historical_card_record",
-      "source_scope": "日服早期武将技能表",
-      "source_region": "JP",
-      "source_url": "https://web.archive.org/web/20130106184556id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E9%98%B2%E5%BE%A1%EF%BC%89?sid=264de16b7807836c5da84c9e1028150e",
-      "source_date": "2013-01-06",
-      "source_authority": "同期日服 FC2 Wiki",
-      "source_character_name": "一条兼定",
-      "source_skill_name": "雲上人乃威光",
-      "confidence": "medium",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0106401",
-        "character.json#chara1_01064_01",
-        "characterMessage.json#EXPANSION_MSG_103_NAME",
-        "skill.json#skill1_06010_01",
-        "skillMessage.json#SKILL_MSG_1_06010_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_06010_01_DESC"
-      ],
-      "note": "日服技能表与同期玩家资料一致列唯一有效同名牌持有，该技打开于 G6 或 G2 的记载互异，现阶段将槽位置空。",
-      "additional_source_urls": [
-        "https://onimusya001.blog.fc2.com/blog-entry-206.html"
-      ]
     }
   ],
   "unresolved_claims": [
@@ -75652,7 +77087,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "春日局",
@@ -75672,7 +77108,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "池田せん",
@@ -75692,7 +77129,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "長尾華",
@@ -75712,7 +77150,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "真田於国",
@@ -75732,7 +77171,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "前田まつ",
@@ -75752,7 +77192,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "乃美大方",
@@ -75772,7 +77213,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "蘆名八重",
@@ -75793,7 +77235,8 @@
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://forum.gamer.com.tw/Co.php?bPage=0&bsn=22241&sn=6977&subbsn=5",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "武田陽林院",
@@ -75813,7 +77256,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "大蔵卿局",
@@ -75833,7 +77277,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "織田冬",
@@ -75853,7 +77298,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "黄梅院",
@@ -75873,7 +77319,8 @@
       "additional_source_urls": [
         "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/",
         "https://web.archive.org/web/20130802184923id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%8F%82"
-      ]
+      ],
+      "round_eight_status": "indistinguishable_skill_variants"
     },
     {
       "source_character_name": "安国寺惠琼",
@@ -75890,8 +77337,11 @@
       ],
       "reason": "同一时期不同攻略分别写作弹指和崩一闪，先保留争议。 新查日服独立档案支持同阵营卡的崩坏一闪，并能以防御／智略效果区分 13006 与 13011；国服另一期弹指的说法仍缺实物。",
       "additional_source_urls": [
-        "https://onimusya001.blog.fc2.com/blog-entry-208.html"
-      ]
+        "https://onimusya001.blog.fc2.com/blog-entry-208.html",
+        "https://www.ptt.cc/bbs/Oni_soul/M.1374391159.A.385.html"
+      ],
+      "round_eight_status": "cross_region_skill_disagreement",
+      "round_eight_note": "国服攻略明确称弹指一闪，台服卡表记崩一闪。早期 PTT 帖提到弹指一闪，但可读正文未点明持有卡面，图片未恢复。"
     },
     {
       "source_character_name": "杂贺孙市",
@@ -75908,8 +77358,11 @@
       ],
       "reason": "同一时期不同攻略分别写作弹指和崩一闪，先保留争议。 新查日服独立档案支持同阵营卡的崩坏一闪，并能以防御／智略效果区分 13006 与 13011；国服另一期弹指的说法仍缺实物。",
       "additional_source_urls": [
-        "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89"
-      ]
+        "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89",
+        "https://www.ptt.cc/bbs/Oni_soul/M.1374391159.A.385.html"
+      ],
+      "round_eight_status": "cross_region_skill_disagreement",
+      "round_eight_note": "国服攻略明确称弹指一闪，台服卡表记崩一闪。早期 PTT 帖提到弹指一闪，但可读正文未点明持有卡面，图片未恢复。"
     },
     {
       "source_character_name": "吉岡妙林尼",
@@ -75926,7 +77379,8 @@
       "skill_id_candidates": [
         "skill1_06508_01"
       ],
-      "reason": "日服白魂期次对应的可用卡面未在 PC 白魂表确认。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。"
+      "reason": "日服白魂期次对应的可用卡面未在 PC 白魂表确认。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。",
+      "round_eight_status": "edition_unidentified"
     },
     {
       "source_character_name": "古田織部",
@@ -75941,7 +77395,8 @@
       "skill_id_candidates": [
         "skill1_08621_01"
       ],
-      "reason": "PC 只有未定占位，青魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。"
+      "reason": "PC 只有未定占位，青魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。",
+      "round_eight_status": "pc_placeholder_or_wrong_edition"
     },
     {
       "source_character_name": "大内貞子",
@@ -75960,7 +77415,8 @@
       "reason": "日服黑魂有记录，PC 黑魂无同版奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。 日服黑蝶城砦实抽明确闘枯持有者为人阵营。PC 同阵营 01711 是 1／1／1 占位，可用鬼签卡 01793 属幻魔阵营。",
       "additional_source_urls": [
         "https://27.blog.jp/archives/8081449.html"
-      ]
+      ],
+      "round_eight_status": "pc_placeholder_or_wrong_edition"
     },
     {
       "source_character_name": "松下凛",
@@ -75975,7 +77431,13 @@
       "skill_id_candidates": [
         "skill1_15221_01"
       ],
-      "reason": "PC 卡为 1/1/1 占位，紫魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。"
+      "reason": "PC 卡为 1/1/1 占位，紫魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。",
+      "round_eight_status": "pc_placeholder_or_wrong_edition",
+      "round_eight_note": "日服紫签玩家档明列 G6、55% 及对幻魔攻增200%。PC 01755 是未定扩展的 1／1／1 占位，无法支持可发武将记录。",
+      "additional_source_urls": [
+        "https://dourakukousuke.blog.fc2.com/blog-entry-150.html",
+        "https://27.blog.jp/archives/5873441.html"
+      ]
     },
     {
       "source_character_name": "岡本顕逸",
@@ -75990,7 +77452,8 @@
       "skill_id_candidates": [
         "skill1_15222_01"
       ],
-      "reason": "PC 卡为未定占位，绿魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。"
+      "reason": "PC 卡为未定占位，绿魂表无此奖品。 再核对过本机鬼签奖表及可用卡版本；日服公告所列配置尚不能和对应 PC 卡面合并。",
+      "round_eight_status": "pc_placeholder_or_wrong_edition"
     },
     {
       "source_character_name": "直江兼続",
@@ -76010,8 +77473,11 @@
       "additional_source_urls": [
         "https://dourakukousuke.blog.fc2.com/blog-entry-249.html",
         "https://forum.gamer.com.tw/Co.php?bsn=22241&sn=62438",
-        "https://www.4gamer.net/games/150/G015000/20131219097/screenshot.html?num=002"
-      ]
+        "https://www.4gamer.net/games/150/G015000/20131219097/screenshot.html?num=002",
+        "https://dourakukousuke.blog.fc2.com/blog-entry-169.html"
+      ],
+      "round_eight_status": "edition_unidentified",
+      "round_eight_note": "日服玩家档把逆鳞之戒 2000 个的精锐版记为有 G2 古今无双进化链及更新后 G4，现有同名有效卡仍缺对应渠道与卡图证据。"
     },
     {
       "source_character_name": "趙雲",
@@ -76027,7 +77493,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "趙雲",
@@ -76043,7 +77510,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "趙雲",
@@ -76059,7 +77527,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "趙雲",
@@ -76075,7 +77544,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "趙雲",
@@ -76091,7 +77561,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "趙雲",
@@ -76107,7 +77578,8 @@
       "reason": "台服 3 月女版技能公告与 5 月男版活动确有发行。PC 快照惟一同名占位为 1/1/1，未见任一版本的可发奖卡面及可对齐技能 ID。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
       "additional_source_urls": [
         "https://gnn.gamer.com.tw/detail.php?sn=96690"
-      ]
+      ],
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "大喬",
@@ -76118,7 +77590,8 @@
       "confidence": "unresolved",
       "character_id_candidates": [],
       "skill_id_candidates": [],
-      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。"
+      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "大喬",
@@ -76129,7 +77602,8 @@
       "confidence": "unresolved",
       "character_id_candidates": [],
       "skill_id_candidates": [],
-      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。"
+      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "大喬",
@@ -76140,7 +77614,8 @@
       "confidence": "unresolved",
       "character_id_candidates": [],
       "skill_id_candidates": [],
-      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。"
+      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "呂布",
@@ -76151,7 +77626,8 @@
       "confidence": "unresolved",
       "character_id_candidates": [],
       "skill_id_candidates": [],
-      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。"
+      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
+      "round_eight_status": "regional_snapshot_gap"
     },
     {
       "source_character_name": "呂布",
@@ -76162,7 +77638,8 @@
       "confidence": "unresolved",
       "character_id_candidates": [],
       "skill_id_candidates": [],
-      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。"
+      "reason": "台服公告明示槽位。本 PC 快照的可发放卡面和具体技能 ID 未获得双重验证。 重查 PC item01Message / skillMessage 中的同名和异体字，仍无可发卡与该活动版技能的双重定位。",
+      "round_eight_status": "regional_snapshot_gap"
     }
   ],
   "round_two_coverage": {
@@ -76263,6 +77740,7 @@
         "skill1_03091_01",
         "skill1_03094_01",
         "skill1_03096_01",
+        "skill1_03097_01",
         "skill1_03098_01",
         "skill1_03101_01",
         "skill1_03103_01",
@@ -76314,6 +77792,7 @@
         "skill1_03434_01",
         "skill1_03461_01",
         "skill1_03468_01",
+        "skill1_03474_01",
         "skill1_03480_01",
         "skill1_03486_01",
         "skill1_03487_01",
@@ -76336,6 +77815,8 @@
         "skill1_03567_01",
         "skill1_03591_01",
         "skill1_03592_01",
+        "skill1_03608_01",
+        "skill1_03609_01",
         "skill1_03611_01",
         "skill1_03613_01",
         "skill1_03614_01",
@@ -76344,6 +77825,7 @@
         "skill1_03683_01",
         "skill1_03684_01",
         "skill1_03685_01",
+        "skill1_03686_01",
         "skill1_03687_01",
         "skill1_03689_01",
         "skill1_03693_01",
@@ -76351,6 +77833,7 @@
         "skill1_03717_01",
         "skill1_03754_01",
         "skill1_03758_01",
+        "skill1_03759_01",
         "skill1_03770_01",
         "skill1_03771_01",
         "skill1_03772_01",
@@ -76410,6 +77893,7 @@
         "skill1_06037_01",
         "skill1_06038_01",
         "skill1_06039_01",
+        "skill1_06040_01",
         "skill1_06041_01",
         "skill1_06042_01",
         "skill1_06045_01",
@@ -76461,10 +77945,12 @@
         "skill1_06494_01",
         "skill1_06497_01",
         "skill1_07002_01",
+        "skill1_07003_01",
         "skill1_07004_01",
         "skill1_07005_01",
         "skill1_07008_01",
         "skill1_07009_01",
+        "skill1_07010_01",
         "skill1_07012_01",
         "skill1_07018_01",
         "skill1_07021_01",
@@ -76522,6 +78008,8 @@
         "skill1_08043_01",
         "skill1_08044_01",
         "skill1_08046_01",
+        "skill1_08048_01",
+        "skill1_08049_01",
         "skill1_08050_01",
         "skill1_08051_01",
         "skill1_08052_01",
@@ -76585,6 +78073,7 @@
         "skill1_08524_01",
         "skill1_08525_01",
         "skill1_08532_01",
+        "skill1_08539_01",
         "skill1_08540_01",
         "skill1_08545_01",
         "skill1_08552_01",
@@ -76621,6 +78110,8 @@
         "skill1_09261_01",
         "skill1_09262_01",
         "skill1_09266_01",
+        "skill1_09269_01",
+        "skill1_09271_01",
         "skill1_09272_01",
         "skill1_09273_01",
         "skill1_09274_01",
@@ -76755,6 +78246,7 @@
         "skill1_06242_01",
         "skill1_06243_01",
         "skill1_08028_01",
+        "skill1_08031_01",
         "skill1_08035_01",
         "skill1_08036_01",
         "skill1_08277_01",
@@ -76906,6 +78398,7 @@
         "skill1_03604_01",
         "skill1_03605_01",
         "skill1_03606_01",
+        "skill1_03607_01",
         "skill1_03612_01",
         "skill1_03617_01",
         "skill1_03665_01",
@@ -76937,6 +78430,7 @@
         "skill1_03711_01",
         "skill1_03712_01",
         "skill1_03713_01",
+        "skill1_03757_01",
         "skill1_03760_01",
         "skill1_03761_01",
         "skill1_03765_01",
@@ -76955,6 +78449,7 @@
         "skill1_03843_01",
         "skill1_03871_01",
         "skill1_03880_01",
+        "skill1_03888_01",
         "skill1_03890_01",
         "skill1_03896_01",
         "skill1_03901_01",
@@ -76971,6 +78466,8 @@
         "skill1_03957_01",
         "skill1_03960_01",
         "skill1_03961_01",
+        "skill1_03967_01",
+        "skill1_03968_01",
         "skill1_03975_01",
         "skill1_03976_01",
         "skill1_03995_01",
@@ -77017,6 +78514,7 @@
         "skill1_06333_01",
         "skill1_06334_01",
         "skill1_06335_01",
+        "skill1_06337_01",
         "skill1_06339_01",
         "skill1_06367_01",
         "skill1_06427_01",
@@ -77024,6 +78522,7 @@
         "skill1_06429_01",
         "skill1_06432_01",
         "skill1_06433_01",
+        "skill1_06447_01",
         "skill1_06453_01",
         "skill1_06456_01",
         "skill1_06472_01",
@@ -77053,6 +78552,7 @@
         "skill1_07147_01",
         "skill1_07149_01",
         "skill1_07151_01",
+        "skill1_07166_01",
         "skill1_07173_01",
         "skill1_07176_01",
         "skill1_07180_01",
@@ -77067,6 +78567,7 @@
         "skill1_07218_01",
         "skill1_08019_01",
         "skill1_08029_01",
+        "skill1_08030_01",
         "skill1_08037_01",
         "skill1_08040_01",
         "skill1_08047_01",
@@ -77133,6 +78634,7 @@
         "skill1_08546_01",
         "skill1_08547_01",
         "skill1_08548_01",
+        "skill1_08550_01",
         "skill1_08557_01",
         "skill1_08558_01",
         "skill1_08559_01",
@@ -77184,6 +78686,7 @@
         "skill1_09300_01",
         "skill1_09302_01",
         "skill1_09304_01",
+        "skill1_09322_01",
         "skill1_09328_01",
         "skill1_09329_01",
         "skill1_09332_01",
@@ -77316,6 +78819,7 @@
         "skill1_03853_01",
         "skill1_03864_01",
         "skill1_03866_01",
+        "skill1_03889_01",
         "skill1_03891_01",
         "skill1_03897_01",
         "skill1_03898_01",
@@ -77331,9 +78835,11 @@
         "skill1_03969_01",
         "skill1_03971_01",
         "skill1_06009_01",
+        "skill1_06010_01",
         "skill1_06011_01",
         "skill1_06015_01",
         "skill1_06017_01",
+        "skill1_06021_01",
         "skill1_06028_01",
         "skill1_06342_01",
         "skill1_06352_01",
@@ -77562,6 +79068,12 @@
     "chara1_00063_01": [
       "skill1_03028_01"
     ],
+    "chara1_00065_01": [
+      "skill1_09269_01"
+    ],
+    "chara1_00067_01": [
+      "skill1_08048_01"
+    ],
     "chara1_00069_01": [
       "skill1_03029_01"
     ],
@@ -77570,6 +79082,9 @@
     ],
     "chara1_00085_01": [
       "skill1_01031_01"
+    ],
+    "chara1_00086_01": [
+      "skill1_08031_01"
     ],
     "chara1_00093_01": [
       "skill1_01031_01"
@@ -77583,6 +79098,9 @@
     ],
     "chara1_00111_01": [
       "skill1_01031_01"
+    ],
+    "chara1_00112_01": [
+      "skill1_06021_01"
     ],
     "chara1_00120_01": [
       "skill1_03035_01"
@@ -77678,6 +79196,9 @@
     ],
     "chara1_00280_01": [
       "skill1_03037_01"
+    ],
+    "chara1_00281_01": [
+      "skill1_08031_01"
     ],
     "chara1_00296_01": [
       "skill1_03709_01"
@@ -77851,6 +79372,9 @@
     "chara1_00488_01": [
       "skill1_08077_01"
     ],
+    "chara1_00497_01": [
+      "skill1_08030_01"
+    ],
     "chara1_00506_01": [
       "skill1_03087_01"
     ],
@@ -77995,6 +79519,9 @@
     "chara1_00665_01": [
       "skill1_06017_01"
     ],
+    "chara1_00671_01": [
+      "skill1_08031_01"
+    ],
     "chara1_00673_01": [
       "skill1_01031_01"
     ],
@@ -78026,6 +79553,8 @@
     "chara1_00707_01": [
       "skill1_03073_01",
       "skill1_03765_01",
+      "skill1_06040_01",
+      "skill1_07010_01",
       "skill1_08044_01"
     ],
     "chara1_00709_01": [
@@ -78089,6 +79618,9 @@
       "skill1_06013_01",
       "skill1_06020_01"
     ],
+    "chara1_00778_01": [
+      "skill1_03097_01"
+    ],
     "chara1_00781_01": [
       "skill1_09217_01"
     ],
@@ -78106,6 +79638,9 @@
     ],
     "chara1_00795_01": [
       "skill1_07081_01"
+    ],
+    "chara1_00799_01": [
+      "skill1_03686_01"
     ],
     "chara1_00801_01": [
       "skill1_03479_01"
@@ -78159,6 +79694,7 @@
       "skill1_08326_01"
     ],
     "chara1_00872_01": [
+      "skill1_03474_01",
       "skill1_08439_01"
     ],
     "chara1_00873_01": [
@@ -78281,6 +79817,9 @@
     "chara1_01084_01": [
       "skill1_01031_01"
     ],
+    "chara1_01086_01": [
+      "skill1_09271_01"
+    ],
     "chara1_01091_01": [
       "skill1_08431_01"
     ],
@@ -78305,6 +79844,12 @@
     ],
     "chara1_01145_01": [
       "skill1_01031_01"
+    ],
+    "chara1_01147_01": [
+      "skill1_08049_01"
+    ],
+    "chara1_01149_01": [
+      "skill1_07003_01"
     ],
     "chara1_01156_01": [
       "skill1_03033_01"
@@ -78660,6 +80205,15 @@
     "chara1_01577_01": [
       "skill1_03787_01"
     ],
+    "chara1_01591_01": [
+      "skill1_03607_01"
+    ],
+    "chara1_01596_01": [
+      "skill1_03608_01"
+    ],
+    "chara1_01606_01": [
+      "skill1_03609_01"
+    ],
     "chara1_01649_01": [
       "skill1_03411_01",
       "skill1_03766_01",
@@ -78757,7 +80311,13 @@
       "skill1_08442_01"
     ],
     "chara1_01734_01": [
-      "skill1_09224_01"
+      "skill1_08550_01",
+      "skill1_09224_01",
+      "skill1_09322_01"
+    ],
+    "chara1_01735_01": [
+      "skill1_03967_01",
+      "skill1_03968_01"
     ],
     "chara1_01745_01": [
       "skill1_08029_01",
@@ -78791,6 +80351,10 @@
     ],
     "chara1_01816_01": [
       "skill1_03482_01"
+    ],
+    "chara1_01849_01": [
+      "skill1_06447_01",
+      "skill1_07166_01"
     ],
     "chara1_01850_01": [
       "skill1_07045_01"
@@ -78828,6 +80392,9 @@
     "chara1_01929_01": [
       "skill1_03563_01"
     ],
+    "chara1_02000_01": [
+      "skill1_03757_01"
+    ],
     "chara1_02001_01": [
       "skill1_03761_01"
     ],
@@ -78837,11 +80404,17 @@
     "chara1_02003_01": [
       "skill1_03760_01"
     ],
+    "chara1_02004_01": [
+      "skill1_03759_01"
+    ],
     "chara1_02007_01": [
       "skill1_08429_01"
     ],
     "chara1_02008_01": [
       "skill1_06334_01"
+    ],
+    "chara1_02009_01": [
+      "skill1_06337_01"
     ],
     "chara1_02021_01": [
       "skill1_15074_01"
@@ -78853,6 +80426,11 @@
       "skill1_03890_01",
       "skill1_03891_01",
       "skill1_08540_01"
+    ],
+    "chara1_02083_01": [
+      "skill1_03888_01",
+      "skill1_03889_01",
+      "skill1_08539_01"
     ],
     "chara1_02122_01": [
       "skill1_07171_01"
@@ -79678,6 +81256,305 @@
         "skill1_78077_01"
       ],
       "note": "文字匹配可以命中攻略正文、其他技能名或不同版本。史料中的技能名和卡面同现仍须核明所指关系。档案扫描之外另查公开图片和独立来源。"
+    }
+  },
+  "round_eight_coverage": {
+    "item": 74,
+    "source_base": "2f99e5b2692520dd5063a10fe0ab9f373fc0274f",
+    "added_card_versions": 17,
+    "added_card_skill_pairs": 30,
+    "added_card_skill_slot_tuples": 31,
+    "added_slotted_acquisition_records": 31,
+    "new_unslotted_acquisition_records": 0,
+    "prior_unslotted_reviewed": 17,
+    "resolved_historical_unslotted_records": [
+      {
+        "character_id": "chara1_01064_01",
+        "skill_id": "skill1_06010_01",
+        "unlock_grade": 6,
+        "source_url": "https://web.archive.org/web/20130106184631id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB?sid=264de16b7807836c5da84c9e1028150e"
+      }
+    ],
+    "prior_id_claims_reviewed": 31,
+    "resolved_historical_claims": [],
+    "original_unassigned_candidates_reviewed": 102,
+    "added_non_inheritable_skill_ids": 28,
+    "new_records_by_region": {
+      "CN": 2,
+      "JP": 25,
+      "TW": 4
+    },
+    "non_inheritable_skill_census": {
+      "pc_inherit_flag_false": 750,
+      "assigned_distinct_ids": 452,
+      "assigned_card_skill_pairs": 554,
+      "unassigned_distinct_ids": 298,
+      "estimated_assignable_base_ids": 526,
+      "remaining_candidate_id_to_pc_name": {
+        "skill1_02104_01": "乌头毒乃矢【壹】",
+        "skill1_03012_01": "军神",
+        "skill1_03013_01": "东海一",
+        "skill1_03020_01": "国崩",
+        "skill1_03021_01": "火牛乃计",
+        "skill1_03022_01": "一向一揆",
+        "skill1_03023_01": "将军令",
+        "skill1_03027_01": "诹访大神",
+        "skill1_03032_01": "歌仙兼定",
+        "skill1_03044_01": "勇猛柴田",
+        "skill1_03049_01": "安日王乃武威",
+        "skill1_03050_01": "羽黑山乃包容",
+        "skill1_03051_01": "殉义",
+        "skill1_03055_01": "悬崖乃花",
+        "skill1_03060_01": "战乃歌姬",
+        "skill1_03064_01": "气刃斩",
+        "skill1_03068_01": "压切长谷部",
+        "skill1_03069_01": "幻魔王豪炎界",
+        "skill1_03076_01": "幻魔杀阵‧暴",
+        "skill1_03078_01": "猛犬鬼惩罚",
+        "skill1_03088_01": "舍奸",
+        "skill1_03090_01": "秘剑一之太刀",
+        "skill1_03092_01": "战国一乃山男",
+        "skill1_03093_01": "虎之助",
+        "skill1_03095_01": "天衣无缝",
+        "skill1_03099_01": "岩村城乃恸哭",
+        "skill1_03100_01": "六文钱",
+        "skill1_03102_01": "放浪枪无双",
+        "skill1_03117_01": "集魂斩",
+        "skill1_03133_01": "深远眼力【壹】",
+        "skill1_03564_01": "魔王之血",
+        "skill1_03872_01": "飞行形态",
+        "skill1_03939_01": "狂岚呜螺",
+        "skill1_03952_01": "硝烟与吐息",
+        "skill1_03954_01": "稀代谋将",
+        "skill1_03985_01": "鬼柴田真挚",
+        "skill1_05017_01": "黑田节【壹】",
+        "skill1_06005_01": "撤退佐久间",
+        "skill1_06022_01": "众生济度",
+        "skill1_06043_01": "幻魔杀阵‧力",
+        "skill1_06044_01": "巫女姬",
+        "skill1_06053_01": "忍法阳炎",
+        "skill1_06498_01": "御父乃加护【贰】",
+        "skill1_07006_01": "阿国神乐舞",
+        "skill1_07023_01": "重刚土坛场【壹】",
+        "skill1_07137_01": "吾之好友",
+        "skill1_07179_01": "飞溅原欲",
+        "skill1_07197_01": "眩耀燎火",
+        "skill1_08011_01": "金色惨杯乃宴",
+        "skill1_08012_01": "应仁乃禁术",
+        "skill1_08014_01": "魂魄溃崩进军",
+        "skill1_08020_01": "乱波",
+        "skill1_08024_01": "干杀",
+        "skill1_08025_01": "真田丸",
+        "skill1_08033_01": "告死乃言灵",
+        "skill1_08038_01": "不屈乃三日月",
+        "skill1_08039_01": "西三河乃旗头",
+        "skill1_08041_01": "武家笼络",
+        "skill1_08042_01": "樱香",
+        "skill1_08137_01": "念佛束缚",
+        "skill1_09001_01": "虚虚实实",
+        "skill1_09006_01": "诈降",
+        "skill1_09010_01": "渡世乃达人",
+        "skill1_09011_01": "西国无双",
+        "skill1_09250_01": "猿夜叉乃斗志",
+        "skill1_09315_01": "血红终曲",
+        "skill1_09379_01": "乐天日和",
+        "skill1_15003_01": "壮狂枪",
+        "skill1_15178_01": "完美的终曲",
+        "skill1_15210_01": "朱华名花",
+        "skill1_15213_01": "凭我的美貌！",
+        "skill1_15232_01": "幸福紬",
+        "skill1_73133_01": "深遠眼力【神】",
+        "skill1_78077_01": "誑言操人術【神】"
+      },
+      "remaining_candidate_ids_by_evidence": {
+        "enemy_name_hit_only": [
+          "skill1_03985_01"
+        ],
+        "historical_edition_unresolved": [
+          "skill1_03060_01",
+          "skill1_03100_01",
+          "skill1_06053_01",
+          "skill1_08137_01"
+        ],
+        "no_retained_direct_evidence": [
+          "skill1_02104_01",
+          "skill1_03013_01",
+          "skill1_03020_01",
+          "skill1_03021_01",
+          "skill1_03022_01",
+          "skill1_03023_01",
+          "skill1_03027_01",
+          "skill1_03044_01",
+          "skill1_03049_01",
+          "skill1_03050_01",
+          "skill1_03051_01",
+          "skill1_03055_01",
+          "skill1_03064_01",
+          "skill1_03068_01",
+          "skill1_03069_01",
+          "skill1_03076_01",
+          "skill1_03078_01",
+          "skill1_03088_01",
+          "skill1_03090_01",
+          "skill1_03092_01",
+          "skill1_03093_01",
+          "skill1_03095_01",
+          "skill1_03099_01",
+          "skill1_03102_01",
+          "skill1_03117_01",
+          "skill1_03133_01",
+          "skill1_03564_01",
+          "skill1_03872_01",
+          "skill1_03939_01",
+          "skill1_03952_01",
+          "skill1_03954_01",
+          "skill1_05017_01",
+          "skill1_06005_01",
+          "skill1_06022_01",
+          "skill1_06043_01",
+          "skill1_06044_01",
+          "skill1_06498_01",
+          "skill1_07006_01",
+          "skill1_07023_01",
+          "skill1_07137_01",
+          "skill1_07179_01",
+          "skill1_07197_01",
+          "skill1_08011_01",
+          "skill1_08012_01",
+          "skill1_08014_01",
+          "skill1_08024_01",
+          "skill1_08025_01",
+          "skill1_08033_01",
+          "skill1_08038_01",
+          "skill1_08039_01",
+          "skill1_08041_01",
+          "skill1_08042_01",
+          "skill1_09001_01",
+          "skill1_09006_01",
+          "skill1_09010_01",
+          "skill1_09011_01",
+          "skill1_09250_01",
+          "skill1_09315_01",
+          "skill1_09379_01",
+          "skill1_15003_01",
+          "skill1_15178_01",
+          "skill1_15210_01",
+          "skill1_15213_01",
+          "skill1_15232_01"
+        ],
+        "regional_snapshot_gap": [
+          "skill1_73133_01",
+          "skill1_78077_01"
+        ],
+        "same_name_or_other_effect": [
+          "skill1_03012_01",
+          "skill1_03032_01",
+          "skill1_08020_01"
+        ]
+      }
+    },
+    "candidate_followups": {
+      "skill1_03012_01": {
+        "status": "same_name_or_other_effect",
+        "note": "台服 PV 称上杉谦信为军神，百花参另有「軍神乃母」。两者均未证明 PC 的军神初阶技能归属。",
+        "source_urls": [
+          "https://web.archive.org/web/20130725190114id_/http://oni.capcom.com.tw:80/update/update_130723.html",
+          "https://web.archive.org/web/20130801175232id_/http://oni.capcom.com.tw:80/payment/hyakka3BP/"
+        ]
+      },
+      "skill1_03032_01": {
+        "status": "same_name_or_other_effect",
+        "note": "搜索命中为其他游戏的同名刀。所检鬼武者魂档案缺少该技的持有卡面。",
+        "source_urls": []
+      },
+      "skill1_03060_01": {
+        "status": "historical_edition_unresolved",
+        "note": "台服活动奖品列表把「戰乃歌姬」连到 May'n。列表未给该技能的开眼和原始效果。日服发行记录确认歌姬有两版，尚缺当期台服卡面或技能实录。",
+        "source_urls": [
+          "https://www.ptt.cc/bbs/Oni_soul/M.1374559089.A.119.html",
+          "https://www.4gamer.net/games/150/G015000/20130426038/"
+        ]
+      },
+      "skill1_03100_01": {
+        "status": "historical_edition_unresolved",
+        "note": "日服攻击表列历史人真田幸村 G2、64%及先锋攻增72%。PC 历史人有两张同名卡，均列在历史人奖池且画师相同。尚缺同期卡图、数值或奖表版本键。",
+        "source_urls": [
+          "https://web.archive.org/web/20130325023055id_/http://onisoulk.wiki.fc2.com:80/wiki/%E3%82%B9%E3%82%AD%E3%83%AB%EF%BC%88%E6%94%BB%E6%92%83%E3%83%BB%E3%83%A9%E3%83%B3%E3%82%AF%E7%84%A1%E3%81%97%EF%BC%89?sid=a0aa3e63d0e07ae28a5ade7ca483b34d",
+          "https://game.watch.impress.co.jp/docs/news/568598.html"
+        ]
+      },
+      "skill1_03985_01": {
+        "status": "enemy_name_hit_only",
+        "note": "国服实战记为恶鬼柴田的敌方技能，文章的智防互换与 PC 武将技能的双方增攻减智不同。PC 敌技在独立命名空间。此线索不能确认同一武将技能 ID 或对应发卡。",
+        "source_urls": [
+          "https://gwz.yeyou.com/news/09102014/153542915.shtml"
+        ]
+      },
+      "skill1_06053_01": {
+        "status": "historical_edition_unresolved",
+        "note": "台服公告明列风魔小太郎家宝 G2，技能效果及60%吻合。PC 有两张有效《鬼武者2》卡，奖位渠道不同，存档配表无直接图键。",
+        "source_urls": [
+          "https://web.archive.org/web/20130725190114id_/http://oni.capcom.com.tw:80/update/update_130723.html",
+          "https://www.4gamer.net/games/150/G015000/20121115062/"
+        ]
+      },
+      "skill1_08020_01": {
+        "status": "same_name_or_other_effect",
+        "note": "公开攻略常写「乱破」，PC 另有同名近似的 08045；其发动条件和倍率与 08020 不同。",
+        "source_urls": [
+          "https://gwz.yeyou.com/news/07312014/153620326_2.shtml"
+        ]
+      },
+      "skill1_08137_01": {
+        "status": "historical_edition_unresolved",
+        "note": "台服公告明列安国寺惠琼风铃兑换 G2，技能效果及60%吻合。尚不能从配表锁到两张有效《鬼武者2》同名卡中的一张。",
+        "source_urls": [
+          "https://web.archive.org/web/20130807220500id_/http://oni.capcom.com.tw:80/update/update_130806.html#update04",
+          "https://web.archive.org/web/20131128181453id_/http://oni.capcom.com.tw:80/update/update_131126.html"
+        ]
+      },
+      "skill1_73133_01": {
+        "status": "regional_snapshot_gap",
+        "note": "台服剛版公告列出 山本勘助、人阵营、G2 与神阶效果。所对应 PC 剛版卡面阵营不同。缺少可连接同一张卡的原始证据。",
+        "source_urls": [
+          "https://web.archive.org/web/20131214013906id_/http://oni.capcom.com.tw:80/update/update_131210.html"
+        ]
+      },
+      "skill1_78077_01": {
+        "status": "regional_snapshot_gap",
+        "note": "台服剛版公告列出 太原雪斋、幻魔阵营、G2 与神阶效果。所对应 PC 剛版卡面阵营不同。缺少可连接同一张卡的原始证据。",
+        "source_urls": [
+          "https://web.archive.org/web/20131214013906id_/http://oni.capcom.com.tw:80/update/update_131210.html"
+        ]
+      }
+    },
+    "public_corpus_review": {
+      "indexed_public_pages": 1866,
+      "new_text_snapshots_by_host": {
+        "detail.chiebukuro.yahoo.co.jp": 1,
+        "disp.cc": 1,
+        "gwz.yeyou.com": 126,
+        "senjp.com": 1,
+        "www.4gamer.net": 170
+      },
+      "candidates_with_name_index_hits": 30,
+      "candidates_with_effect_search_terms": 100,
+      "candidates_with_effect_search_hits": 66,
+      "additional_targeted_archive_snapshots": [
+        "https://web.archive.org/web/20130925022831id_/http://oni.capcom.com.tw:80/update/update_130924.html",
+        "https://web.archive.org/web/20130630050348id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+        "https://web.archive.org/web/20130831013551id_/http://members.oni-soul.jp/contents/collabo/sengoku/",
+        "https://web.archive.org/web/20121207133946id_/http://members.oni-soul.jp/contents/collabo/bsr_honda.html",
+        "https://web.archive.org/web/20121120020456id_/http://members.oni-soul.jp/contents/collabo/bsr_sanada.html"
+      ],
+      "note": "对 102 个候选按日文异体、台服繁体、国服简体与见证别名检索。100 项可从原表说明提取可索引数值效果，余项以名称和模式字段复查。名字、效果及题外命中仅是线索。对命中逐项读同一行和相邻行，再按地区、期次、卡号、奖位、兵科与开眼核定。无直接记录表示本次所检可读取公开资料未找到有效绑定。"
+    },
+    "unresolved_claims_by_reason": {
+      "cross_region_skill_disagreement": 2,
+      "edition_unidentified": 2,
+      "indistinguishable_skill_variants": 12,
+      "pc_placeholder_or_wrong_edition": 4,
+      "regional_snapshot_gap": 11
     }
   }
 }
