@@ -22,7 +22,7 @@ from app.business.automatic_production import AutomaticProduction
 from app.business.production_task_actions import ProductionTaskActions
 from app.business.building_evolution import BuildingEvolution
 from app.business.action_points import recover_action_points, sync_action_point_timers
-from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks
+from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks, restore_castle_shop_unlocks
 from app import db, environment, paths, sessions, state
 from app.business import decks, mission_validation, placeholders, response_shapes
 from app.business.mission_chain import (
@@ -503,10 +503,13 @@ class GameplayService:
             if not isinstance(result.get(key), dict):
                 result[key] = {}
         self._restore_tutorial_card_rewards(result)
-        if result["entity"].get("created") and not isinstance(result.get(SHOP_UNLOCKS), list):
+        if result["entity"].get("created"):
             definitions = self._table("building")
             if definitions:
-                remember_shop_unlocks(result, definitions, result["buildings"].values())
+                if isinstance(result.get(SHOP_UNLOCKS), list):
+                    restore_castle_shop_unlocks(result, definitions)
+                else:
+                    remember_shop_unlocks(result, definitions, result["buildings"].values())
         result["counters"]["buildingCount"] = len(result["buildings"])
         result["counters"]["characterCount"] = len(result["characters"])
         self._apply_limits(result)
@@ -1157,8 +1160,7 @@ class GameplayService:
                 previous = mission_validation.transition(
                     player, self.missions.rows(), self._table("building"), mission_id, new_state,
                     level_limit=self._table("defines").get("level_limit", {}).get("value"),
-                    default_map_name=self._table("country_setting").get(
-                        player["entity"].get("country"), {}).get("defaultMapName"),
+                    default_map_name=self._default_main_map_name(player),
                 )
             except (ValueError, TypeError) as exc:
                 # _load returns a copy; failed batches never persist partial changes/rewards.
@@ -1449,6 +1451,12 @@ class GameplayService:
             self._save(player, _player_id)
         return self._success("politic/building/getBuildCounts", {"type": counts})
 
+    def _default_main_map_name(self, player: dict[str, Any]) -> str:
+        country = player["entity"].get("country")
+        name = self._table("country_setting").get(country, {}).get("defaultMapName")
+        # All 47 recovered PC country rows use 城. Partial catalogs may omit the table.
+        return name if isinstance(name, str) and name else "城"
+
     def _map_state(self, player: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         width, height = self._map_size(player)
         occupied = {
@@ -1467,9 +1475,8 @@ class GameplayService:
         map_data = {
             "size": {"width": float(width), "height": float(height)},
             "occupiedGrids": occupied,
+            "name": mission_validation.main_map_name(player, self._default_main_map_name(player)),
         }
-        if "0" in (player.get("mapNames") or {}):
-            map_data["name"] = player["mapNames"]["0"]
         return map_data, building_groups
 
     def get_map_data(

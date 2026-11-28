@@ -60,7 +60,7 @@ class PresentationScriptTests(unittest.TestCase):
                 for mode in ("manual", "simple", "full"):
                     zero_mp_trace(seq, mode)
 
-    def test_gain_has_voice_slide_named_visible_art_one_reward_and_honest_prompt(self):
+    def test_gain_has_voice_slide_named_visible_art_one_reward_and_visible_auto_hold(self):
         for _, seq, _ in self.scripts:
             gain = self.block(seq, "gained", "mob")
             calls = self.commands(gain)
@@ -70,7 +70,13 @@ class PresentationScriptTests(unittest.TestCase):
             self.assertLess(names.index("waitLoad"), names.index("setVisible"))
             effect = next(n for n in calls if n.get("id") == "playEffect")
             self.assertEqual(effect.findtext("value_list/var[2]"), "SlideInR")
-            self.assertIn("本服通用获将提示", next(n for n in calls if n.get("id") == "setSelectTitle").findtext("value_list/string"))
+            title = next(n for n in calls if n.get("id") == "setSelectTitle")
+            self.assertEqual(title.find("value_list/call").get("id"), "quest_getTargetName")
+            wait = next(n for n in calls if n.get("id") == "waitSec")
+            self.assertGreater(float(wait.findtext("value_list/float")), 0)
+            self.assertLess(names.index("quest_playGetCharacterVoice"), calls.index(wait))
+            self.assertLess(calls.index(wait), names.index("showSelectCommandSkip"))
+            self.assertNotIn("quest_localStopAuto", names)
             self.assertEqual(gain[-1].findtext("id"), "explore")
             self.assertEqual(names[-1], "removeObject")
 

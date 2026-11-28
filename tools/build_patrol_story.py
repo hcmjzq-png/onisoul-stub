@@ -304,9 +304,11 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 call("waitEffectEnd", var("gained")),
                 call("quest_setMessageName", call("quest_getTargetName")),
                 call("quest_setVisibleMessageName", boolean(True)), call("quest_playGetCharacterVoice"),
-                # Local generic prompt, not a recovered original recruitment line.
-                call("setSelectTitle", string("本服通用获将提示：已结识新武将，奖励将显示在右侧收集栏。")),
-                call("addSelectCommand", string("收下奖励，继续探索")), call("showSelectCommandSkip", integer(0)),
+                # Minimum on-screen time also applies during auto. The native
+                # reward popup reports whether this card went to the inbox.
+                call("waitSec", value("float", "0.7")),
+                call("setSelectTitle", call("quest_getTargetName")),
+                call("addSelectCommand", string("确认武将奖励，继续探索")), call("showSelectCommandSkip", integer(0)),
                 call("setSelectTitle", string("")), call("clearMessage"),
                 call("quest_setVisibleMessageName", boolean(False)), call("quest_playItemGainDemo"),
                 call("removeObject", var("gained")), jump("explore"),

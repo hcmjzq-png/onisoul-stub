@@ -14,6 +14,13 @@ def shop_item_is_open(player: dict, code: str, row: dict) -> bool:
     )
 
 
+def restore_castle_shop_unlocks(player: dict, definitions: dict) -> None:
+    castles = (record for record in player["buildings"].values()
+               if isinstance(record, dict) and record.get("deployedMapKey") == "map001"
+               and definitions.get(record.get("buildingTypeId"), {}).get("category") == "castle")
+    remember_shop_unlocks(player, definitions, castles)
+
+
 def remember_shop_unlocks(player: dict, definitions: dict, buildings: Iterable[dict]) -> None:
     saved = player.get(SHOP_UNLOCKS)
     unlocked = {item for item in saved if isinstance(item, str)} if isinstance(saved, list) else set()

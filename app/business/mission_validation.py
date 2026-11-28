@@ -12,6 +12,12 @@ def state_of(player: dict, rows: dict, code: str) -> str:
     return next((state for state, value in STATE_TO_LETTER.items() if value == letter), "locked")
 
 
+def main_map_name(player: dict, default: str) -> str:
+    names = player.get("mapNames")
+    override = names.get("0") if isinstance(names, dict) else None
+    return override if isinstance(override, str) and override else default
+
+
 def eligible(player: dict, rows: dict, code: str, *, level_limit=None) -> bool:
     row = rows[code]
     func = row.get("bootCheckFunc")
@@ -84,8 +90,7 @@ def _measure(player: dict, rows: dict, buildings: dict, kind: str, grade: str, l
         # An absent saved override still means the original default town name.
         if not isinstance(default_map_name, str) or not default_map_name:
             raise ValueError("stub has no assets: default town name is missing")
-        name = (player.get("mapNames") or {}).get("0", default_map_name)
-        return int(isinstance(name, str) and name != "" and name != default_map_name)
+        return int(main_map_name(player, default_map_name) != default_map_name)
     if kind == "payoutResource":
         from app.business.player_services import integer
         from app.business.production_inventory import RESOURCES
