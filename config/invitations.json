@@ -1,0 +1,6 @@
+{
+  "source": "compat",
+  "inviterRewardLimit": 5,
+  "inviterRewards": {"item11_0000101": 100},
+  "inviteeRewards": {"item11_0000101": 100}
+}

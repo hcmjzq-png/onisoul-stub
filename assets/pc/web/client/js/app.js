@@ -190,6 +190,10 @@ function alertWindow(str) {
 
 function openURL( url ) {
 	try {
+            if ( url === 'http://www.gwzol.com/event/tuijianma/index.html' ) {
+			window.open( '/client/login/invitation.html' );
+			return;
+		}
             if ( 0 == url.indexOf( "http" ) && main.getContainer() != 'mixi' ) {
 			window.open( url );
 		} else {

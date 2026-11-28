@@ -63,6 +63,11 @@ MYPAGE = {
                      "getPlayerRecords", "migrate", "useEventcode"), "S11"),
 }
 NOTES = {
+    "auth/createPlayer": "普通建角；携邀请码时事务内复核、写归因收据并投递双方本服兼容奖励",
+    "invitation/getMyCode": "返回本人稳定且唯一的邀请码；按原PC从invitation.myCode读取",
+    "invitation/getPlayer": "鉴权查询，允许待建角账号；限频，拒绝本人码，不绑定",
+    "politic/mypage/useEventcode": "兼容发行批次、限额、原生结果及收件箱；演示码仅本地测试服",
+    "politic/mypage/getEventcodeLogs": "本人真实兑换记录，数字序号及兼容时间筛选",
     "auction/auctionStatus": "正常资源市场状态；原拍卖场景缺包，PC以F5 COMPAT面板使用；卡牌拍卖未接",
     "auction/auctionResourceBrowse": "真实共享资源挂牌快照，原裸map、分页排序；过滤到期记录",
     "auction/auctionResourceSearch": "同源挂牌筛选与分页，原十进制字符串协议；不创建模拟商品",

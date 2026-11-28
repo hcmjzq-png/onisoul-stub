@@ -22,6 +22,8 @@ from app.business.local_state_debug import register as register_local_state_debu
 from app.business.local_turf_campaign import register as register_local_turf_campaign
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
+from app.business.invitations import Invitations
+from app.business.eventcodes import Eventcodes
 from app.business.mailbox import Mailbox
 from app.business.friend_production import FriendProduction
 from app.business.periodic import register as register_periodic
@@ -56,6 +58,8 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     social.register(registry)
     FriendProduction(gameplay, social).register(registry)
     SocialInboxServices(gameplay).register(registry)
+    Invitations(gameplay).register(registry)
+    Eventcodes(gameplay).register(registry)
     mailbox = Mailbox(gameplay)
     mailbox.register(registry)
     register_turf_war(registry)

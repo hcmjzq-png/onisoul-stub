@@ -1,15 +1,15 @@
 {
-  "source_commit": "5f9e5ebd33f4413dccfdf0dd971d094dd2b67f12",
-  "source_worktree_dirty": false,
-  "scope": "route registration only; no API dispatch, DB access or Unity acceptance",
+  "source_commit": "85f31336b0467a28d33dc902e3682c789417c1ed",
+  "source_worktree_dirty": true,
+  "scope": "reviewed route snapshot with Wave 3A/B deltas; no API dispatch, DB access or Unity acceptance",
   "registered": 402,
   "runtime_kinds": {
-    "contract_default": 194,
-    "dedicated_handler": 163,
+    "contract_default": 186,
+    "dedicated_handler": 171,
     "disabled": 32,
     "explicit_failure": 13
   },
-  "legacy_placeholder_total": 239,
+  "legacy_placeholder_total": 231,
   "systems": {
     "S01": {
       "name": "接入与账号",
@@ -81,8 +81,8 @@
       "name": "好友与社区",
       "registered": 44,
       "runtime_kinds": {
-        "contract_default": 27,
-        "dedicated_handler": 17
+        "contract_default": 21,
+        "dedicated_handler": 23
       }
     },
     "S10": {
@@ -97,8 +97,8 @@
       "name": "排行与活动",
       "registered": 77,
       "runtime_kinds": {
-        "contract_default": 51,
-        "dedicated_handler": 26
+        "contract_default": 49,
+        "dedicated_handler": 28
       }
     },
     "S12": {

@@ -11,7 +11,7 @@ const source = (name) => fs.readFileSync(path.join(root, name), "utf8");
 const load = (context, name) => vm.runInContext(source(name), context, {filename: name});
 
 function host() {
-    const listeners = {}, frames = {}, sent = [], received = [];
+    const listeners = {}, frames = {}, sent = [], received = [], opened = [];
     let lastStart, closed = 0;
     const document = {getElementById: (id) => frames[id]};
     const $ = (selector) => ({
@@ -25,6 +25,7 @@ function host() {
     });
     const window = {
         addEventListener(name, callback) { listeners[name] = callback; },
+        open(url) { opened.push(url); },
         unityPlayerObject: {getUnity: () => ({SendMessage: (...args) => sent.push(args)})}
     };
     const context = vm.createContext({window, document, location, $, ONI_SOUL_REVISION: "30662010",
@@ -34,7 +35,7 @@ function host() {
     load(context, "js/commontool.js");
     load(context, "js/app.js");
     return {
-        context, sent, received,
+        context, sent, received, opened,
         last: () => lastStart,
         closed: () => closed,
         emit(payload, config = {}) {
@@ -42,6 +43,13 @@ function host() {
         }
     };
 }
+
+test("original invitation help opens the current server's compatibility page", () => {
+    const h = host();
+    h.context.openURL("http://www.gwzol.com/event/tuijianma/index.html");
+    assert.deepEqual(h.opened, ["/client/login/invitation.html"]);
+    assert.match(source("login/invitation.html"), /好友特典码/);
+});
 
 test("shared parent routes every installed starter and preserves both payload conventions", () => {
     const h = host();

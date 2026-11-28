@@ -1,5 +1,17 @@
 # 本批服务端字段来源与边界
 
+## Item 66 第三波 B 好友特典码与活动序列号
+
+| 接口和字段 | 来源 | 范围 |
+| --- | --- | --- |
+| `invitation/getMyCode` → `invitation.myCode` | bundle，`mypageInvitation.getInvitationCode` | 本人码首次查看时分配，待建角返回空字符串。旧静态契约曾将 `myCode` 列在根级，以原客户端的嵌套读取为准。 |
+| `invitation/getPlayer` → `invitation.playerId` | bundle，`LoginEnvironment.registerInvitationCode` 检查嵌套键是否存在 | 成功只回邀请人标识；无效、自邀或限频返回空 `invitation`。已认证的待建角账号可调用。 |
+| `auth/createPlayer` 的 `invitationCode` | bundle，`LoginEnvironment.createNewPlayer` | 空值走普通建角。邀请码生成、首绑、限额及双方发奖是本服 `compat` 规则，原服规则待验证。 |
+| `politic/mypage/useEventcode` → `error`、`name`、`itemIds.<道具ID>` | bundle，`mypageSerialCodeWindow.resultSerialCode` | `error` 空字符串表示成功，`used` 已用、`expire` 过期、`ban` 失败提示，`invalid` 由原客户端默认分支显示无效提示。发行批次、奖品、次数和 `operationId` 是本服兼容规则，原服值待验证。 |
+| `politic/mypage/getEventcodeLogs` → `logs.<数字序号>.{eventcode,name,createdTime}` | bundle，`mypageSerialCode.getSerialCodeRecordLogs/resetItems` | 原客户端请求 `0,-1`，按键升序排列后每页 10 条。可选 `fromTime`、`toTime` 与服务端区间语义是本服兼容扩展，原服筛选规则待验证。 |
+
+接入及验收范围见[第三波 B 记录](analysis/playtest-batch3-wave3b-reward-codes-20261129.md)。
+
 ## 2026-11-27 巨恶第二步-B（工作分支，未部署）
 
 | 接口／字段或行为 | 来源 | 范围及限制 |

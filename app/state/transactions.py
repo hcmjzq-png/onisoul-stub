@@ -1,4 +1,4 @@
-"""InnoDB unit of work for existing players and server-owned shared records.
+"""InnoDB unit of work for players and server-owned shared records.
 
 Declare every key before entering. Lock all players in ASCII order, then shared
 keys in (namespace, key) order. No network/DDL/standalone save inside the block.
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Iterator, Mapping
 
 from app import db
-from app.state.player import (RetryableTransactionError, StateConflictError,
+from app.state.player import (_default_state, RetryableTransactionError, StateConflictError,
                               decode_state, revision)
 
 SharedKey = tuple[str, str]
@@ -62,10 +62,13 @@ def _encode(value: dict[str, Any], next_revision: int) -> str:
 
 @contextmanager
 def atomic(*, player_ids: tuple[str, ...] = (), shared_keys: tuple[SharedKey, ...] = (),
+           create_players: tuple[str, ...] = (),
            expected_players: Mapping[str, int] | None = None,
            expected_records: Mapping[SharedKey, int] | None = None) -> Iterator[UnitOfWork]:
-    """Commit declared records together. Missing players fail; shared None means absent.
+    """Commit declared records together. Shared None means absent.
 
+    Missing players fail unless explicitly listed in create_players, which
+    reserves a default revision-zero draft for an authenticated account.
     Use a shared key as an idempotency receipt/quota/snapshot identity. Set its
     value in the same block as the player mutation; check existing contents before
     applying again. Reusing a key with different intent must be rejected by the
@@ -73,6 +76,8 @@ def atomic(*, player_ids: tuple[str, ...] = (), shared_keys: tuple[SharedKey, ..
     tombstones/receipts so IDs cannot be recycled. No automatic retries or grants.
     """
     pids, keys = _keys(player_ids, shared_keys)
+    if not set(create_players) <= set(pids):
+        raise ValueError("initialization requires a declared player")
     ep, er = dict(expected_players or {}), dict(expected_records or {})
     if not ep.keys() <= set(pids) or not er.keys() <= set(keys):
         raise ValueError("expected revision for an undeclared key")
@@ -85,6 +90,12 @@ def atomic(*, player_ids: tuple[str, ...] = (), shared_keys: tuple[SharedKey, ..
         with db.connection() as con:
             with con.cursor() as cur:
                 for pid in pids:
+                    if pid in create_players:
+                        # Reserve the authenticated account's player key in the same
+                        # lock order as ordinary writes. Aborting removes the draft.
+                        cur.execute("INSERT INTO players (player_id, state_json, updated_at) "
+                                    "VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE player_id = player_id",
+                                    (pid, _encode(_default_state(pid), 0), time.time()))
                     cur.execute("SELECT player_id, state_json FROM players "
                                 "WHERE player_id = %s FOR UPDATE", (pid,))
                     row = cur.fetchone()

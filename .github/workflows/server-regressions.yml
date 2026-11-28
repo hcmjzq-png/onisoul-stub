@@ -5,6 +5,8 @@ on:
     paths:
       - 'app/**'
       - 'config/story-*.json'
+      - 'config/eventcodes.json'
+      - 'config/invitations.json'
       - 'tests/**'
       - 'assets/pc/web/client/js/app.js'
       - 'assets/pc/web/client/js/commontool.js'
@@ -37,5 +39,5 @@ jobs:
           tests/test_local_paid_booster.py tests/test_character_evolution.py tests/test_character_inheritance.py
           tests/test_collection_rewards.py tests/test_story_quest_mvp.py tests/test_raid_settlement.py
           tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
-          tests/test_research331_e_i_adapter.py
+          tests/test_research331_e_i_adapter.py tests/test_reward_codes.py
       - run: node --test tests/mailbox_web.test.cjs

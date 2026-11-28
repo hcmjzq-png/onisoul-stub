@@ -393,11 +393,14 @@ class GameplayService:
 
     def _save(self, player: dict[str, Any], player_id: str) -> None:
         self._reads.invalidate(player_id)
+        self._prepare_save(player)
+        self.save_state(player, player_id)
+
+    def _prepare_save(self, player: dict[str, Any]) -> None:
         validate_travel_locks(player)
         self._refresh_kokudaka(player)
         if player.get("entity", {}).get("created"):
             sync_action_point_timers(player, int(_now()))
-        self.save_state(player, player_id)
 
     def _refresh_kokudaka(self, player: dict[str, Any]) -> int:
         player["kokudaka"] = main_city_kokudaka(player, self._table("building"))
@@ -803,6 +806,17 @@ class GameplayService:
             return self._failure("auth/createPlayer", "invalid navigatorId")
         if not re.fullmatch(r"color[0-9]+", color_index):
             return self._failure("auth/createPlayer", "invalid colorIndex")
+        invitation = params.get("invitationCode")
+        if invitation is not None and (not isinstance(invitation, str) or invitation.strip()):
+            from app.business.invitations import Invitations
+
+            def new_player() -> dict:
+                player = self._create_player(player_id, username=username, country=country,
+                                             navigator_id=navigator_id, color_index=color_index)
+                self._prepare_save(player)
+                return player
+
+            return Invitations(self).create(invitation, player_id, new_player)
         player, _dirty = self._load(player_id)
         # _create_player 会重建默认态，若不带回版本号，保存时会被乐观锁判成并发冲突。
         revision = int(player.get("_revision") or 0)
