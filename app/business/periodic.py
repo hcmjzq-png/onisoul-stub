@@ -35,19 +35,25 @@ API = "common/periodicInquiry"
 
 
 def handler(params: dict[str, Any], session: dict[str, Any] | None, *,
-            notification_provider: Callable | None = None) -> dict[str, Any]:
+            notification_provider: Callable | None = None,
+            mail_provider: Callable | None = None) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "show_off": show_off.next_payload(),
         # ChatInfo.setOperationMessage 无守卫，缺这个键 → NullReferenceException
         "gmMessage": "",
     }
-    if notification_provider is not None:
-        try:
+    try:
+        if notification_provider is not None:
             payload.update(notification_provider(session))
-        except (ValueError, state.StateConflictError) as exc:
-            payload.update(succeeded=False, errorReason=str(exc))
+        # The social provider omits its counters until a character exists.
+        if mail_provider is not None and (notification_provider is None or "inboxParcel" in payload):
+            payload.update(mail_provider(session))
+    except (ValueError, state.StateConflictError) as exc:
+        payload.update(succeeded=False, errorReason=str(exc))
     return response_shapes.success(API, payload)
 
 
-def register(registry: Any, *, notification_provider: Callable | None = None) -> None:
-    registry.register(API, partial(handler, notification_provider=notification_provider))
+def register(registry: Any, *, notification_provider: Callable | None = None,
+             mail_provider: Callable | None = None) -> None:
+    registry.register(API, partial(handler, notification_provider=notification_provider,
+                                  mail_provider=mail_provider))

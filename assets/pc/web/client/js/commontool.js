@@ -10,8 +10,8 @@ var ListenerRegister = function(){
 		unregister : function( type, handler ) {
 			if (window.removeEventListener)
 				window.removeEventListener( type, handler, false);
-			else if (window.detachEvent1)
-				window.attachEvent( "on" + type, handler);	
+			else if (window.detachEvent)
+				window.detachEvent( "on" + type, handler);
 		}
 	};
 };
@@ -79,25 +79,20 @@ var MouseOverMsgWindow = function( root, id ) {
 };
 
 function getURI() {
-	var uri = location.hostname;
-	if (uri == null || typeof uri == "undefined" || uri == "" || uri == "localhost")
-		return '*';
-	return "http://" + location.hostname;
+	if (location.protocol !== "http:" && location.protocol !== "https:")
+		return null;
+	return location.protocol + "//" + location.host;
 }
 
 function sendMessageData(e, dataHandler) {
-	// window.alert("commontool.js.sendMessageData() : e.origin = " + e.origin);
-	if (e.orgin && e.origin != getURI())
-		window.alert("あんた谁？");
-	else {
-		// window.alert("commontool.js.sendMessageData() : pass e.data to dataHandler");
+	var origin = getURI();
+	if (origin && e.origin === origin)
 		dataHandler(e.data);
-	}
 }
 
 function postMessageToParent( gameObjectName, functionName, callbackFuncName, argsStr ) {
 	var target = parent.postMessage ? parent : (parent.document.postMessage ? parent.document : undefined);
-	if (typeof target != "undefined") {
+	if (typeof target != "undefined" && getURI()) {
 		// window.alert("commontools.js.postMessageToParent() detect target : " + getURI());
 		var hash = {
 			str: gameObjectName + "," + functionName + "," + callbackFuncName + "," + argsStr,
@@ -111,7 +106,7 @@ function postMessageToParent( gameObjectName, functionName, callbackFuncName, ar
 
 function postMessageToParentDirect( gameObjectName, funcName, sendString ) {
 	var target = parent.postMessage ? parent : (parent.document.postMessage ? parent.document : undefined);
-	if (typeof target != "undefined") {
+	if (typeof target != "undefined" && getURI()) {
 		var hash = {
 			directly: 1,
 			objectName: gameObjectName,

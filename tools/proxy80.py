@@ -10,7 +10,7 @@ import threading
 import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from pathlib import Path
 import sys
 
@@ -123,6 +123,8 @@ class Handler(BaseHTTPRequestHandler):
         status, size, captured, ctype = 502, 0, bytearray(), ""
         sent_headers = False
         binary = path.lower().endswith(BINARY_EXT)
+        decoded_path = unquote(path)
+        private_mail = decoded_path.startswith("/api/") and decoded_path[5:].strip("/").startswith("mailbox/")
         try:
             conn.request(self.command, upstream_path, body=body, headers=headers)
             resp = conn.getresponse()
@@ -139,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.command != "HEAD" and status not in (204, 304):
                 while chunk := resp.read(64 * 1024):
                     size += len(chunk)
-                    if not binary and len(captured) <= MAX_BODY_LOG:
+                    if not binary and not private_mail and len(captured) <= MAX_BODY_LOG:
                         captured.extend(chunk)
                     self.wfile.write(chunk)
         except (OSError, http.client.HTTPException):
@@ -148,14 +150,21 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             conn.close()
             login = path.startswith("/index.php/gwz/client/login")
+            if private_mail:
+                query_log = request_log = response_log = "<private mail>"
+            else:
+                query_log = ("<redacted login>" if login or path == "/client/app.html"
+                             else capture_body(target.query.encode(), "application/x-www-form-urlencoded", request=True))
+                request_log = ("<redacted login>" if login
+                               else capture_body(body, self.headers.get("Content-Type", ""), request=True))
+                response_log = (f"<binary {size}B>" if binary else "<omitted response>"
+                                if login or len(captured) > MAX_BODY_LOG else capture_body(bytes(captured), ctype))
             write_rec({
                 "ts": datetime.now().isoformat(timespec="seconds"),
                 "method": self.command, "path": path,
                 "api": path[5:].strip("/") if path.startswith("/api/") else "",
                 "status": status, "ms": round((time.monotonic() - started) * 1000),
-                "req_query": "<redacted login>" if login or path == "/client/app.html" else capture_body(target.query.encode(), "application/x-www-form-urlencoded", request=True),
-                "req_body": "<redacted login>" if login else capture_body(body, self.headers.get("Content-Type", ""), request=True),
-                "resp_body": f"<binary {size}B>" if binary else "<omitted response>" if login or len(captured) > MAX_BODY_LOG else capture_body(bytes(captured), ctype),
+                "req_query": query_log, "req_body": request_log, "resp_body": response_log,
                 "resp_size": size,
             })
 

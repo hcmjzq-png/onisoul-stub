@@ -112,6 +112,23 @@ class ProxyNavigationTests(unittest.TestCase):
             self.assertEqual(result, b"" if method == "HEAD" else b"original-game-upstream")
         self.assertEqual(EchoHandler.requests[-1], ("POST", "/api/example", b"params=test"))
 
+    def test_mailbox_capture_omits_all_content_but_still_forwards_rpc(self):
+        ready = threading.Event()
+        logs = []
+
+        def record(row):
+            logs.append(row)
+            ready.set()
+
+        path = "/api//mailbox/sendMails?sample=private-query"
+        data = b'{"subject":"private-subject","body":"private-letter"}'
+        with patch.object(proxy80, "write_rec", side_effect=record):
+            status, _, body = self.request("POST", path, "static.86joy.com", data)
+            self.assertTrue(ready.wait(2))
+        self.assertEqual((status, body), (200, b"original-game-upstream"))
+        self.assertEqual(EchoHandler.requests[-1], ("POST", path, data))
+        self.assertEqual({logs[0][key] for key in ("req_body", "req_query", "resp_body")}, {"<private mail>"})
+
 
 if __name__ == "__main__":
     unittest.main()

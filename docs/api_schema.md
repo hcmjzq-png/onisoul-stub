@@ -413,13 +413,25 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | `friend/findFriendsAndSend` 的 `friendMax=8` 及成功回包裸玩家映射 | bundle / 本服兼容策略 | `WebApiClient.cs:2734–2740`、`FriendListMissionWindow.cs:40–55`。回调把根节点的每项值转成玩家表，并在枚举前设置 `IsClearFriendTutorial`。当前候选为空，回 `{}`。任务 16 已接受后记录本服内部 `friendTutorialOpened`，由正常任务状态接口完成及领奖。自动筛选和批量发申请的原服规则待证。 |
 | `getFriendProfile`、selfIntroduction.habits | bundle / 本服兼容策略 | FriendData.cs:61-94。仅 forHTML=false；现有缺历史统计的 0/空字符串保持明确兼容范围，不代表恢复战果。 |
 | `updateFriendData.count.ok/send/receive`、`remove.<peer>` | bundle / 本服通知策略 | FriendWindowControll.cs:118-127、FriendConfirmationWindow.cs:168-187；remove 消费键，具体原因文案与保留/刷新策略为内部实现。 |
-| `periodicInquiry.friendOffer/inboxParcel` | bundle | UserStatus.cs:148-164 按绝对数字赋值，不累加；不发送未实现的 unreadMail。SessionKeeper.cs:176-199 登录即开轮询，未创建角色时省略社交计数并保留 gmMessage/show_off。 |
+| `periodicInquiry.friendOffer/inboxParcel/unreadMail` | bundle | UserStatus.cs:148-164 按绝对数字赋值，不累加。`unreadMail` 来自未隐藏的未读私信。SessionKeeper.cs:176-199 登录即开轮询，未创建角色时省略社交计数并保留 gmMessage/show_off。 |
 | `getParcels.parcels.<id>.createdTime/rewards,totalCount` | bundle / 本服分页策略 | InboxReader.cs:92-177；真实发行记录，时间倒序再按 ID 排序、包含 end 为本服策略；没有普通玩家指定奖励的发行入口。 |
 | `inbox/getParcels.parcels.<id>.name` | bundle 展示字段 / 本服来源标签 | InboxReader.cs 的测试参数使用字符串 `name`，转换保留该字段。根据同一包裹的可信发行记录给出固定公开标签。缺少匹配发行记录的旧包裹省略该字段。 |
 | `resolveParcels.successful.<id>.rewards,failed` | bundle / 本服重试策略 | InboxResolveWorker.cs:11-105、PluginRunner_DoReceiveMail.cs:12-66；失败只消费 Count。已领取重试不重放奖励增量，仅返回空 rewards。奖励与领取墓碑同一 CAS 保存。 |
 | item11_0000101/201/301/401 → gold/wood/food/iron | bundle | RewardProcessor.cs:51-73。仅四资源，不扩展付费货币、卡牌或随机奖；容量不足该包裹失败。无已证期限，此发行子集明确无自动过期。 |
 | 管理/调试拒绝的根 `errorReason` | bundle 字段 / 本服关闭策略 | GameRestarter.cs:79-99 在成功消费者之前检查。32 项在 HTTP 认证及 Registry 直调均拒绝；原包装器存在不构成管理员授权。 |
 | socialOffers/socialRemovals/socialInboxIssuances/shared_records | 本服内部持久化设计 | 不加入原请求/响应。无对应字段的本服旧档按各模块缺省读取，损坏数据拒绝；不自动导入原服历史、重置资源或授予奖励。 |
+
+### 秘书箱私信
+
+| 字段 / 行为 | 来源 | 证据与限制 |
+| --- | --- | --- |
+| `getMailHeaders.mailHeaders.<id>.createdTime`、`totalCount` | bundle | `HTMLMailCore.cs` 把每条 `createdTime` 转为 `time` 后转给网页。`HTMLMailBoxMediator.closeFrame` 发 `unread,0,-1` 并读取 `totalCount`。 |
+| `getMailHeaders` 的 `from,to,subject,read` 与 `inbox/sent/read` | 待验证／本服网页合同 | 摘要字段由私信索引提供。`end` 为包含末项，`-1` 返回尾部。排序为服务端时间、稳定信件 ID 双倒序。 |
+| `getMailBody.body` | bundle | `HTMLMailCore.getMailBody` 读正文并转给页面。`mailId,from,to,subject,read,createdTime` 同摘要，属于本服网页合同。 |
+| `sendMails.failed` | bundle 根映射／本服失败文案 | `HTMLMailCore.sendMails` 把 `failed` 转为 `fails`，附 `sendFailedUserCount`、`toMailer` 和由请求带入的 callback。`to` 兼容新版网页的保留操作编号标记，Unity 原样转发数组。 |
+| `deleteMails` 普通信封 | bundle | 原 `HTMLMailCore.deleteMails` 返回网页回调名，之后重查列表。批量仅隐藏当前角色的一侧，归属校验与更新同笔提交。 |
+
+实现及验收见[第三批第三波 A](analysis/playtest-batch3-wave3a-mailbox-20261129.md)。
 
 ## 2026-11-15 新手初始化与开放位一致性
 
