@@ -53,6 +53,7 @@
 
 | 类别 | 入口 | 操作范围 |
 | --- | --- | --- |
+| Tier 2 音画候选瘦身 | [optimize_pc_media.py](optimize_pc_media.py)、[report_pc_media.py](report_pc_media.py) | 原包只读；BGM 192k Vorbis + UnityRaw / LZMA 回退，RGBA32 白名单 BC3；输出离线候选、SHA256 回滚副本、完整音频及视觉 QA；restore 仅导出到新离线目录，不能安装 |
 | 国家资源审计 | [audit_country_assets.py](audit_country_assets.py) | 读表、包及可选线上资源状态，写报告 |
 | 初始主城背景 | `build_country_backgrounds.py`、`background_atlas_layout.py`、`render_country_backgrounds.py` | 编译独立画稿、原版草地块及连续远景，写隔离资源/预览目录；不自动发布 |
 | 三族城堡 | `port_building_bundle.py`、`build_castle_preview_set.py`、`render_castle_gallery.py` | 转换建筑包与离线预览，和国家背景分开；原生探针需要另行隔离运行 |

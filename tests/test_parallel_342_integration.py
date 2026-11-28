@@ -24,7 +24,7 @@ MOUNTED = {
     "friend/getFriendProfile", "friend/getFriends", "friend/sendFriendOffer", "friend/updateFriendData",
     "inbox/getParcels", "inbox/resolveParcels",
     "auction/auctionResourceBrowse", "auction/auctionResourceSearch",
-    # Stage 1 now mounts these only for the authenticated story/1/1/1 MVP.
+    # Story and random exploration now replace these legacy placeholders.
     "quest/openQuest", "quest/getChapterData", "quest/getQuestCompleteFlags", "quest/getQuestProgress",
     "quest/getQuestRewardOpenFlags", "quest/executeQuestEx", "quest/getQuestEncount",
     "quest/getQuestBossPunish", "quest/checkCompleteQuestEx",
