@@ -198,7 +198,7 @@ class SocialServices(PlayerServices):
             return self.service._failure(api, str(exc))
 
     def notifications(self, session: dict | None) -> dict:
-        """Absolute counters for periodicInquiry; do not invent unreadMail."""
+        """Absolute friend-offer and reward-parcel counters for periodicInquiry."""
         from app.business.social_inbox_services import SocialInboxServices
 
         actor = self.service._player_id(session)

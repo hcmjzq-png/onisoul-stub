@@ -98,6 +98,17 @@ def player_ids() -> tuple[str, ...]:
         return tuple(row["player_id"] for row in cur.fetchall())
 
 
+def player_ids_by_name(names: tuple[str, ...]) -> dict[str, str]:
+    """Resolve exact display names through the existing binary unique index."""
+    if not names:
+        return {}
+    parameters = tuple(name.encode("utf-8") for name in names)
+    markers = ", ".join(["%s"] * len(parameters))
+    with db.connection() as con, con.cursor() as cur:
+        cur.execute("SELECT username_key, player_id FROM players WHERE username_key IN (" + markers + ")", parameters)
+        return {bytes(row["username_key"]).decode("utf-8"): row["player_id"] for row in cur.fetchall()}
+
+
 def save(state: dict[str, Any], player_id: str = DEFAULT_PLAYER_ID) -> None:
     """Save a player snapshot using optimistic revision checking."""
     pid = str(player_id or DEFAULT_PLAYER_ID)

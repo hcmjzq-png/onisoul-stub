@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>秘书箱</title>
+    <link rel="stylesheet" href="../mailbox/mailbox.css">
+</head>
+<body>
+    <div class="desk" id="desk">
+        <div class="heading">
+            <span class="seal" aria-hidden="true">信</span>
+            <h1 id="title">秘书箱</h1>
+            <span id="identity" class="identity"></span>
+            <button type="button" id="close" class="close">关闭</button>
+        </div>
+        <div id="notice" class="notice" role="status" aria-live="polite"></div>
+        <div class="columns">
+            <div class="left" id="listing">
+                <div class="tabs" aria-label="私信列表">
+                    <button type="button" id="inbox">收件箱</button>
+                    <button type="button" id="unread">未读</button>
+                    <button type="button" id="sent">发件箱</button>
+                </div>
+                <div class="actions">
+                    <button type="button" id="compose" class="primary">写信</button>
+                    <button type="button" id="select-all">全选本页</button>
+                    <button type="button" id="delete">删除所选</button>
+                </div>
+                <ul id="messages" class="messages" aria-label="私信"></ul>
+                <div class="pagination">
+                    <button type="button" id="previous">上一页</button>
+                    <span id="page"></span>
+                    <button type="button" id="next">下一页</button>
+                </div>
+            </div>
+            <div class="right">
+                <div id="letter" class="letter">
+                    <h2 id="letter-topic">私信正文</h2>
+                    <p id="letter-info" class="meta"></p>
+                    <div id="letter-body" class="letter-body">选择一封私信查看内容。</div>
+                </div>
+                <form id="draft" class="draft" style="display:none">
+                    <h2>写信</h2>
+                    <label for="to">收件人</label>
+                    <input id="to" type="text" maxlength="519" placeholder="输入角色名，多人用逗号分隔">
+                    <label for="subject">主题</label>
+                    <input id="subject" type="text" maxlength="80">
+                    <label for="body">正文</label>
+                    <textarea id="body" maxlength="2000" rows="8"></textarea>
+                    <div class="form-actions">
+                        <button id="send" class="primary" type="submit">发送</button>
+                        <button id="cancel" type="button">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="../js/commontool.js"></script>
+    <script src="../mailbox/mailbox.js"></script>
+</body>
+</html>

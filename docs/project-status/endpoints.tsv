@@ -171,10 +171,10 @@ S09	inbox/getParcels	dedicated_handler	app.business.gameplay	guarded	专用处�
 S09	inbox/resolveParcels	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S09	invitation/getMyCode	contract_default	app.business.placeholders	placeholder_invitation_getMyCode	仅契约默认回包；未实现玩法
 S09	invitation/getPlayer	contract_default	app.business.placeholders	placeholder_invitation_getPlayer	仅契约默认回包；未实现玩法
-S09	mailbox/deleteMails	contract_default	app.business.placeholders	placeholder_mailbox_deleteMails	仅契约默认回包；未实现玩法
-S09	mailbox/getMailBody	contract_default	app.business.placeholders	placeholder_mailbox_getMailBody	仅契约默认回包；未实现玩法
-S09	mailbox/getMailHeaders	contract_default	app.business.placeholders	placeholder_mailbox_getMailHeaders	仅契约默认回包；未实现玩法
-S09	mailbox/sendMails	contract_default	app.business.placeholders	placeholder_mailbox_sendMails	仅契约默认回包；未实现玩法
+S09	mailbox/deleteMails	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
+S09	mailbox/getMailBody	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
+S09	mailbox/getMailHeaders	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
+S09	mailbox/sendMails	dedicated_handler	app.business.mailbox	call	专用处理器；支持范围和验收见功能台账
 S06	navigator/activateNavigator	contract_default	app.business.placeholders	placeholder_navigator_activateNavigator	仅契约默认回包；未实现玩法
 S06	navigator/getNavigatorDetails	contract_default	app.business.placeholders	placeholder_navigator_getNavigatorDetails	仅契约默认回包；未实现玩法
 S06	navigator/getNavigators	contract_default	app.business.placeholders	placeholder_navigator_getNavigators	仅契约默认回包；未实现玩法

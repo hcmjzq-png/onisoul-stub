@@ -8,32 +8,36 @@ jQuery(document).ready(function($) {
 });
 
 function sendMessageHandler(e) {
-	// window.alert("app.js.sendMessageHandler()");
-	sendMessageData(e, sendMessage);
+	var frame = curFrameName_ && document.getElementById(curFrameName_);
+	if (frame && e.source === frame.contentWindow)
+		sendMessageData(e, sendMessage);
 }
 
 function sendMessage(e) {
-	// window.alert("app.js.sendMessage()");
-	var unity = GetUnity();
-
 	var psHash;
 	try {
-		psHash = JSON.parse( e.data ? e.data : e );
-	} catch( e ) {
+		psHash = JSON.parse(typeof e === "string" ? e : e.data);
+	} catch (error) {
 		return;
 	}
-
-	if ( psHash.directly && psHash.directly == 1 ) {
-		unity.SendMessage( psHash.objectName, psHash.funcName, psHash.str );
-	} else {
-		var args = getUnityArgsFromListenerData(psHash.str);
-		unity.SendMessage(args.gameObjectName, args.funcName, args.args);
-
-		if (args.funcName == "closeFrame") {
-			// window.alert( "app.js.sendMessage().closeFrame" );
-			closeFrame();
-		}
+	if (!psHash || typeof psHash.str !== "string") return;
+	var direct = psHash.directly == 1;
+	var args = direct ? {gameObjectName: psHash.objectName, funcName: psHash.funcName, args: psHash.str}
+	                  : getUnityArgsFromListenerData(psHash.str);
+	if (typeof args.gameObjectName !== "string" || !args.gameObjectName ||
+		typeof args.funcName !== "string" || !args.funcName) return;
+	var name = curFrameName_;
+	var box = getUnityGameObjectName("mailbox"), mail = getUnityGameObjectName("mail");
+	if (name === "mailbox_frame" || name === "mail_frame" || args.gameObjectName === box || args.gameObjectName === mail) {
+		var expected = name === "mailbox_frame" ? box : name === "mail_frame" ? mail : "";
+		var allowed = expected === box ? /^(request|sendMails|getMailHeaders|getMailBody|deleteMails|closeFrame)$/
+		                              : /^(request|sendMails|closeFrame)$/;
+		if (args.gameObjectName !== expected || !allowed.test(args.funcName)) return;
 	}
+	var unity = GetUnity();
+	if (!unity) return;
+	unity.SendMessage(args.gameObjectName, args.funcName, args.args);
+	if (!direct && args.funcName === "closeFrame" && curFrameName_ === name) closeFrame();
 }
 
 function startBbs( json ) {
@@ -166,10 +170,9 @@ function startRanking( type ) {
 }
 
 function reseiveMessage(str) {
-	if (curFrameName_ != null) {
-		// window.alert("app.reseiveMessage()");
-		document.getElementById(curFrameName_).contentWindow.postMessage(str, getURI());
-	}
+	var frame = curFrameName_ && document.getElementById(curFrameName_);
+	var origin = getURI();
+	if (frame && origin) frame.contentWindow.postMessage(str, origin);
 }
 
 function closeFrame(str) {
