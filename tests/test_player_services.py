@@ -97,6 +97,7 @@ class PlayerServicesTest(unittest.TestCase):
         self.assertNotIn("countryRankId", result)
 
     def test_profile_and_main_map_name_persist_across_reload(self):
+        self.assertEqual(self.call("politic/map/getMapData", assets=["map0"])["map"]["name"], "城")
         habits = {"0": "habit0000101", "1": "habit0100101", "2": "none"}
         self.assertTrue(self.call("politic/mypage/setSelfIntroduction", message="你好", habits=habits)["succeeded"])
         self.assertEqual(self.call("politic/map/setMapName2", mapId=0, mapName="我的城"), {})
