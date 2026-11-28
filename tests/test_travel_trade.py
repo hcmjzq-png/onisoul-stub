@@ -5,10 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 
+from app.business.character_skill_policy import AWAKENING_SLOTS
 from app.business.registry import Registry
 from app.business.travel_trade import TravelTrade, STATE_KEY, RECEIPTS
 from app.state import StateConflictError
 from tests import test_research331_d_trade as candidate
+from tests.test_character_skill_generation import fixture_tables
 
 
 class TravelTradeTests(unittest.TestCase):
@@ -244,17 +246,26 @@ class TravelTradeTests(unittest.TestCase):
         self.fixture.now=1900
         self.assertFalse(self.call("call3",journeyId=second["journeyId"],operationId="e"*32)["succeeded"])
 
-    def test_awarded_character_never_inherits_debug_synthetic_skills(self):
-        before=self.saved();base=next(iter(before["characters"].values()))["baseId"]
-        row=self.tables["reward07_errantry"]["reward07_0007"]
-        row.update(itemId1="item01_9999999",count1min=1,count1max=1)
-        self.tables["item01"]={"item01_9999999":{"enable":True,"category":"character","parameterId":base}}
-        self.call("send3");self.fixture.now=1900
-        with patch.object(self.service,"_new_character",return_value={"baseId":base,"skills":{"0":{"id":"fake"}}}):
-            self.assertTrue(self.call("receive3")["succeeded"])
-        added=self.saved()["characters"].keys()-before["characters"].keys()
-        self.assertEqual(len(added),1)
-        self.assertEqual(self.saved()["characters"][added.pop()]["skills"],{})
+    def test_awarded_character_gets_combat_presets_without_copying_debug_skills(self):
+        before = self.saved()
+        legacy = next(iter(before["characters"].values()))
+        base = legacy["baseId"]
+        legacy["skills"] = {"0": {"id": "synthetic-test-skill"}}
+        self.states.save(before, self.session["playerId"])
+        self.tables.update({name: rows for name, rows in fixture_tables().items() if name.startswith("skill")})
+        row = self.tables["reward07_errantry"]["reward07_0007"]
+        row.update(itemId1="item01_9999999", count1min=1, count1max=1)
+        self.tables["item01"] = {"item01_9999999": dict(enable=True, category="character", parameterId=base)}
+        self.assertTrue(self.call("send3")["succeeded"])
+        self.fixture.now = 1900
+        self.assertTrue(self.call("receive3")["succeeded"])
+        after = self.saved()["characters"]
+        added = after.keys() - before["characters"].keys()
+        self.assertEqual(len(added), 1)
+        skills = after[added.pop()]["skills"]
+        self.assertEqual({slot: row["learning"] for slot, row in skills.items()}, AWAKENING_SLOTS)
+        self.assertTrue(all(row["id"] in self.tables["skill"] for row in skills.values()))
+        self.assertEqual({key: after[key] for key in before["characters"]}, before["characters"])
 
     def test_receipt_limit_reserves_claim_and_corrupt_rewards_never_reset(self):
         player=self.saved();player[RECEIPTS]={f"{i:032x}":{}for i in range(2047)}

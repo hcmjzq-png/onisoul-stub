@@ -30,6 +30,8 @@ class CharacterSkillPolicy:
     def __init__(self, catalog: Any, *, config: dict | None = None) -> None:
         self.catalog = catalog
         self.config = load_config() if config is None else config
+        self.reserved_ids = frozenset(item["skill_id"] for entry in self.config["characters"].values()
+                                      for rule in entry["slots"].values() for item in rule["pool"])
         self._checked: dict[str, tuple[dict, str, str]] = {}
 
     def ready(self, definition: dict, messages: dict) -> bool:
@@ -56,22 +58,20 @@ class CharacterSkillPolicy:
                 "level": 1.0, "exp": 0.0, "visible": True}
 
     def unique(self, source: dict, threshold: int, excluded: set[str],
-               definitions: dict, messages: dict) -> tuple[str | None, set[str]]:
+               definitions: dict, messages: dict) -> str | None:
         entry = character_config(source, self.config)
-        reserved = {item["skill_id"] for rule in entry.get("slots", {}).values() for item in rule["pool"]}
         rule = entry.get("slots", {}).get(SLOT_NAMES[threshold])
         if not rule:
-            return None, reserved
+            return None
         # Validate before the chance roll; broken config must never become a
-        # probabilistic production error or silently degrade a guaranteed roll.
+        # probabilistic production error.
         for item in rule["pool"]:
             definition = definitions.get(item["skill_id"])
             if not isinstance(definition, dict) or not self.ready(definition, messages):
                 raise ValueError("no stub response: configured unique skill is not combat executable")
-        if rule["mode"] == "chance":
-            probability = Fraction(str(rule["chance"]))
-            if randbelow(probability.denominator) >= probability.numerator:
-                return None, reserved
+        probability = Fraction(str(rule["chance"]))
+        if randbelow(probability.denominator) >= probability.numerator:
+            return None
         candidates = [item for item in rule["pool"] if item["skill_id"] not in excluded]
         if not candidates:
             raise ValueError("no stub response: unique skill pool exhausted")
@@ -84,8 +84,8 @@ class CharacterSkillPolicy:
         for item, weight in zip(candidates, tickets):
             ticket -= weight
             if ticket < 0:
-                return item["skill_id"], reserved
-        return candidates[-1]["skill_id"], reserved
+                return item["skill_id"]
+        return candidates[-1]["skill_id"]
 
     def select(self, source: dict, threshold: int, excluded: set[str]) -> dict | None:
         try:
@@ -101,7 +101,7 @@ class CharacterSkillPolicy:
             messages = self.catalog.load("skillMessage.json")
         except TableError as exc:
             raise ValueError("stub has no assets: required skill table") from exc
-        code, reserved = self.unique(source, threshold, excluded, definitions, messages)
+        code = self.unique(source, threshold, excluded, definitions, messages)
         if code is not None:
             return self.record(code, threshold)
         candidates = []
@@ -111,7 +111,7 @@ class CharacterSkillPolicy:
             if (code != key or not isinstance(code, str) or not isinstance(definition, dict)
                     or definition.get("id") != code):
                 raise ValueError("no stub response: invalid refresh skill reference")
-            if code in excluded | reserved or not self.ready(definition, messages):
+            if code in excluded or code in self.reserved_ids or not self.ready(definition, messages):
                 continue
             classes = definition.get("inheritClass", [])
             if "all" not in classes and source.get("troopClass") not in classes:

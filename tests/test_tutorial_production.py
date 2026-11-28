@@ -158,10 +158,15 @@ class TutorialProductionTest(unittest.TestCase):
         player = self.saved()
         player["buildings"]["2"] = {**player["buildings"]["1"], "instanceId": 2, "x": 8}
         self.save(player)
-        self.assertIn(short, self.call(query, buildingId=1)["products"])
+        self.assertEqual(self.call(query, buildingId=1)["products"], {short: {}})
+        self.fails(START, buildingId=1, productId=normal)
+        self.fails("politic/task/submitBulkProduceTasks", buildingIds=[1], productIds=[normal])
         self.assertTrue(self.start()["succeeded"])
+        self.assertEqual(self.call(query, buildingId=2)["products"], {})
         self.fails(START, buildingId=2, productId=short)
+        self.fails(START, buildingId=2, productId=normal)
         self.assertTrue(self.call("politic/task/cancelTasks", buildingIds=[1])["succeeded"])
+        self.assertEqual(self.call(query, buildingId=2)["products"], {short: {}})
         task = self.start()
         self.assertTrue(task["succeeded"], task)
         self.now = task["dueTime"]

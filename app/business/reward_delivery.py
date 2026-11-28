@@ -75,11 +75,7 @@ class RewardDelivery(ItemDelivery):
             limit = integer(self.table("defines")["soul_limit"]["value"], 1)
             if integer(player.get("souls", {}).get(SOULS[code], 0)) + count > limit:
                 raise InventoryFull("soul capacity is insufficient")
-        previous = set(player.get("characters", {}))
         super().deliver(player, code, count)
-        for key in player.get("characters", {}).keys() - previous:
-            # Initial skill pools are unknown; never issue debug synthetic skills.
-            player["characters"][key]["skills"] = {}
 
     def grant(self, player: dict, rewards: dict) -> None:
         super().grant(player, self.validate(rewards))

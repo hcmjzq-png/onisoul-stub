@@ -59,9 +59,19 @@ def compact_story(player: dict, *, keep_runs: int = 2, keep_reports: int = 8) ->
             continue
         if legacy:
             records[str(run["encounterId"])] = dict(runId=rid, step=run.get("maxStep", run.get("step")), battle=deepcopy(legacy))
-        eligible.append(rid)
-    # Insertion order is transaction order, even if wall clocks have equal times.
-    retiring = eligible[:-keep_runs]
+        sequence = run.get("runSequence", 0)
+        created = run.get("createdAt")
+        if type(created) not in (int, float) or not isfinite(created):
+            created = (run.get("paidSteps") or [{}])[0].get("createdAt", 0)
+        if type(created) not in (int, float) or not isfinite(created):
+            created = 0
+        first_battle = min((r["historySequence"] for r in battles if type(r.get("historySequence")) is int),
+                           default=0)
+        eligible.append((sequence, created, first_battle, rid))
+    # MySQL JSON round-trips can reorder object keys. New runs have a durable
+    # creation sequence. Older runs use creation/paid-step time and battle
+    # sequence when available, with the ID breaking otherwise unknowable ties.
+    retiring = sorted(eligible)[:-keep_runs]
     if not retiring:
         return
     debug = saved.setdefault("archivedReports", {})
@@ -70,7 +80,7 @@ def compact_story(player: dict, *, keep_runs: int = 2, keep_reports: int = 8) ->
     # Freeze original insertion order before removing any legacy records.
     for order, record in enumerate(records.values(), 1):
         record.setdefault("historySequence", order)
-    for rid in retiring:
+    for _, _, _, rid in retiring:
         run = runs[rid]
         q, c, a = run["quest"], run["chapter"], run["area"]
         area = f"{c}_{a}" if q == 1 else f"story:{q}:{c}:{a}"
@@ -87,11 +97,10 @@ def compact_story(player: dict, *, keep_runs: int = 2, keep_reports: int = 8) ->
             if record.get("runId") != rid:
                 continue
             battle = record.get("battle", {})
-            feed = battle.get("feed", {})
             debug[eid] = dict(runId=rid, step=record.get("step"), battle=deepcopy(battle))
             result = outcome(record, 0)
             if result:
-                saved.setdefault("archivedBattleOutcomes", {})[eid] = result
+                saved.setdefault("archivedBattleOutcomes", {})[eid] = list(result)
             saved.get("encounters", {}).pop(eid, None)
             del records[eid]
             # These are delivered per-run rewards, protected by the operation
