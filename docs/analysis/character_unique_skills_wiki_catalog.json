@@ -47,7 +47,8 @@
       "historical_slot_membership",
       "observed_non_inheritable_bindings",
       "round_three_coverage",
-      "round_four_coverage"
+      "round_four_coverage",
+      "round_five_coverage"
     ],
     "待验证": [
       "null 的日文名、槽位、概率以及 unresolved_claims"
@@ -87,13 +88,13 @@
   },
   "counts": {
     "character_versions_with_ids": 537,
-    "characters_with_slots": 506,
+    "characters_with_slots": 536,
     "character_families_with_ids": 425,
     "distinct_card_skill_pairs": 756,
     "distinct_skill_ids": 723,
-    "distinct_card_skill_slot_tuples": 792,
-    "slotted_acquisition_records": 842,
-    "unslotted_acquisition_records": 31,
+    "distinct_card_skill_slot_tuples": 822,
+    "slotted_acquisition_records": 872,
+    "unslotted_acquisition_records": 1,
     "unresolved_claims": 32,
     "by_faction_card_versions": {
       "human": 183,
@@ -101,7 +102,7 @@
       "evil": 181
     },
     "by_slot_card_skill_tuples": {
-      "2": 301,
+      "2": 331,
       "4": 336,
       "6": 155
     }
@@ -40581,6 +40582,1506 @@
         "skillMessage.json#SKILL_MSG_1_03763_01_DESC"
       ],
       "note": "运营汇表逐卡列开眼、发动率和效果。 PC 幻梦周回与金箱是不同卡号。"
+    },
+    {
+      "character_id": "chara1_01437_01",
+      "character_name_zh": "伊达政宗",
+      "character_name_ja": "伊達正宗",
+      "faction": "oni",
+      "character_code": 796,
+      "card_art_id": "chara1_01437",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03225_01",
+      "skill_name_zh": "TESTAMENT",
+      "skill_name_ja": "TESTAMENT",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "伊達正宗",
+      "source_skill_name": "TESTAMENT",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143701",
+        "character.json#chara1_01437_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143701",
+        "skill.json#skill1_03225_01",
+        "skillMessage.json#SKILL_MSG_1_03225_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03225_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01434_01",
+      "character_name_zh": "真田幸村",
+      "character_name_ja": "真田幸村",
+      "faction": "human",
+      "character_code": 626,
+      "card_art_id": "chara1_01434",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03226_01",
+      "skill_name_zh": "热血大喷火",
+      "skill_name_ja": "熱血大噴火",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "真田幸村",
+      "source_skill_name": "熱血大噴火",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143401",
+        "character.json#chara1_01434_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143401",
+        "skill.json#skill1_03226_01",
+        "skillMessage.json#SKILL_MSG_1_03226_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03226_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01425_01",
+      "character_name_zh": "石田三成",
+      "character_name_ja": "石田光成",
+      "faction": "evil",
+      "character_code": 149,
+      "card_art_id": "chara1_01425",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03228_01",
+      "skill_name_zh": "斩灭",
+      "skill_name_ja": "斬滅",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "石田三成",
+      "source_skill_name": "斬滅",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142501",
+        "character.json#chara1_01425_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142501",
+        "skill.json#skill1_03228_01",
+        "skillMessage.json#SKILL_MSG_1_03228_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03228_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01432_01",
+      "character_name_zh": "上杉谦信",
+      "character_name_ja": "上杉謙信",
+      "faction": "oni",
+      "character_code": 226,
+      "card_art_id": "chara1_01432",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03230_01",
+      "skill_name_zh": "神速",
+      "skill_name_ja": "神速",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 100,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "上杉謙信",
+      "source_skill_name": "神速",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143201",
+        "character.json#chara1_01432_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143201",
+        "skill.json#skill1_03230_01",
+        "skillMessage.json#SKILL_MSG_1_03230_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03230_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01412_01",
+      "character_name_zh": "伊月",
+      "character_name_ja": "いつき",
+      "faction": "human",
+      "character_code": 1673,
+      "card_art_id": "chara1_01412",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_08099_01",
+      "skill_name_zh": "雪颤音头",
+      "skill_name_ja": "雪かき音頭",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "伊月",
+      "source_skill_name": "雪顫音頭",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141201",
+        "character.json#chara1_01412_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0141201",
+        "skill.json#skill1_08099_01",
+        "skillMessage.json#SKILL_MSG_1_08099_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08099_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01439_01",
+      "character_name_zh": "阿市",
+      "character_name_ja": "お市",
+      "faction": "evil",
+      "character_code": 1679,
+      "card_art_id": "chara1_01439",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09030_01",
+      "skill_name_zh": "紧拥入怀",
+      "skill_name_ja": "抱け我が胸",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "阿市",
+      "source_skill_name": "緊擁入懷",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143901",
+        "character.json#chara1_01439_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143901",
+        "skill.json#skill1_09030_01",
+        "skillMessage.json#SKILL_MSG_1_09030_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09030_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01436_01",
+      "character_name_zh": "毛利元就",
+      "character_name_ja": "毛利元就",
+      "faction": "oni",
+      "character_code": 1227,
+      "card_art_id": "chara1_01436",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09033_01",
+      "skill_name_zh": "封棋｢怀｣",
+      "skill_name_ja": "封じ手 ｢懐｣",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "bow"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "毛利元就",
+      "source_skill_name": "封棋｢懷｣",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143601",
+        "character.json#chara1_01436_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143601",
+        "skill.json#skill1_09033_01",
+        "skillMessage.json#SKILL_MSG_1_09033_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09033_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01427_01",
+      "character_name_zh": "杂贺孙市",
+      "character_name_ja": "雑賀孫市",
+      "faction": "human",
+      "character_code": 565,
+      "card_art_id": "chara1_01427",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09036_01",
+      "skill_name_zh": "狙弹翠鸟",
+      "skill_name_ja": "狙弾 カワセミ",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "gun"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "雑賀孫市",
+      "source_skill_name": "狙彈翠鳥",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142701",
+        "character.json#chara1_01427_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142701",
+        "skill.json#skill1_09036_01",
+        "skillMessage.json#SKILL_MSG_1_09036_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09036_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01426_01",
+      "character_name_zh": "松永久秀",
+      "character_name_ja": "松永久秀",
+      "faction": "evil",
+      "character_code": 1166,
+      "card_art_id": "chara1_01426",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09034_01",
+      "skill_name_zh": "尘晦",
+      "skill_name_ja": "塵晦",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "blade"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "松永久秀",
+      "source_skill_name": "塵晦",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142601",
+        "character.json#chara1_01426_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142601",
+        "skill.json#skill1_09034_01",
+        "skillMessage.json#SKILL_MSG_1_09034_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09034_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01431_01",
+      "character_name_zh": "春日",
+      "character_name_ja": "かすが",
+      "faction": "oni",
+      "character_code": 1678,
+      "card_art_id": "chara1_01431",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03232_01",
+      "skill_name_zh": "密仪 群萤",
+      "skill_name_ja": "密儀 群蛍",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "春日",
+      "source_skill_name": "密儀 群螢",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143101",
+        "character.json#chara1_01431_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0143101",
+        "skill.json#skill1_03232_01",
+        "skillMessage.json#SKILL_MSG_1_03232_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03232_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01423_01",
+      "character_name_zh": "前田利家",
+      "character_name_ja": "前田利家",
+      "faction": "human",
+      "character_code": 1132,
+      "card_art_id": "chara1_01423",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03234_01",
+      "skill_name_zh": "本能之打击",
+      "skill_name_ja": "本能の打撃",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "前田利家",
+      "source_skill_name": "本能之打擊",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142301",
+        "character.json#chara1_01423_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142301",
+        "skill.json#skill1_03234_01",
+        "skillMessage.json#SKILL_MSG_1_03234_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03234_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01420_01",
+      "character_name_zh": "岛津义弘",
+      "character_name_ja": "島津義弘",
+      "faction": "evil",
+      "character_code": 666,
+      "card_art_id": "chara1_01420",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03233_01",
+      "skill_name_zh": "示现流 天雷",
+      "skill_name_ja": "示現流 天雷",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "島津義弘",
+      "source_skill_name": "示現流 天雷",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142001",
+        "character.json#chara1_01420_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142001",
+        "skill.json#skill1_03233_01",
+        "skillMessage.json#SKILL_MSG_1_03233_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03233_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01421_01",
+      "character_name_zh": "鹤姬",
+      "character_name_ja": "鶴姫",
+      "faction": "oni",
+      "character_code": 1676,
+      "card_art_id": "chara1_01421",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03235_01",
+      "skill_name_zh": "无量之矢",
+      "skill_name_ja": "無量の矢",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "鶴姫",
+      "source_skill_name": "無量之矢",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142101",
+        "character.json#chara1_01421_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142101",
+        "skill.json#skill1_03235_01",
+        "skillMessage.json#SKILL_MSG_1_03235_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03235_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01418_01",
+      "character_name_zh": "风魔小太郎",
+      "character_name_ja": "風魔小太郎",
+      "faction": "human",
+      "character_code": 1053,
+      "card_art_id": "chara1_01418",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03236_01",
+      "skill_name_zh": "封",
+      "skill_name_ja": "封",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "風魔小太郎",
+      "source_skill_name": "封",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141801",
+        "character.json#chara1_01418_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0141801",
+        "skill.json#skill1_03236_01",
+        "skillMessage.json#SKILL_MSG_1_03236_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03236_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01422_01",
+      "character_name_zh": "大谷吉继",
+      "character_name_ja": "大谷吉継",
+      "faction": "evil",
+      "character_code": 304,
+      "card_art_id": "chara1_01422",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_07012_01",
+      "skill_name_zh": "急鉾星",
+      "skill_name_ja": "急くな鉾星",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "大谷吉繼",
+      "source_skill_name": "急鉾星",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142201",
+        "character.json#chara1_01422_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack.json#item01_0142201",
+        "skill.json#skill1_07012_01",
+        "skillMessage.json#SKILL_MSG_1_07012_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_07012_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01417_01",
+      "character_name_zh": "片仓小十郎",
+      "character_name_ja": "片倉小十郎",
+      "faction": "oni",
+      "character_code": 1675,
+      "card_art_id": "chara1_01417",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03227_01",
+      "skill_name_zh": "鸣神",
+      "skill_name_ja": "鳴神",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "片倉小十郎",
+      "source_skill_name": "鳴神",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141701",
+        "character.json#chara1_01417_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141701",
+        "skill.json#skill1_03227_01",
+        "skillMessage.json#SKILL_MSG_1_03227_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03227_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01419_01",
+      "character_name_zh": "德川家康",
+      "character_name_ja": "徳川家康",
+      "faction": "human",
+      "character_code": 859,
+      "card_art_id": "chara1_01419",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03229_01",
+      "skill_name_zh": "葵之极致",
+      "skill_name_ja": "葵の極み",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "徳川家康",
+      "source_skill_name": "葵之極致",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141901",
+        "character.json#chara1_01419_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141901",
+        "skill.json#skill1_03229_01",
+        "skillMessage.json#SKILL_MSG_1_03229_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03229_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01440_01",
+      "character_name_zh": "织田信长",
+      "character_name_ja": "織田信長",
+      "faction": "evil",
+      "character_code": 364,
+      "card_art_id": "chara1_01440",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_08097_01",
+      "skill_name_zh": "厄灾之棘",
+      "skill_name_ja": "厄災ノ棘",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "織田信長",
+      "source_skill_name": "厄災之棘",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0144001",
+        "character.json#chara1_01440_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0144001",
+        "skill.json#skill1_08097_01",
+        "skillMessage.json#SKILL_MSG_1_08097_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08097_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01416_01",
+      "character_name_zh": "本多忠胜",
+      "character_name_ja": "本多忠勝",
+      "faction": "oni",
+      "character_code": 1674,
+      "card_art_id": "chara1_01416",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_06111_01",
+      "skill_name_zh": "电磁型态",
+      "skill_name_ja": "電磁形態",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "本多忠勝",
+      "source_skill_name": "電磁形態",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141601",
+        "character.json#chara1_01416_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141601",
+        "skill.json#skill1_06111_01",
+        "skillMessage.json#SKILL_MSG_1_06111_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_06111_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01413_01",
+      "character_name_zh": "竹中半兵卫",
+      "character_name_ja": "竹中半兵衛",
+      "faction": "human",
+      "character_code": 784,
+      "card_art_id": "chara1_01413",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09031_01",
+      "skill_name_zh": "耳语",
+      "skill_name_ja": "ささやくように",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "竹中半兵衛",
+      "source_skill_name": "耳語",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141301",
+        "character.json#chara1_01413_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141301",
+        "skill.json#skill1_09031_01",
+        "skillMessage.json#SKILL_MSG_1_09031_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09031_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01433_01",
+      "character_name_zh": "武田信玄",
+      "character_name_ja": "武田信玄",
+      "faction": "evil",
+      "character_code": 774,
+      "card_art_id": "chara1_01433",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_08098_01",
+      "skill_name_zh": "难知如阴",
+      "skill_name_ja": "知り難きこと陰の如く",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "武田信玄",
+      "source_skill_name": "難知如陰",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143301",
+        "character.json#chara1_01433_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0143301",
+        "skill.json#skill1_08098_01",
+        "skillMessage.json#SKILL_MSG_1_08098_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08098_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01415_01",
+      "character_name_zh": "明智光秀",
+      "character_name_ja": "明智光秀",
+      "faction": "oni",
+      "character_code": 34,
+      "card_art_id": "chara1_01415",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09032_01",
+      "skill_name_zh": "诅咒的 千棘",
+      "skill_name_ja": "呪詛的 千棘",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "spear"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "明智光秀",
+      "source_skill_name": "呪詛的 千棘",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141501",
+        "character.json#chara1_01415_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141501",
+        "skill.json#skill1_09032_01",
+        "skillMessage.json#SKILL_MSG_1_09032_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09032_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01429_01",
+      "character_name_zh": "猿飞佐助",
+      "character_name_ja": "猿飛佐助",
+      "faction": "human",
+      "character_code": 630,
+      "card_art_id": "chara1_01429",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09037_01",
+      "skill_name_zh": "眩影之术",
+      "skill_name_ja": "眩影の術",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "猿飛佐助",
+      "source_skill_name": "眩影之術",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142901",
+        "character.json#chara1_01429_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0142901",
+        "skill.json#skill1_09037_01",
+        "skillMessage.json#SKILL_MSG_1_09037_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09037_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01438_01",
+      "character_name_zh": "丰臣秀吉",
+      "character_name_ja": "豊臣秀吉",
+      "faction": "evil",
+      "character_code": 887,
+      "card_art_id": "chara1_01438",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09035_01",
+      "skill_name_zh": "三掌莲华",
+      "skill_name_ja": "三掌蓮華",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "troop"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "豊臣秀吉",
+      "source_skill_name": "三掌蓮華",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143801",
+        "character.json#chara1_01438_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0143801",
+        "skill.json#skill1_09035_01",
+        "skillMessage.json#SKILL_MSG_1_09035_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09035_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01424_01",
+      "character_name_zh": "前田庆次",
+      "character_name_ja": "前田慶次",
+      "faction": "oni",
+      "character_code": 1126,
+      "card_art_id": "chara1_01424",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_03231_01",
+      "skill_name_zh": "宛如梦境",
+      "skill_name_ja": "夢心地",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "前田慶次",
+      "source_skill_name": "夢心地",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142401",
+        "character.json#chara1_01424_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0142401",
+        "skill.json#skill1_03231_01",
+        "skillMessage.json#SKILL_MSG_1_03231_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_03231_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01430_01",
+      "character_name_zh": "松",
+      "character_name_ja": "まつ",
+      "faction": "human",
+      "character_code": 1677,
+      "card_art_id": "chara1_01430",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09038_01",
+      "skill_name_zh": "愤怒五郎丸！",
+      "skill_name_ja": "怒れ、五郎丸！",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "松",
+      "source_skill_name": "憤怒五郎丸！",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143001",
+        "character.json#chara1_01430_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0143001",
+        "skill.json#skill1_09038_01",
+        "skillMessage.json#SKILL_MSG_1_09038_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09038_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01435_01",
+      "character_name_zh": "长曾我部元亲",
+      "character_name_ja": "長曾我部元親",
+      "faction": "evil",
+      "character_code": 1724,
+      "card_art_id": "chara1_01435",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_08100_01",
+      "skill_name_zh": "六限",
+      "skill_name_ja": "六限",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "長曾我部元親",
+      "source_skill_name": "六限",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0143501",
+        "character.json#chara1_01435_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0143501",
+        "skill.json#skill1_08100_01",
+        "skillMessage.json#SKILL_MSG_1_08100_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08100_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01414_01",
+      "character_name_zh": "浅井长政",
+      "character_name_ja": "浅井長政",
+      "faction": "oni",
+      "character_code": 36,
+      "card_art_id": "chara1_01414",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_08101_01",
+      "skill_name_zh": "天空‧烈翔剑",
+      "skill_name_ja": "天空・烈翔剣",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "淺井長政",
+      "source_skill_name": "天空・烈翔劍",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141401",
+        "character.json#chara1_01414_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141401",
+        "skill.json#skill1_08101_01",
+        "skillMessage.json#SKILL_MSG_1_08101_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_08101_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01428_01",
+      "character_name_zh": "黑田官兵卫",
+      "character_name_ja": "黒田官兵衛",
+      "faction": "human",
+      "character_code": 524,
+      "card_art_id": "chara1_01428",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09040_01",
+      "skill_name_zh": "穴仓落",
+      "skill_name_ja": "穴倉落とし",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "黑田官兵衛",
+      "source_skill_name": "穴倉落",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0142801",
+        "character.json#chara1_01428_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0142801",
+        "skill.json#skill1_09040_01",
+        "skillMessage.json#SKILL_MSG_1_09040_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09040_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
+    },
+    {
+      "character_id": "chara1_01411_01",
+      "character_name_zh": "浓姬",
+      "character_name_ja": "濃姫",
+      "faction": "evil",
+      "character_code": 1672,
+      "card_art_id": "chara1_01411",
+      "card_expansion": "战国BASARA合作",
+      "skill_id": "skill1_09039_01",
+      "skill_name_zh": "胡蝶之觉醒",
+      "skill_name_ja": "胡蝶の目覚め",
+      "unlock_grade": 2,
+      "slot_index": 0,
+      "inherit_flag": true,
+      "inherit_ratio_pct": 100,
+      "inherit_min_grade": 1,
+      "inherit_classes": [
+        "all"
+      ],
+      "inherit_conditions": [],
+      "rarity_raw": 2,
+      "pc_refresh_grades": [
+        2
+      ],
+      "pc_skill_change_id": null,
+      "source_kind": "booster_pack",
+      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
+      "source_region": "TW",
+      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
+      "source_date": "2013-08-03",
+      "source_authority": "Capcom 台服卡包网页存档",
+      "source_character_name": "濃姫",
+      "source_skill_name": "胡蝶之覺醒",
+      "confidence": "high",
+      "historical_skill_presence": "chance_unspecified",
+      "historical_skill_probability": null,
+      "local_refs": [
+        "item01.json#item01_0141101",
+        "character.json#chara1_01411_01",
+        "characterMessage.json#EXPANSION_MSG_163_NAME",
+        "booster_basara_001_pack2.json#item01_0141101",
+        "skill.json#skill1_09039_01",
+        "skillMessage.json#SKILL_MSG_1_09039_01_NAME",
+        "skillMessage.json#SKILL_MSG_1_09039_01_DESC"
+      ],
+      "additional_source_urls": [
+        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
+      ],
+      "note": "日台卡表以阵营、兵科、三围和技能对应 PC 联动 BP。台服活动页须知明确此卡包的固有技均在 G2 开眼，并注明抽卡随机。"
     }
   ],
   "unslotted": [
@@ -40634,1506 +42135,6 @@
         "https://web.archive.org/web/20130306112243id_/http://onisoulk.wiki.fc2.com/wiki/%E7%99%BE%E8%8A%B1%E7%B9%9A%E4%B9%B1%E3%83%BB%E5%BC%90",
         "https://web.archive.org/web/20130815213903id_/http://onisoulk.wiki.fc2.com/wiki/%E9%AC%BC%E3%81%8F%E3%81%98%EF%BC%88%E3%82%B9%E3%82%AD%E3%83%AB%E4%B8%80%E8%A6%A7%EF%BC%89"
       ]
-    },
-    {
-      "character_id": "chara1_01437_01",
-      "character_name_zh": "伊达政宗",
-      "character_name_ja": "伊達正宗",
-      "faction": "oni",
-      "character_code": 796,
-      "card_art_id": "chara1_01437",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03225_01",
-      "skill_name_zh": "TESTAMENT",
-      "skill_name_ja": "TESTAMENT",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 100,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "伊達正宗",
-      "source_skill_name": "TESTAMENT",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143701",
-        "character.json#chara1_01437_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143701",
-        "skill.json#skill1_03225_01",
-        "skillMessage.json#SKILL_MSG_1_03225_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03225_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01434_01",
-      "character_name_zh": "真田幸村",
-      "character_name_ja": "真田幸村",
-      "faction": "human",
-      "character_code": 626,
-      "card_art_id": "chara1_01434",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03226_01",
-      "skill_name_zh": "热血大喷火",
-      "skill_name_ja": "熱血大噴火",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 100,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "真田幸村",
-      "source_skill_name": "熱血大噴火",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143401",
-        "character.json#chara1_01434_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143401",
-        "skill.json#skill1_03226_01",
-        "skillMessage.json#SKILL_MSG_1_03226_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03226_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01425_01",
-      "character_name_zh": "石田三成",
-      "character_name_ja": "石田光成",
-      "faction": "evil",
-      "character_code": 149,
-      "card_art_id": "chara1_01425",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03228_01",
-      "skill_name_zh": "斩灭",
-      "skill_name_ja": "斬滅",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "石田三成",
-      "source_skill_name": "斬滅",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142501",
-        "character.json#chara1_01425_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142501",
-        "skill.json#skill1_03228_01",
-        "skillMessage.json#SKILL_MSG_1_03228_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03228_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01432_01",
-      "character_name_zh": "上杉谦信",
-      "character_name_ja": "上杉謙信",
-      "faction": "oni",
-      "character_code": 226,
-      "card_art_id": "chara1_01432",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03230_01",
-      "skill_name_zh": "神速",
-      "skill_name_ja": "神速",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 100,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "上杉謙信",
-      "source_skill_name": "神速",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143201",
-        "character.json#chara1_01432_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143201",
-        "skill.json#skill1_03230_01",
-        "skillMessage.json#SKILL_MSG_1_03230_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03230_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01412_01",
-      "character_name_zh": "伊月",
-      "character_name_ja": "いつき",
-      "faction": "human",
-      "character_code": 1673,
-      "card_art_id": "chara1_01412",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_08099_01",
-      "skill_name_zh": "雪颤音头",
-      "skill_name_ja": "雪かき音頭",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "伊月",
-      "source_skill_name": "雪顫音頭",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141201",
-        "character.json#chara1_01412_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0141201",
-        "skill.json#skill1_08099_01",
-        "skillMessage.json#SKILL_MSG_1_08099_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_08099_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01439_01",
-      "character_name_zh": "阿市",
-      "character_name_ja": "お市",
-      "faction": "evil",
-      "character_code": 1679,
-      "card_art_id": "chara1_01439",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09030_01",
-      "skill_name_zh": "紧拥入怀",
-      "skill_name_ja": "抱け我が胸",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "阿市",
-      "source_skill_name": "緊擁入懷",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143901",
-        "character.json#chara1_01439_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143901",
-        "skill.json#skill1_09030_01",
-        "skillMessage.json#SKILL_MSG_1_09030_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09030_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01436_01",
-      "character_name_zh": "毛利元就",
-      "character_name_ja": "毛利元就",
-      "faction": "oni",
-      "character_code": 1227,
-      "card_art_id": "chara1_01436",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09033_01",
-      "skill_name_zh": "封棋｢怀｣",
-      "skill_name_ja": "封じ手 ｢懐｣",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "bow"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "毛利元就",
-      "source_skill_name": "封棋｢懷｣",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143601",
-        "character.json#chara1_01436_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143601",
-        "skill.json#skill1_09033_01",
-        "skillMessage.json#SKILL_MSG_1_09033_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09033_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01427_01",
-      "character_name_zh": "杂贺孙市",
-      "character_name_ja": "雑賀孫市",
-      "faction": "human",
-      "character_code": 565,
-      "card_art_id": "chara1_01427",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09036_01",
-      "skill_name_zh": "狙弹翠鸟",
-      "skill_name_ja": "狙弾 カワセミ",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "gun"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "雑賀孫市",
-      "source_skill_name": "狙彈翠鳥",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142701",
-        "character.json#chara1_01427_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142701",
-        "skill.json#skill1_09036_01",
-        "skillMessage.json#SKILL_MSG_1_09036_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09036_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01426_01",
-      "character_name_zh": "松永久秀",
-      "character_name_ja": "松永久秀",
-      "faction": "evil",
-      "character_code": 1166,
-      "card_art_id": "chara1_01426",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09034_01",
-      "skill_name_zh": "尘晦",
-      "skill_name_ja": "塵晦",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "blade"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "松永久秀",
-      "source_skill_name": "塵晦",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142601",
-        "character.json#chara1_01426_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142601",
-        "skill.json#skill1_09034_01",
-        "skillMessage.json#SKILL_MSG_1_09034_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09034_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01431_01",
-      "character_name_zh": "春日",
-      "character_name_ja": "かすが",
-      "faction": "oni",
-      "character_code": 1678,
-      "card_art_id": "chara1_01431",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03232_01",
-      "skill_name_zh": "密仪 群萤",
-      "skill_name_ja": "密儀 群蛍",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "春日",
-      "source_skill_name": "密儀 群螢",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143101",
-        "character.json#chara1_01431_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0143101",
-        "skill.json#skill1_03232_01",
-        "skillMessage.json#SKILL_MSG_1_03232_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03232_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01423_01",
-      "character_name_zh": "前田利家",
-      "character_name_ja": "前田利家",
-      "faction": "human",
-      "character_code": 1132,
-      "card_art_id": "chara1_01423",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03234_01",
-      "skill_name_zh": "本能之打击",
-      "skill_name_ja": "本能の打撃",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "前田利家",
-      "source_skill_name": "本能之打擊",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142301",
-        "character.json#chara1_01423_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142301",
-        "skill.json#skill1_03234_01",
-        "skillMessage.json#SKILL_MSG_1_03234_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03234_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01420_01",
-      "character_name_zh": "岛津义弘",
-      "character_name_ja": "島津義弘",
-      "faction": "evil",
-      "character_code": 666,
-      "card_art_id": "chara1_01420",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03233_01",
-      "skill_name_zh": "示现流 天雷",
-      "skill_name_ja": "示現流 天雷",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "島津義弘",
-      "source_skill_name": "示現流 天雷",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142001",
-        "character.json#chara1_01420_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142001",
-        "skill.json#skill1_03233_01",
-        "skillMessage.json#SKILL_MSG_1_03233_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03233_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01421_01",
-      "character_name_zh": "鹤姬",
-      "character_name_ja": "鶴姫",
-      "faction": "oni",
-      "character_code": 1676,
-      "card_art_id": "chara1_01421",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03235_01",
-      "skill_name_zh": "无量之矢",
-      "skill_name_ja": "無量の矢",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "鶴姫",
-      "source_skill_name": "無量之矢",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142101",
-        "character.json#chara1_01421_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142101",
-        "skill.json#skill1_03235_01",
-        "skillMessage.json#SKILL_MSG_1_03235_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03235_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01418_01",
-      "character_name_zh": "风魔小太郎",
-      "character_name_ja": "風魔小太郎",
-      "faction": "human",
-      "character_code": 1053,
-      "card_art_id": "chara1_01418",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03236_01",
-      "skill_name_zh": "封",
-      "skill_name_ja": "封",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "風魔小太郎",
-      "source_skill_name": "封",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141801",
-        "character.json#chara1_01418_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0141801",
-        "skill.json#skill1_03236_01",
-        "skillMessage.json#SKILL_MSG_1_03236_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03236_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01422_01",
-      "character_name_zh": "大谷吉继",
-      "character_name_ja": "大谷吉継",
-      "faction": "evil",
-      "character_code": 304,
-      "card_art_id": "chara1_01422",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_07012_01",
-      "skill_name_zh": "急鉾星",
-      "skill_name_ja": "急くな鉾星",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "大谷吉繼",
-      "source_skill_name": "急鉾星",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142201",
-        "character.json#chara1_01422_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack.json#item01_0142201",
-        "skill.json#skill1_07012_01",
-        "skillMessage.json#SKILL_MSG_1_07012_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_07012_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01417_01",
-      "character_name_zh": "片仓小十郎",
-      "character_name_ja": "片倉小十郎",
-      "faction": "oni",
-      "character_code": 1675,
-      "card_art_id": "chara1_01417",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03227_01",
-      "skill_name_zh": "鸣神",
-      "skill_name_ja": "鳴神",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "片倉小十郎",
-      "source_skill_name": "鳴神",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141701",
-        "character.json#chara1_01417_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141701",
-        "skill.json#skill1_03227_01",
-        "skillMessage.json#SKILL_MSG_1_03227_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03227_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01419_01",
-      "character_name_zh": "德川家康",
-      "character_name_ja": "徳川家康",
-      "faction": "human",
-      "character_code": 859,
-      "card_art_id": "chara1_01419",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03229_01",
-      "skill_name_zh": "葵之极致",
-      "skill_name_ja": "葵の極み",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "徳川家康",
-      "source_skill_name": "葵之極致",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141901",
-        "character.json#chara1_01419_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141901",
-        "skill.json#skill1_03229_01",
-        "skillMessage.json#SKILL_MSG_1_03229_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03229_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01440_01",
-      "character_name_zh": "织田信长",
-      "character_name_ja": "織田信長",
-      "faction": "evil",
-      "character_code": 364,
-      "card_art_id": "chara1_01440",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_08097_01",
-      "skill_name_zh": "厄灾之棘",
-      "skill_name_ja": "厄災ノ棘",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "織田信長",
-      "source_skill_name": "厄災之棘",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0144001",
-        "character.json#chara1_01440_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0144001",
-        "skill.json#skill1_08097_01",
-        "skillMessage.json#SKILL_MSG_1_08097_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_08097_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01416_01",
-      "character_name_zh": "本多忠胜",
-      "character_name_ja": "本多忠勝",
-      "faction": "oni",
-      "character_code": 1674,
-      "card_art_id": "chara1_01416",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_06111_01",
-      "skill_name_zh": "电磁型态",
-      "skill_name_ja": "電磁形態",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "本多忠勝",
-      "source_skill_name": "電磁形態",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141601",
-        "character.json#chara1_01416_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141601",
-        "skill.json#skill1_06111_01",
-        "skillMessage.json#SKILL_MSG_1_06111_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_06111_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01413_01",
-      "character_name_zh": "竹中半兵卫",
-      "character_name_ja": "竹中半兵衛",
-      "faction": "human",
-      "character_code": 784,
-      "card_art_id": "chara1_01413",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09031_01",
-      "skill_name_zh": "耳语",
-      "skill_name_ja": "ささやくように",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "竹中半兵衛",
-      "source_skill_name": "耳語",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141301",
-        "character.json#chara1_01413_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141301",
-        "skill.json#skill1_09031_01",
-        "skillMessage.json#SKILL_MSG_1_09031_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09031_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01433_01",
-      "character_name_zh": "武田信玄",
-      "character_name_ja": "武田信玄",
-      "faction": "evil",
-      "character_code": 774,
-      "card_art_id": "chara1_01433",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_08098_01",
-      "skill_name_zh": "难知如阴",
-      "skill_name_ja": "知り難きこと陰の如く",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "武田信玄",
-      "source_skill_name": "難知如陰",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143301",
-        "character.json#chara1_01433_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0143301",
-        "skill.json#skill1_08098_01",
-        "skillMessage.json#SKILL_MSG_1_08098_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_08098_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01415_01",
-      "character_name_zh": "明智光秀",
-      "character_name_ja": "明智光秀",
-      "faction": "oni",
-      "character_code": 34,
-      "card_art_id": "chara1_01415",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09032_01",
-      "skill_name_zh": "诅咒的 千棘",
-      "skill_name_ja": "呪詛的 千棘",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "spear"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "明智光秀",
-      "source_skill_name": "呪詛的 千棘",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141501",
-        "character.json#chara1_01415_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141501",
-        "skill.json#skill1_09032_01",
-        "skillMessage.json#SKILL_MSG_1_09032_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09032_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01429_01",
-      "character_name_zh": "猿飞佐助",
-      "character_name_ja": "猿飛佐助",
-      "faction": "human",
-      "character_code": 630,
-      "card_art_id": "chara1_01429",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09037_01",
-      "skill_name_zh": "眩影之术",
-      "skill_name_ja": "眩影の術",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "猿飛佐助",
-      "source_skill_name": "眩影之術",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142901",
-        "character.json#chara1_01429_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0142901",
-        "skill.json#skill1_09037_01",
-        "skillMessage.json#SKILL_MSG_1_09037_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09037_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01438_01",
-      "character_name_zh": "丰臣秀吉",
-      "character_name_ja": "豊臣秀吉",
-      "faction": "evil",
-      "character_code": 887,
-      "card_art_id": "chara1_01438",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09035_01",
-      "skill_name_zh": "三掌莲华",
-      "skill_name_ja": "三掌蓮華",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "troop"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "豊臣秀吉",
-      "source_skill_name": "三掌蓮華",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143801",
-        "character.json#chara1_01438_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0143801",
-        "skill.json#skill1_09035_01",
-        "skillMessage.json#SKILL_MSG_1_09035_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09035_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01424_01",
-      "character_name_zh": "前田庆次",
-      "character_name_ja": "前田慶次",
-      "faction": "oni",
-      "character_code": 1126,
-      "card_art_id": "chara1_01424",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_03231_01",
-      "skill_name_zh": "宛如梦境",
-      "skill_name_ja": "夢心地",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "前田慶次",
-      "source_skill_name": "夢心地",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142401",
-        "character.json#chara1_01424_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0142401",
-        "skill.json#skill1_03231_01",
-        "skillMessage.json#SKILL_MSG_1_03231_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_03231_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01430_01",
-      "character_name_zh": "松",
-      "character_name_ja": "まつ",
-      "faction": "human",
-      "character_code": 1677,
-      "card_art_id": "chara1_01430",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09038_01",
-      "skill_name_zh": "愤怒五郎丸！",
-      "skill_name_ja": "怒れ、五郎丸！",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "松",
-      "source_skill_name": "憤怒五郎丸！",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143001",
-        "character.json#chara1_01430_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0143001",
-        "skill.json#skill1_09038_01",
-        "skillMessage.json#SKILL_MSG_1_09038_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09038_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01435_01",
-      "character_name_zh": "长曾我部元亲",
-      "character_name_ja": "長曾我部元親",
-      "faction": "evil",
-      "character_code": 1724,
-      "card_art_id": "chara1_01435",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_08100_01",
-      "skill_name_zh": "六限",
-      "skill_name_ja": "六限",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "長曾我部元親",
-      "source_skill_name": "六限",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0143501",
-        "character.json#chara1_01435_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0143501",
-        "skill.json#skill1_08100_01",
-        "skillMessage.json#SKILL_MSG_1_08100_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_08100_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01414_01",
-      "character_name_zh": "浅井长政",
-      "character_name_ja": "浅井長政",
-      "faction": "oni",
-      "character_code": 36,
-      "card_art_id": "chara1_01414",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_08101_01",
-      "skill_name_zh": "天空‧烈翔剑",
-      "skill_name_ja": "天空・烈翔剣",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "淺井長政",
-      "source_skill_name": "天空・烈翔劍",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141401",
-        "character.json#chara1_01414_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141401",
-        "skill.json#skill1_08101_01",
-        "skillMessage.json#SKILL_MSG_1_08101_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_08101_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01428_01",
-      "character_name_zh": "黑田官兵卫",
-      "character_name_ja": "黒田官兵衛",
-      "faction": "human",
-      "character_code": 524,
-      "card_art_id": "chara1_01428",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09040_01",
-      "skill_name_zh": "穴仓落",
-      "skill_name_ja": "穴倉落とし",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "黑田官兵衛",
-      "source_skill_name": "穴倉落",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0142801",
-        "character.json#chara1_01428_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0142801",
-        "skill.json#skill1_09040_01",
-        "skillMessage.json#SKILL_MSG_1_09040_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09040_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
-    },
-    {
-      "character_id": "chara1_01411_01",
-      "character_name_zh": "浓姬",
-      "character_name_ja": "濃姫",
-      "faction": "evil",
-      "character_code": 1672,
-      "card_art_id": "chara1_01411",
-      "card_expansion": "战国BASARA合作",
-      "skill_id": "skill1_09039_01",
-      "skill_name_zh": "胡蝶之觉醒",
-      "skill_name_ja": "胡蝶の目覚め",
-      "unlock_grade": null,
-      "slot_index": null,
-      "inherit_flag": true,
-      "inherit_ratio_pct": 100,
-      "inherit_min_grade": 1,
-      "inherit_classes": [
-        "all"
-      ],
-      "inherit_conditions": [],
-      "rarity_raw": 2,
-      "pc_refresh_grades": [
-        2
-      ],
-      "pc_skill_change_id": null,
-      "source_kind": "booster_pack",
-      "source_scope": "台服战国 BASARA 联动 BP｜2013-08-03 存档",
-      "source_region": "TW",
-      "source_url": "https://web.archive.org/web/20130803040232id_/http://oni.capcom.com.tw:80/payment/basaraBP/",
-      "source_date": "2013-08-03",
-      "source_authority": "Capcom 台服卡包网页存档",
-      "source_character_name": "濃姫",
-      "source_skill_name": "胡蝶之覺醒",
-      "confidence": "high",
-      "historical_skill_presence": "unspecified",
-      "historical_skill_probability": null,
-      "local_refs": [
-        "item01.json#item01_0141101",
-        "character.json#chara1_01411_01",
-        "characterMessage.json#EXPANSION_MSG_163_NAME",
-        "booster_basara_001_pack2.json#item01_0141101",
-        "skill.json#skill1_09039_01",
-        "skillMessage.json#SKILL_MSG_1_09039_01_NAME",
-        "skillMessage.json#SKILL_MSG_1_09039_01_DESC"
-      ],
-      "additional_source_urls": [
-        "https://web.archive.org/web/20130529205850id_/http://members.oni-soul.jp:80/payment/basaraBP/"
-      ],
-      "note": "日台两张卡表以阵营、兵科、三围和技能对应本机联动 BP。卡表未标开眼槽。"
     }
   ],
   "unresolved_claims": [
@@ -42770,6 +42771,18 @@
         "skill1_03178_01",
         "skill1_03188_01",
         "skill1_03193_01",
+        "skill1_03225_01",
+        "skill1_03226_01",
+        "skill1_03227_01",
+        "skill1_03228_01",
+        "skill1_03229_01",
+        "skill1_03230_01",
+        "skill1_03231_01",
+        "skill1_03232_01",
+        "skill1_03233_01",
+        "skill1_03234_01",
+        "skill1_03235_01",
+        "skill1_03236_01",
         "skill1_03238_01",
         "skill1_03321_01",
         "skill1_03322_01",
@@ -42822,6 +42835,7 @@
         "skill1_06060_01",
         "skill1_06065_01",
         "skill1_06110_01",
+        "skill1_06111_01",
         "skill1_06209_01",
         "skill1_06316_01",
         "skill1_06317_01",
@@ -42830,6 +42844,7 @@
         "skill1_06430_01",
         "skill1_06493_01",
         "skill1_06494_01",
+        "skill1_07012_01",
         "skill1_07069_01",
         "skill1_07070_01",
         "skill1_07071_01",
@@ -42866,6 +42881,11 @@
         "skill1_08075_01",
         "skill1_08077_01",
         "skill1_08092_01",
+        "skill1_08097_01",
+        "skill1_08098_01",
+        "skill1_08099_01",
+        "skill1_08100_01",
+        "skill1_08101_01",
         "skill1_08175_01",
         "skill1_08180_01",
         "skill1_08185_01",
@@ -42896,6 +42916,17 @@
         "skill1_09013_01",
         "skill1_09015_01",
         "skill1_09020_01",
+        "skill1_09030_01",
+        "skill1_09031_01",
+        "skill1_09032_01",
+        "skill1_09033_01",
+        "skill1_09034_01",
+        "skill1_09035_01",
+        "skill1_09036_01",
+        "skill1_09037_01",
+        "skill1_09038_01",
+        "skill1_09039_01",
+        "skill1_09040_01",
         "skill1_09266_01",
         "skill1_09273_01",
         "skill1_09274_01",
@@ -44134,5 +44165,17 @@
       "serial_code_bonus": 3,
       "step_up_bonus": 16
     }
+  },
+  "round_five_coverage": {
+    "item": 71,
+    "source_base": "2fcf2cbbae7ec267c743e7730cfbda9c87ca77fb",
+    "added_card_versions": 0,
+    "added_card_skill_pairs": 0,
+    "added_card_skill_slot_tuples": 30,
+    "promoted_basara_to_g2": 30,
+    "added_slotted_acquisition_records": 30,
+    "new_unslotted_acquisition_records": 0,
+    "added_non_inheritable_card_skill_pairs": 0,
+    "new_acquisition_records_by_source_kind": {}
   }
 }
