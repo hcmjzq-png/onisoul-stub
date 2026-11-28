@@ -28,11 +28,11 @@ namespace UnityEngine {
     public static class Debug { public static void LogWarning(object value) { } }
     public class WWW : IDisposable {
         public static int Requests, Disposals;
-        public static string Error; public static bool Complete = true;
+        public static string Error; public static bool Complete = true, ThrowBundle;
         public static AssetBundle Bundle = new AssetBundle();
         public bool isDone { get { return Complete; } }
         public string error { get { return Error; } }
-        public AssetBundle assetBundle { get { return Bundle; } }
+        public AssetBundle assetBundle { get { if(ThrowBundle) throw new Exception("fixture native extraction error"); return Bundle; } }
         public int size { get { return 65536; } }
         public Dictionary<string,string> responseHeaders { get { return null; } }
         public WWW(string url) { Requests++; }
@@ -43,6 +43,7 @@ namespace UnityEngine {
 public class CallbackQueue { public delegate void Callback(); }
 public class WebApiClient { public delegate void Responder(object result); string token_ = "fixture-token"; }
 public class Configs { public bool IsLocalHostSetting; public int RevisionNo = 36; public float downloadTimeOut_ = 2f; }
+public static class AssetPathConverter { public static string convertUrlHP(string name) { return "assets/building/"+name; } }
 public static class ServiceLocator<T> where T : new() { public static T Instance = new T(); }
 public class AssetCache {
     public class Cache { public AssetBundle asset_; }
@@ -64,6 +65,13 @@ public class Loader {
 }
 public class PerfRuntime {
     static int assertions, calls;
+    static long Allocated() {
+#if LEGACY_MONO
+        return GC.GetTotalMemory(false);
+#else
+        return AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+#endif
+    }
     static void Check(bool value, string name) { assertions++; if (!value) throw new Exception(name); }
     static void Tick() { calls++; Time.realtimeSinceStartup += .002f; }
     static void Drain(IEnumerator coroutine) { int count = 0; while (coroutine.MoveNext()) { Time.realtimeSinceStartup += .1f; if (++count > 200) throw new Exception("hung coroutine"); } }
@@ -75,12 +83,19 @@ public class PerfRuntime {
         OniPerfTier3.Consume(q,true,0); Check(calls==3,"at least one");
         q.Clear(); CallbackQueue.Callback clear = delegate {q.Clear();}; q.Enqueue(clear); q.Enqueue(cb);
         OniPerfTier3.Consume(q,true,10); Check(q.Count==0,"callback can clear queue");
+#if !LEGACY_MONO
         AppDomain.MonitoringIsEnabled = true;
+#endif
         for(int i=0;i<1000;i++) OniPerfTier3.Consume(q,true,10);
-        long before = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+        long before = Allocated();
         for(int i=0;i<20000;i++) OniPerfTier3.Consume(q,true,10);
-        long after = AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
+        long after = Allocated();
         Check(after==before,"20000 idle frames zero allocated bytes: "+(after-before));
+        q.Enqueue(cb);q.Dequeue();
+        before=Allocated();
+        for(int i=0;i<20000;i++) {q.Enqueue(cb);OniPerfTier3.Consume(q,true,10);}
+        after=Allocated();
+        Check(after==before,"20000 busy frames zero allocated bytes: "+(after-before));
     }
     static void Pool() {
         OniPerfTier3.Pool p = new OniPerfTier3.Pool(10,2);
@@ -126,10 +141,37 @@ public class PerfRuntime {
         Check(first.MoveNext() && second.MoveNext(),"both waiting"); WWW.Complete=true;
         Drain(first); Drain(second);
         Check(WWW.Requests==start+1 && done==6 && loader.loadCount_==0,"cross-group same URL single transfer, two completions");
+        int survivor=0, canceled=0;WWW.Complete=false;
+        Loader.Request gone=new Loader.Request("gone","shared-cancel.unity3d",delegate{canceled++;});
+        first=OniPerfTier3.Download(loader,gone);
+        second=OniPerfTier3.Download(loader,new Loader.Request("stay","shared-cancel.unity3d",delegate{survivor++;}));
+        first.MoveNext();second.MoveNext();gone.isValid_=false;WWW.Complete=true;Drain(first);Drain(second);
+        Check(survivor==1 && canceled==0,"cancel one subscriber keeps shared download alive for the other");
         WWW.Complete=false; start=WWW.Requests;
         Loader.Request cancel=new Loader.Request("a","cancel.unity3d",delegate{done++;});
         first=OniPerfTier3.Download(loader,cancel); first.MoveNext(); cancel.isValid_=false; WWW.Complete=true; Drain(first);
         Check(done==6 && loader.loadCount_==0,"canceled resource callback suppressed");
+        WWW.ThrowBundle=true;
+        Drain(OniPerfTier3.Download(loader,new Loader.Request("a","throw.unity3d",delegate(string name,AssetBundle b){Check(b==null,"exception terminal null");done++;})));
+        WWW.ThrowBundle=false; Check(done==7 && loader.loadCount_==0,"native extraction exception completes");
+        WWW.Complete=false; int disposed=WWW.Disposals;
+        first=OniPerfTier3.Download(loader,new Loader.Request("a","stop.unity3d",delegate{done++;}));first.MoveNext();
+        OniPerfTier3.CancelDownloads(loader);
+        Check(WWW.Disposals==disposed+1,"cancelAll explicitly disposes even if Unity does not dispose coroutine");
+        ((IDisposable)first).Dispose();Check(done==7 && loader.loadCount_==0,"stopped coroutine final cleanup");
+        WWW.Complete=true; WWW.Error="404 Not Found";start=WWW.Requests;
+        Drain(OniPerfTier3.Download(loader,new Loader.Request("a","assets2/building/building_missing.unity3d",delegate{done++;})));
+        Check(WWW.Requests==start+2 && done==8,"assets2 native HP fallback tried once, no 404 retry storm");
+        Drain(OniPerfTier3.Download(loader,new Loader.Request("b","assets2/building/building_missing.unity3d",delegate{done++;})));
+        Check(WWW.Requests==start+2 && done==9,"permanent missing after fallback short-circuits");
+        WWW.Error=null;WWW.Bundle=new AssetBundle();
+        Drain(OniPerfTier3.Download(loader,new Loader.Request("a","assets/building/building_hot.unity3d",delegate{done++;})));
+        AssetBundle hot=WWW.Bundle;AssetCache.Cache cache=new AssetCache.Cache();cache.asset_=hot;OniPerfTier3.Release(cache);
+        Check(cache.asset_==null && hot.Unloads==0,"eligible assets/building registered and retained");
+        Check(OniPerfTier3.Reuse(null,"assets/building/building_hot.unity3d")==hot,"real native path reuses pool");
+        OniPerfTier3.Acquire(hot);Check(hot.Unloads==0,"reacquisition does not destroy active assets");
+        Profiler.Reserved=400L*1024*1024;cache.asset_=hot;OniPerfTier3.Release(cache);
+        Check(hot.Unloads==1 && !hot.Destroyed,"memory pressure declines admission, Unload(false)");Profiler.Reserved=0;
     }
     static void Reads() {
         OniPerfTier3.Reads r=new OniPerfTier3.Reads(); int a=0,b=0;
@@ -156,6 +198,10 @@ public class PerfRuntime {
     }
     public static void Main() {
         Frames(); Pool(); Missing(); Reads();
-        Console.WriteLine("runtime assertions="+assertions+"; steady_idle_frames=20000; allocated_bytes=0; runtime/services/GUI untouched");
+#if LEGACY_MONO
+        Console.WriteLine("runtime assertions="+assertions+"; steady_idle_frames=20000; steady_busy_frames=20000; steady_heap_delta_bytes=0; runtime/services/GUI untouched");
+#else
+        Console.WriteLine("runtime assertions="+assertions+"; steady_idle_frames=20000; steady_busy_frames=20000; allocated_bytes=0; runtime/services/GUI untouched");
+#endif
     }
 }

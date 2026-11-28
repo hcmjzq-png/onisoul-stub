@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "base_commit": "879076316a78306770bfd4977f677759cb1d4e2c",
+  "candidate": {
+    "bytes": 4065735,
+    "md5": "b43fd5ab35388830b9ddc56f57d1f6e4",
+    "sha256": "e9d0c9329939bbdd7e7b3419d7c11389042a80e3b3b05e8bddb3a63a0fcaa615"
+  },
+  "source": {
+    "bytes": 4059107,
+    "md5": "9584163a0042c4dd685c448c03657be8",
+    "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
+  },
+  "assembly": {
+    "bytes": 4540416,
+    "md5": "597ae3a9f3a3239d9072d8482d627616",
+    "sha256": "f000a6bb82dbd55451623fac25bb0f4b79e98a2ce778787cf2eb54ca0b4963b6"
+  },
+  "layers": [
+    {
+      "name": "Wave4 approved baseline (already present in a02baa2d)",
+      "helpers": [
+        "oniDispatchRecoverable25",
+        "oniMissionOverflow25"
+      ],
+      "jit_targets": 4
+    },
+    {
+      "name": "Item52",
+      "candidate": {
+        "bytes": 4059867,
+        "md5": "d4d43e4828f849a09874ec527347cb61",
+        "sha256": "1cb4a705b1347677913adc06550e5d3feca4b83d2d8f449fb07885b2182ccf1a"
+      },
+      "byte_identical_to_prior_delivery": true,
+      "changes": [
+        {
+          "method": "System.Boolean BrowserProxy/<openProcess>c__Iterator7::MoveNext()",
+          "before": "338498da8e8b11a9f54a359f6299daab1fbcb0d2daf629b63a19c7d051cbf850",
+          "after": "5a27c7938b5ff6081c3c852c37a091a1fe1aff75b21495147e3371fc07f7134d"
+        },
+        {
+          "method": "System.Single FullScreenChanger::get_OrthoSize()",
+          "before": "adf9f41954cf7238916a3191c1ba6935b7d2e909157d7490dac5bfd75a7ef8fd",
+          "after": "0badc2e0c49cd618963237d8a539c9aae9b4d88369fbabdc039ff18a0f2bf47b"
+        },
+        {
+          "method": "System.Void Chat::OnGUI()",
+          "before": "eeb95a1a91e1ee200056d38a9530647ff63db111abb778b685d85e8e9004bf9e",
+          "after": "9e179afc0849c22d3d633799cb07b791d446ccc5a0eacb5561ce2498b93b19b3"
+        },
+        {
+          "method": "System.Void FriendSearchWindow::OnGUI()",
+          "before": "28886e8ed51ef60668fc9804cea70a9e59230fc0970f93a35163616be31a08f5",
+          "after": "2c3ca20d3dccaa2b4361f2936691b921a3fa2c3626dcf28e12c80eecb6be6e41"
+        },
+        {
+          "method": "System.Void FullScreenChanger::addFullScreenCamera(UnityEngine.Camera)",
+          "before": "6b184094400ed15224b43e0de550e65c7f86019c0a3f1ed03501721a7f8d3c35",
+          "after": "0e8528702d5fe69a32cb2a56f98b617a46a3512831faabb714e75e65a7b33d68"
+        },
+        {
+          "method": "System.Void FullScreenChanger::Awake()",
+          "before": "4cde2af2171ba18f079eb14af68c99b484135de3e1952cd58d280894f6bfca7b",
+          "after": "d1745e5cf62b6357c126e8e0ac305aa32be25304f24330aba1111ae7ad89c1a9"
+        },
+        {
+          "method": "System.Void FullScreenChanger::fullScreen(FullScreenChanger/CallBack)",
+          "before": "5a33d82360fa514258d090cbe6cde322a20dfdcc7a5b408ca002cbb3c4e74b9a",
+          "after": "4c95ccc2cb0e90c55b826a9d23387f232635051e840a01fd267b804a3db718e7"
+        },
+        {
+          "method": "System.Void FullScreenChanger::getSceneCamera()",
+          "before": "612ab46003f6eaedf6c678d2845d19b8a2ab861a653082ab1721947a2f21d140",
+          "after": "be6ac449470a45a13d2c87b5e0e889bffc8ac8d17e87472b4a95a01534db371f"
+        },
+        {
+          "method": "System.Void GloabalObjectRead::setup()",
+          "before": "1b6debab7e2b941247ac39978441a4f888ac40ddd6a45ac4a11d0e4e8db51a6b",
+          "after": "294a92e00d411adfa044c1f1dc65751d411dafbd5d270da51959bff5de6f23b5"
+        },
+        {
+          "method": "System.Void GloabalObjectRead::setupWindowCamera()",
+          "before": "f29792f34bf4ede52a1b8241d021aaf8168d97c982100b7a9050902c7beaabd5",
+          "after": "4707bcaec4311d40c09085d90a1bc12a74f822b615680ee49155d15767f649a1"
+        },
+        {
+          "method": "System.Void mypageCastleTownRename::OnGUI()",
+          "before": "534eeaa9a28159446df46e038503df045bb296b6743cbf9cf701f6100822dddb",
+          "after": "1c1864181b8d7641033ab65a39bea307d38dcc90057dfe61673517e67f26856e"
+        },
+        {
+          "method": "System.Void mypageSelfIntroduction::OnGUI()",
+          "before": "cfdb1395952f92f15908c295b3ee4c83864bec8af8d7c7c410c55f33ca18d59b",
+          "after": "9dcf046dda7bdcc0c1069be45c89f24dfc7632a50915e6b652319efec92cf6ff"
+        },
+        {
+          "method": "System.Void mypageSerialCodeWindow::OnGUI()",
+          "before": "fbda4259fab41b2a8e81de0fca3b7ea6b5cbb7e0a2a19f76a2969dcb88b27400",
+          "after": "54f9aa7b56827f54d73b6aae45c62ef438c43313269cb7465ba248f4f0b46520"
+        },
+        {
+          "method": "System.Void Option::sceneChangeFullScreenMask()",
+          "before": "77e0465ca2dabf0cd81f414f6f12949f10a8a5e03b6431ea465db7ccc50b9410",
+          "after": "93ad320510a0fe4fcce98dbc033ddc0fe1b509b41f78a598ef160476c98cd8c5"
+        },
+        {
+          "method": "System.Void Option::updateFullScreenMask()",
+          "before": "86996072422722ee64fb352e074a6cc39315e856dc7ab426dfbbbb20d110bf19",
+          "after": "1dfc84061ad21d1bc6c6e7aeccb74ea4e0bbbeb9f2edcc014c6d034b6d7f2f09"
+        },
+        {
+          "method": "System.Void PoliticMapCamera::execute()",
+          "before": "b196d82a5684e4ec649ed22a07b8e00dea4fde7010b92d70b9b526c0db07d282",
+          "after": "fccb79bd9bd1afe728998150423c3692d4ce6a60777faf40eee5b856e877f2aa"
+        },
+        {
+          "method": "System.Void vsSettingMacroProvisionWindow::OnGUI()",
+          "before": "272ea7548871423ab6097ace431f5859845af971e4f8e63ee3e97fa0199bb8df",
+          "after": "3eb048fbdc2e329ec6c87d8d097c06d4bc8500a71f5e86bfdea0e8a764886a89"
+        },
+        {
+          "method": "System.Void WindowMaskColor::init(UnityEngine.GameObject)",
+          "before": "9706894a75e99db59c6f6abecac44516116a1f52061f2db36231093a3eab8da0",
+          "after": "65174d8f04585e822ebe528d64958e5f4c18a783c8791da0ad65fd643ab61a7b"
+        },
+        {
+          "method": "System.Void WindowMaskPanel::init(UnityEngine.GameObject,UnityEngine.GameObject,System.Boolean)",
+          "before": "0cd9721428f08a3784db83b9d516225c0f2548fbbc655b612498f39ade7985a0",
+          "after": "2b9772db9f148f5840eae04bf7ceaad6029da81e5b25ef7c5839807249c28008"
+        }
+      ],
+      "jit_targets": 50
+    },
+    {
+      "name": "Tier3",
+      "changes": [
+        {
+          "method": "System.Boolean StreamingSceneChanger/<_process>c__Iterator6B::MoveNext()",
+          "before": "bd0cc3545e8ded7761c1e299071708a0a6273c37a0f58bc5ef80dd26758e0206",
+          "after": "db2ff9885070d1d724753546cb308cf4dc9c33b92f199ef3a51cecd49cc74795"
+        },
+        {
+          "method": "System.Collections.IEnumerator Loader::process(Loader/LoadQueue)",
+          "before": "3806a39cc7817ac8a7783ead463d86d3efff2020d456a2975138c973193b1715",
+          "after": "4ebeab45aa1e4234e1c22e5b10586a4d2690501b369e2c03850febfd798cf431"
+        },
+        {
+          "method": "System.Void AssetCache/Cache::clear()",
+          "before": "33b03826301a0810b4a4da2f97c2d9e63a87c24b3afd16aa6ad0fe5f0cb99127",
+          "after": "8874c7f770179e06c4a2dd7124971046a88d2923c571778b641bc5d4be51e47f"
+        },
+        {
+          "method": "System.Void AssetCache::load(System.String,System.String,UnityEngine.AssetBundle)",
+          "before": "65c4f63b44a53aa4281db03c6d7da9f96bfe7d58fe34849f98e910b100db1412",
+          "after": "e5373bb260ef546f99b64605dbc16eb975244c96fd08360122c4230341df567a"
+        },
+        {
+          "method": "System.Void AsyncLoadAsset`1/<load>c__AnonStorey164::<>m__A(System.String,UnityEngine.AssetBundle)",
+          "before": "0f27dcaa8aac0ce3c41fa50c9c494331dcd9458d0b015fd47c1a262244e5f121",
+          "after": "79f0d180896758af3405dcdb255d9fbeeda4252bb37d69866d2b33bdcdee4f29"
+        },
+        {
+          "method": "System.Void CallbackQueue::Update()",
+          "before": "7f68a9767df86257bce04fe4fde2d90fb1a604985feccce44716259bf1a50b93",
+          "after": "8b94aa02a0cff354f43ffa088ed845d5ac63eaf8b977acdbcdc39bbc3a8f06bd"
+        },
+        {
+          "method": "System.Void Loader::cancelAllRequest()",
+          "before": "bb5eca5e30a87338f1df539670015e585f6f3a57dd92c97d28477ee0f2719104",
+          "after": "b85a3af8f3e65cac79160238b8b105c0254165d3b0c1e45ee3f9fd7f6b1bb7cc"
+        },
+        {
+          "method": "System.Void RpcQueue::dropAllRequests()",
+          "before": "b04735c107448ceb9e7a0d408d0d9ed4f72bd5c4a55aef24d32862c98dbdb625",
+          "after": "b8c258cdfd2e7feb7b946ba49bfe4109901407cc5ea3b2689b698778063993ec"
+        },
+        {
+          "method": "System.Void WebApiClient::clear()",
+          "before": "404a1d0e7b7ada83447ba8fca6593f250cbe3ebdab4d20db26e3eff0f584ec14",
+          "after": "41b3a589e4a963ff7742031aebe55a2f95882e3d986290e02b429019573051e4"
+        },
+        {
+          "method": "System.Void WebApiClient::getCharacterStorageInfo(WebApiClient/Responder)",
+          "before": "428597144927661a2d795db6b0f489abae6ae0dd988520e45067c37afcb17079",
+          "after": "038ca0b31088b0f905f13290ec370ec2a9b0f1f6a2a54828ecf4f5894a2298fa"
+        },
+        {
+          "method": "System.Void WebApiClient::getDeckBonus(WebApiClient/Responder)",
+          "before": "fb9469504faa3d3ba21029703b01fb9883504f5cb943339f63c0b3b1e232dddb",
+          "after": "da03310f2a790cf466e160b465b02f673e4d77b8150bdc109ba83c490e9f8044"
+        },
+        {
+          "method": "System.Void WebApiClient::getDecks(WebApiClient/Responder)",
+          "before": "1d9f16c3f3aac1c0095296e95d3691dec11efdf427e6a4b9786606bc5c27f0ec",
+          "after": "b91af35e97508d8b6ec4feadaeb954e07753ebd2fb970ab8dad2d2b3e9b1f1e2"
+        },
+        {
+          "method": "System.Void WebApiClient::getProtectCharacters(WebApiClient/Responder)",
+          "before": "60f1b37472d6908d3f5855c8dfd296950f1fa095f1d20bb99fe627ff12e72726",
+          "after": "e9ad758cc0b3b28bf70c193f1e527aa66adaa56f3f118096826dc5390e8caaeb"
+        },
+        {
+          "method": "System.Void WebApiClient::getProtectEquips(WebApiClient/Responder)",
+          "before": "6138c8ab6e18ec4a14de4d2c5e28276ca975c0d5a9dfe4a9f919ed77d6960b38",
+          "after": "253b3746d63a155cb36dd4fdf85aa2f4f3689b3d5fa533408f53ab2b14a0c127"
+        },
+        {
+          "method": "System.Void WebApiClient::httpCall(System.String,System.Collections.Hashtable,WebApiClient/Responder,WebApiClient/ResponseFormat)",
+          "before": "14701d4ae019dd26b8906d3cec41640e07e4576e168cd9cde9b15d39fdf11bcf",
+          "after": "c8adabd820ebc1009a96a1ac19014f6457d6dc1e897ecdc7edc25ecaf52f7b2e"
+        },
+        {
+          "method": "UnityEngine.AssetBundle AssetCache::getCache(System.String,System.String)",
+          "before": "b2e1043dedb3a4662fac927c8d7e8cda29614a841333daebea50b0dc06238f11",
+          "after": "bd0a5e6f8a22172768d0169b32759f8d72785a82e8e9806c4e9e3c5bfdcf23eb"
+        }
+      ],
+      "preserved_methods": 26850,
+      "jit_methods": 78,
+      "inflated_generic_jit_methods": 2
+    }
+  ],
+  "structural_il": {
+    "valid": true,
+    "methoddef_total": 26929,
+    "with_body": 25415,
+    "without_body": 1514,
+    "decoded": 25415,
+    "failure_count": 0
+  },
+  "preserved_non_assembly_entries": 24,
+  "zero_method_conflicts": true,
+  "source_hashes_lf": {
+    "tools/client_perf_tier3.cs": "78198c90af87881e20528328c45d0323ff7be36bf91c679a8c205abb14fd7c84",
+    "tools/patch_perf_tier3.cs": "ddced9a1b5023aa298840db77cee3026f0ca0f60c45bb6112bd68eafdd750480",
+    "tools/patch_perf_tier3.ps1": "eb118e7010829000dacd25195d0b599862fbca440fb4732df93513ae17a155ab",
+    "tools/client_il_support.cs": "7d5bb6ff7b4b6908dd978c62f271aa63921116b052a1aad97ed5a6096f9354e7",
+    "tools/build_perf_tier3.py": "5c715951802d77eeb67c0c85321c4250b01901b74e3ce8a11f57a25302e917d1",
+    "tools/check_perf_tier3_runtime.py": "0db47f8bcbf8eaa15d8a0bae9e254395275c41587ae77324a790d9a2ece0d8c7",
+    "tools/verify_perf_tier3_mono.cs": "1a6c11903403c40a707705aa4ea9dd5759259ef8fd5e72f3d5316c4479764a5e",
+    "tests/fixtures/perf_tier3_runtime.cs": "3294f1910aad73be2585701ad65f16a7fee8ff1c016b4adf5cbef5b487da2609",
+    "tests/test_perf_tier3.py": "1b22d08df08cd85fd983dd111320d97a8b64c6f064fb0911d1fc2b0c0b0283e7"
+  },
+  "validation": {
+    "full_unittest": {
+      "returncode": 0,
+      "seconds": 442.099,
+      "summary": [
+        "Ran 2360 tests in 433.673s",
+        "OK (skipped=124)"
+      ]
+    },
+    "targeted_tier3": {
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    "item52_tests": {
+      "tests": 9,
+      "failures": 0,
+      "skipped": 0
+    },
+    "original_mono_runtime_fixture": {
+      "output": "runtime assertions=56; steady_idle_frames=20000; steady_busy_frames=20000; steady_heap_delta_bytes=0; runtime/services/GUI untouched\noriginal_mono_runtime_fixture=passed; Unity_engine_started=false\nassembly_loaded=true; game_code_executed=false; Unity_scene_playtest=pending",
+      "mono": {
+        "bytes": 2105928,
+        "md5": "92cd70804ffc314248fa075547b6ba9e",
+        "sha256": "9cf0a6ef7ae39fa4b8ba0c70f386f61eda449cda1704454536c20524b5a62a66"
+      },
+      "boundary": "production helper with controlled stubs; no Unity engine, client or services started"
+    },
+    "contract": {
+      "endpoints": 402,
+      "edges": 392,
+      "batches": 111,
+      "issues": 0
+    },
+    "tablecatalog": {
+      "declared": 710,
+      "valid": 708,
+      "missing": [
+        "combo.json",
+        "strategy_battlefield.json"
+      ]
+    },
+    "deterministic_recompile": {
+      "recompiled_helper": true,
+      "assembly_byte_identical": true,
+      "compressed_app_byte_identical": true,
+      "candidate": {
+        "bytes": 4065735,
+        "md5": "b43fd5ab35388830b9ddc56f57d1f6e4",
+        "sha256": "e9d0c9329939bbdd7e7b3419d7c11389042a80e3b3b05e8bddb3a63a0fcaa615"
+      }
+    },
+    "rollback": {
+      "byte_identical": true,
+      "sha256": "a02baa2d283137159db891d1482f357737246842d7c97ce50b6abb8c200c1699"
+    }
+  },
+  "public_config": {
+    "staged_checked": 11,
+    "all_tracked_checked": 1579,
+    "findings": 0,
+    "history_scanned": false
+  },
+  "runtime_install": false,
+  "engine_playtest": "pending after review/merge",
+  "cloud_touched": false
+}

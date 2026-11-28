@@ -16,6 +16,26 @@ public static class PatchPerfTier3
         using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "").ToLowerInvariant();
     }
     static string Json(string value) { return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
+    public static void Audit(string beforePath, string afterPath, string proofPath) {
+        if (File.Exists(proofPath)) throw new IOException("Proof output must be new");
+        using (var before = AssemblyDefinition.ReadAssembly(beforePath)) using (var after = AssemblyDefinition.ReadAssembly(afterPath)) {
+            var old = before.MainModule.Types.SelectMany(All).SelectMany(t => t.Methods).ToDictionary(m => m.FullName, ClientIlSupport.Fingerprint);
+            var current = after.MainModule.Types.SelectMany(All).SelectMany(t => t.Methods).ToDictionary(m => m.FullName, ClientIlSupport.Fingerprint);
+            var changes = old.Where(p => !current.ContainsKey(p.Key) || current[p.Key] != p.Value).OrderBy(p => p.Key).ToArray();
+            if (changes.Any(p => !current.ContainsKey(p.Key))) throw new InvalidDataException("Prior method disappeared");
+            var proof = new StringBuilder("{\"preserved_methods\":").Append(old.Count - changes.Length).Append(",\"changes\":[");
+            bool comma = false;
+            foreach (var p in changes) {
+                if (comma) proof.Append(','); comma = true;
+                proof.Append("{\"method\":").Append(Json(p.Key)).Append(",\"before\":").Append(Json(Hash(p.Value))).Append(",\"after\":").Append(Json(Hash(current[p.Key]))).Append('}');
+            }
+            proof.Append("],\"added\":["); comma = false;
+            foreach (var name in current.Keys.Where(k => !old.ContainsKey(k)).OrderBy(k => k)) {
+                if (comma) proof.Append(','); comma = true; proof.Append(Json(name));
+            }
+            proof.Append("]}"); File.WriteAllText(proofPath, proof.ToString());
+        }
+    }
     public static string Run(string input, string output, string helperPath, string proofPath)
     {
         if (File.Exists(output) || File.Exists(proofPath)) throw new IOException("Output must be new");
@@ -99,6 +119,7 @@ public static class PatchPerfTier3
             // Only the selector immediately governing LoadLevel; leave the
             // unrelated sound/fade predicates untouched.
             var selector = instructions.Take(instructions.IndexOf(sync)).Last(i => (i.Operand as MethodReference) != null && ((MethodReference)i.Operand).Name == "get_IsBGMPlaying");
+            if (selector.Next.OpCode != OpCodes.Brtrue && selector.Next.OpCode != OpCodes.Brtrue_S) throw new InvalidDataException("Scene async branch shape changed");
             il = scene.Body.GetILProcessor(); selector.OpCode = OpCodes.Pop; selector.Operand = null;
             il.InsertAfter(selector, il.Create(OpCodes.Ldc_I4_1));
             int collect = 0, finalizers = 0;

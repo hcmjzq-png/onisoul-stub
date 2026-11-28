@@ -171,6 +171,7 @@ public static class OniPerfTier3
 
     sealed class Request {
         public Loader Owner; public object Queue; public string Group, Name, Key;
+        public bool Detached;
         public Dictionary<int, Loader.CallbackWWW> Callbacks;
         public bool Valid { get { return (bool)Field(Queue, "isValid_") && !(bool)Field(Owner, "isDispose_"); } }
     }
@@ -184,7 +185,10 @@ public static class OniPerfTier3
         List<string> erase = new List<string>();
         foreach (KeyValuePair<string, Transfer> item in transfers) {
             Transfer t = item.Value;
-            foreach (Request request in t.Requests) if (request.Owner == owner) request.Callbacks.Clear();
+            for (int n = t.Requests.Count - 1; n >= 0; n--) if (t.Requests[n].Owner == owner) {
+                Request request = t.Requests[n]; request.Callbacks.Clear(); request.Detached = true;
+                t.Requests.RemoveAt(n); t.Users--;
+            }
             // The game has one Loader; avoid a stopped coroutine retaining its
             // WWW/subscribers when Unity does not dispose the iterator.
             bool otherOwner = false;
@@ -196,6 +200,7 @@ public static class OniPerfTier3
             }
         }
         foreach (string key in erase) transfers.Remove(key);
+        ((Hashtable)Field(owner, "loadingTable_")).Clear();
     }
     static readonly Dictionary<string, FieldInfo> fields = new Dictionary<string, FieldInfo>();
     static object Field(object instance, string name) {
@@ -252,7 +257,7 @@ public static class OniPerfTier3
         } finally {
             if (table[r.Key] == queue) table.Remove(r.Key);
             owner.loadCount_ = Math.Max(0, owner.loadCount_ - 1);
-            if (transfer != null) {
+            if (transfer != null && !r.Detached) {
                 transfer.Requests.Remove(r); transfer.Users--;
                 if (transfer.Users == 0) {
                     if (transfers.ContainsKey(url) && transfers[url] == transfer) transfers.Remove(url);
@@ -264,6 +269,8 @@ public static class OniPerfTier3
     }
 
     static IEnumerator Fetch(Request r, Transfer transfer, string url) {
+        string primary = url;
+        bool fallback = false;
         try {
             Configs config = ServiceLocator<Configs>.Instance;
             for (int attempt = 0; attempt < 5 && transfer.Needed; attempt++) {
@@ -276,7 +283,20 @@ public static class OniPerfTier3
                 if (www.isDone && www.error == null) {
                     transfer.Bundle = www.assetBundle; Register(r.Name, transfer.Bundle, www.size); break;
                 }
-                if (Is404(www.error, www.responseHeaders)) { missing.Add(url, Time.realtimeSinceStartup); break; }
+                if (Is404(www.error, www.responseHeaders)) {
+                    // Preserve the native assets2 -> HP compatibility fallback,
+                    // once, before classifying the asset as permanently absent.
+                    if (!fallback && r.Name.StartsWith("assets2/", StringComparison.Ordinal)) {
+                        string alternate = AssetPathConverter.convertUrlHP(System.IO.Path.GetFileName(r.Name));
+                        string alternateUrl = Url(alternate);
+                        if (alternateUrl != url) {
+                            fallback = true; url = alternateUrl;
+                            www.Dispose(); transfer.Active = null;
+                            if (!missing.Contains(url, Time.realtimeSinceStartup)) continue;
+                        }
+                    }
+                    missing.Add(url, Time.realtimeSinceStartup); missing.Add(primary, Time.realtimeSinceStartup); break;
+                }
                 www.Dispose(); transfer.Active = null;
                 float retryAt = Time.realtimeSinceStartup + .2f * (attempt + 1);
                 while (Time.realtimeSinceStartup < retryAt && transfer.Needed) yield return null;

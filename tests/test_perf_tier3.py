@@ -19,6 +19,13 @@ class PerfTier3Tests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertIn('allocated_bytes=0',result.stdout)
 
+    @unittest.skipUnless(os.environ.get('ONI_PERF_MONO') and os.environ.get('ONI_PERF_REFERENCES') and CSC.is_file(), 'set ONI_PERF_MONO and ONI_PERF_REFERENCES for shipped Mono execution')
+    def test_production_helper_in_original_mono_against_controlled_stubs(self):
+        from tools.check_perf_tier3_runtime import check
+        result=check(Path(os.environ['ONI_PERF_REFERENCES']),CSC,Path(os.environ['ONI_PERF_MONO']))
+        self.assertIn('runtime assertions=56',result['output'])
+        self.assertIn('original_mono_runtime_fixture=passed',result['output'])
+
     def test_build_rejects_runtime_outputs_and_unapproved_base_before_build(self):
         from tools.build_perf_tier3 import build
         from tools.build_item25_client import offline_output
