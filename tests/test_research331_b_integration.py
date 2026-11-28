@@ -37,12 +37,14 @@ class IntegrationPatchTest(unittest.TestCase):
                 connect.assert_not_called()
                 self.assertEqual(status, 200)
                 self.assertEqual(body["errorReason"], "authentication required")
-                # Later story arcs are mounted too; authenticate before exposing
-                # progress or checking quest/mode support.
+                # Later story episodes are mounted too; authentication precedes
+                # their player/table access just as it does for the first one.
                 with patch("app.db._connect", side_effect=AssertionError("unauthenticated DB access")) as connect:
-                    rejected = registry.dispatch(api, dict(params, questId=2), None)[1]
+                    later = registry.dispatch(api, dict(params, questId=2), None)[1]
                 connect.assert_not_called()
-                self.assertEqual(rejected["errorReason"], "authentication required")
+                self.assertEqual(later["errorReason"], "authentication required")
+                # Unknown quest modes retain the compatibility refusal.
+                self.assertIn("no stub response", registry.dispatch(api, dict(params, questType="unimplemented"), None)[1]["errorReason"])
                 continue
             status, body = registry.dispatch(api, {}, {"playerId": "unavailable"})
             self.assertEqual(status, 200)
