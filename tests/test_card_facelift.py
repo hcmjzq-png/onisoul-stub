@@ -1,0 +1,296 @@
+"""Synthetic v9 bundles and temporary files only; no fonts/game/private disks."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+from unittest.mock import patch
+import numpy as np
+import pytest
+from PIL import Image, ImageFont
+from tools.card_facelift import bundles, deploy, pilot, render, rollback
+from tools.card_facelift.grades import digit_box, replace_grade
+from tools.card_facelift.specs import TARGETS
+from tools.card_facelift.templates import mode_pixels
+from tools.legacy_pc_container import pack, unpack
+from tools.port_ps3_lottery_scene import encode
+from tools.port_ps3_quest_scene import serialize
+from tests.test_perf_tier2_media import texture_bundle
+
+
+def index_schema() -> list:
+    from UnityPy.helpers.TypeTreeHelper import TypeTreeNode
+
+    def n(kind, name, size=-1, flags=0, children=()):
+        return kind, name, size, flags, children
+
+    def string(name):
+        return n("string", name, flags=0x8000, children=[n("Array", "Array", children=[n("int", "size", 4), n("char", "data", 1)])])
+
+    def ptr(name):
+        return n("PPtr<Object>", name, children=[n("int", "m_FileID", 4), n("int", "m_PathID", 4)])
+
+    def info(name):
+        return n("AssetInfo", name, children=[n("int", "preloadIndex", 4), n("int", "preloadSize", 4), ptr("asset")])
+
+    def vector(name, item):
+        return n("vector", name, children=[n("Array", "Array", children=[n("int", "size", 4), item])])
+
+    tree = n("AssetBundle", "Base", children=[string("m_Name"), vector("m_PreloadTable", ptr("data")),
+        n("map", "m_Container", children=[n("Array", "Array", children=[n("int", "size", 4),
+            n("pair", "data", children=[string("first"), info("second")])])]),
+        info("m_MainAsset"), string("m_CustomSentinel")])
+    result = []
+
+    def flatten(node, level=0):
+        kind, name, size, flags, children = node
+        result.append(TypeTreeNode(m_Level=level, m_Type=kind, m_Name=name, m_ByteSize=size,
+                                  m_Index=len(result), m_TypeFlags=0, m_Version=1, m_MetaFlag=flags))
+        for child in children:
+            flatten(child, level+1)
+    flatten(tree)
+    return result
+
+
+def synthetic_card(logical="chara1_00474_01", pair=False, wrong_names=False) -> bytes:
+    import UnityPy
+    template = texture_bundle(16, 16, "synthetic")
+    tex, = UnityPy.load(template).objects
+    nodes = tex.get_typetree_nodes()
+    base = tex.read_typetree()
+    index = dict(m_Name="synthetic", m_PreloadTable=[], m_Container=[],
+                 m_MainAsset=dict(preloadIndex=0, preloadSize=0, asset=dict(m_FileID=0, m_PathID=0)),
+                 m_CustomSentinel="preserve native metadata and unrelated objects")
+    objects = []
+    suffixes = ["_3_01", "_1_01", *( ["_1_02", "_1_03"] if pair else [])]
+    for pid, suffix in enumerate(suffixes, 2):
+        name = logical+suffix
+        image = Image.new("RGBA", bundles.SIZES[suffix], (80, 100, 130, 255))
+        tree = bundles.rgba_tree(base, image, name.replace(logical, "chara1_00866_01") if wrong_names else name)
+        objects.append((pid, 28, 28, nodes, encode(tree, nodes)))
+        ptr = dict(m_FileID=0, m_PathID=pid)
+        index["m_Container"].append((name, dict(preloadIndex=len(index["m_PreloadTable"]), preloadSize=1, asset=ptr)))
+        index["m_PreloadTable"].append(ptr)
+    schema = index_schema()
+    objects.append((1, 142, 142, schema, encode(index, schema)))
+    header, archive, _ = unpack(template)
+    return pack(header, archive, serialize(objects, []), "lzma")
+
+
+def card_pixels() -> dict:
+    images = {}
+    for suffix in ("_1_02", "_1_03"):
+        width, height = bundles.SIZES[suffix]
+        y, x = np.mgrid[:height, :width]
+        array = np.zeros((height, width, 4), np.uint8)
+        array[:, :, :3] = np.stack((x % 256, y % 256, (x+y) % 256), axis=-1)
+        array[:160 if suffix == "_1_02" else 240, :120 if suffix == "_1_02" else 180, 3] = 255
+        images[suffix] = Image.fromarray(array)
+    return images
+
+
+@pytest.mark.parametrize("pair", [False, True])
+def test_v9_insertion_and_replacement_preserve_art_and_metadata(pair):
+    source = synthetic_card(pair=pair)
+    images = card_pixels()
+    candidate, proof = bundles.replace_cards(source, "chara1_00474_01", images)
+    before = bundles.read_bundle(source)
+    after = bundles.read_bundle(candidate)
+    assert after[1] == before[1]
+    for pid in proof["untouched_byte_identical_path_ids"]:
+        assert before[4][pid].get_raw_data() == after[4][pid].get_raw_data()
+    assert bool(proof["added_path_ids"]) is not pair
+    index = after[5].read_typetree()
+    assert index["m_CustomSentinel"] == before[5].read_typetree()["m_CustomSentinel"]
+    exports = bundles.exports(after[4], index)
+    for suffix, expected in images.items():
+        obj = exports["chara1_00474_01"+suffix]
+        assert bundles.texture_image(obj).tobytes() == expected.tobytes()
+        assert bundles.texture_profile(obj.read_typetree()) == bundles.NATIVE_PROFILE | {"m_TextureFormat": 4}
+    assert bundles.inspect_bundle(candidate, "chara1_00474_01")["serialized_version"] == 9
+
+
+def test_grade_aliases_fix_only_small_names():
+    source = synthetic_card("chara1_00866_03", pair=True, wrong_names=True)
+    candidate, _ = bundles.replace_cards(source, "chara1_00866_03", card_pixels())
+    before, after = bundles.read_bundle(source), bundles.read_bundle(candidate)
+    for pid in (1, 2, 3):
+        assert before[4][pid].get_raw_data() == after[4][pid].get_raw_data()
+    exported = bundles.exports(after[4], after[5].read_typetree())
+    assert exported["chara1_00866_03_1_02"].read().m_Name == "chara1_00866_03_1_02"
+
+
+@pytest.mark.parametrize("damage", ["duplicate", "preload", "external", "missing"])
+def test_container_rejects_bad_load_bindings(damage):
+    *_, objects, obj = bundles.read_bundle(synthetic_card())
+    tree = obj.read_typetree()
+    if damage == "duplicate":
+        tree["m_Container"].append(tree["m_Container"][0])
+    elif damage == "preload":
+        tree["m_Container"][0][1]["preloadSize"] = 100
+    elif damage == "external":
+        tree["m_PreloadTable"][0]["m_FileID"] = 1
+    else:
+        del objects[2]
+    with pytest.raises(ValueError):
+        bundles.exports(objects, tree)
+
+
+def test_mode_is_native_rgba_tuple_and_tie_is_stable():
+    a = np.array([[[[20, 50, 80, 255]]], [[[10, 60, 90, 255]]], [[[20, 50, 80, 255]]]], np.uint8)
+    mode, freq = mode_pixels(a)
+    assert mode.tolist() == [[[20, 50, 80, 255]]]
+    assert freq.item() == 2/3
+    assert mode_pixels(a[:2])[0].tolist() == [[[10, 60, 90, 255]]]
+
+
+@pytest.mark.parametrize("small", [False, True])
+@pytest.mark.parametrize("grade", range(2, 8))
+def test_grade_changes_only_numeral_roi_without_private_font(small, grade):
+    image = Image.new("RGBA", (128, 256) if small else (256, 256), (120, 120, 120, 255))
+    font = ImageFont.load_default()
+    with patch("tools.card_facelift.grades.ImageFont.truetype", return_value=font):
+        changed = replace_grade(image, grade, small, Path("synthetic-font.ttf"))
+    assert pilot.numeral_proof(image, changed, small)["outside_pixels_identical"]
+    a, b = np.asarray(image), np.asarray(changed)
+    assert np.array_equal(a[:, :, 3], b[:, :, 3])
+    x0, y0, x1, y1 = digit_box(small)
+    assert not np.array_equal(a[y0:y1, x0:x1], b[y0:y1, x0:x1])
+
+
+def test_blue_classifier_ignores_transparent_padding_and_faction_blue():
+    image = Image.new("RGBA", (128, 256))
+    image.paste((24, 48, 66, 255), (0, 0, 120, 160))
+    assert pilot.blue_placeholder(image)
+    image.paste((29, 51, 64, 255), (0, 0, 120, 160))
+    assert not pilot.blue_placeholder(image)
+
+
+def test_composition_has_native_canvases_and_rejects_face_overlap():
+    spec = dict(id="synthetic", name="A", grade=1, faction="human", scale=.6, face=[480, 480, 560, 560], target=[112, 80], zoom=1.03)
+    templates = {("human", small): Image.new("RGBA", (120, 160) if small else (180, 240)) for small in (True, False)}
+    font = ImageFont.load_default()
+    with patch("tools.card_facelift.typography.select_glyph", return_value=Path("synthetic.ttf")), \
+            patch("tools.card_facelift.typography.ImageFont.truetype", return_value=font):
+        images, proof = render.compose(spec, Image.new("RGBA", (1024, 1024), "white"), templates,
+                                       Image.new("RGBA", (313, 108), "white"), [Path("synthetic.ttf")], Path("digits.ttf"))
+        assert proof["name_face_overlap"] == 0
+        for suffix, image in images.items():
+            assert image.size == bundles.SIZES[suffix]
+            pilot.image_check(image, suffix)
+        with pytest.raises(ValueError, match="face"):
+            render.compose(spec | dict(target=[21, 60]), Image.new("RGBA", (1024, 1024), "white"), templates,
+                           Image.new("RGBA", (313, 108), "white"), [Path("synthetic.ttf")], Path("digits.ttf"))
+
+
+def test_staging_guards_reject_repo_runtime_input_and_existing(tmp_path):
+    source = tmp_path/"source"
+    source.mkdir()
+    runtime = tmp_path/"runtime"
+    (runtime/"assets/pc").mkdir(parents=True)
+    for out in (source, source/"child", tmp_path, runtime/"review", Path(__file__).parents[1]/"review"):
+        with pytest.raises(ValueError):
+            pilot.stage_guard(out, [source])
+    assert pilot.stage_guard(tmp_path/"review", [source]) == tmp_path/"review"
+
+
+def fake_deployment(tmp_path):
+    root, stage, backup = [tmp_path/name for name in ("existing-runtime", "staging", "backup")]
+    (root/"server/app").mkdir(parents=True)
+    assets = root/"assets/pc"
+    release = "local-library-captured-r25-20261123"
+    active = assets/release/"active.json"
+    active.parent.mkdir(parents=True)
+    active_bytes = b'{"rootRevision":39,"tableRevision":25,"bundles":{"unrelated/keep.unity3d":"preserve"},"custom":7}'
+    active.write_bytes(active_bytes)
+    rows = []
+    for i, logical in enumerate(TARGETS):
+        relative = "chara/"+bundles.request_file(logical)
+        content = ("new-"+logical).encode()
+        path = stage/"payload"/release/relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        target = assets/release/relative
+        if i % 2:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"old")
+        rows.append(dict(file=relative, install=release+"/"+relative, sha256=bundles.sha(content),
+                         previous_sha256=bundles.sha(b"old") if i % 2 else None))
+    (stage/"manifest.json").write_text(json.dumps(dict(release=release, files=rows, active_before_sha256=bundles.sha(active_bytes))))
+    return root, stage, backup, active, active_bytes, rows
+
+
+def test_apply_backup_whitelist_revision_and_standalone_rollback(tmp_path):
+    root, stage, backup, active, old, rows = fake_deployment(tmp_path)
+    with patch.object(deploy.environment, "identity", return_value={"environment": "local-test"}), patch.object(deploy, "verify"):
+        assert deploy.apply_local(stage, root, backup)["installed"] == 19
+    current = json.loads(active.read_bytes())
+    assert current["rootRevision"] == 40 and current["tableRevision"] == 25
+    assert current["custom"] == 7 and current["bundles"]["unrelated/keep.unity3d"] == "preserve"
+    assert len(current["bundles"]) == 20
+    assert (backup/"rollback.cmd").is_file() and (backup/"rollback.py").is_file()
+    result = subprocess.run([sys.executable, str(backup/"rollback.py"), "--backup-dir", str(backup)],
+                            cwd=tmp_path, capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout)["restored"] == 19
+    assert active.read_bytes() == old
+    for i, row in enumerate(rows):
+        path = root/"assets/pc"/row["install"]
+        assert path.read_bytes() == b"old" if i % 2 else not path.exists()
+
+
+def test_apply_failure_restores_every_written_file(tmp_path):
+    root, stage, backup, active, old, rows = fake_deployment(tmp_path)
+    write = deploy.atomic_write
+    calls = 0
+
+    def fail_once(path, data):
+        nonlocal calls
+        calls += 1
+        if calls == 5:
+            raise OSError("synthetic disk full")
+        return write(path, data)
+    with patch.object(deploy.environment, "identity", return_value={"environment": "local-test"}), \
+            patch.object(deploy, "verify"), patch.object(deploy, "atomic_write", side_effect=fail_once):
+        with pytest.raises(OSError, match="disk full"):
+            deploy.apply_local(stage, root, backup)
+    assert active.read_bytes() == old
+    for i, row in enumerate(rows):
+        path = root/"assets/pc"/row["install"]
+        assert path.read_bytes() == b"old" if i % 2 else not path.exists()
+
+
+def test_apply_refuses_cloud_and_stale_activation_before_writes(tmp_path):
+    root, stage, backup, active, _, _ = fake_deployment(tmp_path)
+    with patch.object(deploy.environment, "identity", return_value={"environment": "cloud"}):
+        with pytest.raises(ValueError, match="local-test"):
+            deploy.apply_local(stage, root, backup)
+    active.write_bytes(b"{}")
+    with patch.object(deploy.environment, "identity", return_value={"environment": "local-test"}), patch.object(deploy, "verify"):
+        with pytest.raises(ValueError, match="changed since staging"):
+            deploy.apply_local(stage, root, backup)
+    assert not backup.exists()
+
+
+def test_rollback_refuses_later_edits_and_does_not_partially_restore(tmp_path):
+    root, stage, backup, active, _, rows = fake_deployment(tmp_path)
+    with patch.object(deploy.environment, "identity", return_value={"environment": "local-test"}), patch.object(deploy, "verify"):
+        deploy.apply_local(stage, root, backup)
+    before = active.read_bytes()
+    (root/"assets/pc"/rows[-1]["install"]).write_bytes(b"later unrelated work")
+    with pytest.raises(ValueError, match="changed after install"):
+        rollback.rollback(backup)
+    assert active.read_bytes() == before
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1, True])
+def test_bad_revisions(value):
+    with pytest.raises(ValueError):
+        deploy.merge_activation(dict(rootRevision=value, bundles=[]), {}, "local-library-captured-r25-20261123")
+
+
+def test_list_whitelist_preserves_order_and_revision_release_floor():
+    source = dict(rootRevision=5, tableRevision=25, bundles=["keep", "same"])
+    changed = deploy.merge_activation(source, {"same": "a", "new": "b"}, "local-library-captured-r25-20261123")
+    assert changed["bundles"] == ["keep", "same", "new"] and changed["rootRevision"] == 26
+    assert source["bundles"] == ["keep", "same"]
