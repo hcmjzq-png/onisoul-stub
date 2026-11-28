@@ -138,9 +138,14 @@ class GiganticRaids(RaidBattles, VsFormation):
         if not w:
             return {}
         mine = self.actor_view(player)["events"].get(w.id)
-        if w.status(now)!="open" and not mine:
-            return {}
-        return {"giganticRaidBoss":dict(status=w.status(now), isEntry=bool(mine),
+        status = w.status(now)
+        if not mine:
+            if status != "open" or now >= w.end - 10:
+                return {}
+            unlocked, first_entry_bits = self.admission_permission(player, w)
+            if not unlocked and first_entry_bits is None:
+                return {}
+        return {"giganticRaidBoss":dict(status=status, isEntry=bool(mine),
             startTime=float(w.start),endTime=float(w.end),closeTime=float(w.close),resultCloseTime=float(w.result_close),eventId=w.id)}
 
     def event(self, store: dict, w: Window, *, create: bool=False) -> dict | None:
@@ -236,28 +241,38 @@ class GiganticRaids(RaidBattles, VsFormation):
     def remember(self, player: dict, operation: str, signature: str, result: dict, period: str) -> None:
         self.actor_ledger(player)["operations"][operation] = dict(signature=signature,result=deepcopy(result),eventId=period)
 
-    def require_unlocked(self, player: dict, *, window: Window | None=None,
-                         now: int=0, awaken: bool=False) -> None:
+    def admission_permission(self, player: dict, window: Window | None) -> tuple[bool, int | None]:
+        """Read the unlock and the mission bits available for a first enrollment."""
         # Real accounts derive this permission from mission states. An absent
         # permission model is the historical minimal-fixture compatibility edge.
         if "missions" in player and callable(getattr(self.service, "_unlock_bits", None)):
             bits = self.service._unlock_bits(player)
-            unlocked = bool(bits & UNLOCK_BITS["unlockGiganticRaidBoss"])
-            if not unlocked and window and gigantic_eligibility.compatible(player, bits):
-                proof = self.actor_ledger(player).get("eligibility", {}).get(window.id)
-                if awaken and window.status(now) == "open":
-                    proof = gigantic_eligibility.awaken(player, event_id=window.id, now=now, derived_bits=bits)
-                unlocked = bool(proof and proof.get("policy") == gigantic_eligibility.POLICY
-                    and proof.get("playerId") == player["entity"]["playerId"]
-                    and proof.get("eventId") == window.id)
-        elif "unlockBits" in player:
-            unlocked = bool(integer(player["unlockBits"]) & UNLOCK_BITS["unlockGiganticRaidBoss"])
-        elif isinstance(player.get("unlocks"), dict):
-            unlocked = player["unlocks"].get("unlockGiganticRaidBoss") in (True, 1)
-        else:
+            if bits & UNLOCK_BITS["unlockGiganticRaidBoss"]:
+                return True, None
+            if not window or not gigantic_eligibility.compatible(player, bits):
+                return False, None
+            proofs = self.actor_view(player).get("eligibility", {})
+            if window.id not in proofs:
+                return False, bits
+            proof = proofs[window.id]
+            return bool(proof and proof.get("policy") == gigantic_eligibility.POLICY
+                        and proof.get("playerId") == player["entity"]["playerId"]
+                        and proof.get("eventId") == window.id), None
+        if "unlockBits" in player:
+            return bool(integer(player["unlockBits"]) & UNLOCK_BITS["unlockGiganticRaidBoss"]), None
+        if isinstance(player.get("unlocks"), dict):
+            return player["unlocks"].get("unlockGiganticRaidBoss") in (True, 1), None
+        return True, None
+
+    def require_unlocked(self, player: dict, *, window: Window | None=None,
+                         now: int=0, awaken: bool=False) -> None:
+        unlocked, first_entry_bits = self.admission_permission(player, window)
+        if unlocked:
             return
-        if not unlocked:
-            raise ValueError("gigantic raid requires unlockGiganticRaidBoss")
+        if first_entry_bits is not None and awaken and window and window.status(now) == "open":
+            gigantic_eligibility.awaken(player, event_id=window.id, now=now, derived_bits=first_entry_bits)
+            return
+        raise ValueError("gigantic raid requires unlockGiganticRaidBoss")
 
     def extra_table(self, name: str) -> dict:
         """Read optional original data without extending the shared manifest.

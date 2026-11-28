@@ -140,12 +140,20 @@ class GiantTests(TestCase):
 
     def test_end_guard_result_retention_and_next_period(self):
         self.enter();self.attack()
+        open_status = self.call(self.giant.statuses)["giganticRaidBoss"]
+        self.assertEqual((open_status["status"], open_status["isEntry"]), ("open", True))
         self.now=1990
         self.assertIn("errorReason",self.attack(2))
+        self.assertIn("giganticRaidBoss", self.call(self.giant.statuses))
+        self.assertNotIn("giganticRaidBoss", self.call(self.giant.statuses, pid="bob"))
         self.now=2000
-        self.assertEqual(self.call(self.giant.statuses)["giganticRaidBoss"]["status"],"pause")
+        pause_status = self.call(self.giant.statuses)["giganticRaidBoss"]
+        self.assertEqual((pause_status["status"], pause_status["isEntry"]), ("pause", True))
         self.assertIn("errorReason",self.call(self.giant.event_result,api=EVENT_RESULT))
         self.now=2010
+        close_status = self.call(self.giant.statuses)["giganticRaidBoss"]
+        self.assertEqual((close_status["status"], close_status["isEntry"]), ("close", True))
+        self.assertNotIn("giganticRaidBoss", self.call(self.giant.statuses, pid="bob"))
         self.assertEqual(self.call(self.giant.event_result,api=EVENT_RESULT)["punishPoint"],400)
         self.now=5610
         self.assertNotIn("giganticRaidBoss",self.call(self.giant.statuses))
