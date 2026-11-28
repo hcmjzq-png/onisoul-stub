@@ -11,8 +11,10 @@ BULK = "politic/task/submitBulkProduceTasks"
 RESTAURANT = "building200_036_01_01_1_1"
 FURNITURE = "building200_037_01_01_1_1"
 FORESTRY = "building200_039_01_01_1_1"
+QUARRY = "building200_040_01_01_1_1"
 FIELD = "building200_041_01_01_1_1"
 WOOD_RECIPE = "product060_012_01_01_1_1"
+IRON_RECIPE = "product060_010_01_01_1_1"
 FIELD_RECIPE = "product060_023_01_01_1_1"
 NORMAL_FIELD_RECIPE = "product060_001_01_01_1_1"
 PRODUCTS = "politic/building/getProductsByBuilding"
@@ -33,6 +35,37 @@ class ProductionBatchTest(ResourceProductionCase):
         player["counters"].update(nextBuildingId=len(bids) + 1, buildingCount=len(bids))
         self.save(player)
         return self.saved()
+
+    def test_collective_then_continue_field_forestry_and_quarry(self):
+        families = [(FIELD, NORMAL_FIELD_RECIPE), (FORESTRY, WOOD_RECIPE), (QUARRY, IRON_RECIPE)]
+        bids = [RESTAURANT]
+        for building, _ in families:
+            bids.extend((building, building))
+        self.place_many(bids)
+        before = self.saved()
+        collective = self.call(BULK, buildingIds=[1], productIds=[RESTAURANT])
+        self.assertTrue(collective["succeeded"], collective)
+        self.assertEqual(set(collective["producings"]), {"1"})
+        self.assertEqual(set(self.saved()["produce"]), {"1"})
+
+        for group, (_, recipe) in enumerate(families):
+            first = 2 + group * 2
+            with self.subTest(recipe=recipe):
+                self.assertIn(recipe, self.call(PRODUCTS, buildingId=first)["products"])
+                reply = self.call(START, buildingId=first, productId=recipe)
+                self.assertTrue(reply["succeeded"], reply)
+                self.assertIn(recipe, self.call(PRODUCTS, buildingId=first + 1)["products"])
+                reply = self.call(BULK, buildingIds=[first + 1], productIds=[recipe])
+                self.assertTrue(reply["succeeded"], reply)
+                self.assertEqual(set(reply["producings"]), {str(first + 1)})
+                task = reply["producings"][str(first + 1)]
+                self.assertEqual(task["productId"], recipe)
+                self.assertEqual(task["dueTime"] - task["createdTime"], TABLES["product"][recipe]["dueInterval"])
+
+        after = self.saved()
+        self.assertEqual(set(after["produce"]), {str(i) for i in range(1, 8)})
+        self.assertEqual(after["actionPoints"]["politicPoint"]["point"],
+                         before["actionPoints"]["politicPoint"]["point"] - 7)
 
     def test_mixed_engines_start_and_harvest_charge_original_batch_points(self):
         bids = [RESTAURANT, FURNITURE, FORESTRY, FIELD]

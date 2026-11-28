@@ -8,10 +8,6 @@ public static class OniPlaytest65
     public delegate void Signal();
     public delegate void DailySubmit(int index, bool exchange);
     public delegate void DailySend(string api, Hashtable parameters, bool purchase);
-    private const string Field = "building200_041_01_01_1_1";
-    private const string NormalFieldRecipe = "product060_001_01_01_1_1";
-    private const int Enter = -3, Tick = -2, Exit = -1, Wait = Int32.MinValue;
-    private static FieldStock stock;
     private static Font dailyFont;
     private static string dailyAction;
     private static string dailyFeedback = "正在读取每日任务…";
@@ -19,14 +15,6 @@ public static class OniPlaytest65
         .GetField("groupName_", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
     private static readonly FieldInfo layoutText = typeof(Script.Layouter).GetField("effectiveText_", BindingFlags.NonPublic | BindingFlags.Instance);
     private static readonly FieldInfo effectiveSprite = typeof(EffectiveText).GetField("text_", BindingFlags.NonPublic | BindingFlags.Instance);
-
-    private sealed class FieldStock
-    {
-        public PoliticFSMCollectiveProduce Owner;
-        public float Deadline;
-        public bool Ready;
-        public bool Available;
-    }
 
     // Retain Tier 3's transport, cache and null completion. Only the global
     // presentation wait ignores network work for optional navigator dialogue.
@@ -82,68 +70,6 @@ public static class OniPlaytest65
     {
         if (Application.loadedLevelName == "raidBoss")
             mask.maskColor_ = new Color(0f, 0f, 0f, 0.549f);
-    }
-
-    private static bool IsField(PoliticBuilding building)
-    {
-        return building.BuildingTypeId == Field && building.IsManualProduce && !building.IsFriendBuilding;
-    }
-
-    public static int PrepareBulk(PoliticFSMCollectiveProduce owner, PoliticMap map, int signal, Signal lockOperate)
-    {
-        if (signal == Exit && stock != null && stock.Owner == owner) stock = null;
-        if (signal == Enter)
-        {
-            stock = null;
-            PoliticMissionManager missions = PoliticMissionManager.Instance;
-            if (missions == null || !missions.IsReady ||
-                missions.getMissionStatus("po_mission_00004") != PoMissionStatus.closed) return Enter;
-            PoMissionStatus lesson = missions.getMissionStatus("po_mission_00005");
-            if (lesson != PoMissionStatus.accepted && lesson != PoMissionStatus.finished &&
-                lesson != PoMissionStatus.closed) return Enter;
-            foreach (PoliticBuilding field in map.BuildingList.makeContinueCropList(Field))
-            {
-                if (!IsField(field) || map.ProductTable.getDueInterval(NormalFieldRecipe) != 900) continue;
-                FieldStock query = new FieldStock { Owner = owner, Deadline = Time.realtimeSinceStartup + 5f };
-                stock = query;
-                lockOperate();
-                ServiceLocator<RpcQueue>.Instance.reliable(delegate(object sender) {
-                    if (stock != query || query.Ready) return;
-                    ((WebApiClient)sender).getProductsByBuilding(field.BuildingId, delegate(object result) {
-                        if (stock != query || query.Ready) return;
-                        Hashtable body = result as Hashtable;
-                        Hashtable products = body == null ? null : body["products"] as Hashtable;
-                        query.Available = products != null && products.ContainsKey(NormalFieldRecipe);
-                        query.Ready = true;
-                    });
-                });
-                return Wait;
-            }
-        }
-        if (signal == Tick && stock != null && stock.Owner == owner && !stock.Ready)
-        {
-            if (Time.realtimeSinceStartup < stock.Deadline) return Wait;
-            stock.Ready = true;
-            stock.Deadline = -1f;
-            return Enter;
-        }
-        // Exactly one tick resumes native selection after the readback.
-        if (signal == Tick && stock != null && stock.Owner == owner && stock.Deadline >= 0f)
-        {
-            stock.Deadline = -1f;
-            return Enter;
-        }
-        return signal;
-    }
-
-    public static bool CanBatch(PoliticBuilding building)
-    {
-        return building.IsSingleProduce || (stock != null && stock.Available && IsField(building));
-    }
-
-    public static string BatchRecipe(PoliticBuilding building)
-    {
-        return IsField(building) ? NormalFieldRecipe : building.SingleProduceCode;
     }
 
     public static Rect DailyWindow(int id, Rect rect, GUI.WindowFunction draw, string title)

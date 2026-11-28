@@ -60,6 +60,7 @@ public static class OniPlaytestWave1
             int instance;
             if (building == null || !building.IsManualProduce || building.IsFriendBuilding ||
                 !building.IsWaitProduce || building.IsFreezing || building.IsEvent ||
+                building.isHoldingWaitingIcon() ||
                 building.buildingParameter.durabilityCount_ <= 0 ||
                 !Int32.TryParse(building.BuildingId, out instance) || instance <= 0 ||
                 ids.ContainsKey(building.BuildingId)) continue;
@@ -81,18 +82,25 @@ public static class OniPlaytestWave1
         return list.calcSelectProduceCount(recipe, Candidates(buildings, recipe, null), resources);
     }
 
+    public static Hashtable CropCosts(PoliticBuilding building, string recipe)
+    {
+        return new Hashtable(building.getProductCosts(recipe));
+    }
+
+    public static void ShowCrop(PoliticButton button, bool visible)
+    {
+        // The native setter couples this visibility to unlockProduce from mission 477.
+        UIButton control = button.selectProduce_;
+        if (control != null) control.gameObject.SetActiveRecursively(visible);
+    }
+
     public static void CropLabel(PoliticButton button, string label)
     {
         button.selectProduceText = label;
         UIButton control = button.selectProduce_;
-        if (control == null) return;
-        bool enabled = label != "x0" && button.selectProduceStatus && PoliticMap.Instance != null &&
-            PoliticMap.Instance.Operator.ButtonManager.getLockStatus(PoliticButtonManager.ButtonType.produce);
-        control.scriptWithMethodToInvoke = button;
-        control.methodToInvoke = "onSelectProduce";
+        if (control == null || !button.selectProduceStatus) return;
+        bool enabled = label != "x0";
         if (control.controlIsEnabled != enabled) control.controlIsEnabled = enabled;
-        Collider hit = control.GetComponent<Collider>();
-        if (hit != null && hit.enabled != enabled) hit.enabled = enabled;
     }
 
     private sealed class CropBatch
@@ -108,7 +116,7 @@ public static class OniPlaytestWave1
         public readonly ArrayList Recipes = new ArrayList();
         public int Lookups;
         public float Deadline;
-        public bool Sent, Done, Reconcile;
+        public bool Queued, Sent, Done, Refreshing, RefreshAgain;
 
         public CropBatch(PoliticFSMProduct owner, PoliticMap map, string recipe, ArrayList listed)
         {
@@ -146,7 +154,7 @@ public static class OniPlaytestWave1
         if (signal != -2) return false;
         if (!batch.Done && Time.realtimeSinceStartup >= batch.Deadline)
             Reject(batch, batch.Sent, "continuous crop request timed out");
-        if (!batch.Done && !batch.Sent && batch.Lookups == 0) Submit(batch);
+        if (!batch.Done && !batch.Queued && batch.Lookups == 0) Submit(batch);
         return batch.Done;
     }
 
@@ -189,24 +197,29 @@ public static class OniPlaytestWave1
             batch.Recipes.Add(building.calcProductCode(batch.Recipe));
         }
         if (batch.Ids.Count == 0) { Reject(batch, false, "no eligible affordable crops"); return; }
-        batch.Sent = true;
+        batch.Queued = true;
         batch.Deadline = Time.realtimeSinceStartup + 15f;
         ServiceLocator<RpcQueue>.Instance.reliable(delegate(object sender) {
             if (active != batch || batch.Done) return;
+            batch.Sent = true;
             ((WebApiClient)sender).submitBulkProduceTasks(batch.Ids, batch.Recipes, delegate(object result) {
+                Hashtable rows = ValidCrops(result as Hashtable, batch.Ids, batch.Recipes);
                 if (active != batch || batch.Done)
                 {
-                    Reconcile(batch);
+                    if (rows != null) Reconcile(batch);
                     return;
                 }
-                Hashtable rows = ValidCrops(result as Hashtable, batch.Ids, batch.Recipes);
                 if (rows == null) { Reject(batch, true, "continuous crop result was refused or incomplete"); return; }
-                user.addActionPoint(UserStatus.politicActionPointkeyName_g, -batch.Ids.Count);
-                for (int i = 0; i < batch.Waiting.Count; i++)
-                    ((PoliticBuilding)batch.Waiting[i]).payOutProductCosts((string)batch.Recipes[i]);
+                batch.Done = true;
+                bool paid = user.addActionPoint(UserStatus.politicActionPointkeyName_g, -batch.Ids.Count);
+                for (int i = 0; paid && i < batch.Waiting.Count; i++)
+                {
+                    var building = (PoliticBuilding)batch.Waiting[i];
+                    paid = building != null && building.payOutProductCosts((string)batch.Recipes[i]);
+                }
                 ReleaseWaiting(batch, rows);
                 ServiceLocator<SoundPlayer>.Instance.sePlay("se010");
-                batch.Done = true;
+                if (!paid) Reconcile(batch);
             });
         });
     }
@@ -249,17 +262,33 @@ public static class OniPlaytestWave1
     {
         Debug.LogWarning(reason);
         batch.Done = true;
+        ReleaseWaiting(batch, null);
         if (reconcile) Reconcile(batch);
     }
 
     private static void Reconcile(CropBatch batch)
     {
-        if (batch.Reconcile || batch.Town == null || Politic.Instance != batch.Town) return;
-        batch.Reconcile = true;
+        if (batch.Town == null || Politic.Instance != batch.Town || PoliticMap.Instance != batch.Map) return;
+        if (batch.Refreshing)
+        {
+            batch.RefreshAgain = true;
+            return;
+        }
+        batch.Refreshing = true;
         batch.Town.resetMap(delegate {
-            var shared = ServiceLocator<GloabalObjectRead>.Instance;
-            StatusView status = shared.StatusObject.GetComponentInChildren<StatusView>();
-            if (status != null) status.resetStatus(null);
+            StatusView status = StatusView.Instance;
+            if (status == null || Politic.Instance != batch.Town || PoliticMap.Instance != batch.Map)
+                FinishRefresh(batch);
+            else
+                status.resetStatus(delegate { FinishRefresh(batch); });
         });
+    }
+
+    private static void FinishRefresh(CropBatch batch)
+    {
+        batch.Refreshing = false;
+        if (!batch.RefreshAgain) return;
+        batch.RefreshAgain = false;
+        Reconcile(batch);
     }
 }

@@ -95,7 +95,7 @@ def main() -> None:
     result = (build(args.app, args.base_sha256, args.cecil, args.references, args.csc, args.mono, args.output,
                     wave1=args.wave1)
               if args.command == "build" else verify_output(args.output))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

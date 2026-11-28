@@ -84,6 +84,27 @@ public static class PatchPlaytestBatch3
             Instruction.Create(OpCodes.Starg, reset.Parameters[0]));
     }
 
+    private static void UseBuildingCropCosts(MethodDefinition method, MethodDefinition replacement)
+    {
+        var code = method.Body.Instructions.Single(i => {
+            var call = i.Operand as MethodReference;
+            return call != null && call.DeclaringType.FullName == "PoliticBuilding" && call.Name == "calcProductCode";
+        });
+        var store = code.Next;
+        var table = store.Next;
+        var recipe = table.Next;
+        var cost = recipe.Next;
+        var accessor = cost.Operand as MethodReference;
+        if (Local(method, table, false).VariableType.FullName != "ProductsTableAccessor" ||
+            Local(method, store, true) != Local(method, recipe, false) ||
+            accessor == null || accessor.DeclaringType.FullName != "ProductsTableAccessor" || accessor.Name != "getCost")
+            throw new InvalidDataException("Unexpected continuous crop price calculation");
+        table.OpCode = OpCodes.Ldloc;
+        table.Operand = Local(method, code.Previous.Previous, false);
+        cost.OpCode = OpCodes.Call;
+        cost.Operand = replacement;
+    }
+
     private static void CropPhase(MethodDefinition method, TypeDefinition helper)
     {
         var owner = method.DeclaringType;
@@ -147,7 +168,9 @@ public static class PatchPlaytestBatch3
             var types = module.Types.SelectMany(Types).ToDictionary(t => t.FullName);
             if (!types.ContainsKey("OniPlaytest65") || !types.ContainsKey("OniWidescreen52") ||
                 !types.ContainsKey("OniPerfTier3"))
-                throw new InvalidDataException("The active Item 65 client is required");
+                throw new InvalidDataException("The rebuilt Item 65 client is required");
+            if (types["OniPlaytest65"].Methods.Any(m => m.Name == "PrepareBulk"))
+                throw new InvalidDataException("Rebuild Item 65 from before its collective production patch");
             var helper = ClientIlSupport.ImportHelper(module, addition, "OniPlaytestWave1");
             var ratio = Method(types["QuestStoryAreaSelector"], "setup");
             StoryRatio(ratio, Method(helper, "DisplayStep"));
@@ -156,14 +179,17 @@ public static class PatchPlaytestBatch3
             var product = types["PoliticFSMProduct"];
             var continueCrop = Method(product, "continueCrop");
             if (ReplaceCalls(continueCrop, "PoliticBuildingList", "calcSelectProduceCount", Method(helper, "CountCrop")) != 1 ||
+                ReplaceCalls(continueCrop, "PoliticButton", "set_selectProduceStatus", Method(helper, "ShowCrop")) != 2 ||
                 ReplaceCalls(continueCrop, "PoliticButton", "set_selectProduceText", Method(helper, "CropLabel")) != 2)
                 throw new InvalidDataException("Unexpected native crop controls");
             var phase = Method(product, "phaseSelectProduceAll");
             CropPhase(phase, helper);
+            var cropCosts = Method(types["PoliticBuildingList"], "calcSelectProduceCount");
+            UseBuildingCropCosts(cropCosts, Method(helper, "CropCosts"));
             var character = Method(types["QuestScriptCommand"], "onEventCharactor");
             InsertBefore(character, character.Body.Instructions[0], Instruction.Create(OpCodes.Ldarg_0),
                 Instruction.Create(OpCodes.Ldnull), Instruction.Create(OpCodes.Stfld, Field(character.DeclaringType, "getCharaVoice_")));
-            var changed = new HashSet<string>(new[] { ratio, reset, continueCrop, phase, character }.Select(m => m.FullName));
+            var changed = new HashSet<string>(new[] { ratio, reset, continueCrop, phase, cropCosts, character }.Select(m => m.FullName));
             updated.Write(output);
             using (var reread = AssemblyDefinition.ReadAssembly(output, reader))
             {
