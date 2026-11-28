@@ -96,6 +96,8 @@ class RandomQuestService:
                     body = previous(params, session)
                     if body.get("succeeded") is False or body.get("errorReason"):
                         return body
+                    if name == "getQuestProgress" and not body and params.keys() <= {"token"} and KEY not in player:
+                        return body  # Preserve the initial town snapshot before any quest progress exists.
                     if not player.get("entity", {}).get("created"):
                         return body
                     payload = deepcopy(body)

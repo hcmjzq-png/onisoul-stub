@@ -133,6 +133,42 @@ class ClosedModeMenuRegistryTest(unittest.TestCase):
     def snapshot(self):
         return json.dumps(self.story.states.rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
+    def test_new_player_city_snapshots_do_not_unlock_ordinary_story(self):
+        fresh, _ = self.service._issue_login("fresh-city-snapshot")
+        self.assertTrue(self.service.create_player(dict(username="fresh-city", countryId="country01",
+            navigatorId="navi8000101", colorIndex="color1"), fresh)["succeeded"])
+        with patch("app.state.atomic", self.story.atomic):
+            registry = self.registry("local-test")
+
+        before = self.snapshot()
+        self.assertEqual(self.story.states.load(fresh["playerId"])["missions"], {"0": "C"})
+        calls = [("getQuestProgress", {"token": "fixture"}),
+                 ("getQuestCompleteFlags", {"token": "fixture", "questType": "story"})]
+        for name, params in calls:
+            with self.subTest(name=name):
+                api = "quest/" + name
+                self.assertEqual(registry.dispatch(api, params, fresh), (200, {}))
+                self.assertIn("authentication", registry.dispatch(api, params, None)[1]["errorReason"])
+                status, explicit = registry.dispatch(api, dict(params, questType="story", questId=1), fresh)
+                self.assertEqual(status, 200)
+                self.assertIn("unlock", explicit["errorReason"])
+
+        for name, params in [("openQuest", {"questType": "story"}),
+                             ("executeQuestEx", dict(mvp_fixture.PARAMS, expectedStep=0, operationId="a" * 32))]:
+            with self.subTest(name=name):
+                status, body = registry.dispatch("quest/" + name, params, fresh)
+                self.assertEqual(status, 200)
+                self.assertIn("unlock", failure_message(self, body))
+
+        status, progress = registry.dispatch("quest/getQuestProgress", calls[0][1], self.session)
+        self.assertEqual(status, 200)
+        self.assertEqual(progress["story"]["current"], dict(quest=1, chapter=1, area=1, step=0))
+        self.assertIn("random", progress)
+        status, flags = registry.dispatch("quest/getQuestCompleteFlags", calls[1][1], self.session)
+        self.assertEqual(status, 200)
+        self.assertEqual(flags[mvp_fixture.QUEST], {f"chapter{i}": 0 for i in range(1, 6)})
+        self.assertEqual(self.snapshot(), before)
+
     def test_real_menu_sequence_is_read_only_in_local_and_cloud_registry(self):
         for role in ("local-test", "cloud", ""):
             with self.subTest(role=role):
