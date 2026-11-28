@@ -20,6 +20,11 @@ assets/pc/web/client/*
 assets/pc/web/client/inbox/*
 !assets/pc/web/client/inbox/inbox.html
 !assets/pc/web/client/inbox/inbox-v6.js
+!assets/pc/web/client/mailbox/
+assets/pc/web/client/mailbox/*
+!assets/pc/web/client/mailbox/mailbox.html
+!assets/pc/web/client/mailbox/mailbox.css
+!assets/pc/web/client/mailbox/mailbox.js
 # Authored raid ranking/reward compatibility pages.
 !assets/pc/web/client/ranking/
 assets/pc/web/client/ranking/*

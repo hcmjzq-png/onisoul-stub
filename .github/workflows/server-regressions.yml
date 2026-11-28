@@ -6,6 +6,10 @@ on:
       - 'app/**'
       - 'config/story-*.json'
       - 'tests/**'
+      - 'assets/pc/web/client/js/app.js'
+      - 'assets/pc/web/client/js/commontool.js'
+      - 'assets/pc/web/client/mailbox/**'
+      - 'tools/proxy80.py'
       - 'requirements.txt'
       - '.github/workflows/server-regressions.yml'
 
@@ -20,6 +24,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python -m pip install -r requirements.txt pytest
       - run: >-
           python -m pytest -q tests/test_story_stage32_engine.py tests/test_story_tutorial.py
@@ -29,3 +36,6 @@ jobs:
           tests/test_audit_batch1_gacha_evo.py tests/test_ordinary_lottery.py tests/test_local_lottery.py
           tests/test_local_paid_booster.py tests/test_character_evolution.py tests/test_character_inheritance.py
           tests/test_collection_rewards.py tests/test_story_quest_mvp.py tests/test_raid_settlement.py
+          tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
+          tests/test_research331_e_i_adapter.py
+      - run: node --test tests/mailbox_web.test.cjs

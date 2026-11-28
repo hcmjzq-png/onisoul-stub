@@ -211,6 +211,10 @@ class StaticFiles:
                 return resource
 
         if parts[0] == "client":
+            if parts == ["client", "mail", "mail.html"]:
+                compose = self._file(self.web_dir, Path("client", "mailbox", "mailbox.html"))
+                if compose is not None:
+                    return compose
             resource = self._file(self.web_dir, Path(*parts))
             if resource is None and parts == ["client", "inbox", "inbox_mid.html"]:
                 # InboxReader uses this URL for every layout except Low.

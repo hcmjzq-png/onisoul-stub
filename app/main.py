@@ -22,6 +22,7 @@ from app.business.local_state_debug import register as register_local_state_debu
 from app.business.local_turf_campaign import register as register_local_turf_campaign
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
+from app.business.mailbox import Mailbox
 from app.business.friend_production import FriendProduction
 from app.business.periodic import register as register_periodic
 from app.business.turf_war import register as register_turf_war
@@ -55,8 +56,11 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     social.register(registry)
     FriendProduction(gameplay, social).register(registry)
     SocialInboxServices(gameplay).register(registry)
+    mailbox = Mailbox(gameplay)
+    mailbox.register(registry)
     register_turf_war(registry)
-    register_periodic(registry, notification_provider=social.notifications)
+    register_periodic(registry, notification_provider=social.notifications,
+                      mail_provider=mailbox.notifications)
     # The retired free patrol preview must not remain a fallback writer for the
     # twenty real areas or accept its old numeric encounter IDs.
     StoryQuest(gameplay).register(registry)
