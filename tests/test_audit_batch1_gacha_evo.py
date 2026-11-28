@@ -33,7 +33,11 @@ CODES = ("skill1_03127_01", "skill1_03690_01", "skill1_03794_01")
 
 def small_catalog() -> SimpleNamespace:
     tables = {"skill": {code: {"id": code, "type": "battle", "inheritClass": ["all"],
-                               "inheritGrade": 1, "inheritConditions": []} for code in CODES}}
+                               "inheritGrade": 1, "inheritConditions": [], "desc": "desc",
+                               "minActivateRatio": 100, "maxActivateRatio": 100, "changeLevel": 1,
+                               "conditionType": "normal", "sign": "none", "condition1B": "none"}
+                         for code in CODES},
+              "skillMessage.json": {"desc": {"tw": "自身的攻击上升10%。"}}}
     for grade in AWAKENING_SLOTS.values():
         tables[f"skillRefreshG{grade}"] = {code: {"id": code, "rate": 1, "rate_credit": 1}
                                             for code in CODES}
@@ -41,14 +45,16 @@ def small_catalog() -> SimpleNamespace:
 
 
 def service_for(catalog) -> SimpleNamespace:
-    return SimpleNamespace(catalog=catalog, _new_character=GameplayService._new_character,
+    service = SimpleNamespace(catalog=catalog,
         _possession_limits=lambda player: {"character": {"result": 10000}},
         _player_id=lambda session: (session or {}).get("playerId"),
         _failure=lambda api, error: {"succeeded": False, "errorReason": error})
+    service._new_character = GameplayService._new_character.__get__(service)
+    return service
 
 
 def player_for(catalog, skills: dict | None = None) -> dict:
-    card = GameplayService._new_character(BASE, catalog.load("character")[BASE])
+    card = service_for(catalog)._new_character(BASE, catalog.load("character")[BASE], skills={})
     card["skills"] = deepcopy(skills or {})
     return {"entity": {"created": True}, "characters": {"1": card}, "storedCharacters": {},
             "resources": {"gold": {"amount": 10000000}}, "counters": {}, "decks": {}}
@@ -266,6 +272,13 @@ class ProductionTableTests(unittest.TestCase):
         cls.service = service_for(cls.catalog)
 
     def assert_legal_skills(self, card: dict) -> None:
+        from app.business.character_skill_eligibility import issuance_rule_status
+        from app.business.character_unique_skills import character_config, load_config
+
+        source = self.catalog.load("character")[card["baseId"]]
+        if CharacterSkillPolicy.material(source):
+            self.assertEqual(card["skills"], {})
+            return
         self.assertEqual(set(card["skills"]), set(AWAKENING_SLOTS))
         self.assertEqual(len({row["id"] for row in card["skills"].values()}), 3)
         source = self.catalog.load("character")[card["baseId"]]
@@ -273,8 +286,11 @@ class ProductionTableTests(unittest.TestCase):
             row = card["skills"][slot]
             self.assertEqual(row["learning"], threshold)
             self.assertGreater(row["learning"], card["grade"])
-            self.assertIn(row["id"], self.catalog.load(f"skillRefreshG{threshold}"))
+            entry = character_config(source, load_config())
+            configured = {item["skill_id"] for rule in entry.get("slots", {}).values() for item in rule["pool"]}
+            self.assertIn(row["id"], self.catalog.load(f"skillRefreshG{threshold}").keys() | configured)
             definition = self.catalog.load("skill")[row["id"]]
+            self.assertEqual(issuance_rule_status(definition, self.catalog.load("skillMessage.json")), "ready")
             self.assertIn(definition["type"], ("battle", "politic"))
             self.assertTrue("all" in definition["inheritClass"] or source["troopClass"] in definition["inheritClass"])
             self.assertLessEqual(definition["inheritGrade"], threshold)

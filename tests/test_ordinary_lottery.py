@@ -29,8 +29,8 @@ class OrdinaryLotteryTests(unittest.TestCase):
         service = SimpleNamespace(catalog=SimpleNamespace(load=self.tables.__getitem__),
             _player_id=lambda session: (session or {}).get("playerId"),
             _failure=lambda api, error: {"succeeded": False, "errorReason": error},
-            _new_character=GameplayService._new_character,
             _possession_limits=lambda player: {"character": {"result": self.limit}})
+        service._new_character = GameplayService._new_character.__get__(service)
         self.lottery = lottery.OrdinaryLottery(service)
         self.session = {"playerId": "p"}
         self.params = {"lotteryId": "oni", "times": 2, "operationId": "a"*32}
@@ -119,8 +119,8 @@ class OrdinaryLotteryTests(unittest.TestCase):
         self.assertFalse(self.lottery.draw(self.params, self.session)["succeeded"])
         self.assertEqual(self.player, before)
 
-    def test_unknown_initial_skills_do_not_import_local_test_profile(self):
+    def test_explicit_factory_skills_are_not_rerolled_by_lottery(self):
         self.lottery.service._new_character = lambda base, row: {"baseId": base, "skills": {"1": {"id": "fake"}}}
         with patch.object(lottery, "randbelow", return_value=0):
             result = self.lottery.draw(self.params, self.session)
-        self.assertEqual(result["characters"]["0"]["skills"], {})
+        self.assertEqual(result["characters"]["0"]["skills"], {"1": {"id": "fake"}})

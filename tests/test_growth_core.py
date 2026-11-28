@@ -44,6 +44,9 @@ class GrowthCatalog(evolution_fixture.EvolutionCatalog):
         tables = json.loads((Path(__file__).parent / "fixtures/growth_core/tables.json").read_text(encoding="utf8"))
         for name, rows in tables.items():
             self.samples.setdefault(name, {}).update(rows)
+        generation = json.loads((Path(__file__).parent / "fixtures/character_skill_generation.json").read_text(encoding="utf8"))
+        self.samples["skill"].update(generation["skill"])
+        self.samples["skillMessage.json"] = generation["skillMessage.json"]
 
 
 class GrowthCoreTests(unittest.TestCase):

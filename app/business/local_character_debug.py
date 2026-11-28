@@ -23,7 +23,10 @@ class LocalCharacterDebug(LocalCardDebug):
     slot_count = 3
 
     def default_card(self, base: str, row: dict) -> dict:
-        return self.service._new_character(base, row)
+        # The native debug blueprint always supplies an explicit skills dict
+        # (including {}). Do not mix random defaults into it: retries compare
+        # the exact blueprint against the persisted debug receipt.
+        return self.service._new_character(base, row, skills={})
 
 
 def register(registry, gameplay) -> None:

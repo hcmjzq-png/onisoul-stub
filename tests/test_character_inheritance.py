@@ -147,6 +147,25 @@ class CharacterInheritanceTests(unittest.TestCase):
         self.save(player)
         self.reject()
 
+    def test_same_physical_slot_with_different_learned_grade_never_spends(self):
+        player = self.saved()
+        player["characters"]["80"].update(grade=4.0)
+        player["characters"]["90"].update(grade=4.0)
+        player["characters"]["80"]["skills"]["1"]["learning"] = 4.0
+        self.save(player)
+        with patch("app.business.character_inheritance.randbelow") as rng:
+            self.reject()
+            rng.assert_not_called()
+
+    def test_equal_g4_thresholds_allow_inheritance(self):
+        player = self.saved()
+        for key in ("80", "90"):
+            player["characters"][key].update(grade=4.0)
+            player["characters"][key]["skills"]["1"]["learning"] = 4.0
+        self.save(player)
+        with patch("app.business.character_inheritance.randbelow", return_value=0):
+            self.assertEqual(self.call()["destCharacter"]["skills"]["1"]["learning"], 4.0)
+
     def test_material_protection_avatar_and_all_deck_pages(self):
         original = self.saved()
         for kind in KINDS:

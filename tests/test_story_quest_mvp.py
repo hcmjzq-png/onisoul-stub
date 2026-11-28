@@ -43,6 +43,11 @@ class StoryCatalog:
                                        **self.rows.get(path.stem, {})}
         self.rows["politicMission"] = json.loads((FIXTURES / "progression/politicMission.json").read_text(
             encoding="utf-8"))["politicMission"]
+        # New-card issuance now needs combat-safe presets in every game mode.
+        # Keep the story fixtures self-contained with original-row excerpts.
+        generation = json.loads((FIXTURES / "character_skill_generation.json").read_text(encoding="utf8"))
+        for name in ("skill", "skillMessage.json", "skillRefreshG2", "skillRefreshG4", "skillRefreshG6"):
+            self.rows[name.removesuffix(".json")] = generation[name]
 
     def load(self, name):
         name = name.removesuffix(".json")
@@ -375,7 +380,8 @@ class StoryMvpTests(StoryHarness):
                 if path.name == "source-proof.json":
                     continue
                 entry = catalog.resolve(path.name)  # never bypass missing registration
-                rows = json.loads(path.read_text(encoding="utf-8"))[path.stem]
+                document = json.loads(path.read_text(encoding="utf-8"))
+                rows = document.get(path.stem, document.get(entry.root_key))
                 documents.setdefault(entry.file, {}).update(rows)
             for filename, rows in documents.items():
                 root = catalog.resolve(filename).root_key

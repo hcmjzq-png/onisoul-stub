@@ -1,0 +1,10 @@
+{
+  "skillRefreshG2": {
+    "skill1_03127_01": {"id":"skill1_03127_01","rate":1,"rate_credit":1},
+    "skill1_05051_01": {"id":"skill1_05051_01","rate":1,"rate_credit":1},
+    "skill1_06336_01": {"id":"skill1_06336_01","rate":1,"rate_credit":1},
+    "skill1_07085_01": {"id":"skill1_07085_01","rate":1,"rate_credit":1},
+    "skill1_07086_01": {"id":"skill1_07086_01","rate":1,"rate_credit":1},
+    "skill1_09312_01": {"id":"skill1_09312_01","rate":1,"rate_credit":1}
+  }
+}

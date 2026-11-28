@@ -13,6 +13,7 @@ from functools import partial
 from app.business.card_growth_services import CardGrowthServices
 from app.business.decks import character_wire
 from app.business.player_services import integer
+from app.business.skill_growth import experience_required
 
 USE = "politic/support_item/useDopingItem"
 REMOVE = "politic/support_item/useDopingRemoveItem"
@@ -88,7 +89,7 @@ class CharacterItems(CardGrowthServices):
                 # and carry excess EXP are explicit local settlement policies.
                 continue
             growth = self.row("skillLevel", str(level + 1))
-            need = integer(growth.get(definition.get("levelUpType")), 1)
+            need = experience_required(growth, definition)
             if remaining < need:
                 break
             remaining -= need

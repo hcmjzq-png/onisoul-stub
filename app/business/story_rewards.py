@@ -15,6 +15,7 @@ import re
 from app.business.player_services import PlayerServices, integer
 from app.business.reward_delivery import grant_or_parcel
 from app.business.decks import character_id
+from app.business.skill_growth import experience_required, grow_skill
 
 POLICY = "patrol-rewards-v1"
 SKILL_EXP = "item11_0000601"
@@ -140,7 +141,6 @@ class StoryRewards(PlayerServices):
         return receipt
 
     def grow_skills(self, player: dict, gained: int) -> dict:
-        from app.business.skill_growth import grow_skill
         result = {}
         for raw in player["decks"]["quest"]["0"]["ids"].values():
             if raw == "empty":
@@ -171,7 +171,7 @@ class StoryRewards(PlayerServices):
                 if level >= integer(definition.get("changeLevel"), 1):
                     return 100.0
                 growth = self.table("skillLevel").get(str(level+1), {})
-                threshold = integer(growth.get(definition.get("levelUpType")), 1)
+                threshold = experience_required(growth, definition)
                 experience = integer(skill.get("exp", 0))
             except ValueError:
                 return None

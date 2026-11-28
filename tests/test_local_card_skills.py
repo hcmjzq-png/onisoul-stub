@@ -1,4 +1,5 @@
 from copy import deepcopy
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -32,8 +33,11 @@ class LocalCardSkillsTest(TestCase):
     def service(self):
         catalog = TableCatalog(FIXTURES / "gameplay" / "tables")
         load = catalog.load
+        generation = json.loads((FIXTURES / "character_skill_generation.json").read_text(encoding="utf8"))
+        generation["skill"].update(dict.fromkeys(COMMON_POOL, {}))
         self.enterContext(patch.object(catalog, "load", side_effect=lambda name:
-            dict.fromkeys(COMMON_POOL) if name == "skill" else load(name)))
+            generation[name] if name in ("skill", "skillMessage.json", "skillRefreshG2", "skillRefreshG4", "skillRefreshG6")
+            else load(name)))
         return GameplayService(catalog=catalog, load_state=self.states.load,
                                save_state=self.states.save, session_store=self.sessions)
 
@@ -56,11 +60,11 @@ class LocalCardSkillsTest(TestCase):
         self.create(registry)
         first = self.read_cards(registry)
         persisted = deepcopy(self.states.load(self.player_id)["characters"])
-        self.assertEqual({card["skills"]["1"]["id"] for card in first.values()} - set(COMMON_POOL), set())
         for card in first.values():
-            skill = card["skills"]["1"]
-            self.assertEqual(skill, dict(id=skill["id"], learning=2, level=1, exp=0, visible=True))
-        with patch("app.business.local_card_skills.choice", side_effect=AssertionError("rolled again")):
+            self.assertEqual({slot: skill["learning"] for slot, skill in card["skills"].items()}, {"0": 2, "1": 4, "2": 6})
+            self.assertTrue(all(skill["visible"] and skill["level"] == 1 and skill["exp"] == 0
+                                for skill in card["skills"].values()))
+        with patch("app.business.character_skill_policy.choice", side_effect=AssertionError("rolled again")):
             restarted = self.service().register(Registry())
             self.create(restarted)
             self.assertEqual(self.read_cards(restarted), first)
@@ -71,7 +75,8 @@ class LocalCardSkillsTest(TestCase):
         registry = self.service().register(Registry())
         self.create(registry)
         old = self.states.load(self.player_id)
-        self.assertTrue(all(card["skills"] == {} for card in old["characters"].values()))
+        for card in old["characters"].values():
+            card["skills"] = {}  # Historical pre-policy save, not a new card.
         self.assertNotIn(LEGACY_MARKER, old)
         old["storedCharacters"] = {"100": deepcopy(old["characters"]["1"])}
         existing = {"2": dict(id=COMMON_POOL[0], learning=4, level=3, exp=17, visible=False)}
@@ -91,7 +96,7 @@ class LocalCardSkillsTest(TestCase):
         with patch("app.business.local_card_skills.choice", side_effect=AssertionError("rolled again")):
             self.assertEqual(self.read_cards(self.service().register(Registry())), cards)
 
-    def test_reward_pool_is_scoped_to_exact_reward_and_item(self):
+    def test_new_tutorial_rewards_use_shared_presets_instead_of_legacy_marker_pool(self):
         service = self.service()
         catalog = TableCatalog(FIXTURES / "research331" / "b-adventure")
         events = AdventureEvents(service)
@@ -100,24 +105,29 @@ class LocalCardSkillsTest(TestCase):
         limited = COMMON_POOL[0]
         source = ("tutorial-reward", REWARD_ID, REWARD_ITEM)
         with patch.dict("app.business.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
-            "app.business.local_card_skills.choice", side_effect=lambda candidates: candidates[-1]
-        ) as choose:
+            "app.business.local_card_skills.choice", side_effect=AssertionError("legacy pool used for new card")
+        ):
             grants = events.grant_direct(player, {REWARD_ITEM: 1}, reward_id=REWARD_ID)
             reward_card = player["characters"][grants[REWARD_ITEM]["characterId"]]
-            self.assertEqual(reward_card["skills"]["1"]["id"], limited)
-            self.assertIn(limited, choose.call_args.args[0])
+            self.assertEqual({slot: row["learning"] for slot, row in reward_card["skills"].items()},
+                             {"0": 2, "1": 4, "2": 6})
+            self.assertNotIn(limited, {row["id"] for row in reward_card["skills"].values()})
+        with patch.dict("app.business.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
+            "app.business.local_card_skills.choice", side_effect=lambda candidates: candidates[-1]
+        ) as choose:
             policy = LocalCardSkills(dict.fromkeys(COMMON_POOL))
+            self.assertEqual(policy.roll(source)["1"]["id"], limited)
             for other in (("tutorial-reward", REWARD_ID, "other-item"), ("starter", "country01", REWARD_ITEM), ()):
                 self.assertNotEqual(policy.roll(other)["1"]["id"], limited)
                 self.assertNotIn(limited, choose.call_args.args[0])
 
-    def test_default_without_marker_neither_assigns_nor_backfills(self):
+    def test_default_without_marker_assigns_three_presets_without_legacy_backfill(self):
         (Path(paths.DATA_DIR) / ENABLE_FILE).unlink()
         registry = self.service().register(Registry())
         self.create(registry)
-        self.assertTrue(all(slot["id"] == "empty" for card in self.read_cards(registry).values()
+        self.assertTrue(all(slot["id"] != "empty" for card in self.read_cards(registry).values()
                             for slot in card["skills"].values()))
-        self.assertTrue(all(card["skills"] == {} for card in self.states.load(self.player_id)["characters"].values()))
+        self.assertTrue(all(len(card["skills"]) == 3 for card in self.states.load(self.player_id)["characters"].values()))
         self.assertNotIn(LEGACY_MARKER, self.states.load(self.player_id))
 
     def test_cloud_and_unlabelled_profiles_ignore_marker_even_when_present(self):

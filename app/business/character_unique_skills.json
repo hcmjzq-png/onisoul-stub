@@ -1,0 +1,955 @@
+{
+  "schema_version": 1,
+  "source": "curated_table_compat",
+  "note": "非2014客户端原表自带字段。ID、名称、效果取原表；人物/家族/兵科语义匹配为本服考据推定，非原服固有技归属证明。仅列明槽位抽固有技，其余槽位及chance未触发走战斗可用通用池。35%/50%及guaranteed均为本服策略，原服概率待验证。五开放池均核查：黄魂角色奖品全为不可编队素材，故不配随机固有技。",
+  "characters": {
+    "chara1_00318_01": {
+      "character_name": "前田利家",
+      "source": "curated_table_compat",
+      "note": "利家与枪乃又左的名号语义吻合。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "guaranteed",
+          "pool": [
+            {
+              "skill_id": "skill1_03009_01",
+              "skill_name": "枪乃又左【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "利家与枪乃又左的名号语义吻合。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03932_01",
+              "skill_name": "枪乃又左【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "利家与枪乃又左的名号语义吻合。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00358_01": {
+      "character_name": "武田信玄",
+      "source": "curated_table_compat",
+      "note": "武田家战法及武田菱；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03014_01",
+              "skill_name": "啄木鸟战法",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "武田家战法及武田菱；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03822_01",
+              "skill_name": "灿然武田菱",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "武田家战法及武田菱；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00939_01": {
+      "character_name": "毛利元就",
+      "source": "curated_table_compat",
+      "note": "毛利三矢与三子教训；原取得概率待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "guaranteed",
+          "pool": [
+            {
+              "skill_id": "skill1_03015_01",
+              "skill_name": "三本乃矢",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "毛利三矢与三子教训；原取得概率待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03481_01",
+              "skill_name": "三子教训",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "毛利三矢与三子教训；原取得概率待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01075_01": {
+      "character_name": "立花道雪",
+      "source": "curated_table_compat",
+      "note": "雷神、鬼道雪直接对应人物名号。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03017_01",
+              "skill_name": "雷神",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "雷神、鬼道雪直接对应人物名号。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03501_01",
+              "skill_name": "鬼道雪",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "雷神、鬼道雪直接对应人物名号。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00069_01": {
+      "character_name": "片仓景纲",
+      "source": "curated_table_compat",
+      "note": "片仓景纲的小十郎名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03029_01",
+              "skill_name": "鬼小十郎",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "片仓景纲的小十郎名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00447_01": {
+      "character_name": "斋藤道三",
+      "source": "curated_table_compat",
+      "note": "斋藤道三蝮名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03030_01",
+              "skill_name": "蝮乃毒牙",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "斋藤道三蝮名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00119_01": {
+      "character_name": "相马义胤",
+      "source": "curated_table_compat",
+      "note": "相马家枪骑兵家族主题；不是原表初始归属字段。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03035_01",
+              "skill_name": "相马枪骑兵【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "相马家枪骑兵家族主题；不是原表初始归属字段。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03929_01",
+              "skill_name": "相马枪骑兵【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "相马家枪骑兵家族主题；不是原表初始归属字段。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00120_01": {
+      "character_name": "相马盛胤",
+      "source": "curated_table_compat",
+      "note": "相马家枪骑兵家族主题；不是原表初始归属字段。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03035_01",
+              "skill_name": "相马枪骑兵【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "相马家枪骑兵家族主题；不是原表初始归属字段。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03929_01",
+              "skill_name": "相马枪骑兵【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "相马家枪骑兵家族主题；不是原表初始归属字段。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00242_01": {
+      "character_name": "北条纲成",
+      "source": "curated_table_compat",
+      "note": "北条纲成黄八幡名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "guaranteed",
+          "pool": [
+            {
+              "skill_id": "skill1_03036_01",
+              "skill_name": "黄八幡",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "北条纲成黄八幡名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00297_01": {
+      "character_name": "本庄繁长",
+      "source": "curated_table_compat",
+      "note": "本庄繁长扬北众主题；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03038_01",
+              "skill_name": "扬北众笔头【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "本庄繁长扬北众主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03883_01",
+              "skill_name": "扬北众笔头【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "本庄繁长扬北众主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00443_01": {
+      "character_name": "保科正俊",
+      "source": "curated_table_compat",
+      "note": "保科正俊枪弹正名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03041_01",
+              "skill_name": "枪弹正【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "保科正俊枪弹正名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03931_01",
+              "skill_name": "枪弹正【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "保科正俊枪弹正名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00512_01": {
+      "character_name": "井伊直政",
+      "source": "curated_table_compat",
+      "note": "井伊直政赤鬼名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03042_01",
+              "skill_name": "井伊乃赤鬼【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "井伊直政赤鬼名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03956_01",
+              "skill_name": "井伊乃赤鬼【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "井伊直政赤鬼名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00630_01": {
+      "character_name": "酒井忠次",
+      "source": "curated_table_compat",
+      "note": "酒井忠次捞虾舞及西三河旗头主题。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03043_01",
+              "skill_name": "捞虾舞",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "酒井忠次捞虾舞及西三河旗头主题。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_08039_01",
+              "skill_name": "西三河乃旗头",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "酒井忠次捞虾舞及西三河旗头主题。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00917_01": {
+      "character_name": "宇喜多直家",
+      "source": "curated_table_compat",
+      "note": "宇喜多直家谋杀主题；仅为本服人物语义匹配。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03047_01",
+              "skill_name": "主君一杀",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "宇喜多直家谋杀主题；仅为本服人物语义匹配。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_08046_01",
+              "skill_name": "谋杀",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "宇喜多直家谋杀主题；仅为本服人物语义匹配。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00388_01": {
+      "character_name": "内藤昌丰",
+      "source": "curated_table_compat",
+      "note": "内藤昌丰副将主题；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03096_01",
+              "skill_name": "真乃副将【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "内藤昌丰副将主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03885_01",
+              "skill_name": "真乃副将【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "内藤昌丰副将主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00389_01": {
+      "character_name": "马场信房",
+      "source": "curated_table_compat",
+      "note": "马场美浓名号直接对应；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_06015_01",
+              "skill_name": "不死身乃马场美浓",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "马场美浓名号直接对应；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00387_01": {
+      "character_name": "饭富虎昌",
+      "source": "curated_table_compat",
+      "note": "饭富虎昌赤备主题；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03689_01",
+              "skill_name": "饭富赤备",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "饭富虎昌赤备主题；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01192_01": {
+      "character_name": "岛津贵久",
+      "source": "curated_table_compat",
+      "note": "岛津贵久岛津英主主题；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_06018_01",
+              "skill_name": "岛津乃英主",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "岛津贵久岛津英主主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00778_01": {
+      "character_name": "小野阿通",
+      "source": "curated_table_compat",
+      "note": "阿通流技能名直接对应小野阿通。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03097_01",
+              "skill_name": "阿通流",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "阿通流技能名直接对应小野阿通。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00171_01": {
+      "character_name": "上泉信纲",
+      "source": "curated_table_compat",
+      "note": "上泉信纲新阴流主题；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "guaranteed",
+          "pool": [
+            {
+              "skill_id": "skill1_03089_01",
+              "skill_name": "新阴流",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "上泉信纲新阴流主题；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01475_01": {
+      "character_name": "柳生十兵卫",
+      "source": "curated_table_compat",
+      "note": "柳生剑术无刀取主题；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03409_01",
+              "skill_name": "无刀取‧花车",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "柳生剑术无刀取主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00868_01": {
+      "character_name": "杂贺孙市",
+      "source": "curated_table_compat",
+      "note": "杂贺孙市铁炮及杂贺领袖弹雨主题。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03010_01",
+              "skill_name": "组击铁炮",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "杂贺孙市铁炮及杂贺领袖弹雨主题。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03685_01",
+              "skill_name": "杂贺领袖乃弹雨",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "杂贺孙市铁炮及杂贺领袖弹雨主题。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00481_01": {
+      "character_name": "今川寿桂尼",
+      "source": "curated_table_compat",
+      "note": "今川寿桂尼尼御台主题；不从截图推断本版本必出。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_06163_01",
+              "skill_name": "尼御台【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "今川寿桂尼尼御台主题；不从截图推断本版本必出。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00451_01": {
+      "character_name": "稻叶一铁",
+      "source": "curated_table_compat",
+      "note": "顽固一铁技能名直接对应稻叶一铁。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_06002_01",
+              "skill_name": "顽固一铁",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "顽固一铁技能名直接对应稻叶一铁。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00404_01": {
+      "character_name": "真田幸隆",
+      "source": "curated_table_compat",
+      "note": "真田家表里比兴家族谋略主题，非幸隆原版归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_08433_01",
+              "skill_name": "表里比兴",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "真田家表里比兴家族谋略主题，非幸隆原版归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00280_01": {
+      "character_name": "柿崎景家",
+      "source": "curated_table_compat",
+      "note": "上杉家谦信一途家臣主题，非柿崎原版归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03037_01",
+              "skill_name": "谦信一途【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "上杉家谦信一途家臣主题，非柿崎原版归属证明。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03886_01",
+              "skill_name": "谦信一途【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "上杉家谦信一途家臣主题，非柿崎原版归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01036_01": {
+      "character_name": "村上武吉",
+      "source": "curated_table_compat",
+      "note": "村上水军与淡路水军兵种主题，非原版专属归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03698_01",
+              "skill_name": "淡路水军",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "村上水军与淡路水军兵种主题，非原版专属归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00636_01": {
+      "character_name": "本多平八郎 忠胜",
+      "source": "curated_table_compat",
+      "note": "本多平八郎忠胜东国无双名号；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_09012_01",
+              "skill_name": "东国无双",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "本多平八郎忠胜东国无双名号；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00377_01": {
+      "character_name": "望月千代女",
+      "source": "curated_table_compat",
+      "note": "望月千代女忍法阳炎忍者主题；原取得版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_06053_01",
+              "skill_name": "忍法阳炎",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "望月千代女忍法阳炎忍者主题；原取得版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00257_01": {
+      "character_name": "风魔小太郎",
+      "source": "curated_table_compat",
+      "note": "风魔小太郎乱波忍者主题；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_08020_01",
+              "skill_name": "乱波",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "风魔小太郎乱波忍者主题；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_08045_01",
+              "skill_name": "乱破",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "风魔小太郎乱波忍者主题；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00465_01": {
+      "character_name": "明智左马介",
+      "source": "curated_table_compat",
+      "note": "明智左马介幻魔杀阵及鬼刃主题；原版本待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03076_01",
+              "skill_name": "幻魔杀阵‧暴",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "明智左马介幻魔杀阵及鬼刃主题；原版本待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03461_01",
+              "skill_name": "鬼刃旋风",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "明智左马介幻魔杀阵及鬼刃主题；原版本待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01039_01": {
+      "character_name": "长宗我部元亲",
+      "source": "curated_table_compat",
+      "note": "长宗我部元亲土佐出来人名号；原槽位待考据。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_03054_01",
+              "skill_name": "土佐乃出来人【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "长宗我部元亲土佐出来人名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03882_01",
+              "skill_name": "土佐乃出来人【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "长宗我部元亲土佐出来人名号；原槽位待考据。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_01044_01": {
+      "character_name": "长宗我部国亲",
+      "source": "curated_table_compat",
+      "note": "长宗我部家土佐主题；非国亲原版专属归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03054_01",
+              "skill_name": "土佐乃出来人【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "长宗我部家土佐主题；非国亲原版专属归属证明。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_03882_01",
+              "skill_name": "土佐乃出来人【贰】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "长宗我部家土佐主题；非国亲原版专属归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00665_01": {
+      "character_name": "本多正信",
+      "source": "curated_table_compat",
+      "note": "本多正信谋略角色与鬼谋语义匹配；非原归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_08021_01",
+              "skill_name": "鬼谋",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "本多正信谋略角色与鬼谋语义匹配；非原归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00319_01": {
+      "character_name": "前田松",
+      "source": "curated_table_compat",
+      "note": "前田松贤妻角色主题；本服考据归属待验证。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_06065_01",
+              "skill_name": "贤妻乃务【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "前田松贤妻角色主题；本服考据归属待验证。已有兼容skillplate，非原版牌。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00609_01": {
+      "character_name": "山内千代",
+      "source": "curated_table_compat",
+      "note": "山内千代贤妻角色主题；本服考据归属待验证。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_06065_01",
+              "skill_name": "贤妻乃务【壹】",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "山内千代贤妻角色主题；本服考据归属待验证。已有兼容skillplate，非原版牌。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00698_01": {
+      "character_name": "小谷之御邑",
+      "source": "curated_table_compat",
+      "note": "小谷之御邑与小谷弁财天名称主题匹配。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "guaranteed",
+          "pool": [
+            {
+              "skill_id": "skill1_07090_01",
+              "skill_name": "小谷弁财天 淑",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "小谷之御邑与小谷弁财天名称主题匹配。名牌资源待补；本任务不修改资源。"
+            },
+            {
+              "skill_id": "skill1_08446_01",
+              "skill_name": "小谷弁财天 丽",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "小谷之御邑与小谷弁财天名称主题匹配。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00513_01": {
+      "character_name": "井伊直虎",
+      "source": "curated_table_compat",
+      "note": "井伊直虎女领主与女性限定女杰主题，已有兼容名牌。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g2": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_02004_01",
+              "skill_name": "女杰",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "井伊直虎女领主与女性限定女杰主题，已有兼容名牌。已有兼容skillplate，非原版牌。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00059_01": {
+      "character_name": "最上义姬",
+      "source": "curated_table_compat",
+      "note": "最上义姬姊乃叱正家族角色主题；原归属待验证。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_08048_01",
+              "skill_name": "姊乃叱正",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "最上义姬姊乃叱正家族角色主题；原归属待验证。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00455_01": {
+      "character_name": "细川伽罗奢",
+      "source": "curated_table_compat",
+      "note": "细川伽罗奢十字架祈祷主题；原归属待验证。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g6": {
+          "mode": "chance",
+          "chance": 0.5,
+          "pool": [
+            {
+              "skill_id": "skill1_06013_01",
+              "skill_name": "十字架乃祈祷",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "细川伽罗奢十字架祈祷主题；原归属待验证。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    },
+    "chara1_00450_01": {
+      "character_name": "斋藤龙兴",
+      "source": "curated_table_compat",
+      "note": "黑魂池斋藤龙兴沿用斋藤家蝮主题；非龙兴原版专属归属证明。原服初始取得、槽位和概率待验证；本配置为可扩充的本服考据配置。",
+      "slots": {
+        "g4": {
+          "mode": "chance",
+          "chance": 0.35,
+          "pool": [
+            {
+              "skill_id": "skill1_03030_01",
+              "skill_name": "蝮乃毒牙",
+              "weight": 1,
+              "source": "curated_table_compat",
+              "note": "黑魂池斋藤龙兴沿用斋藤家蝮主题；非龙兴原版专属归属证明。名牌资源待补；本任务不修改资源。"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
