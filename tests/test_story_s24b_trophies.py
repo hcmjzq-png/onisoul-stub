@@ -287,7 +287,9 @@ class StoryS24BProductionTrophiesTest(unittest.TestCase):
         self.assertEqual(episode_facts(player, 1, 1), [])
         row = self.catalog.load("politicMission")["po_mission_00304"]
         self.assertFalse(mission_completed(player, {"po_mission_00304": row}, {}, "po_mission_00304"))
-        self.assertNotIn(KEY, player)
+        area_facts = area_clear_facts(player)
+        self.assertEqual(len({fact["runId"] for fact in area_facts}), 30)
+        self.assertEqual({(fact["quest"], fact["chapter"], fact["area"]) for fact in area_facts}, {(1, 1, 1)})
         # Delayed receipt uses current lock/absolute inventory, never old progress.
         self.assertEqual(self.claim(1)["progress"][CATEGORY]["status"], "lock")
         self.assertEqual(len(claims), 6)
