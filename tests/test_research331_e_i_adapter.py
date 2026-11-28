@@ -1,7 +1,7 @@
 """Run I's real adapter against a disposable durable SQL contract database.
 
-SQLite's BEGIN IMMEDIATE serializes writers. Removing FOR UPDATE is dialect
-translation, NOT a test of InnoDB's row locks/deadlocks. See verify_i_adapter.py.
+SQLite's BEGIN IMMEDIATE serializes transactions. SQL dialect translation does
+not test InnoDB's row locks/deadlocks. See verify_i_adapter.py.
 """
 import json
 import http.client
@@ -43,15 +43,24 @@ class _SqlConnection:
         return False
 
     def execute(self, sql, params=()):
+        if sql in ("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+                   "START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY"):
+            # __init__ already opened the SQLite transaction for this fixture.
+            return
         if sql.startswith("UPDATE players"):
             self.updates += 1
             if self.owner.fail_update == self.updates:
                 raise RuntimeError("injected SQL update failure")
-        self.result = self.con.execute(sql.replace(" FOR UPDATE", "").replace("%s", "?"), params)
+        statement = sql.replace(" FOR UPDATE", "").replace("%s", "?").replace(
+            "ON DUPLICATE KEY UPDATE revision = revision", "ON CONFLICT(namespace, record_key) DO NOTHING")
+        self.result = self.con.execute(statement, params)
 
     def fetchone(self):
         row = self.result.fetchone()
         return dict(row) if row is not None else None
+
+    def fetchall(self):
+        return [dict(row) for row in self.result.fetchall()]
 
     def commit(self):
         if self.owner.fail_commit:
@@ -75,7 +84,11 @@ class Research331EIAdapterTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path = str(Path(self.temp.name) / "isolated.sqlite")
         with closing(sqlite3.connect(self.path)) as con:
-            con.execute("CREATE TABLE players (player_id TEXT PRIMARY KEY, state_json TEXT, updated_at REAL)")
+            con.execute("CREATE TABLE players (player_id TEXT PRIMARY KEY, state_json TEXT, updated_at REAL, "
+                        "username_key BLOB GENERATED ALWAYS AS "
+                        "(CAST(NULLIF(json_extract(state_json, '$.entity.username'), '') AS BLOB)) STORED UNIQUE)")
+            con.execute("CREATE TABLE shared_records (namespace TEXT NOT NULL, record_key TEXT NOT NULL, "
+                        "state_json TEXT, revision INTEGER, updated_at REAL, PRIMARY KEY (namespace, record_key))")
         self.fail_update, self.fail_commit = None, False
         self.connector = patch.object(db, "_connect", side_effect=lambda **kw: _SqlConnection(self))
         self.connector.start()
@@ -141,7 +154,8 @@ class Research331EIAdapterTest(unittest.TestCase):
         constructor.assert_called_once_with(self.service, atomic_players=state.atomic_players)
         for api in ("friend/sendFriendOffer", "friend/feedbackFriendOffer", "friend/getFriends",
                     "friend/dissolutionFriend", "friend/updateFriendData", "common/periodicInquiry",
-                    "inbox/getParcels", "inbox/resolveParcels"):
+                    "inbox/getParcels", "inbox/resolveParcels", "mailbox/getMailHeaders", "mailbox/getMailBody",
+                    "mailbox/sendMails", "mailbox/deleteMails"):
             self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders", api)
         server = http_server.serve("127.0.0.1", 0, registry)
         worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -161,11 +175,12 @@ class Research331EIAdapterTest(unittest.TestCase):
 
         try:
             with patch.object(http_server.sessions, "resolve", side_effect=lambda token:
-                              {"playerId": token} if token in {"a", "b", "new"} else None):
+                              {"playerId": token} if token in {"a", "b", "c", "new"} else None):
                 before = state.load("new")
                 poll = post("common/periodicInquiry", "new")
                 self.assertNotIn("errorReason", poll)
                 self.assertNotIn("friendOffer", poll)
+                self.assertNotIn("unreadMail", poll)
                 self.assertEqual(poll["gmMessage"], "")
                 self.assertEqual(state.load("new"), before)
                 self.assertTrue(post("friend/sendFriendOffer", "a", friendPlayerId="b")["result"])
@@ -178,6 +193,20 @@ class Research331EIAdapterTest(unittest.TestCase):
                 self.assertFalse(post("friend/dissolutionFriend", "a", friendPlayerId="b")["result"])
                 self.assertEqual(post("friend/updateFriendData", "b")["count"]["ok"], 0.)
                 self.assertFalse(post("admin/inbox/present", "a")["succeeded"])
+                message = {"to": ["b", "missing", "@onisoul-mail-op:" + "a" * 32],
+                           "subject": "私信", "body": "完整正文"}
+                first = post("mailbox/sendMails", "a", **message)
+                self.assertEqual(first["failed"], {"missing": "找不到该角色"})
+                self.assertEqual(post("mailbox/sendMails", "a", **message)["failed"], first["failed"])
+                self.assertEqual(post("common/periodicInquiry", "b")["unreadMail"], 1.)
+                headers = post("mailbox/getMailHeaders", "b", status="unread", start=0, end=-1)
+                self.assertEqual(headers["totalCount"], 1.)
+                ident = next(iter(headers["mailHeaders"]))
+                self.assertFalse(post("mailbox/getMailBody", "c", status="inbox", mailId=ident)["succeeded"])
+                self.assertTrue(post("mailbox/deleteMails", "a", status="sent", mailIds=[ident])["succeeded"])
+                self.assertEqual(post("mailbox/getMailBody", "b", status="inbox", mailId=ident)["body"], "完整正文")
+                self.assertEqual(post("common/periodicInquiry", "b")["unreadMail"], 0.)
+                self.assertEqual(post("inbox/getParcels", "b", start=0, end=-1)["totalCount"], 0.)
         finally:
             server.shutdown()
             server.server_close()
