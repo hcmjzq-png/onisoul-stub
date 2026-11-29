@@ -33,13 +33,15 @@ class InventoryDebugTests(unittest.TestCase):
         self.addCleanup(tx.stop)
 
     @contextmanager
-    def atomic(self, *, player_ids, shared_keys):
-        self.assertEqual(player_ids, (self.player_id,))
+    def atomic(self, *, shared_keys, player_ids=()):
+        self.assertIn(player_ids, ((), (self.player_id,)))
         self.assertEqual(shared_keys, (self.key,))
-        unit = SimpleNamespace(players={self.player_id: deepcopy(self.player)},
+        unit = SimpleNamespace(players={pid: deepcopy(self.player) for pid in player_ids},
                                records={self.key: deepcopy(self.record)})
         yield unit
-        self.player, self.record = unit.players[self.player_id], unit.records[self.key]
+        if player_ids:
+            self.player = unit.players[self.player_id]
+        self.record = unit.records[self.key]
 
     @contextmanager
     def routes(self):
@@ -152,6 +154,30 @@ class InventoryDebugTests(unittest.TestCase):
             self.service.restore(self.player_id)
         self.assertEqual(self.player, before)
         self.assertTrue(self.record["active"])
+
+    def test_keep_after_balance_changed_allows_a_different_grant_and_preserves_inventory(self):
+        black_soul = "item11_0001601"
+        self.player["souls"]["black"] = 0
+        self.service.apply(self.player_id, {black_soul: 10000})
+        self.player["souls"]["black"] = 50000
+        before = deepcopy(self.player)
+
+        with self.assertRaisesRegex(ValueError, "已经使用或数量发生变化"):
+            self.service.restore(self.player_id)
+        revision = self.record["_revision"]
+        with self.assertRaisesRegex(ValueError, "本次补发记录已变化"):
+            self.service.keep(self.player_id, revision + 1)
+        self.assertTrue(self.record["active"])
+        self.service.keep(self.player_id, revision)
+        self.assertEqual(self.player, before)
+        self.assertFalse(self.record["active"])
+
+        with self.routes() as registry:
+            _, ack = registry.dispatch(API, {"ids": {self.item: 1}}, {"playerId": self.player_id})
+        self.assertIs(ack["succeeded"], True)
+        self.assertEqual(self.player["items"][self.item], 1)
+        self.service.restore(self.player_id)
+        self.assertEqual(self.player, before)
 
     def test_authorization_limits_original_wrapper_to_local_authenticated_session(self):
         session = {"playerId": self.player_id}

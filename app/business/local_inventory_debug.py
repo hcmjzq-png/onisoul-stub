@@ -109,6 +109,14 @@ class LocalInventoryDebug(ItemDelivery):
                     box[field] = change["before"]
             unit.records[key] = {"_revision": record["_revision"], "active": False}
 
+    def keep(self, player_id: str, revision: int) -> None:
+        key = (NAMESPACE, player_id)
+        with state.atomic(shared_keys=(key,)) as unit:
+            record = unit.records[key]
+            if not record or not record.get("active") or record["_revision"] != revision:
+                raise ValueError("本次补发记录已变化，请核对当前记录。")
+            record["active"] = False
+
     def request(self, params: dict, session: dict | None) -> dict:
         player_id = self.service._player_id(session)
         if not enabled() or not player_id:
