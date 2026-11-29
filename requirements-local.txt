@@ -1,3 +1,4 @@
 # 本机 MySQL 8 caching_sha2_password 首次 TCP 认证需要 RSA。
 -r requirements.txt
+-r requirements-character-assets.txt
 pymysql[rsa]>=1.1.0

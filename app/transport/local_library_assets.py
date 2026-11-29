@@ -2,12 +2,26 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import json
 import math
 from pathlib import Path
 import re
 
 from app import environment
+
+_CHARACTER_BUNDLE = re.compile(r"(?:chara|cch)/[0-9a-f]{32}\.unity3d")
+
+
+@lru_cache(maxsize=8)
+def _character_publication(path: Path, mtime_ns: int, size: int, inode: int, ctime_ns: int) -> frozenset[str] | None:
+    try:
+        bundles = json.loads(path.read_text(encoding="utf-8-sig"))["bundles"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(bundles, (dict, list)):
+        return None
+    return frozenset(name for name in bundles if isinstance(name, str) and _CHARACTER_BUNDLE.fullmatch(name))
 
 
 def require_local() -> None:
@@ -55,7 +69,20 @@ class LibraryOverlay:
         if (len(parts) == 6 and parts[:3] == ["client", "pc", "jp"]
                 and parts[3] in {"assets", "assets2"}):
             relative = "/".join(parts[4:])
-            if relative in self.published:
+            published = self.published
+            # Artwork can be installed into the active release independently
+            # of its table/root revision, including after a fallback was served.
+            if _CHARACTER_BUNDLE.fullmatch(relative):
+                manifest = self.directory / "active.json"
+                try:
+                    stat = manifest.stat()
+                    current = _character_publication(
+                        manifest, stat.st_mtime_ns, stat.st_size, stat.st_ino, stat.st_ctime_ns)
+                    if current is not None:
+                        published = current
+                except OSError:
+                    pass
+            if relative in published:
                 return relative
         return None
 

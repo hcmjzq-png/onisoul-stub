@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from typing import TYPE_CHECKING
 
 from app import paths, environment
+from app.transport.dynamic_character_assets import DynamicCharacterAssets, is_character_bundle
 
 if TYPE_CHECKING:
     from app.transport.local_library_assets import LibraryOverlay
@@ -94,6 +95,7 @@ class StaticFiles:
         self.local_patrol_assets = local_patrol_assets
         self.reward_icon_fallback_dir = Path(reward_icon_fallback_dir).resolve() if reward_icon_fallback_dir is not None else None
         self.reward_icon_policy_path = Path(reward_icon_policy_path).resolve() if reward_icon_policy_path is not None else None
+        self.dynamic_characters = DynamicCharacterAssets(self)
 
     @staticmethod
     def _under(root: Path, relative: Path) -> Path | None:
@@ -157,6 +159,21 @@ class StaticFiles:
                 return resource
         return None
 
+    def _library_bundle(self, parts: list[str], cache_control: str) -> tuple[bool, StaticResource | None]:
+        if self.library_overlay is not None:
+            relative = self.library_overlay.relative(parts)
+            if relative is not None:
+                return True, self._file(self.library_overlay.directory, Path(relative), cache_control=cache_control)
+        return False, None
+
+    def character_source(self, kind: str, filename: str) -> tuple[Path | None, Path | None]:
+        """Return the effective and underlying source paths without invoking any fallback."""
+        parts = ["client", "pc", "jp", "assets", kind, filename]
+        _, overlay = self._library_bundle(parts, NO_STORE)
+        base = self._bundle(parts)
+        effective = overlay or base
+        return effective.path if effective else None, base.path if base else None
+
     def resolve(self, target: str) -> StaticResource | None:
         """Resolve a GET target to a configured file.
 
@@ -169,11 +186,12 @@ class StaticFiles:
         parts = _safe_parts(path)
         versioned = any(parse_qs(parsed.query).get(key, [""])[0] for key in ("r", "rootRevision"))
         overlay_cache = OVERLAY_CACHE if versioned else NO_STORE
-        if self.library_overlay is not None:
-            relative = self.library_overlay.relative(parts)
-            if relative is not None:
-                resource = self._file(self.library_overlay.directory, Path(relative), cache_control=overlay_cache)
-                return replace(resource, cache_key=target) if resource is not None else None
+        character_bundle = is_character_bundle(parts)
+        published, resource = self._library_bundle(parts, overlay_cache)
+        if resource is not None:
+            return replace(resource, cache_key=target)
+        if published and not character_bundle:
+            return None
         if self.local_patrol_assets:
             from app.transport.patrol_assets import resolve as resolve_patrol
             patrol = resolve_patrol(self, parts, asset_cache=overlay_cache)
@@ -204,6 +222,8 @@ class StaticFiles:
 
         if parts[:3] == ["client", "pc", "jp"]:
             resource = self._bundle(parts)
+            if resource is None and character_bundle and environment.identity().get("environment") == "local-test":
+                resource = self.dynamic_characters.resolve(parts[4], parts[5])
             if resource is None:
                 from app.transport.reward_icon_fallback import resolve as reward_icon
                 resource = reward_icon(self, parts)
