@@ -15,6 +15,7 @@ from app.business.local_character_debug import register as register_local_charac
 from app.business.local_equip_debug import register as register_local_equip_debug
 from app.business.local_inventory_debug import register as register_local_inventory_debug
 from app.business.local_lottery import register as register_local_lottery
+from app.business.local_player_tools import register as register_local_player_tools
 from app.business.local_production_debug import register as register_local_production_debug
 from app.business.local_quest_menu import register_closed_mode_open_quest
 from app.business.local_raid_debug import register as register_local_raid_debug
@@ -79,6 +80,7 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     register_local_production_debug(registry, gameplay)
     register_local_raid_debug(registry, gameplay)
     register_local_state_debug(registry, gameplay, social)
+    register_local_player_tools(registry, gameplay, social)
     register_local_turf_campaign(registry, gameplay)
     registry.register_contract_defaults()
     if library_overlay is not None:

@@ -179,7 +179,7 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
                         bg=background, anchor="w", justify="left")
 
     label(panel, {"text": "恶鬼出战"}, 19).grid(row=0, columnspan=3, sticky="w")
-    label(panel, {"text": f"本地测试服   ·   Lv.1 {backend.name}   ·   出战消耗 {scenario.definition['costBp']} 点"},
+    label(panel, {"text": f"本地测试服   ·   1 级 {backend.name}   ·   出战消耗 {scenario.definition['costBp']} 点"},
           color="#a8c0d2").grid(row=1, columnspan=3, sticky="w", pady=(2, 15))
     data = tk.Frame(panel, background="#1c2a39", padx=14, pady=10)
     data.grid(row=3, columnspan=3, sticky="ew", pady=(14, 10))
@@ -239,7 +239,7 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
                 last = scenario.result(feeds[-1])
             elif active:
                 status.set("等待出战")
-                instruction.set("重新打开「恶鬼罗刹」，选择出战。若游戏仍显示旧点数，右键页头选 Reload。")
+                instruction.set("重新打开「恶鬼罗刹」，选择出战。数字没变时，在游戏页头右键重新载入。")
                 last = record.get("previous")
             else:
                 status.set("待准备")
@@ -261,7 +261,7 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
     def change(action):
         try:
             action(current_id())
-            feedback.set("")
+            feedback.set("操作已完成。回主城重新打开恶鬼罗刹查看。")
         except Exception as exc:
             feedback.set(str(exc))
         refresh()
@@ -281,6 +281,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from .local_state_panel import state_panel
         from .local_test_workbench import workbench
         from .local_native_panel import native_panel
+        from .local_player_panel import friendly_error, home_panel
     else:
         from local_equip_panel import card_panel
         from local_inventory_panel import inventory_panel
@@ -289,10 +290,11 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from local_state_panel import state_panel
         from local_test_workbench import workbench
         from local_native_panel import native_panel
+        from local_player_panel import friendly_error, home_panel
 
     root.title("鬼武者魂 · 本地测试工具")
-    root.geometry("660x540")
-    root.minsize(600, 500)
+    root.geometry("940x640")
+    root.minsize(900, 605)
     root.configure(background="#111b28", padx=14, pady=12)
     style = ttk.Style(root)
     style.configure("TButton", font=("Microsoft YaHei UI", 10))
@@ -308,10 +310,11 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tk.Label(root, textvariable=error, fg="#ffc895", bg="#111b28").pack(side="bottom", anchor="w")
     pages = ttk.Notebook(root)
     pages.pack(fill="both", expand=True)
-    work, individual, native = ttk.Frame(pages), ttk.Frame(pages), ttk.Frame(pages)
-    pages.add(work, text="测试工作台")
-    pages.add(individual, text="单项工具")
-    pages.add(native, text="客户端 F8")
+    home, work, individual, native = (ttk.Frame(pages) for _ in range(4))
+    pages.add(home, text="首页 · 常用操作")
+    pages.add(individual, text="细项工具")
+    pages.add(work, text="整轮玩法测试")
+    pages.add(native, text="游戏内工具与按键")
     tabs = ttk.Notebook(individual)
     tabs.pack(fill="both", expand=True)
     raid_tab, inventory_tab, quest_tab, production_tab, equip_tab, character_tab, state_tab = (
@@ -322,13 +325,18 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     tabs.add(production_tab, text="生产计时")
     tabs.add(equip_tab, text="装备生成")
     tabs.add(character_tab, text="武将生成")
-    tabs.add(state_tab, text="更多调试")
+    tabs.add(state_tab, text="存档细项")
     ids = []
 
     def current_id():
         index = role.current()
         return ids[index] if 0 <= index < len(ids) else None
 
+    def open_story():
+        tabs.select(quest_tab)
+        pages.select(individual)
+
+    refresh_home = home_panel(home, backend, current_id, open_story)
     refresh_workbench = workbench(work, backend, current_id)
     refresh_native = native_panel(native, backend, current_id)
     panels = (raid_panel(raid_tab, backend, current_id), inventory_panel(inventory_tab, backend, current_id),
@@ -339,6 +347,9 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
               state_panel(state_tab, backend, current_id))
 
     def refresh(_=None):
+        if pages.select() == str(home):
+            refresh_home()
+            return
         if pages.select() == str(work):
             refresh_workbench()
             return
@@ -365,7 +376,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
             error.set("")
             refresh()
         except Exception as exc:
-            error.set(str(exc))
+            error.set(friendly_error(exc))
 
     def poll():
         try:

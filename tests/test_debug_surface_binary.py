@@ -30,8 +30,8 @@ class DebugSurfaceBinaryTest(unittest.TestCase):
             for rid, owner, row in model.iter_method_rows():
                 if (owner, str(row.Name)) in {("ClockTimer", "OnGUI"), ("BattleEnvironment", "Start")}:
                     body = model.body_for_rid(rid)
-                    self.assertTrue(any(target and target.owner == "OniDebugSurface"
-                                        for target in (model.instruction_target(i) for i in body.body.instructions[:2])))
+                    self.assertEqual(sum(bool(target and target.owner == "OniDebugSurface" and target.name in {"Install", "BeforeBattle"})
+                                         for target in (model.instruction_target(i) for i in body.body.instructions)), 1)
                     found.add(owner)
                 if owner in {"DebugMakeEquipMenu", "DebugFindItemInfoMenu", "DebugMakeCharacterMenu"} and str(row.Name) == "OnGUI":
                     body = model.body_for_rid(rid)

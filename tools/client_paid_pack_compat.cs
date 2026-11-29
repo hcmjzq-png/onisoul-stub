@@ -41,18 +41,23 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private Hashtable dailyData;
     private string originalToken;
-    private string giantStatus = "Join the test event first.";
+    private string giantStatus = "请先报名参加巨恶测试场。";
     private double dedication;
     private double power;
     private double rankingScore;
     private Hashtable lastDonation;
-    private string range = "rangeA";
-    private string message = "Refresh the server price before buying.";
+    private int packPrice;
+    private string packName = "";
+    private string packFeedback;
+    private string message = "先查看当前卡包和单抽价格。";
     private Hashtable lastPurchase;
     private Component input;
     private FieldInfo inputField;
     private bool heldInput;
     private bool previousInput;
+    private MethodInfo debugPanelCheck;
+    private bool resolvedPanelCheck;
+    private string sentApi;
     private Rect window = new Rect(620, 40, 580, 310);
 
     public static void Install()
@@ -80,8 +85,34 @@ public class OniPaidPackCompat : MonoBehaviour
         object owner = debug.GetField("instance", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
         return owner != null && (bool)debug.GetField("authorized", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
     }
+    public static void CloseForPlayerTools()
+    {
+        if (instance == null) return;
+        instance.visible = false;
+        instance.ReleaseInput();
+    }
+
+    private void ReleaseInput()
+    {
+        if (heldInput && input != null) inputField.SetValue(input, previousInput);
+        heldInput = false;
+    }
+
+    private static bool Town()
+    {
+        Component scene = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;
+        return scene != null && Convert.ToString(scene.GetType().GetProperty("SceneName").GetValue(scene, null)) == "politic";
+    }
+
     private void Update()
     {
+        if (!resolvedPanelCheck)
+        {
+            debugPanelCheck = Type("OniDebugSurface").GetMethod("PlayerPanelOpen");
+            resolvedPanelCheck = true;
+        }
+        if (debugPanelCheck != null && (bool)debugPanelCheck.Invoke(null, null)) { CloseForPlayerTools(); return; }
+        bool packKey = Input.GetKeyDown(KeyCode.F9) && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) && Town();
         if (Allowed() && Input.GetKeyDown(KeyCode.F6))
         {
             Component changer = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;
@@ -101,10 +132,15 @@ public class OniPaidPackCompat : MonoBehaviour
                 Send(travelRequest.ContainsKey("buildingId")?"politic/errantry/send3":"politic/errantry/receive3",travelRequest,false);
             else if (!busy) for (int i=0;i<6;i++) if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) TravelSubmit(i);
         }
-        if (Input.GetKeyDown(KeyCode.F9) || Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
+        if (packKey || Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
         { travel = daily = false; window = new Rect(620, 40, 580, 310); }
         if (!Allowed()) visible = false;
-        else if (Input.GetKeyDown(KeyCode.F9)) { visible = national || gigantic || cog || !visible; national = gigantic = cog = false; }
+        else if (packKey)
+        {
+            visible = national || gigantic || cog || !visible;
+            national = gigantic = cog = false;
+            if (visible && !busy) { lastPurchase = null; packFeedback = null; RefreshPack(); }
+        }
         else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F12)) { visible = !cog || !visible; cog = true; national = gigantic = false; }
@@ -126,8 +162,7 @@ public class OniPaidPackCompat : MonoBehaviour
         }
         if (!visible)
         {
-            if (heldInput && input != null) inputField.SetValue(input, previousInput);
-            heldInput = false; return;
+            ReleaseInput(); return;
         }
         if (input == null)
         {
@@ -140,13 +175,19 @@ public class OniPaidPackCompat : MonoBehaviour
             inputField.SetValue(input, true);
         }
     }
-    private int Price() { return range == "rangeA" ? 25 : range == "rangeB" ? 35 : 50; }
+    private void RefreshPack()
+    {
+        packPrice = 0;
+        Hashtable args = new Hashtable();
+        args["action"] = "packStatus";
+        Send("debug/localPlayerTools", args, false);
+    }
     private void OnGUI()
     {
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, daily ? "Daily Missions" : "Local | F9 pack / F10 nation / F11 gigantic / F12 Cog");
+        window = GUI.Window(7909, window, Draw, daily ? "每日任务" : "本地工具 · F9 卡包 · F10 国力 · F11 巨恶 · F12 登录测试");
         GUI.depth = prior;
     }
     private void Draw(int id)
@@ -156,24 +197,24 @@ public class OniPaidPackCompat : MonoBehaviour
         if (cog) { DrawCog(); return; }
         if (gigantic) { DrawGigantic(); return; }
         if (national) { DrawNation(); return; }
-        GUILayout.Label("Local test pool pack10001 / one character / no real payment");
-        GUILayout.Label("Original table prices; one purchase per range is local test policy.");
-        GUILayout.Label("Current range: " + range + "   Price: " + Price());
+        GUILayout.Label(String.IsNullOrEmpty(packName) ? "卡包还没开启。请关掉此窗，按 F8 开启经典卡包。" : packName);
+        GUILayout.Label("每次用测试小判抽一张武将。抽到后重新打开编成查看。");
         GUI.enabled = !busy;
-        if (GUILayout.Button("Refresh server price")) Send("politic/boosterPack/getRemains", new Hashtable(), false);
-        if (GUILayout.Button("Buy one test pack (" + Price() + ")"))
+        if (GUILayout.Button("刷新卡包和价格")) RefreshPack();
+        GUI.enabled = !busy && !String.IsNullOrEmpty(packName) && packPrice > 0;
+        if (GUILayout.Button(packPrice > 0 ? "单抽一张（" + packPrice + " 小判）" : "单抽一张"))
         {
             lastPurchase = new Hashtable();
             lastPurchase["boosterPackId"] = "pack10001";
             lastPurchase["quantity"] = 1;
-            lastPurchase["cost"] = Price();
+            lastPurchase["cost"] = packPrice;
             lastPurchase["operationId"] = Guid.NewGuid().ToString("N");
             Send("politic/boosterPack/buy", lastPurchase, true);
         }
         GUI.enabled = !busy && lastPurchase != null;
-        if (GUILayout.Button("Retry same purchase (same intent ID)")) Send("politic/boosterPack/buy", lastPurchase, true);
+        if (GUILayout.Button("重试上一次抽卡（不会重复扣费）")) Send("politic/boosterPack/buy", lastPurchase, true);
         GUI.enabled = true;
-        if (GUILayout.Button("Close")) visible = false;
+        if (GUILayout.Button("关闭（F9）")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0, 0, window.width, 20));
     }
@@ -191,25 +232,25 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void DrawDaily()
     {
-        GUILayout.Label("Daily missions | local rules | 1-4 claim, 5-6 exchange, R refresh, Esc town");
+        GUILayout.Label("每日任务 · 1–4 领奖 · 5–6 换药 · R 刷新 · Esc 返回主城");
         if (dailyData != null)
         {
-            GUILayout.Label("Active points: " + dailyData["point"] + " | Reset 00:00 UTC+8");
+            GUILayout.Label("活跃点数 " + dailyData["point"] + " · 北京时间每天零点刷新");
             Hashtable missions = dailyData["mission"] as Hashtable;
             string[] ids = { "daily_mission_9", "daily_mission_21", "daily_mission_28", "daily_mission_41" };
-            string[] names = { "Draw a soul lottery", "Finish an ordinary PVP battle", "Buy a building draft", "Harvest forestry / farm / refinery" };
+            string[] names = { "抽一次鬼签", "完成一场普通合战", "买一张建筑图纸", "收获林业、田地或炼铁产物" };
             for (int i = 0; i < ids.Length; i++)
             {
                 Hashtable row = missions[ids[i]] as Hashtable;
-                GUILayout.Label(names[i] + "   " + row["curCount"] + " / " + row["totalCount"] + "   +" + row["getPoint"]);
+                if (row != null) GUILayout.Label(names[i] + "   " + row["curCount"] + " / " + row["totalCount"] + "   +" + row["getPoint"]);
             }
             DrawDailyRewards("reward", "getDailyMissionReward", false);
             DrawDailyRewards("exchange", "exchangeDailyMissionItem", true);
         }
         GUI.enabled = !busy;
-        if (GUILayout.Button("Refresh progress from server")) Send("dailymission/getDailyMission", new Hashtable(), false);
+        if (GUILayout.Button("刷新任务进度")) Send("dailymission/getDailyMission", new Hashtable(), false);
         GUI.enabled = true;
-        if (GUILayout.Button("Return to town"))
+        if (GUILayout.Button("返回主城"))
         {
             daily = visible = false;
             window = new Rect(620, 40, 580, 310);
@@ -226,11 +267,11 @@ public class OniPaidPackCompat : MonoBehaviour
             bool claimed = Convert.ToBoolean(row["state"]);
             GUI.enabled = !busy && !claimed && Convert.ToDouble(dailyData["point"]) >= Convert.ToDouble(row["point"]);
             string item = Convert.ToString(row["itemId"]);
-            string name = item == "item11_0000101" ? "Gold" : item == "item11_0000201" ? "Wood" :
-                item == "item11_0000301" ? "Food" : item == "item11_0000401" ? "Iron" :
-                item == "item07_0010001" ? "Domestic point potion" : "Story point potion";
-            if (GUILayout.Button((exchange ? "Exchange " : "Claim ") + name + " x" + row["amount"]
-                + " | " + row["point"] + " points" + (claimed ? " | Received" : "")))
+            string name = item == "item11_0000101" ? "金钱" : item == "item11_0000201" ? "木材" :
+                item == "item11_0000301" ? "粮食" : item == "item11_0000401" ? "铁矿" :
+                item == "item07_0010001" ? "内政点回复药" : "物语点回复药";
+            if (GUILayout.Button((exchange ? "兑换" : "领取") + name + " ×" + row["amount"]
+                + " · " + row["point"] + " 点" + (claimed ? " · 已领" : "")))
             {
                 DailySubmit(i,exchange);
             }
@@ -240,13 +281,14 @@ public class OniPaidPackCompat : MonoBehaviour
     private void OnDailyReply(object result)
     {
         Hashtable body = result as Hashtable;
-        if (body == null) { busy = false; message = "Missing daily response"; return; }
+        if (ReplyFailed(body)) { busy = false; return; }
         if (body.ContainsKey("daily"))
         {
             dailyData = body["daily"] as Hashtable;
             Send("common/getPlayerParams", new Hashtable(), false);
         }
-        else Send("dailymission/getDailyMission", new Hashtable(), false);
+        else if (sentApi != "dailymission/getDailyMission") Send("dailymission/getDailyMission", new Hashtable(), false);
+        else { busy = false; message = "暂时没读到每日任务，请刷新重试。"; }
     }
     private void DailySubmit(int index,bool exchange)
     {
@@ -259,11 +301,11 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void DrawNation()
     {
-        GUILayout.Label("Local gold-only / no-war test period. Desktop tool opens the period.");
-        GUILayout.Label("Dedication " + dedication + "   National power " + power + "   Ranking score " + rankingScore);
+        GUILayout.Label("先在桌面工具开启国力测试。回这里可捐金钱，看国力和排名变化。");
+        GUILayout.Label("供纳 " + dedication + "   国力 " + power + "   排名分 " + rankingScore);
         GUI.enabled = !busy;
-        if (GUILayout.Button("Read national power and ranking")) Send("common/getBriefOfNationalPower",new Hashtable(),false);
-        if (GUILayout.Button("Donate 1000 gold through normal API"))
+        if (GUILayout.Button("刷新国力和排名")) Send("common/getBriefOfNationalPower",new Hashtable(),false);
+        if (GUILayout.Button("供纳 1000 金钱"))
         {
             lastDonation = new Hashtable();
             Hashtable article = new Hashtable(); article["item11_0000101"] = 1000;
@@ -272,38 +314,38 @@ public class OniPaidPackCompat : MonoBehaviour
             Send("common/dedicate",lastDonation,false);
         }
         GUI.enabled = !busy && lastDonation != null;
-        if (GUILayout.Button("Retry same donation")) Send("common/dedicate",lastDonation,false);
+        if (GUILayout.Button("重试同一次供纳")) Send("common/dedicate",lastDonation,false);
         GUI.enabled = true;
-        if (GUILayout.Button("Close")) visible = false;
+        if (GUILayout.Button("关闭")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0,0,window.width,20));
     }
     private void DrawTravel()
     {
-        GUILayout.Label("Travel commerce | original costs / durations / rewards | local sampling rule v1");
-        GUILayout.Label("1-6 depart | C claim | R read back | T retry same intent | Esc return to town");
+        GUILayout.Label("旅交易 · 派武将出发，返回后领取奖励。");
+        GUILayout.Label("1–6 选路线出发 · C 领奖 · R 刷新 · T 重试 · Esc 返回主城");
         if (travelData != null)
         {
             Hashtable trip = travelData["errantry"] as Hashtable;
-            GUILayout.Label("Total intelligence: " + travelData["totalIntelligence"]);
+            GUILayout.Label("队伍总知略 " + travelData["totalIntelligence"]);
             if (trip != null && trip.ContainsKey("journeyId"))
             {
                 double due = Convert.ToDouble(trip["dueTime"]);
                 double now = (DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds;
-                GUILayout.Label("Active: " + trip["isActive"] + " | Return in " + Math.Max(0,(int)(due-now)) + " seconds");
+                GUILayout.Label("距离返回还有 " + Math.Max(0,(int)(due-now)) + " 秒");
             }
             Hashtable options = travelData["options"] as Hashtable;
             if (options != null) for(int i=0;i<6;i++)
             {
                 Hashtable row = options["errantry_"+(i+1).ToString("00000")] as Hashtable;
-                if (row != null) GUILayout.Label((i+1)+". "+row["nameId"]+" | INT "+row["leastTotalIntelligence"]
-                    +" | PP "+((ArrayList)row["costAmounts"])[0]+" + gold "+((ArrayList)row["costAmounts"])[1]+" | "+row["dueInterval"]+"s");
+                if (row != null) GUILayout.Label("路线 "+(i+1)+" · 所需知略 "+row["leastTotalIntelligence"]
+                    +" · 内政点 "+((ArrayList)row["costAmounts"])[0]+"、金钱 "+((ArrayList)row["costAmounts"])[1]+" · "+row["dueInterval"]+" 秒");
             }
         }
         GUILayout.Label(message);
-        GUILayout.Label("Compatibility controls use normal APIs. No timer shortcut or test reward here.");
-        if (GUILayout.Button("Read server status")) Send("politic/errantry/getStatus3",new Hashtable(),false);
-        if (GUILayout.Button("Close")) travel = visible = false;
+        GUILayout.Label("请等队伍返回后领取奖励，完成后回主城查看资源。");
+        if (GUILayout.Button("刷新行程")) Send("politic/errantry/getStatus3",new Hashtable(),false);
+        if (GUILayout.Button("关闭")) travel = visible = false;
         GUI.DragWindow(new Rect(0,0,window.width,20));
     }
     private void TravelSubmit(int route)
@@ -313,16 +355,16 @@ public class OniPaidPackCompat : MonoBehaviour
         if (route >= 0)
         {
             Hashtable trip = travelData["errantry"] as Hashtable;
-            if (trip != null && trip.ContainsKey("isActive") && (bool)trip["isActive"]) { message="Claim the current journey before departing again.";return; }
+            if (trip != null && trip.ContainsKey("isActive") && (bool)trip["isActive"]) { message="先领取当前行程的奖励，再出发。";return; }
             object building = travelData["availableBuildingId"];
-            if (building == null || Convert.ToString(building)=="") { message="No idle trade building on the main map.";return; }
+            if (building == null || Convert.ToString(building)=="") { message="主城没有空闲的交易建筑。";return; }
             args["buildingId"] = Convert.ToString(building); args["errantryId"] = "errantry_"+(route+1).ToString("00000");
         }
         else
         {
             Hashtable trip = travelData["errantry"] as Hashtable;
-            if (trip == null || !trip.ContainsKey("journeyId") || !(bool)trip["isActive"]) {message="No active journey.";return;}
-            if ((DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds < Convert.ToDouble(trip["dueTime"])) {message="Journey has not returned yet.";return;}
+            if (trip == null || !trip.ContainsKey("journeyId") || !(bool)trip["isActive"]) {message="现在没有进行中的行程。";return;}
+            if ((DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds < Convert.ToDouble(trip["dueTime"])) {message="队伍还没回来，请等倒计时结束。";return;}
             args["journeyId"] = trip["journeyId"];
         }
         travelRequest = args;
@@ -332,7 +374,7 @@ public class OniPaidPackCompat : MonoBehaviour
     {
         busy=false;
         Hashtable body=result as Hashtable;
-        if(body == null) {message="Missing travel response";return;}
+        if (ReplyFailed(body)) return;
         Hashtable map=body["0"] as Hashtable;
         if(map != null)
         {
@@ -347,7 +389,7 @@ public class OniPaidPackCompat : MonoBehaviour
             if(body.ContainsKey("results"))
             {
                 int slots=((Hashtable)body["results"]).Count;
-                message="Claimed "+slots+" member results; saved receipt. Refreshing authoritative balances.";
+                message="已领取 "+slots+" 名武将的奖励，正在刷新资源。";
             }
             else TrackTravel(body);
             Send("politic/errantry/getStatus3",new Hashtable(),false);
@@ -368,6 +410,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Type responder = web.GetNestedType("Responder");
             Delegate callback = Delegate.CreateDelegate(responder, this,
                 api == "common/getPlayerParams" ? "OnStatus" :
+                  api == "debug/localPlayerTools" ? "OnPackStatus" :
                   api.StartsWith("politic/errantry/") ? "OnTravelReply" :
                   api.StartsWith("dailymission/") ? "OnDailyReply" :
                 api == "debug/localCogTicket" ? "OnCogTicket" :
@@ -375,21 +418,21 @@ public class OniPaidPackCompat : MonoBehaviour
                 (api == "common/dedicate" || api == "common/getBriefOfNationalPower" || api == "ranking/getBriefOfNationalPower")
                 ? "OnNationReply" : "OnReply");
             object format = Enum.Parse(web.GetNestedType("ResponseFormat"), "Json");
-            busy = true; buying = purchase; message = "Waiting for normal HTTP response...";
+            busy = true; buying = purchase; sentApi = api; message = "正在读取本地测试服，请稍等。";
             web.GetMethod("httpCall", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(client,
                 new object[] { api, parameters, callback, format });
         }
-        catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+        catch (Exception error) { busy = false; message = Friendly(error.GetBaseException().Message); }
     }
     private void DrawCog()
     {
-        GUILayout.Label("Local ticket adapter only. No external Cog password is used.");
+        GUILayout.Label("本地登录测试。使用当前角色测试登录流程。");
         GUI.enabled = !busy && originalToken == null;
-        if (GUILayout.Button("Get local ticket and use original Cog login wrapper")) Send("debug/localCogTicket",new Hashtable(),false);
+        if (GUILayout.Button("开始本地登录测试")) Send("debug/localCogTicket",new Hashtable(),false);
         GUI.enabled = !busy;
-        if (GUILayout.Button("Read current role through normal API")) Send("common/getPlayerParams",new Hashtable(),false);
+        if (GUILayout.Button("刷新当前角色")) Send("common/getPlayerParams",new Hashtable(),false);
         GUI.enabled = !busy && originalToken != null;
-        if (GUILayout.Button("Restore previous client session after desktop rollback"))
+        if (GUILayout.Button("桌面回退后，恢复原登录"))
         {
             Type web = Type("WebApiClient");
             web.GetProperty("Token").SetValue(UnityEngine.Object.FindObjectOfType(web),originalToken,null);
@@ -400,7 +443,7 @@ public class OniPaidPackCompat : MonoBehaviour
             Send("common/getPlayerParams",new Hashtable(),false);
         }
         GUI.enabled = true;
-        if (GUILayout.Button("Close")) visible = false;
+        if (GUILayout.Button("关闭")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0,0,window.width,20));
     }
@@ -415,40 +458,41 @@ public class OniPaidPackCompat : MonoBehaviour
             object owner = UnityEngine.Object.FindObjectOfType(keeper);
             Delegate callback = Delegate.CreateDelegate(keeper.GetNestedType("Callback"),this,"OnCogLogged");
             keeper.GetMethod("debugLoginCog").Invoke(owner,new object[] { body["loginId"],body["password"],callback });
-            message = "Waiting for original Cog wrapper session exchange...";
+            message = "正在登录本地角色，请稍等。";
         }
-        catch (Exception error) { busy = false; message = error.GetBaseException().Message; }
+        catch (Exception error) { busy = false; message = Friendly(error.GetBaseException().Message); }
     }
     private void OnCogLogged(bool existing)
     {
-        message = "Original Cog wrapper logged into existing role: " + existing;
+        message = "已登录本地角色：" + existing;
         Send("common/getPlayerParams",new Hashtable(),false);
     }
     private void DrawGigantic()
     {
-        GUILayout.Label("Local phase/chain event. No battle, damage or settlement reward.");
+        GUILayout.Label("先按 F8 开启巨恶，再到这里报名。这里可查看阶段和连锁。");
         GUILayout.Label(giantStatus);
         GUI.enabled = !busy;
-        if (GUILayout.Button("Join through normal gigantic raid API")) Send("giganticRaidBoss/entryGiganticRaidBoss",new Hashtable(),false);
-        if (GUILayout.Button("Read normal gigantic raid information")) Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false);
+        if (GUILayout.Button("报名巨恶测试场")) Send("giganticRaidBoss/entryGiganticRaidBoss",new Hashtable(),false);
+        if (GUILayout.Button("刷新巨恶状态")) Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false);
         GUI.enabled = true;
-        if (GUILayout.Button("Close")) visible = false;
+        if (GUILayout.Button("关闭")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0,0,window.width,20));
     }
     private void OnGiganticReply(object result)
     {
         Hashtable body = result as Hashtable;
-        if (body == null) { busy = false; message = "Missing gigantic raid response"; return; }
-        if (!body.ContainsKey("phase")) { Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false); return; }
         busy = false;
-        giantStatus = "Phase " + body["phase"] + " | Chain " + body["chain"] + " | HP " + body["hp"];
-        message = "Read persisted event: " + body["monsterId"] + "; chain seconds " + body["chainTimeLeft"];
+        if (ReplyFailed(body)) return;
+        if (sentApi == "giganticRaidBoss/entryGiganticRaidBoss") { Send("giganticRaidBoss/getGiganticRaidBossInformation",new Hashtable(),false); return; }
+        if (!body.ContainsKey("phase")) { message = "暂时没读到巨恶测试状态，请确认已开启并报名。"; return; }
+        giantStatus = "阶段 " + body["phase"] + " · 连锁 " + body["chain"] + " · 首领血量 " + body["hp"];
+        message = "巨恶状态已刷新。";
     }
     private void OnNationReply(object result)
     {
         Hashtable body = result as Hashtable;
-        if (body == null) { busy = false; message = "Missing national power response"; return; }
+        if (ReplyFailed(body)) { busy = false; return; }
         if (body.ContainsKey("brief"))
         {
             rankingScore = Convert.ToDouble(((Hashtable)body["brief"])["score"]);
@@ -462,20 +506,42 @@ public class OniPaidPackCompat : MonoBehaviour
             Send("ranking/getBriefOfNationalPower",new Hashtable(),false);
         }
     }
+    private static string Friendly(string text)
+    {
+        if (text != null) foreach (char ch in text) if (ch >= '\u3400' && ch <= '\u9fff') return text;
+        return "暂时无法完成，请确认本地游戏已进入主城，再刷新重试。";
+    }
+
+    private bool ReplyFailed(Hashtable body)
+    {
+        if (body != null && !System.Object.Equals(body["succeeded"], false) && !body.ContainsKey("errorReason")) return false;
+        message = body == null ? "没收到回复，请刷新后再试。" : Friendly(Convert.ToString(body["message"] ?? body["errorReason"]));
+        return true;
+    }
+
+    private void OnPackStatus(object result)
+    {
+        busy = false;
+        Hashtable body = result as Hashtable;
+        if (ReplyFailed(body)) { packName = ""; return; }
+        packName = Convert.ToString(body["packName"]);
+        packPrice = Convert.ToInt32(body["price"]);
+        message = packFeedback ?? "卡包和价格已更新。";
+        packFeedback = null;
+    }
+
     private void OnReply(object result)
     {
         busy = false;
         Hashtable body = result as Hashtable;
-        if (body == null) { message = "Missing response"; return; }
-        Hashtable steps = body["creditStepCount"] as Hashtable;
-        if (steps != null) range = Convert.ToString(steps["singleRange"]);
-        if (body.ContainsKey("ErrorCode")) { message = "Price changed; refreshed without purchase."; return; }
+        if (ReplyFailed(body)) return;
+        if (body.ContainsKey("ErrorCode")) { packFeedback = "价格刚变了，这次没扣费。请确认新价格后再抽。"; RefreshPack(); return; }
         if (!buying) { Send("common/getPlayerParams", new Hashtable(), false); return; }
         Hashtable credit = body["credit"] as Hashtable;
         Hashtable cards = body["characters"] as Hashtable;
-        message = "Purchase acknowledged. Credit " + (credit == null ? "?" : Convert.ToString(credit["amount"]))
-            + "; cards in this receipt " + (cards == null ? 0 : cards.Count)
-            + ". Close and reopen native Formation to read inventory.";
+        packFeedback = cards != null && cards.Count > 0 ? "抽到一张武将。请重新打开编成查看。"
+            : "武将已发放。如果武将栏已满，请到收件箱领取。";
+        if (credit != null) packFeedback += " 剩余小判 " + credit["amount"] + "。";
         Send("common/getPlayerParams", new Hashtable(), false);
     }
     private void OnStatus(object result)
@@ -489,12 +555,11 @@ public class OniPaidPackCompat : MonoBehaviour
             status.GetMethod("updateResources").Invoke(owner, new object[] { body["resources"] });
             if (travel && body.ContainsKey("actionPoints")) status.GetMethod("updateActionPoint").Invoke(owner,new object[]{body["actionPoints"]});
             status.GetMethod("updateCharacterCount").Invoke(owner, new object[] { body });
-            message = travel ? "Journey and balances read back; town HUD synchronized."
-                : daily ? "Progress and rewards read back; town HUD synchronized."
-                : national ? "Read back shared national power, ranking and gold balance."
-                : "Server readback synchronized HUD and character count. Range " + range
-                  + ". Close and reopen native Formation to read inventory.";
+            if (packFeedback != null && !travel && !daily && !national && !gigantic && !cog) { RefreshPack(); return; }
+            message = travel ? "行程和主城资源已刷新。"
+                : daily ? "每日任务进度和奖励已刷新。"
+                : national ? "国力、排名和金钱已刷新。" : "主城资源与武将数量已刷新。";
         }
-        catch (Exception error) { message = error.GetBaseException().Message; }
+        catch (Exception error) { message = packFeedback ?? Friendly(error.GetBaseException().Message); }
     }
 }

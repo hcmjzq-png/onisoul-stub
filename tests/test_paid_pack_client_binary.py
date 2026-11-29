@@ -18,7 +18,8 @@ class PaidPackClientBinaryTest(unittest.TestCase):
             methods = {(owner,str(row.Name)):rid for rid,owner,row in model.iter_method_rows()}
             def instructions(owner,name): return model.body_for_rid(methods[owner,name]).body.instructions
             calls = [model.instruction_target(i) for i in instructions("ClockTimer","OnGUI")]
-            self.assertEqual([t.owner for t in calls if t and t.name == "Install"][:2],
+            self.assertEqual([t.owner for t in calls if t and t.name == "Install"
+                              and t.owner in {"OniPaidPackCompat", "OniDebugSurface"}],
                              ["OniPaidPackCompat","OniDebugSurface"])
             strings = lambda name: {model.instruction_string(i) for i in instructions("OniPaidPackCompat",name) if i.opcode.name == "ldstr"}
             self.assertTrue({"instance","authorized","OniDebugSurface"} <= strings("Allowed"))
@@ -26,7 +27,11 @@ class PaidPackClientBinaryTest(unittest.TestCase):
             draw = instructions("OniPaidPackCompat","Draw")
             self.assertEqual(sum(bool(t and t.name == "NewGuid") for t in map(model.instruction_target,draw)),1)
             self.assertIn("operationId",strings("Draw"))
-            self.assertTrue({"politic/boosterPack/getRemains","politic/boosterPack/buy"} <= strings("Draw"))
+            self.assertIn("politic/boosterPack/buy", strings("Draw"))
+            if ("OniPaidPackCompat", "RefreshPack") in methods:
+                self.assertTrue({"debug/localPlayerTools", "packStatus"} <= strings("RefreshPack"))
+            else:
+                self.assertIn("politic/boosterPack/getRemains", strings("Draw"))
             self.assertIn("common/getPlayerParams",strings("OnReply"))
             self.assertTrue({"updateResources","updateCharacterCount"} <= strings("OnStatus"))
             self.assertTrue(any(t and t.name == "GetAssemblies" for t in map(model.instruction_target,

@@ -29,12 +29,14 @@ def unpack(blob: bytes) -> dict[str, bytes]:
             for entry in parse_unity_web_data(payload).entries}
 
 
-def validate_assembly(before: Path, after: Path) -> dict:
+def validate_assembly(before: Path, after: Path, *, upgrade: bool = False) -> dict:
     """Strictly decode the new methods; Cecil verifies every original method."""
     modified = AssemblyModel(after)
     hooks, helper_methods, guarded = set(), 0, []
+    helpers = {"OniDebugSurface", "OniPaidPackCompat"} if upgrade else {"OniDebugSurface"}
+    methods = set()
     for rid, owner, row in modified.iter_method_rows():
-        if owner != "OniDebugSurface" and (owner, str(row.Name)) not in HOOKS and owner not in {
+        if owner not in helpers and (owner, str(row.Name)) not in HOOKS and owner not in {
             "DebugMakeEquipMenu", "DebugFindItemInfoMenu", "DebugMakeCharacterMenu"}:
             continue
         body = modified.body_for_rid(rid)
@@ -43,22 +45,27 @@ def validate_assembly(before: Path, after: Path) -> dict:
                    for target in (modified.instruction_target(i) for i in body.body.instructions)):
                 guarded.append([owner, str(row.Name)])
             continue
-        if owner == "OniDebugSurface":
+        if owner in helpers:
             helper_methods += 1
+            methods.add((owner, str(row.Name)))
             continue
-        calls = [modified.instruction_target(insn) for insn in body.body.instructions[:2]]
-        if not any(call and call.owner == "OniDebugSurface" for call in calls):
+        instructions = body.body.instructions if upgrade else body.body.instructions[:2]
+        calls = [modified.instruction_target(insn) for insn in instructions]
+        expected = "Install" if owner == "ClockTimer" else "BeforeBattle"
+        if sum(bool(call and call.owner == "OniDebugSurface" and call.name == expected) for call in calls) != 1:
             raise ValueError(f"Missing lifecycle hook: {owner}.{row.Name}")
         hooks.add((owner, str(row.Name)))
     if hooks != HOOKS or not helper_methods:
         raise ValueError("Missing debug surface or lifecycle hooks")
+    if upgrade and not {("OniPaidPackCompat", "OnPackStatus"), ("OniDebugSurface", "PlayerActionReply")} <= methods:
+        raise ValueError("Missing F8/F9 reply handlers")
     return {"hooks": sorted([list(key) for key in hooks]), "helper_methods": helper_methods,
             "native_window_guards": guarded,
             "unrelated_original_methods": "Cecil semantic IL / locals / exception-handler comparison passed"}
 
 
 def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
-          unity: Path, mscorlib: Path, cecil: Path, pwsh: str = "pwsh") -> dict:
+          unity: Path, mscorlib: Path, cecil: Path, pwsh: str = "pwsh", *, upgrade: bool = False) -> dict:
     blob = source.read_bytes()
     if sha(blob) != expected.lower():
         raise ValueError("Source checksum differs from the selected local build")
@@ -74,7 +81,12 @@ def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
         pe = dnfile.dnPE(data=contents)
         try:
             refs = getattr(pe.net.mdtables, "MemberRef", None)
-            if refs and any(str(row.Name).startswith("RegisterLogCallback") for row in refs.rows):
+            has_other_callback = refs and any(str(row.Name).startswith("RegisterLogCallback") for row in refs.rows)
+            if has_other_callback and upgrade and name == "Assembly-CSharp.dll":
+                # The existing F8 helper itself has this reference. Check the
+                # consuming instructions before deciding whether it is safe.
+                has_other_callback = False
+            if has_other_callback:
                 callback_owners.append(name)
         finally:
             pe.close()
@@ -87,19 +99,30 @@ def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
         shutil.copyfile(mscorlib, stage / "mscorlib.dll")
         original = stage / "Assembly-CSharp.dll"
         original.write_bytes(entries[original.name])
+        if upgrade:
+            model = AssemblyModel(original)
+            if any(body.owner != "OniDebugSurface" and any(
+                    target and target.name.startswith("RegisterLogCallback") for target in
+                    (model.instruction_target(i) for i in body.body.instructions)) for body in model.iter_bodies()):
+                callback_owners.append(original.name)
         helper_source = stage / "OniDebugSurface.cs"
         helper_source.write_text((ROOT / "tools/client_debug_surface.cs").read_text(encoding="utf-8")
                                  .replace("__ONI_LOCAL_INSTANCE__", instance)
-                                 .replace("__ONI_NO_LOG_CALLBACK__", "false" if callback_owners else "true"), encoding="utf-8")
+                                 .replace("__ONI_NO_LOG_CALLBACK__", "false" if callback_owners else "true"), encoding="utf-8-sig")
         helper = stage / "OniDebugSurface.dll"
-        subprocess.run([str(csc), "/nologo", "/noconfig", "/target:library", "/optimize+", "/nostdlib+",
-                        f"/reference:{unity.resolve()}", f"/reference:{mscorlib.resolve()}",
-                        f"/out:{helper}", str(helper_source)], check=True)
+        compiler = [str(csc), "/nologo", "/noconfig", "/codepage:65001", "/target:library", "/optimize+", "/nostdlib+",
+                    f"/reference:{unity.resolve()}", f"/reference:{mscorlib.resolve()}"]
+        subprocess.run([*compiler, f"/out:{helper}", str(helper_source)], check=True)
+        upgrade_args = []
+        if upgrade:
+            paid = stage / "OniPaidPackCompat.dll"
+            subprocess.run([*compiler, f"/out:{paid}", str(ROOT / "tools/client_paid_pack_compat.cs")], check=True)
+            upgrade_args = ["-PaidHelper", str(paid)]
         patched = stage / "patched.dll"
         subprocess.run([pwsh, "-NoProfile", "-File", str(ROOT / "tools/patch_debug_surface.ps1"),
                         "-Original", str(original), "-Helper", str(helper), "-Output", str(patched),
-                        "-CecilPath", str(cecil.resolve())], check=True)
-        verification = validate_assembly(original, patched)
+                        "-CecilPath", str(cecil.resolve()), *upgrade_args], check=True)
+        verification = validate_assembly(original, patched, upgrade=upgrade)
         payload = lzma.decompress(blob[layout(blob)[0]:], format=lzma.FORMAT_ALONE)
         changed, start = replace_entry(payload, original.name, patched.read_bytes())
         result = pack_app(blob, changed, start)
@@ -120,9 +143,10 @@ def main() -> None:
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--instance", required=True)
     parser.add_argument("--pwsh", default="pwsh")
+    parser.add_argument("--upgrade", action="store_true", help="replace both existing F8/F9 helpers, preserving other client code")
     args = parser.parse_args()
     report = build(args.source, args.output, args.source_sha256, args.instance,
-                   args.csc, args.unity, args.mscorlib, args.cecil, args.pwsh)
+                   args.csc, args.unity, args.mscorlib, args.cecil, args.pwsh, upgrade=args.upgrade)
     args.output.with_suffix(".manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 

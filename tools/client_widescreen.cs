@@ -211,7 +211,8 @@ public sealed class OniWidescreen52 : MonoBehaviour
     }
     public void LateUpdate()
     {
-        if (Input.GetKeyDown(KeyCode.F9)) { visible = !ChatVisible(); PlayerPrefs.SetInt(Preference, visible ? 1 : 0); PlayerPrefs.Save(); }
+        if (Input.GetKeyDown(KeyCode.F9) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+        { visible = !ChatVisible(); PlayerPrefs.SetInt(Preference, visible ? 1 : 0); PlayerPrefs.Save(); }
         if (Screen.width < 1280 || Screen.height < 720) { return; }
         bool show = ChatVisible();
         bool sizeChanged = !initialized || lastWidth != Screen.width || lastHeight != Screen.height;

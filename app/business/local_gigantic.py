@@ -57,7 +57,7 @@ class LocalGigantic(PlayerServices):
             return normal(params, session)
         return handler
 
-    def prepare(self, pid):
+    def prepare(self, pid, *, restart=False):
         if not enabled(): raise ValueError("local-test required")
         boss = self.table("giganticRaidBoss")[BOSS]
         hp = integer(boss["minHp"], 1, 2**53-1)
@@ -67,7 +67,8 @@ class LocalGigantic(PlayerServices):
         with state.atomic(player_ids=(pid,), shared_keys=(GLOBAL, key)) as unit:
             CardGrowthServices.require_player(unit.players[pid])
             old, receipt = unit.records[GLOBAL] or {}, unit.records[key] or {}
-            if old.get("active") or receipt.get("active"):
+            active = old.get("active") or receipt.get("active")
+            if active and not (restart and old.get("owner") == pid and receipt.get("active")):
                 raise ValueError("先撤回并结束现有大合战测试场。")
             now = int(self.clock())
             unit.records[GLOBAL] = {"_revision": old.get("_revision", 0), "active": True,
@@ -75,8 +76,12 @@ class LocalGigantic(PlayerServices):
                 "chainUntil": 0, "chainTTL": ttl, "maximum": maximum, "monsterId": BOSS,
                 "hp": hp, "needPoint": {str(i): v for i, v in enumerate(boss["firstCost"])},
                 "participants": [], "journal": []}
+            operations = receipt.get("operations", {})
+            if active:
+                for record in operations.values():
+                    record["status"] = "undone"
             unit.records[key] = {"_revision": receipt.get("_revision", 0), "active": True,
-                "batches": [], "operations": receipt.get("operations", {})}
+                "batches": [], "operations": operations}
 
     def view(self, pid):
         with state.atomic(player_ids=(pid,), shared_keys=(GLOBAL, (NAMESPACE, pid))) as unit:

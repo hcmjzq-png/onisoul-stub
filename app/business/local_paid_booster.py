@@ -92,6 +92,28 @@ class LocalPaidBooster(ItemDelivery):
             return self.service._failure(READ, str(exc))
         return response_shapes.success(READ, result)
 
+    def set_classic(self, pid: str, *, opened: bool) -> None:
+        """Switch rounds without dropping purchases or replay receipts."""
+        if environment.identity().get("environment") != "local-test":
+            raise ValueError("请先连接本地测试服。")
+        if opened:
+            self.table("booster_packs")[PACK]
+            self.classic_pool()
+        key = (NAMESPACE, pid)
+        with state.atomic(player_ids=(pid,), shared_keys=(key,)) as unit:
+            player, old = unit.players[pid], unit.records[key] or {}
+            CardGrowthServices.require_player(player)
+            classic_is_open = bool(old.get("active") and old.get("classic"))
+            if classic_is_open == opened:
+                return
+            revision = old.get("_revision", 0)
+            if opened:
+                player[STEPS] = {"single": 0, "gift": 0}
+                unit.records[key] = {"_revision": revision, "active": True, "pack": PACK,
+                                     "classic": True, "batches": [], "operations": []}
+            else:
+                unit.records[key] = {"_revision": revision, "active": False}
+
     def buy(self, params, session):
         try:
             pid = self.require(session)
@@ -118,7 +140,7 @@ class LocalPaidBooster(ItemDelivery):
                     return response_shapes.success(BUY, {"ErrorCode": 1, "remains": -1,
                         "creditStepCount": self.ranges(player), "receivedGiftExtra": {}})
                 if integer(player["resources"]["credit"]["amount"]) < price:
-                    raise ValueError("insufficient credit")
+                    raise ValueError("小判不够。请关闭卡包，按 F8 一键补给后再抽。")
                 before = deepcopy(player)
                 classic = receipt.get("classic") is True
                 code = self.choose(self.classic_pool() if classic else POOL)

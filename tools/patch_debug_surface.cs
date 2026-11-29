@@ -13,14 +13,16 @@ public static class PatchDebugSurface
 {
     private static ModuleDefinition target;
     private static Dictionary<string, TypeDefinition> types;
-    public static TypeDefinition ImportHelper(ModuleDefinition destination, AssemblyDefinition addition, string name)
+    public static TypeDefinition ImportHelper(ModuleDefinition destination, AssemblyDefinition addition, string name, bool compilerData = false)
     {
         target=destination;
         var inserted=addition.MainModule.Types.Where(t=>t.Name!="<Module>").ToArray();
-        if(inserted.Length!=1||inserted[0].Name!=name||target.Types.Any(t=>t.Name==name))throw new InvalidDataException("Unexpected standalone helper");
+        var helper=inserted.SingleOrDefault(t=>t.Name==name);
+        if(helper==null || inserted.Any(t=>t!=helper && !(compilerData && t.Name.StartsWith("<PrivateImplementationDetails>")))
+            || target.Types.Any(t=>inserted.Any(add=>t.Name==add.Name)))throw new InvalidDataException("Unexpected standalone helper");
         foreach(var t in inserted.SelectMany(All))
         {
-            foreach(var f in t.Fields){var force=f.FieldType.FullName;if(f.HasConstant){var value=f.Constant;}}
+            foreach(var f in t.Fields){var force=f.FieldType.FullName;if(f.HasConstant){var value=f.Constant;}if(f.RVA!=0){var data=f.InitialValue;}}
             foreach(var m in t.Methods){var signature=m.FullName;if(m.HasBody){var force=m.Body.Instructions.ToArray();}}
         }
         foreach(var t in inserted){addition.MainModule.Types.Remove(t);target.Types.Add(t);}
@@ -47,7 +49,7 @@ public static class PatchDebugSurface
             }
         }
         target.AssemblyReferences.Where(r=>r.Name==addition.Name.Name).ToList().ForEach(r=>target.AssemblyReferences.Remove(r));
-        return inserted[0];
+        return helper;
     }
     private static readonly HashSet<string> NativeWindows = new HashSet<string> {
         "PoliticDebugConstructionMenu", "PoliticDebugProductMenu", "PoliticDebugFarmMenu",
@@ -138,12 +140,17 @@ public static class PatchDebugSurface
     }
     private static string Fingerprint(MethodDefinition method)
     {
+        return Fingerprint(method, true);
+    }
+
+    private static string Fingerprint(MethodDefinition method, bool stripOwnershipWrappers)
+    {
         if (!method.HasBody) return "no body";
         var body = method.Body;
         var rows = body.Instructions.ToList();
-        if (method.DeclaringType.Name == "BattleFullTestScene" && method.Name == "load" && rows.Count > 5
+        if (stripOwnershipWrappers && method.DeclaringType.Name == "BattleFullTestScene" && method.Name == "load" && rows.Count > 5
             && (rows[2].Operand as MethodReference)?.Name == "NativeEnabled") rows.RemoveRange(0, 5);
-        if (NativeWindows.Contains(method.DeclaringType.Name))
+        if (stripOwnershipWrappers && NativeWindows.Contains(method.DeclaringType.Name))
         {
             // Only the two-instruction local ownership wrapper is intentional.
             // Strip it for an exact comparison of all original instructions.
@@ -176,7 +183,7 @@ public static class PatchDebugSurface
             var value = row.Operand;
             if (value is Instruction) text.Append(rows.IndexOf((Instruction)value));
             else if (value is Instruction[]) foreach (var anchor in (Instruction[])value) text.Append(rows.IndexOf(anchor)).Append(',');
-            else if (value is MethodReference && ((MethodReference)value).DeclaringType.Name == "OniDebugSurface"
+            else if (stripOwnershipWrappers && value is MethodReference && ((MethodReference)value).DeclaringType.Name == "OniDebugSurface"
                 && ((MethodReference)value).Name == "SaveFullTestFile")
                 text.Append("System.Boolean BattleFullTestFileInfo::save(System.String,System.String,System.String)");
             else if (value is MemberReference) text.Append(((MemberReference)value).FullName);
@@ -188,6 +195,73 @@ public static class PatchDebugSurface
             text.Append('|');
         }
         return text.ToString();
+    }
+
+    public static string Upgrade(string original, string debugHelper, string paidHelper, string output)
+    {
+        if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
+        var resolver = new DefaultAssemblyResolver();
+        resolver.AddSearchDirectory(Path.GetDirectoryName(original));
+        var options = new ReaderParameters { AssemblyResolver = resolver };
+        var replacements = new Dictionary<string, string> {
+            { "OniDebugSurface", debugHelper }, { "OniPaidPackCompat", paidHelper }
+        };
+        using (var assembly = AssemblyDefinition.ReadAssembly(original, options))
+        {
+            if (assembly.Name.HasPublicKey) throw new InvalidDataException("Signed assembly is unsupported");
+            var module = assembly.MainModule;
+            var others = module.Types.SelectMany(All).SelectMany(t => t.Methods)
+                .Where(m => !replacements.ContainsKey(m.DeclaringType.FullName)).ToArray();
+            var unchanged = others.ToDictionary(m => m.FullName, m => Fingerprint(m, false));
+            bool changedChat = false;
+            // Keep both helper assemblies open until Cecil has written the imported types.
+            using (var debug = AssemblyDefinition.ReadAssembly(debugHelper, options))
+            using (var paid = AssemblyDefinition.ReadAssembly(paidHelper, options))
+            {
+                foreach (var helper in new[] { debug, paid })
+                {
+                    string name = helper.Name.Name;
+                    var prior = module.Types.Single(t => t.FullName == name);
+                    module.Types.Remove(prior);
+                    ImportHelper(module, helper, name, true);
+                }
+                foreach (var method in others.Where(m => m.HasBody))
+                foreach (var instruction in method.Body.Instructions)
+                {
+                    var call = instruction.Operand as MethodReference;
+                    var field = instruction.Operand as FieldReference;
+                    var type = instruction.Operand as TypeReference;
+                    if (call != null && replacements.ContainsKey(call.DeclaringType.FullName)) instruction.Operand = Method(call);
+                    else if (field != null && replacements.ContainsKey(field.DeclaringType.FullName)) instruction.Operand = Field(field);
+                    else if (type != null && replacements.ContainsKey(type.FullName)) instruction.Operand = Type(type);
+                }
+                var chat = others.SingleOrDefault(m => m.DeclaringType.Name == "OniWidescreen52" && m.Name == "LateUpdate");
+                if (chat != null)
+                {
+                    var calls = chat.Body.Instructions.Select(i => i.Operand as MethodReference).Where(m => m != null).ToArray();
+                    if (!calls.Any(m => m.Name == "ChatToggleKey" || (m.DeclaringType.FullName == "UnityEngine.Input" && m.Name == "GetKey")))
+                    {
+                        var key = chat.Body.Instructions.Single(i => i.Operand is MethodReference
+                            && ((MethodReference)i.Operand).FullName == "System.Boolean UnityEngine.Input::GetKeyDown(UnityEngine.KeyCode)");
+                        if (key.Previous.OpCode != OpCodes.Ldc_I4 || !Equals(key.Previous.Operand, 290))
+                            throw new InvalidDataException("Unexpected widescreen chat key");
+                        key.Operand = types["OniDebugSurface"].Methods.Single(m => m.Name == "ChatToggleKey");
+                        unchanged[chat.FullName] = Fingerprint(chat, false);
+                        changedChat = true;
+                    }
+                }
+                assembly.Write(output);
+            }
+            using (var verified = AssemblyDefinition.ReadAssembly(output, options))
+            {
+                var methods = verified.MainModule.Types.SelectMany(All).SelectMany(t => t.Methods).ToDictionary(m => m.FullName);
+                foreach (var pair in unchanged)
+                    if (!methods.ContainsKey(pair.Key) || Fingerprint(methods[pair.Key], false) != pair.Value)
+                        throw new InvalidDataException("Unrelated client method changed: " + pair.Key);
+            }
+            return "Upgraded F8/F9; preserved " + (unchanged.Count - (changedChat ? 1 : 0))
+                + " other client methods" + (changedChat ? "; chat reassigned to Shift+F9" : "");
+        }
     }
     public static string Run(string original, string helper, string output, bool paidPack = false, bool replace = false, bool daily = false)
     {

@@ -36,10 +36,10 @@ def state_panel(root, backend, current_id):
     note.add(campaign, text="合战状态")
     note.add(claims, text="收藏领奖回退")
     note.add(leases, text="军师租约")
-    note.add(paid, text="付费阶次")
+    note.add(paid, text="卡包价格")
     note.add(national, text="国力供纳")
     note.add(gigantic, text="大合战")
-    note.add(cog, text="Cog")
+    note.add(cog, text="本地登录测试")
     note.add(reset, text="角色重置")
     note.add(coverage, text="其余接口状态")
     refresh_campaign = turf_panel(campaign, backend, current_id)
@@ -305,7 +305,9 @@ def paid_pack_panel(root, backend, current_id):
             body = backend.local_request("politic/boosterPack/getRemains", pid, {})
             player, receipt = backend.view(pid, backend.paid_namespace)
             pool = ("经典 BP" if receipt.get("classic") else "普通测试") if receipt.get("active") else "无"
-            status.set(f"当前单抽阶次 {body['creditStepCount']['singleRange']} · 小判 {player['resources']['credit']['amount']}\n本轮奖池 {pool} · 已购买 {len(receipt.get('operations', []))} 次")
+            tiers = {f"range{letter}": f"第 {index} 档" for index, letter in enumerate("ABCDE", 1)}
+            tier = tiers.get(body['creditStepCount']['singleRange'], "原价")
+            status.set(f"当前单抽价格 {tier} · 小判 {player['resources']['credit']['amount']}\n本轮奖池 {pool} · 已购买 {len(receipt.get('operations', []))} 次")
         except Exception as exc:
             status.set(str(exc))
 
@@ -337,45 +339,50 @@ def player_reset_panel(root, backend, current_id):
     from uuid import uuid4
     from app.business.local_player_reset import API
     status,feedback=tk.StringVar(),tk.StringVar()
-    ttk.Label(root,text="重建同账号、同名、同国角色，清空城市与成长，使用已有初始化表。先撤回所有活动调试；正常PC编成读回后撤回，实例编号不复用。旧城缓存期间不要操作建筑，撤回后再Reload刷新。",wraplength=480).pack(anchor="w",pady=10)
+    ttk.Label(root,text="把当前角色恢复到新手状态，保留账号、名字和国家。先结束正在进行的测试。重置或撤回后，先重新载入游戏，再打开建筑或编成。",wraplength=480).pack(anchor="w",pady=10)
     ttk.Label(root,textvariable=status,wraplength=480).pack(anchor="w",pady=10)
     def refresh():
         try:
             pid=current_id();row=backend.player_reset.view(pid);p,_=backend.view(pid)
-            status.set(f"等级 {p['entity']['level']} · 武将 {len(p.get('characters',{}))} · 建筑 {len(p.get('buildings',{}))}\n重置待撤回 {row['active']} · 关联角色 {row['players']} · 检查点 {row['shared']}")
+            status.set(f"等级 {p['entity']['level']} · 武将 {len(p.get('characters',{}))} · 建筑 {len(p.get('buildings',{}))}\n"
+                       + ("有一笔重置可以撤回。" if row['active'] else "现在没有待撤回的重置。"))
         except Exception as exc:status.set(str(exc))
     def change(undo):
+        if not undo and not messagebox.askyesno(
+                "确定重置角色？", "这会清空当前角色的城市、武将和成长进度，回到新手状态。确定继续？",
+                icon="warning", default="no", parent=root):
+            return
         try:
             backend.check_server();pid=current_id()
             if undo:backend.player_reset.restore(pid)
             else:backend.local_request(API,pid,{"isCreatePlayer":True,"operationId":uuid4().hex})
-            feedback.set("已完成。回原PC重新打开编成读取；最终撤回后Reload。")
+            feedback.set("已完成。重新载入游戏后，再进主城查看。")
         except Exception as exc:feedback.set(str(exc))
         refresh()
     ttk.Button(root,text="重置本地角色（可撤回）",command=lambda:change(False)).pack(anchor="w",pady=8)
     ttk.Button(root,text="撤回角色重置",command=lambda:change(True)).pack(anchor="w",pady=8)
-    ttk.Button(root,text="读回角色和引用",command=refresh).pack(anchor="w",pady=8)
+    ttk.Button(root,text="刷新角色状态",command=refresh).pack(anchor="w",pady=8)
     ttk.Label(root,textvariable=feedback,wraplength=480).pack(anchor="w",pady=8)
     return refresh
 
 
 def cog_panel(root, backend, current_id):
     status,feedback=tk.StringVar(),tk.StringVar()
-    ttk.Label(root,text="原PC按F12申请120秒本地票据，通过原Cog包装兑换当前角色真实会话。仅本地适配，无外部Cog认证。撤回后回PC恢复原会话，不显示任何令牌。",wraplength=480).pack(anchor="w",pady=10)
+    ttk.Label(root,text="游戏内按 F12 可重新测试当前角色的登录。测试码两分钟有效。桌面撤回后，回游戏按「恢复原登录」。",wraplength=480).pack(anchor="w",pady=10)
     ttk.Label(root,textvariable=status,wraplength=480).pack(anchor="w",pady=10)
     def refresh():
         try:
             row=backend.cog_login.view(current_id())
-            status.set(f"本地票据 {row.get('status','无')} · 活动 {row.get('active',False)}")
+            status.set("本地登录测试进行中。" if row.get('active') else "当前没有进行中的登录测试。")
         except Exception as exc:status.set(str(exc))
     def restore():
         try:
             backend.check_server();backend.cog_login.restore(current_id())
-            feedback.set("新会话已吊销；回PC按恢复原会话，再正常读回。")
+            feedback.set("测试登录已撤回。回游戏按「恢复原登录」，再刷新角色。")
         except Exception as exc:feedback.set(str(exc))
         refresh()
-    ttk.Button(root,text="读回本地登录状态",command=refresh).pack(anchor="w",pady=8)
-    ttk.Button(root,text="撤回并吊销新会话",command=restore).pack(anchor="w",pady=8)
+    ttk.Button(root,text="刷新本地登录状态",command=refresh).pack(anchor="w",pady=8)
+    ttk.Button(root,text="撤回测试登录",command=restore).pack(anchor="w",pady=8)
     ttk.Label(root,textvariable=feedback,wraplength=480).pack(anchor="w",pady=8)
     return refresh
 
@@ -395,7 +402,7 @@ def gigantic_panel(root, backend, current_id):
                 status.set("当前没有大合战测试场。")
                 return
             body = backend.gigantic.projection(ledger)
-            status.set(f"阶段 {body['phase']:g} · 连锁 {body['chain']:g} · HP {body['hp']:g}\n已报名 {len(ledger['participants'])} · 待撤回 {len(receipt.get('batches', []))} 次")
+            status.set(f"阶段 {body['phase']:g} · 连锁 {body['chain']:g} · 首领血量 {body['hp']:g}\n已报名 {len(ledger['participants'])} 人 · 待撤回 {len(receipt.get('batches', []))} 次")
         except Exception as exc: status.set(str(exc))
 
     def change(action):
