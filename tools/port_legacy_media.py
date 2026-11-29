@@ -22,7 +22,8 @@ import wave
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.repair_unityweb_lzma import MAX_PAYLOAD, layout, repair
+from app.assets.legacy_pc import pack_pc, repack_serialized
+from tools.repair_unityweb_lzma import MAX_PAYLOAD, layout
 
 
 def digest(data: bytes) -> str:
@@ -52,66 +53,6 @@ def unpack_pc(blob: bytes) -> tuple[bytes, str, bytes]:
     if offset < end + 9 or offset + length > size:
         raise ValueError('invalid serialized-file bounds')
     return blob[:header], name, payload[offset:offset + length]
-
-
-def pack_pc(header: bytes, name: str, node: bytes) -> bytes:
-    directory = struct.pack('>I', 1) + name.encode('ascii') + b'\0'
-    offset = (len(directory) + 8 + 3) & ~3
-    directory += struct.pack('>II', offset, len(node))
-    payload = directory.ljust(offset, b'\0') + node
-    if len(payload) > MAX_PAYLOAD:
-        raise ValueError('output exceeds offline media limit')
-    comp = lzma.compress(payload, format=lzma.FORMAT_ALONE,
-        filters=[dict(id=lzma.FILTER_LZMA1, dict_size=1 << 23, lc=3, lp=0, pb=2)])
-    comp = comp[:5] + struct.pack('<Q', len(payload)) + comp[13:]
-    pos = 13
-    for _ in range(2):
-        pos = header.index(b'\0', pos) + 1
-    result = bytearray(header)
-    struct.pack_into('>IIIIIIII', result, pos, len(header) + len(comp),
-        len(header), 1, 1, len(comp), len(payload), len(header) + len(comp), offset)
-    blob = bytes(result) + comp
-    _same, proof = repair(blob)
-    if proof['changed']:
-        raise ValueError('unknown LZMA output length')
-    return blob
-
-
-def repack_serialized(raw: bytes, sf, replacements: dict[int, bytes]) -> bytes:
-    """Preserve v9 metadata; change only object offsets/sizes and file length.
-
-    UnityPy records metadata offsets in the parent reader's address space, so
-    subtract byte_base_offset. Verify both original values before writing them.
-    """
-    if sf.header.version != 9 or sf.header.endian != '<' or int(sf.target_platform) != 7:
-        raise ValueError('little-endian v9 WebPlayerStreamed PC template required')
-    if not 20 <= sf.header.data_offset <= len(raw) or sf.header.file_size != len(raw):
-        raise ValueError('invalid PC serialized-file bounds')
-    if not replacements.keys() <= sf.objects.keys():
-        raise ValueError('replacement references an unknown object')
-    out = bytearray(raw[:sf.header.data_offset])
-    previous_end = sf.header.data_offset
-    for obj in sorted(sf.objects.values(), key=lambda o: o.byte_start):
-        if obj.byte_start < previous_end or obj.byte_start + obj.byte_size > len(raw):
-            raise ValueError('overlapping or truncated PC template object')
-        previous_end = obj.byte_start + obj.byte_size
-        out += b'\0' * (-len(out) % 8)
-        relative = len(out) - sf.header.data_offset
-        data = replacements.get(obj.path_id, raw[obj.byte_start:obj.byte_start + obj.byte_size])
-        for field, previous, updated in (
-            ('byte_start_offset', obj.byte_start - sf.header.data_offset, relative),
-            ('byte_size_offset', obj.byte_size, len(data)),
-        ):
-            position, width = getattr(obj, field)
-            position -= obj.byte_base_offset
-            if width != 4 or not 20 <= position <= sf.header.data_offset - 4:
-                raise ValueError('unsupported object metadata offset')
-            if struct.unpack_from('<I', raw, position)[0] != previous:
-                raise ValueError('object metadata does not match the PC template')
-            struct.pack_into('<I', out, position, updated)
-        out += data
-    struct.pack_into('>I', out, 4, len(out))
-    return bytes(out)
 
 
 def ffmpeg(command: Path, data: bytes, options: list[str]) -> bytes:

@@ -1,0 +1,5 @@
+# Legacy PC on-demand card/costume assets, shared with offline media tools.
+UnityPy==1.10.18
+Pillow==13.0.0
+numpy>=2.0
+etcpak==0.9.15
