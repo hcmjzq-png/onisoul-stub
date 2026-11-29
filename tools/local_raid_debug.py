@@ -277,6 +277,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
     from tkinter import ttk
 
     if __package__:
+        from .local_character_panel import character_panel
         from .local_equip_panel import card_panel
         from .local_inventory_panel import inventory_panel
         from .local_production_panel import production_panel
@@ -286,6 +287,7 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from .local_native_panel import native_panel
         from .local_player_panel import friendly_error, home_panel
     else:
+        from local_character_panel import character_panel
         from local_equip_panel import card_panel
         from local_inventory_panel import inventory_panel
         from local_production_panel import production_panel
@@ -339,14 +341,22 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         tabs.select(quest_tab)
         pages.select(individual)
 
-    refresh_home = home_panel(home, backend, current_id, open_story)
+    refresh_character, prefill_character = character_panel(character_tab, backend, current_id)
+
+    def open_character(base=None, skill=None):
+        refresh_character()
+        prefill_character(base, skill)
+        tabs.select(character_tab)
+        pages.select(individual)
+
+    refresh_home = home_panel(home, backend, current_id, open_story, open_character)
     refresh_workbench = workbench(work, backend, current_id)
     refresh_native = native_panel(native, backend, current_id)
     panels = (raid_panel(raid_tab, backend, current_id), inventory_panel(inventory_tab, backend, current_id),
               quest_panel(quest_tab, backend, current_id),
               production_panel(production_tab, backend, current_id),
               card_panel(equip_tab, backend, current_id, backend.equipment),
-              card_panel(character_tab, backend, current_id, backend.characters),
+              refresh_character,
               state_panel(state_tab, backend, current_id))
 
     def refresh(_=None):

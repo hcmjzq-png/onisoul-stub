@@ -23,26 +23,40 @@ class LocalCharacterDebugTest(unittest.TestCase):
         self.receipt = None
         catalogue = {"character": {self.base: {"atk": 100, "def": 110, "int": 120, "voice": "original"}},
                      "item01": {"item01_0032401": {"category": "character", "enable": True, "parameterId": self.base}},
-                     "characterGrade": {"1": {"levelCap": 2}, "2": {"levelCap": 3}},
-                     "characterLevel": {"1_1": {"exp": 0}, "1_2": {"exp": 31}},
-                     "skill": {self.skill: {}}}
+                     "characterGrade": {str(grade): {"levelCap": 3} for grade in range(1, 11)},
+                     "characterLevel": {f"{grade}_{level}": {"exp": exp, "cap": 1000}
+                                        for grade in range(1, 11) for level, exp in enumerate((0, 31, 60), 1)},
+                     "skill": {code: {} for code in (self.skill, "skill1_01002_01", "skill1_01003_01")}}
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=catalogue.__getitem__),
                                     _possession_limits=lambda _: {"character": {"result": 2}})
         self.game._new_character = GameplayService._new_character.__get__(self.game)
         self.debug = LocalCharacterDebug(self.game)
-        self.params = {"baseId": self.base, "status": {"level": "2", "atk": "888"},
-                       "skills": {"3": {"id": self.skill, "learning": "2"}}}
+        self.params = {"baseId": self.base, "status": {"grade": "4", "level": "2", "atk": "888", "atkAdd": "40"},
+                       "skills": {str(slot): {"id": code, "learning": str(slot * 2)}
+                                  for slot, code in enumerate(catalogue["skill"], 1)}}
         transaction = patch("app.business.local_card_debug.state.atomic", self.atomic)
         transaction.start()
         self.addCleanup(transaction.stop)
 
     @contextmanager
-    def atomic(self, *, player_ids, shared_keys):
+    def atomic(self, *, player_ids, shared_keys, expected_players=None, expected_records=None):
         self.assertEqual(player_ids, ("test",))
         self.assertEqual(shared_keys, (self.key,))
+        player_rev = self.player.get("_revision", 0)
+        record_rev = (self.receipt or {}).get("_revision", 0)
+        if expected_players is not None and expected_players != {"test": player_rev}:
+            raise state.StateConflictError("player revision changed")
+        if expected_records is not None and expected_records != {self.key: record_rev}:
+            raise state.StateConflictError("receipt revision changed")
         unit = SimpleNamespace(players={"test": deepcopy(self.player)}, records={self.key: deepcopy(self.receipt)})
         yield unit
         self.player, self.receipt = unit.players["test"], unit.records[self.key]
+
+    @contextmanager
+    def snapshot(self, *, player_ids, shared_keys):
+        self.assertEqual(player_ids, ("test",))
+        self.assertEqual(shared_keys, (self.key,))
+        yield SimpleNamespace(players={"test": deepcopy(self.player)}, records={self.key: deepcopy(self.receipt)})
 
     @contextmanager
     def routes(self):
@@ -151,14 +165,70 @@ class LocalCharacterDebugTest(unittest.TestCase):
     def test_native_status_and_skills_use_the_normal_card_shape(self):
         card = self.debug.blueprint(self.base, {}, {})
         self.assertEqual((card["voice"], card["purchasedVoiceId"], card["atk"]), ("original", "", 100))
-        self.debug.create("test", self.params)
-        card = self.player["characters"]["12"]
+        with self.routes() as registry:
+            session = {"playerId": "test"}
+            self.assertTrue(registry.dispatch(API, self.params, session)[1]["succeeded"])
+            card = registry.dispatch("common/getCharacters", {}, session)[1]["12"]
         self.assertEqual((card["level"], card["exp"], card["atk"]), (2, 31, 888))
-        self.assertEqual(card["skills"]["3"], {"id": self.skill, "learning": 2, "level": 1, "exp": 0, "visible": True})
+        self.assertEqual(card["atkAdd"], 40)
+        self.assertEqual(card["skills"], {
+            str(index - 1): {"id": skill["id"], "learning": index * 2, "level": 1, "exp": 0, "visible": True}
+            for index, skill in enumerate(self.params["skills"].values(), 1)})
+        self.assertEqual(self.player["characters"]["12"]["skills"], card["skills"])
         with self.assertRaisesRegex(ValueError, "1 到 3"):
             self.debug.create("test", {**self.params, "skills": {"4": {}}})
         self.debug.create("test", self.params)
         self.assertEqual(set(self.player["characters"]), {"5", "12"})
+
+    def test_preview_is_read_only_and_confirmation_revalidates_session_versions_and_capacity(self):
+        session = {"playerId": "test"}
+        self.player["_revision"] = 10
+        self.receipt = {"_revision": 5, "active": False, "lastId": 10}
+        original = deepcopy((self.player, self.receipt))
+        with self.routes() as registry, patch("app.business.local_character_debug.state.snapshot", self.snapshot):
+            request = {**self.params, "preview": True}
+            self.assertFalse(registry.dispatch(API, request, None)[1]["succeeded"])
+            preview = registry.dispatch(API, request, session)[1]["preview"]
+            self.assertEqual(preview["versions"], [10, 5])
+            self.assertEqual((preview["count"], preview["limit"]), (1, 2))
+            self.assertEqual(preview["character"], character_wire(self.debug.blueprint(
+                self.base, self.params["status"], self.params["skills"])))
+            self.assertEqual((self.player, self.receipt), original)
+            confirm = {**self.params, "versions": preview["versions"]}
+            self.assertFalse(registry.dispatch(API, confirm, None)[1]["succeeded"])
+            for stale in ([9, 5], [10, 4], [True, 5], None):
+                self.assertFalse(registry.dispatch(API, {**confirm, "versions": stale}, session)[1]["succeeded"])
+                self.assertEqual((self.player, self.receipt), original)
+            self.player["characters"]["6"] = {"baseId": "capacity changed"}
+            self.assertFalse(registry.dispatch(API, confirm, session)[1]["succeeded"])
+            self.assertEqual(set(self.player["characters"]), {"5", "6"})
+            self.assertEqual(self.receipt, original[1])
+            del self.player["characters"]["6"]
+            self.assertTrue(registry.dispatch(API, confirm, session)[1]["succeeded"])
+            self.assertEqual(self.player["characters"]["12"], preview["character"])
+
+    def test_stat_validation_and_grade_level_boundaries_leave_save_untouched(self):
+        original = deepcopy(self.player)
+        for status in ({"atk": 12, "atkAdd": 13}, {"def": 1001}, {"intAdd": -1}, {"int": 4.5},
+                       {"grade": 11}, {"level": 4}):
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                self.debug.create("test", {**self.params, "status": status})
+        self.assertEqual(self.player, original)
+        self.assertIsNone(self.receipt)
+        card = self.debug.blueprint(self.base, {"grade": 10, "level": 3, "int": 1000, "intAdd": 1000}, {})
+        self.assertEqual((card["grade"], card["level"], card["exp"], card["int"], card["intAdd"]),
+                         (10, 3, 0, 1000, 1000))
+
+    def test_old_one_based_active_receipt_remains_retryable_and_recallable(self):
+        self.debug.create("test", self.params)
+        previous = self.receipt["character"]
+        previous["skills"] = {str(int(slot) + 1): skill for slot, skill in previous["skills"].items()}
+        self.player["characters"]["12"] = deepcopy(previous)
+        del self.receipt["slotBase"]
+        self.debug.create("test", self.params)
+        self.assertEqual(self.player["characters"]["12"], previous)
+        self.debug.finish("test", remove=True)
+        self.assertEqual(set(self.player["characters"]), {"5"})
 
     def test_recall_respects_formation_and_keeps_the_instance_number_reserved(self):
         self.debug.create("test", self.params)

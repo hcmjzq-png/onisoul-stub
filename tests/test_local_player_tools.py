@@ -138,7 +138,7 @@ def test_skill_only_match_can_use_known_slot_or_equip_on_explicit_card():
     card = card_choice(card_service, base, skill)
     assert card["status"] == {"grade": grade}
     assert card["skills"][str(grade // 2)] == {"id": skill, "learning": grade}
-    assert card_choice(card_service, "test-card", skill)["skills"]["1"]["learning"] == 1
+    assert card_choice(card_service, "test-card", skill)["skills"]["1"]["learning"] == 2
     choices, known = skill_targets({base: "已知武将", "chara1_00001_01": "测试武将"}, skill)
     assert known and choices == {"已知武将": base}
     choices, known = skill_targets({"chara1_00001_01": "测试武将"}, "unlinked-skill")
