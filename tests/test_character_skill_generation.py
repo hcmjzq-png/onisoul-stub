@@ -154,8 +154,10 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         self.addCleanup(harness.doCleanups)
         harness.setUp()
         with patch.object(CharacterSkillPolicy, "initial", side_effect=AssertionError("randomized explicit debug blueprint")):
-            card = harness.debug.blueprint(harness.base, {}, harness.params["skills"])
-            self.assertEqual(set(card["skills"]), {"3"})
+            third = harness.params["skills"]["3"]
+            card = harness.debug.blueprint(harness.base, {}, {"3": third})
+            self.assertEqual(set(card["skills"]), {"2"})
+            self.assertEqual(card["skills"]["2"]["id"], third["id"])
             harness.debug.create("test", harness.params)
             before = deepcopy(harness.player)
             harness.debug.create("test", harness.params)
