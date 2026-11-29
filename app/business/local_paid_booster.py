@@ -7,14 +7,17 @@ original probabilities or campaign dates. All original packs are expired.
 from copy import deepcopy
 import re
 from secrets import choice
+import time
 
 from app import environment, state
 from app.business import response_shapes
 from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.card_growth_services import CardGrowthServices
+from app.business.character_unique_skills import CLASSIC_REFERENCE, load_config
 from app.business.decks import character_payload
 from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
+from app.business.reward_delivery import grant_or_parcel
 
 RESET = "debug/debugResetCreditStepCount"
 READ = "politic/boosterPack/getRemains"
@@ -54,7 +57,15 @@ class LocalPaidBooster(ItemDelivery):
         rank = self.ranges(player)["singleRange"]
         return integer(row["credit"] if rank == "default" else row["creditSingle" + rank[-1]], 1)
 
-    def prepare(self, pid):
+    def classic_pool(self):
+        items = load_config()["catalog_sync"]["local_classic_items"]
+        for card, item in items.items():
+            definition = self.definition(item)
+            if definition["category"] != "character" or definition["parameterId"] != card:
+                raise ValueError("经典 BP 卡面与原表奖品对不上。")
+        return tuple(items.values())
+
+    def prepare(self, pid, *, classic=False):
         if environment.identity().get("environment") != "local-test":
             raise ValueError("local-test required")
         key = (NAMESPACE, pid)
@@ -64,11 +75,12 @@ class LocalPaidBooster(ItemDelivery):
             if old.get("active"):
                 raise ValueError("请先恢复或保留本轮付费卡包。")
             self.table("booster_packs")[PACK]
-            for code in POOL:
-                if self.category(code) != "character":
-                    raise ValueError("test pool must contain characters")
+            if classic:
+                self.classic_pool()
+            elif any(self.category(code) != "character" for code in POOL):
+                raise ValueError("test pool must contain characters")
             unit.records[key] = {"_revision": old.get("_revision", 0), "active": True,
-                                 "pack": PACK, "batches": [], "operations": []}
+                                 "pack": PACK, "classic": classic, "batches": [], "operations": []}
 
     def read(self, params, session):
         try:
@@ -108,15 +120,23 @@ class LocalPaidBooster(ItemDelivery):
                 if integer(player["resources"]["credit"]["amount"]) < price:
                     raise ValueError("insufficient credit")
                 before = deepcopy(player)
-                code = self.choose(POOL)
-                self.grant(player, {code: 1})
+                classic = receipt.get("classic") is True
+                code = self.choose(self.classic_pool() if classic else POOL)
+                if classic:
+                    to_inbox = grant_or_parcel(
+                        self.service, player, {code: 1}, issuance_id="classic-bp:" + operation,
+                        authority="classic-bp", reference=CLASSIC_REFERENCE, created_time=time.time(),
+                        card_issuance=CardIssuance(CardChannel.PAID_PACK, CLASSIC_REFERENCE))
+                else:
+                    self.grant(player, {code: 1})
+                    to_inbox = {}
                 player["resources"]["credit"]["amount"] -= price
                 counts = player.setdefault(STEPS, {"single": 0, "gift": 0})
                 counts["single"] += 1
                 characters = {key: character_payload(value) for key, value in player["characters"].items()
                               if key not in before["characters"]}
                 result = {"boosterPackId": PACK, "items": {"0": {code: 1}}, "characters": characters,
-                          "extraItems": {}, "toInbox": {}, "remains": -1,
+                          "extraItems": {}, "toInbox": to_inbox, "remains": -1,
                           "credit": deepcopy(player["resources"]["credit"]),
                           "creditStepCount": self.ranges(player), "receivedGiftExtra": {}}
                 from app.business.local_state_debug import differences

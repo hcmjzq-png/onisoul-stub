@@ -34,8 +34,11 @@ class CharacterSkillPolicy:
         self.config = load_config() if config is None else config
         self.approved = approvals(self.config)
         research = (rule for entry in self.config["characters"].values() for rule in entry["slots"].values())
-        self.reserved_ids = frozenset(self.config.get("research_blocklist", ())) | frozenset(
-            item["skill_id"] for rule in (*research, *self.approved.values()) for item in rule["pool"])
+        self.reserved_ids = (
+            frozenset(self.config.get("research_blocklist", ()))
+            | frozenset(self.config.get("catalog_sync", {}).get("research_blocklist", ()))
+            | frozenset(item["skill_id"] for rule in (*research, *self.approved.values()) for item in rule["pool"])
+        )
         self._checked: dict[str, tuple[dict, str, str]] = {}
 
     def ready(self, definition: dict, messages: dict) -> bool:

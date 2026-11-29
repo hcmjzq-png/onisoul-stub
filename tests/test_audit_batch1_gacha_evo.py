@@ -30,7 +30,7 @@ from tests import test_character_evolution as existing_evolution
 TABLE_DIR = Path(os.environ["ONI_AUDIT_TABLE_DIR"]) if os.environ.get("ONI_AUDIT_TABLE_DIR") else None
 BASE = "chara1_00001_01"
 # Actual original refresh IDs; the small metadata below is a test fixture.
-CODES = ("skill1_06336_01", "skill1_03690_01", "skill1_03794_01")
+CODES = ("skill1_02003_01", "skill1_07077_01", "skill1_06388_01")
 
 
 def small_catalog() -> SimpleNamespace:

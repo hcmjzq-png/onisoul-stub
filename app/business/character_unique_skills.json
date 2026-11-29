@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "curated_table_compat",
-  "note": "本服发卡配置。characters 旧卡面关联和权重作为考据保留，不参与发卡。research_blocklist 取 Item #67 两轮考据中的已对齐技能 ID 和原表后继 ID，仅从发卡通用池排除。只有 approved_issuance 的精确范围授权特殊发卡。原服概率待验证。",
+  "note": "旧 41 张卡面的考据配置，与手工审批入口。characters 中的历史推定和权重保留备查，research_blocklist 从发卡通用池排除。实际特殊发卡按 approved_issuance 或 Item #75 生成配置中的精确授权。原服概率待验证。",
   "approved_issuance": [],
   "research_blocklist": [
     "skill1_02004_01",

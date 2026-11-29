@@ -18,6 +18,7 @@ class CardChannel(StrEnum):
     PAID_PACK = "paid-pack"
     RAID = "raid"
     RAID_RANKING = "raid-ranking"
+    DREAM = "dream"
     GIGANTIC = "gigantic"
     SHOP = "shop"
     COLLECTION = "collection"
@@ -29,7 +30,7 @@ class CardChannel(StrEnum):
 GUARANTEED_CHANNELS = frozenset({CardChannel.PERK, CardChannel.STEP_BONUS})
 APPROVAL_CHANNELS = GUARANTEED_CHANNELS | frozenset({
     CardChannel.PREMIUM_SOUL, CardChannel.PAID_PACK, CardChannel.RAID,
-    CardChannel.RAID_RANKING, CardChannel.GIGANTIC, CardChannel.SHOP,
+    CardChannel.RAID_RANKING, CardChannel.DREAM, CardChannel.GIGANTIC, CardChannel.SHOP,
     CardChannel.COLLECTION, CardChannel.EVENT,
 })
 

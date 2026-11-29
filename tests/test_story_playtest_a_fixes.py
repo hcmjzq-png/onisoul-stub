@@ -5,6 +5,7 @@ tables. No service, client, GUI or database is opened or changed by this suite.
 """
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from itertools import count
 import json
 import os
 from pathlib import Path
@@ -294,9 +295,13 @@ class StoryRaidNoticeTests(PlaytestAHarness):
             self.assertIn("CAS", failure_message(self, self.step(1, "b" * 32)))
         self.assertEqual(self.saved(), before)
         self.fail_commit = False
-        with self.choose(4), ThreadPoolExecutor(max_workers=4) as pool:
+        stamps = map(float, count(1000))
+        with (self.choose(4), patch("app.protocol.envelope._now", side_effect=lambda: next(stamps)),
+              ThreadPoolExecutor(max_workers=4) as pool):
             responses = list(pool.map(lambda _: self.step(1, "b" * 32), range(8)))
-        self.assertTrue(all(response == responses[0] for response in responses))
+        self.assertEqual(len({response["now"] for response in responses}), len(responses))
+        receipts = [{key: value for key, value in response.items() if key != "now"} for response in responses]
+        self.assertEqual(receipts, [receipts[0]] * len(receipts))
         self.assert_notice(self.okay(responses[0]))
         self.assertEqual(self.saved()["actionPoints"]["missionPoint"]["point"], before["actionPoints"]["missionPoint"]["point"] - 1)
 

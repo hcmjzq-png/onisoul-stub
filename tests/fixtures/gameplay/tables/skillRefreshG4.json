@@ -5,6 +5,9 @@
     "skill1_13094_01": {"id":"skill1_13094_01","rate":1,"rate_credit":1},
     "skill1_13090_01": {"id":"skill1_13090_01","rate":1,"rate_credit":1},
     "skill1_03692_01": {"id":"skill1_03692_01","rate":1,"rate_credit":1},
-    "skill1_03484_01": {"id":"skill1_03484_01","rate":1,"rate_credit":1}
+    "skill1_03484_01": {"id":"skill1_03484_01","rate":1,"rate_credit":1},
+    "skill1_07077_01": {"id":"skill1_07077_01","rate":1,"rate_credit":1},
+    "skill1_06313_01": {"id":"skill1_06313_01","rate":2,"rate_credit":4},
+    "skill1_03580_01": {"id":"skill1_03580_01","rate":2,"rate_credit":4}
   }
 }
