@@ -15,6 +15,7 @@ CATALOG_PATH = Path(__file__).with_name("character_unique_skills_catalog.json")
 SLOT_NAMES = {2: "g2", 4: "g4", 6: "g6"}
 CARD_ID = re.compile(r"chara\d_\d{5}_\d{2}")
 SKILL_ID = re.compile(r"skill\d_\d{5}_\d{2}")
+ITEM_ID = re.compile(r"item01_\d{7}")
 
 CATALOG_CHANNELS = {
     "booster_pack": CardChannel.PAID_PACK,
@@ -176,7 +177,28 @@ def catalog_approvals(sync: dict) -> dict:
             or any(not isinstance(item, str) or not re.fullmatch(r"item01_\d{7}", item) for item in classic.values())
             or len(set(classic.values())) != len(classic)):
         raise ValueError("invalid local classic prize whitelist")
+    validate_materials(sync.get("inheritance_materials", {}))
     return result
+
+
+def validate_materials(materials: dict) -> None:
+    if not isinstance(materials, dict):
+        raise ValueError("invalid inheritance material configuration")
+    items = set()
+    for card, entry in materials.items():
+        if (not CARD_ID.fullmatch(card) or not isinstance(entry, dict)
+                or not isinstance(entry.get("item_id"), str)
+                or not ITEM_ID.fullmatch(entry["item_id"]) or entry["item_id"] in items
+                or type(entry.get("preset")) is not bool):
+            raise ValueError("invalid inheritance material identity")
+        items.add(entry["item_id"])
+        candidates = entry.get("candidates")
+        if (not isinstance(candidates, dict) or not candidates
+                or any(not SKILL_ID.fullmatch(code) or not isinstance(slots, list) or not slots
+                       or any(slot not in SLOT_NAMES.values() for slot in slots)
+                       or len(set(slots)) != len(slots) or (entry["preset"] and len(slots) != 1)
+                       for code, slots in candidates.items())):
+            raise ValueError("invalid inheritance material candidates")
 
 
 @lru_cache(maxsize=1)

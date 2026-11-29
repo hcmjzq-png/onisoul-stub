@@ -1,14 +1,17 @@
 {
-  "catalog_sha256": "bb1d20c16c40517ed697f81415c3c7d3b08f221f80a01f1bc37ca257d1bbef85",
+  "catalog_sha256": "c5068941044996dec36da25e43f49d071bfbf0e3cb86b03f701bdd38dd36afd0",
   "chance": 0.35,
   "counts": {
-    "blocked_skill_ids": 2363,
-    "card_skill_pairs": 918,
-    "card_skill_slot_tuples": 919,
-    "cards": 572,
+    "blocked_skill_ids": 2374,
+    "card_skill_pairs": 928,
+    "card_skill_slot_tuples": 929,
+    "cards": 576,
     "classic_test_cards": 27,
+    "inheritance_material_bindings": 295,
+    "inheritance_material_cards": 118,
+    "inheritance_material_presets": 1,
     "skipped_source_rows": {
-      "closed_source": 295,
+      "closed_source": 296,
       "legacy_slot_conflict": 10,
       "material": 77,
       "missing_source_date": 29,
@@ -19,10 +22,1922 @@
       "unsupported_condition": 2,
       "unsupported_source": 92
     },
-    "source_rows": 958,
-    "sources": 212,
+    "source_rows": 968,
+    "sources": 215,
     "unresolved_claims": 31,
     "unslotted": 16
+  },
+  "inheritance_materials": {
+    "chara1_01621_01": {
+      "candidates": {
+        "skill1_03126_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0162101",
+      "preset": false
+    },
+    "chara1_01633_01": {
+      "candidates": {
+        "skill1_03209_01": [
+          "g2"
+        ],
+        "skill1_03780_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0163301",
+      "preset": true
+    },
+    "chara1_01738_01": {
+      "candidates": {
+        "skill1_06193_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0173801",
+      "preset": false
+    },
+    "chara1_01869_01": {
+      "candidates": {
+        "skill1_03491_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0186901",
+      "preset": false
+    },
+    "chara1_01870_01": {
+      "candidates": {
+        "skill1_03492_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0187001",
+      "preset": false
+    },
+    "chara1_01871_01": {
+      "candidates": {
+        "skill1_06240_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0187101",
+      "preset": false
+    },
+    "chara1_01873_01": {
+      "candidates": {
+        "skill1_06242_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0187301",
+      "preset": false
+    },
+    "chara1_01876_01": {
+      "candidates": {
+        "skill1_08278_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0187601",
+      "preset": false
+    },
+    "chara1_01930_01": {
+      "candidates": {
+        "skill1_03568_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08333_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08338_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0193001",
+      "preset": false
+    },
+    "chara1_01931_01": {
+      "candidates": {
+        "skill1_03573_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_09240_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_09245_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0193101",
+      "preset": false
+    },
+    "chara1_01955_01": {
+      "candidates": {
+        "skill1_03618_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03619_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08362_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08363_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0195501",
+      "preset": false
+    },
+    "chara1_01956_01": {
+      "candidates": {
+        "skill1_03620_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03621_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08364_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08365_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0195601",
+      "preset": false
+    },
+    "chara1_01957_01": {
+      "candidates": {
+        "skill1_03622_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03623_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08366_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08367_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0195701",
+      "preset": false
+    },
+    "chara1_01958_01": {
+      "candidates": {
+        "skill1_03624_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03625_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08368_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08369_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0195801",
+      "preset": false
+    },
+    "chara1_01959_01": {
+      "candidates": {
+        "skill1_03626_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03627_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08370_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08371_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0195901",
+      "preset": false
+    },
+    "chara1_01960_01": {
+      "candidates": {
+        "skill1_03628_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03629_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08372_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08373_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196001",
+      "preset": false
+    },
+    "chara1_01961_01": {
+      "candidates": {
+        "skill1_03630_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03631_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08374_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08375_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196101",
+      "preset": false
+    },
+    "chara1_01962_01": {
+      "candidates": {
+        "skill1_03632_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03633_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08376_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08377_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196201",
+      "preset": false
+    },
+    "chara1_01963_01": {
+      "candidates": {
+        "skill1_03634_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03635_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08378_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08379_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196301",
+      "preset": false
+    },
+    "chara1_01964_01": {
+      "candidates": {
+        "skill1_03636_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03637_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08380_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08381_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196401",
+      "preset": false
+    },
+    "chara1_01965_01": {
+      "candidates": {
+        "skill1_03638_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03639_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08382_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08383_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196501",
+      "preset": false
+    },
+    "chara1_01966_01": {
+      "candidates": {
+        "skill1_03640_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03641_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08384_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08385_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196601",
+      "preset": false
+    },
+    "chara1_01967_01": {
+      "candidates": {
+        "skill1_03642_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03643_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08386_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08387_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196701",
+      "preset": false
+    },
+    "chara1_01968_01": {
+      "candidates": {
+        "skill1_03644_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03645_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08388_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08389_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196801",
+      "preset": false
+    },
+    "chara1_01969_01": {
+      "candidates": {
+        "skill1_03646_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03647_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08390_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08391_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0196901",
+      "preset": false
+    },
+    "chara1_01970_01": {
+      "candidates": {
+        "skill1_03648_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03649_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08392_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08393_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197001",
+      "preset": false
+    },
+    "chara1_01971_01": {
+      "candidates": {
+        "skill1_03650_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03651_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08394_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08395_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197101",
+      "preset": false
+    },
+    "chara1_01972_01": {
+      "candidates": {
+        "skill1_03652_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03653_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08396_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08397_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197201",
+      "preset": false
+    },
+    "chara1_01973_01": {
+      "candidates": {
+        "skill1_03654_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03655_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08398_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08399_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197301",
+      "preset": false
+    },
+    "chara1_01974_01": {
+      "candidates": {
+        "skill1_03656_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03657_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08400_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08401_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197401",
+      "preset": false
+    },
+    "chara1_01975_01": {
+      "candidates": {
+        "skill1_03658_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03659_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08402_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08403_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197501",
+      "preset": false
+    },
+    "chara1_01976_01": {
+      "candidates": {
+        "skill1_03660_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03661_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08404_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08405_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197601",
+      "preset": false
+    },
+    "chara1_01977_01": {
+      "candidates": {
+        "skill1_03662_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03663_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08406_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08407_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0197701",
+      "preset": false
+    },
+    "chara1_01978_01": {
+      "candidates": {
+        "skill1_03664_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08408_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08409_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0197801",
+      "preset": false
+    },
+    "chara1_01979_01": {
+      "candidates": {
+        "skill1_03668_01": [
+          "g2"
+        ],
+        "skill1_06319_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0197901",
+      "preset": false
+    },
+    "chara1_01980_01": {
+      "candidates": {
+        "skill1_03669_01": [
+          "g2"
+        ],
+        "skill1_06320_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0198001",
+      "preset": false
+    },
+    "chara1_01981_01": {
+      "candidates": {
+        "skill1_03670_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06321_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0198101",
+      "preset": false
+    },
+    "chara1_01982_01": {
+      "candidates": {
+        "skill1_03671_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06322_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198201",
+      "preset": false
+    },
+    "chara1_01983_01": {
+      "candidates": {
+        "skill1_03672_01": [
+          "g2"
+        ],
+        "skill1_06323_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0198301",
+      "preset": false
+    },
+    "chara1_01984_01": {
+      "candidates": {
+        "skill1_03673_01": [
+          "g2"
+        ],
+        "skill1_06324_01": [
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0198401",
+      "preset": false
+    },
+    "chara1_01985_01": {
+      "candidates": {
+        "skill1_08410_01": [
+          "g2"
+        ],
+        "skill1_08416_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198501",
+      "preset": false
+    },
+    "chara1_01986_01": {
+      "candidates": {
+        "skill1_08411_01": [
+          "g2"
+        ],
+        "skill1_08417_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198601",
+      "preset": false
+    },
+    "chara1_01987_01": {
+      "candidates": {
+        "skill1_08412_01": [
+          "g2"
+        ],
+        "skill1_08418_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198701",
+      "preset": false
+    },
+    "chara1_01988_01": {
+      "candidates": {
+        "skill1_08413_01": [
+          "g2"
+        ],
+        "skill1_08419_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198801",
+      "preset": false
+    },
+    "chara1_01989_01": {
+      "candidates": {
+        "skill1_08414_01": [
+          "g2"
+        ],
+        "skill1_08420_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0198901",
+      "preset": false
+    },
+    "chara1_01990_01": {
+      "candidates": {
+        "skill1_08415_01": [
+          "g2"
+        ],
+        "skill1_08421_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199001",
+      "preset": false
+    },
+    "chara1_01991_01": {
+      "candidates": {
+        "skill1_03674_01": [
+          "g2"
+        ],
+        "skill1_06325_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199101",
+      "preset": false
+    },
+    "chara1_01992_01": {
+      "candidates": {
+        "skill1_03675_01": [
+          "g2"
+        ],
+        "skill1_06326_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199201",
+      "preset": false
+    },
+    "chara1_01993_01": {
+      "candidates": {
+        "skill1_03676_01": [
+          "g2"
+        ],
+        "skill1_06327_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199301",
+      "preset": false
+    },
+    "chara1_01994_01": {
+      "candidates": {
+        "skill1_03677_01": [
+          "g2"
+        ],
+        "skill1_06328_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199401",
+      "preset": false
+    },
+    "chara1_01995_01": {
+      "candidates": {
+        "skill1_03678_01": [
+          "g2"
+        ],
+        "skill1_06329_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199501",
+      "preset": false
+    },
+    "chara1_01996_01": {
+      "candidates": {
+        "skill1_03679_01": [
+          "g2"
+        ],
+        "skill1_06330_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0199601",
+      "preset": false
+    },
+    "chara1_02023_01": {
+      "candidates": {
+        "skill1_03725_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06346_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202301",
+      "preset": false
+    },
+    "chara1_02024_01": {
+      "candidates": {
+        "skill1_03726_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06347_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202401",
+      "preset": false
+    },
+    "chara1_02025_01": {
+      "candidates": {
+        "skill1_03727_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06348_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202501",
+      "preset": false
+    },
+    "chara1_02026_01": {
+      "candidates": {
+        "skill1_03728_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06349_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202601",
+      "preset": false
+    },
+    "chara1_02027_01": {
+      "candidates": {
+        "skill1_03729_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06350_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202701",
+      "preset": false
+    },
+    "chara1_02028_01": {
+      "candidates": {
+        "skill1_03730_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06351_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0202801",
+      "preset": false
+    },
+    "chara1_02039_01": {
+      "candidates": {
+        "skill1_03749_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03750_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15148_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0203901",
+      "preset": false
+    },
+    "chara1_02040_01": {
+      "candidates": {
+        "skill1_03751_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03752_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03753_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15147_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0204001",
+      "preset": false
+    },
+    "chara1_02042_01": {
+      "candidates": {
+        "skill1_11058_01": [
+          "g2"
+        ],
+        "skill1_11059_01": [
+          "g4"
+        ],
+        "skill1_11060_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0204201",
+      "preset": false
+    },
+    "chara1_02045_01": {
+      "candidates": {
+        "skill1_03767_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06372_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06485_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0204501",
+      "preset": false
+    },
+    "chara1_02046_01": {
+      "candidates": {
+        "skill1_03768_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03769_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06373_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_06484_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0204601",
+      "preset": false
+    },
+    "chara1_02051_01": {
+      "candidates": {
+        "skill1_03854_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03857_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205101",
+      "preset": false
+    },
+    "chara1_02052_01": {
+      "candidates": {
+        "skill1_08508_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08510_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205201",
+      "preset": false
+    },
+    "chara1_02053_01": {
+      "candidates": {
+        "skill1_03855_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03858_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205301",
+      "preset": false
+    },
+    "chara1_02054_01": {
+      "candidates": {
+        "skill1_03856_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03859_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205401",
+      "preset": false
+    },
+    "chara1_02055_01": {
+      "candidates": {
+        "skill1_08509_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08511_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205501",
+      "preset": false
+    },
+    "chara1_02056_01": {
+      "candidates": {
+        "skill1_06414_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_06417_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205601",
+      "preset": false
+    },
+    "chara1_02057_01": {
+      "candidates": {
+        "skill1_08512_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08514_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205701",
+      "preset": false
+    },
+    "chara1_02058_01": {
+      "candidates": {
+        "skill1_06415_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_06418_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205801",
+      "preset": false
+    },
+    "chara1_02059_01": {
+      "candidates": {
+        "skill1_06416_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_06419_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0205901",
+      "preset": false
+    },
+    "chara1_02060_01": {
+      "candidates": {
+        "skill1_08513_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08515_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206001",
+      "preset": false
+    },
+    "chara1_02061_01": {
+      "candidates": {
+        "skill1_03860_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_03861_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206101",
+      "preset": false
+    },
+    "chara1_02062_01": {
+      "candidates": {
+        "skill1_08516_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08518_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206201",
+      "preset": false
+    },
+    "chara1_02063_01": {
+      "candidates": {
+        "skill1_08517_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_08519_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206301",
+      "preset": false
+    },
+    "chara1_02064_01": {
+      "candidates": {
+        "skill1_09308_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_09310_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206401",
+      "preset": false
+    },
+    "chara1_02065_01": {
+      "candidates": {
+        "skill1_09309_01": [
+          "g2",
+          "g4"
+        ],
+        "skill1_09311_01": [
+          "g2",
+          "g4"
+        ]
+      },
+      "item_id": "item01_0206501",
+      "preset": false
+    },
+    "chara1_02066_01": {
+      "candidates": {
+        "skill1_03850_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07124_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07208_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0206601",
+      "preset": false
+    },
+    "chara1_02067_01": {
+      "candidates": {
+        "skill1_03851_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03852_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07124_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07207_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0206701",
+      "preset": false
+    },
+    "chara1_02079_01": {
+      "candidates": {
+        "skill1_03874_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_08531_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0207901",
+      "preset": false
+    },
+    "chara1_02080_01": {
+      "candidates": {
+        "skill1_03875_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03876_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07139_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_08531_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0208001",
+      "preset": false
+    },
+    "chara1_02081_01": {
+      "candidates": {
+        "skill1_15072_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15073_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0208101",
+      "preset": false
+    },
+    "chara1_02082_01": {
+      "candidates": {
+        "skill1_07195_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07196_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_08582_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0208201",
+      "preset": false
+    },
+    "chara1_02084_01": {
+      "candidates": {
+        "skill1_03892_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07144_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0208401",
+      "preset": false
+    },
+    "chara1_02085_01": {
+      "candidates": {
+        "skill1_03893_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03894_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03895_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07144_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0208501",
+      "preset": false
+    },
+    "chara1_02097_01": {
+      "candidates": {
+        "skill1_07214_01": [
+          "g2"
+        ],
+        "skill1_15035_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0209701",
+      "preset": false
+    },
+    "chara1_02105_01": {
+      "candidates": {
+        "skill1_07157_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07158_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0210501",
+      "preset": false
+    },
+    "chara1_02106_01": {
+      "candidates": {
+        "skill1_03940_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03941_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07158_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07159_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0210601",
+      "preset": false
+    },
+    "chara1_02107_01": {
+      "candidates": {
+        "skill1_03949_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_09319_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0210701",
+      "preset": false
+    },
+    "chara1_02108_01": {
+      "candidates": {
+        "skill1_03950_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_03951_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_09319_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_09320_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0210801",
+      "preset": false
+    },
+    "chara1_02120_01": {
+      "candidates": {
+        "skill1_06448_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_08551_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0212001",
+      "preset": false
+    },
+    "chara1_02121_01": {
+      "candidates": {
+        "skill1_03972_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07167_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_07168_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_08551_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0212101",
+      "preset": false
+    },
+    "chara1_02128_01": {
+      "candidates": {
+        "skill1_03969_01": [
+          "g6"
+        ],
+        "skill1_03970_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0212801",
+      "preset": false
+    },
+    "chara1_02129_01": {
+      "candidates": {
+        "skill1_08553_01": [
+          "g6"
+        ],
+        "skill1_08554_01": [
+          "g6"
+        ],
+        "skill1_11061_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0212901",
+      "preset": false
+    },
+    "chara1_02130_01": {
+      "candidates": {
+        "skill1_06451_01": [
+          "g6"
+        ],
+        "skill1_08555_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0213001",
+      "preset": false
+    },
+    "chara1_02131_01": {
+      "candidates": {
+        "skill1_03981_01": [
+          "g6"
+        ],
+        "skill1_03982_01": [
+          "g6"
+        ],
+        "skill1_03983_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0213101",
+      "preset": false
+    },
+    "chara1_02132_01": {
+      "candidates": {
+        "skill1_03984_01": [
+          "g6"
+        ],
+        "skill1_06452_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0213201",
+      "preset": false
+    },
+    "chara1_02133_01": {
+      "candidates": {
+        "skill1_03976_01": [
+          "g4"
+        ],
+        "skill1_03992_01": [
+          "g2"
+        ],
+        "skill1_07181_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0213301",
+      "preset": false
+    },
+    "chara1_02143_01": {
+      "candidates": {
+        "skill1_03996_01": [
+          "g6"
+        ],
+        "skill1_09338_01": [
+          "g6"
+        ],
+        "skill1_09339_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0214301",
+      "preset": false
+    },
+    "chara1_02144_01": {
+      "candidates": {
+        "skill1_09340_01": [
+          "g6"
+        ],
+        "skill1_09341_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0214401",
+      "preset": false
+    },
+    "chara1_02176_01": {
+      "candidates": {
+        "skill1_08574_01": [
+          "g6"
+        ],
+        "skill1_08603_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0217601",
+      "preset": false
+    },
+    "chara1_02177_01": {
+      "candidates": {
+        "skill1_15029_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0217701",
+      "preset": false
+    },
+    "chara1_02183_01": {
+      "candidates": {
+        "skill1_15042_01": [
+          "g4"
+        ]
+      },
+      "item_id": "item01_0218301",
+      "preset": false
+    },
+    "chara1_02184_01": {
+      "candidates": {
+        "skill1_15102_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0218401",
+      "preset": false
+    },
+    "chara1_02185_01": {
+      "candidates": {
+        "skill1_15129_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0218501",
+      "preset": false
+    },
+    "chara1_02186_01": {
+      "candidates": {
+        "skill1_15103_01": [
+          "g4"
+        ]
+      },
+      "item_id": "item01_0218601",
+      "preset": false
+    },
+    "chara1_02205_01": {
+      "candidates": {
+        "skill1_15115_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15116_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0220501",
+      "preset": false
+    },
+    "chara1_02206_01": {
+      "candidates": {
+        "skill1_08587_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15117_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15118_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0220601",
+      "preset": false
+    },
+    "chara1_02207_01": {
+      "candidates": {
+        "skill1_15095_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0220701",
+      "preset": false
+    },
+    "chara1_02208_01": {
+      "candidates": {
+        "skill1_15096_01": [
+          "g4"
+        ]
+      },
+      "item_id": "item01_0220801",
+      "preset": false
+    },
+    "chara1_02209_01": {
+      "candidates": {
+        "skill1_15097_01": [
+          "g6"
+        ]
+      },
+      "item_id": "item01_0220901",
+      "preset": false
+    },
+    "chara1_02241_01": {
+      "candidates": {
+        "skill1_08600_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15170_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0224101",
+      "preset": false
+    },
+    "chara1_02242_01": {
+      "candidates": {
+        "skill1_15171_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15172_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0224201",
+      "preset": false
+    },
+    "chara1_02243_01": {
+      "candidates": {
+        "skill1_15173_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15174_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0224301",
+      "preset": false
+    },
+    "chara1_02244_01": {
+      "candidates": {
+        "skill1_08601_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_09370_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0224401",
+      "preset": false
+    },
+    "chara1_02245_01": {
+      "candidates": {
+        "skill1_07213_01": [
+          "g2",
+          "g4",
+          "g6"
+        ],
+        "skill1_15175_01": [
+          "g2",
+          "g4",
+          "g6"
+        ]
+      },
+      "item_id": "item01_0224501",
+      "preset": false
+    },
+    "chara1_02268_01": {
+      "candidates": {
+        "skill1_11065_01": [
+          "g2"
+        ]
+      },
+      "item_id": "item01_0226801",
+      "preset": false
+    }
   },
   "local_classic_items": {
     "chara1_00344_01": "item01_0034401",
@@ -829,6 +2744,7 @@
     "skill1_03934_01",
     "skill1_03935_01",
     "skill1_03938_01",
+    "skill1_03939_01",
     "skill1_03940_01",
     "skill1_03942_01",
     "skill1_03943_01",
@@ -1232,6 +3148,7 @@
     "skill1_06490_01",
     "skill1_06493_01",
     "skill1_06494_01",
+    "skill1_06496_01",
     "skill1_06497_01",
     "skill1_06508_01",
     "skill1_07002_01",
@@ -1776,6 +3693,7 @@
     "skill1_08602_01",
     "skill1_08605_01",
     "skill1_08606_01",
+    "skill1_08617_01",
     "skill1_08618_01",
     "skill1_08621_01",
     "skill1_09002_01",
@@ -2271,6 +4189,8 @@
     "skill1_15061_01",
     "skill1_15062_01",
     "skill1_15064_01",
+    "skill1_15068_01",
+    "skill1_15069_01",
     "skill1_15070_01",
     "skill1_15072_01",
     "skill1_15073_01",
@@ -2377,6 +4297,9 @@
     "skill1_15200_01",
     "skill1_15201_01",
     "skill1_15202_01",
+    "skill1_15207_01",
+    "skill1_15208_01",
+    "skill1_15209_01",
     "skill1_15218_01",
     "skill1_15219_01",
     "skill1_15220_01",
@@ -2388,6 +4311,9 @@
     "skill1_15228_01",
     "skill1_15229_01",
     "skill1_15230_01",
+    "skill1_15252_01",
+    "skill1_15254_01",
+    "skill1_15255_01",
     "skill1_73128_01",
     "skill1_73483_01",
     "skill1_73593_01",
@@ -4352,6 +6278,20 @@
       "region": "JP",
       "scope": "日服天级壹「美丽之鹤」通关"
     },
+    "catalog75:51b8d03511c8ddab3f7445f3": {
+      "cards": {
+        "chara1_01900_01": {
+          "g4": [
+            "skill1_06496_01"
+          ]
+        }
+      },
+      "channel": "raid",
+      "date": "2013-11-28",
+      "kind": "raid_relic",
+      "region": "JP",
+      "scope": "日服恶鬼罗刹·织田信雄料理教本家宝"
+    },
     "catalog75:5207da28fadaddbfac01fcdb": {
       "cards": {
         "chara1_00847_01": {
@@ -4948,6 +6888,10 @@
     "catalog75:5d7640729ff38eb828187b12": {
       "cards": {
         "chara1_01807_01": {
+          "g4": [
+            "skill1_15068_01",
+            "skill1_15069_01"
+          ],
           "g6": [
             "skill1_15070_01"
           ]
@@ -7567,6 +9511,26 @@
       "region": "TW",
       "scope": "台服丹波光秀攻坚｜2014-04-22"
     },
+    "catalog75:d8c9d40a3491841eb45eedf5": {
+      "cards": {
+        "chara1_01718_01": {
+          "g2": [
+            "skill1_15252_01"
+          ],
+          "g4": [
+            "skill1_15254_01"
+          ],
+          "g6": [
+            "skill1_15255_01"
+          ]
+        }
+      },
+      "channel": "raid",
+      "date": "2014-01-09",
+      "kind": "raid_relic",
+      "region": "JP",
+      "scope": "日服鹿岛神宫参拜·觉书家宝"
+    },
     "catalog75:db7ece8930bc2ed309e8296b": {
       "cards": {
         "chara1_01554_01": {
@@ -7580,6 +9544,31 @@
       "kind": "event_clear",
       "region": "JP",
       "scope": "日服曜日委托奖励｜2014-04-09"
+    },
+    "catalog75:dc41abd5eecbb4bea4b063fc": {
+      "cards": {
+        "chara1_01895_01": {
+          "g2": [
+            "skill1_15208_01"
+          ]
+        },
+        "chara1_01896_01": {
+          "g2": [
+            "skill1_08617_01",
+            "skill1_15207_01"
+          ]
+        },
+        "chara1_01897_01": {
+          "g2": [
+            "skill1_15209_01"
+          ]
+        }
+      },
+      "channel": "raid",
+      "date": "2013-12-12",
+      "kind": "raid_relic",
+      "region": "JP",
+      "scope": "日服圣诞活动·加百列笼手家宝"
     },
     "catalog75:dc4e3cc0ae9e5bd5c8c10796": {
       "cards": {

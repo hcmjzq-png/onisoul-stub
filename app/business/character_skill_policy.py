@@ -33,6 +33,7 @@ class CharacterSkillPolicy:
         self.catalog = catalog
         self.config = load_config() if config is None else config
         self.approved = approvals(self.config)
+        self.donors = self.config.get("catalog_sync", {}).get("inheritance_materials", {})
         research = (rule for entry in self.config["characters"].values() for rule in entry["slots"].values())
         self.reserved_ids = (
             frozenset(self.config.get("research_blocklist", ()))
@@ -55,8 +56,7 @@ class CharacterSkillPolicy:
     @staticmethod
     def material(source: dict) -> bool:
         # DeckScene.cs:637,656,675,703: these cards cannot be put in a deck.
-        # 60001 is an inheritance donor, not an ordinary combat character:
-        # keep explicitly supplied donor skills, never invent random ones.
+        # 60001 is an inheritance donor with its own preset rules.
         code = source.get("characterCode", 0)
         return code in (60000, 60001) or 65536 - code < 10
 
@@ -80,12 +80,35 @@ class CharacterSkillPolicy:
 
     def validate_issuance(self, base: str, source: dict, issuance: CardIssuance) -> None:
         # Validate a matching approval before a full-inventory parcel can bind it.
+        if self.material(source):
+            self.donor_preset(dict(source, id=base))
+            return
         scope = (issuance.channel, issuance.reference, base)
         rules = [self.approved[(*scope, slot)] for slot in SLOT_NAMES.values() if (*scope, slot) in self.approved]
-        if rules and not self.material(source):
+        if rules:
             definitions, messages = self.skill_tables()
             for rule in rules:
                 self.validate_rule(rule, definitions, messages)
+
+    def donor_preset(self, source: dict) -> dict[str, list[str]]:
+        entry = self.donors.get(source.get("id"))
+        if not entry or not entry["preset"]:
+            return {}
+        items = self.catalog.load("item01")
+        item = items.get(entry["item_id"], {})
+        if (source.get("characterCode") != 60001 or item.get("category") != "character"
+                or item.get("parameterId") != source["id"]):
+            raise ValueError("no stub response: inheritance material identity mismatch")
+        if item.get("enable") is not True:
+            return {}
+        definitions, messages = self.skill_tables()
+        pool = {}
+        for code, (slot,) in entry["candidates"].items():
+            definition = definitions.get(code, {})
+            if definition.get("id") != code or definition.get("inheritFlag") is not True or not self.ready(definition, messages):
+                raise ValueError("no stub response: invalid inheritance material skill")
+            pool.setdefault(slot, []).append(code)
+        return pool
 
     def unique(self, source: dict, threshold: int, excluded: set[str], definitions: dict,
                messages: dict, issuance: CardIssuance) -> str | None:
@@ -155,7 +178,10 @@ class CharacterSkillPolicy:
 
     def initial(self, source: dict, *, issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
         if self.material(source):
-            return {}
+            preset = self.donor_preset(source)
+            return {slot: self.record(choice(preset[name]), 1)
+                    for slot, threshold in AWAKENING_SLOTS.items()
+                    if (name := SLOT_NAMES[threshold]) in preset}
         skills = {}
         used = set()
         for slot, threshold in AWAKENING_SLOTS.items():
