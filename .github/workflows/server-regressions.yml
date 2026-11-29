@@ -37,7 +37,7 @@ jobs:
           python -m pytest -q tests/test_story_stage32_engine.py tests/test_story_tutorial.py
           tests/test_character_skill_generation.py tests/test_unique_skill_catalog_sync.py
           tests/test_battle_skill_modes.py tests/test_vs_combat.py tests/test_normal_vs.py
-          tests/test_raid_combat.py tests/test_story_battle_replay.py
+          tests/test_raid_combat.py tests/test_story_battle_replay.py tests/test_growth_core.py
           tests/test_inbox_delivery.py tests/test_travel_trade.py
           tests/test_tutorial_production.py tests/test_production_batch.py tests/test_player_services.py
           tests/test_story_playtest_b_presentation.py

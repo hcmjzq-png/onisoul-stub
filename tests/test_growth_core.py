@@ -17,7 +17,7 @@ from unittest.mock import patch
 from app import state
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
 from app.business.equip_evolution import API as EVO
-from app.business.equip_generation import EquipGeneration
+from app.business.equip_generation import EquipGeneration, executable_equipment_skill
 from app.business.equip_powerup import GROWTH
 from app.business.gameplay import GameplayService
 from app.business.growth_rules import POWER_UP_RANKS, power_up_outcome
@@ -430,16 +430,14 @@ class GrowthCoreTests(unittest.TestCase):
 
     def test_unsupported_equipment_skills_never_enter_new_drop_pool(self):
         rows = self.catalog.load("equipSkill")
-        supported = set()
-        for code, row in rows.items():
-            effects, status = compile_vs_effects(dict(row, _equipment=True,
-                _description=skill_description(self.catalog.load("equipSkillMessage.json"), row)))
-            if status == "ready":
-                supported.add(code)
-        self.assertEqual(len(supported), 75)
+        messages = self.catalog.load("equipSkillMessage.json")
+        supported = {code for code, row in rows.items() if executable_equipment_skill(row, messages)}
+        self.assertEqual(len(supported), 76)
+        for code in ("eskill1_09003_01", "eskill1_09004_01", "eskill1_09026_01", "eskill1_09027_01"):
+            self.assertNotIn(code, supported)
         # Generate every candidate by forcing its ticket in a rarity-3 row.
         row = dict(self.catalog.load("equip")[EQUIP], rarity=3)
-        for index in range(75):
+        for index in range(len(supported)):
             draw = iter((0, 0, 0, index))
             card = EquipGeneration(self.game, draw=lambda size: next(draw)).create(EQUIP, row)
             self.assertIn(card["skills"]["1"]["id"], supported)

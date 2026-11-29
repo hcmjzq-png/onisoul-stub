@@ -5,21 +5,28 @@ The installed tables have NO equip -> skill link or drop distribution.
 SERVER POLICY (待验证): independent uniform inclusive stats; one uniform legal
 battle skill at G1, further skills at G2/G4/G6, without replacement, rarity
 no greater than equipment rarity. Six native slots are the hard upper bound.
-Only engine-supported descriptions enter NEW generated skill pools (75/117
-installed rows); unsupported reward/HP/chain/condition effects remain excluded.
+Only skills executable in their applicable live battle modes enter the pool.
 This is a compatibility pool, not a recovered original random-drop pool.
 """
 from __future__ import annotations
 
 from secrets import randbelow
 
+from app.business.combat_rules import LIVE_MODES, allows_battle_mode, battle_skill_rule
 from app.business.player_services import integer
 from app.business.player_skill_effects import skill_description
-from app.business.vs_skill_effects import compile_vs_effects
+from app.business.vs_skill_effects import prepare_equipment_condition
 from app.tables import TableError
 
 AWAKEN_GRADES = (1, 2, 4, 6)
 STATS = ("atk", "def", "int")
+
+
+def executable_equipment_skill(definition: dict, messages: dict) -> bool:
+    row = prepare_equipment_condition(dict(definition, _equipment=True,
+                                          _description=skill_description(messages, definition)))
+    modes = [mode for mode in LIVE_MODES if allows_battle_mode(row, mode)]
+    return bool(modes) and all(battle_skill_rule(row, mode=mode)[1] == "ready" for mode in modes)
 
 
 class EquipGeneration:
@@ -64,8 +71,7 @@ class EquipGeneration:
                       and row.get("inheritConditions") == []
                       and integer(row.get("inheritGrade"), 1, 10) <= new_grade
                       and integer(row.get("rarity"), 1) <= rarity
-                      and compile_vs_effects(dict(row, _equipment=True,
-                          _description=skill_description(messages, row)))[1] == "ready")
+                      and executable_equipment_skill(row, messages))
         used = {row.get("id") for row in skills.values() if isinstance(row, dict)}
         candidates = [code for code in pool if code not in used]
         learned = {}

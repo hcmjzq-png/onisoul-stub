@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import csv
+import json
 from pathlib import Path
 import sys
 
@@ -61,7 +62,7 @@ def main() -> None:
             eligible.update(label for label, result in mode_results.items() if result == "ready")
             statuses[kind, status.partition(":")[0]] += 1
             writer.writerow((skill_id, kind, row["desc"], *(row.get(field, "") for field in fields),
-                             ",".join(map(str, row["battleType"])), status, ",".join(operations), ",".join(targets),
+                             ",".join(map(str, row["battleType"])), status, ",".join(operations), json.dumps(targets),
                              *(mode_results.get(label, "") for label, _ in MODES)))
     for (kind, status), count in sorted(statuses.items()):
         print(f"{kind} {status}: {count}")

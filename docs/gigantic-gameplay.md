@@ -39,7 +39,7 @@
 - 报名与新出击校验真实任务派生的unlockGiganticRaidBoss；无权限模型仅保留内部最小夹具边界，请求不能开启。三档难度取原表`enemyAttack/playerAttack`作用于双方攻击，困难要求20级（bundle：`giganticRaidBossDifficulty`）。首击`firstCost`、其后`cost`按原表扣战点，零费用首击不另造费用。
 - 实际计分伤害为共享血量的减少值，截去溢出伤害。讨伐点／紫魂按本阶段原表奖励池×实际伤害÷满血向下取整，非零伤害最低1，是本服公式；并非恢复原服奖励算法。
 - 战况`hp`是阶段满血、`damage`是本阶段累计受伤，原生血条用二者相减。个人累计伤害放本服扩展`personalDamage`。战报使用`playerName/damage/chain/time/punish`；幸运榜为次数字符串→玩家名，不能用记录对象替代原生字符串。
-- 连锁有效期取gigantic_chain_expire_time。命中真实giganticLuckyCount时计幸运贡献点，additionalResult.chainBonus/chainId/bonusContributePoint按数值字符串索引0投影次数／原幸运行ID／贡献点，形状来源bundle，单槽选择为待验证兼容策略。幸运及参与物品独立放reward/toInbox，不重复payment。
+- 连锁有效期取 `gigantic_chain_expire_time`。技能增加巨恶连锁时，对本次达到的 `giganticLuckyCount` 里程碑计幸运贡献点。`additionalResult.chainBonus/chainId/bonusContributePoint` 按数值字符串索引投影次数、原幸运行 ID 和贡献点，形状来源 bundle。跨里程碑逐条结算是本服策略，原服顺序待验证。幸运及参与物品使用 `reward/toInbox`，普通战利品使用 `payment`。
 - 参与奖励按giganticParticipationReward的下限包含／上限不包含匹配，每活动每阶段首次有伤害攻击兑现一次；该时点为本服策略／原服待验证，零伤害不产生权益。原65个参与与8个去重幸运引用都能命中找回的114行reward15_gigantic。
 - 原池可经ONISOUL_GIGANTIC_REWARD_TABLE显式只读加载，或由catalog／表目录加载；本轮文档同步未安装。缺池引用保存pending，补池后仅同活动下一次新出击兑现；旧操作重放／查询不发奖，坏表／非法奖励回滚。历史活动批量补发未接。
 - 击破才推进一阶段，补下一阶段原表血量；最终阶段血量归零后停止出击。过期阶段请求返回`warning`，不扣点、不发奖。
