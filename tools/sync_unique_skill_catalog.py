@@ -79,6 +79,46 @@ def card_skill(row: dict) -> tuple[str, str]:
     return row["character_id"], row["skill_id"]
 
 
+def material_catalog(archive: dict, tables: dict) -> dict:
+    cards, skills, messages, items, item_messages = (tables[name] for name in TABLE_ROOTS)
+    materials = {}
+    predecessors = {row.get("changeId") for row in skills.values()}
+    for row in archive.get("inheritance_material_bindings", ()):
+        card_id, skill_id = card_skill(row)
+        item_id = row["item_id"]
+        card, skill, item = cards[card_id], skills[skill_id], items[item_id]
+        grades = row["allowed_grades"]
+        if (card.get("id") != card_id or card.get("characterCode") != 60001
+                or card.get("rarity") != row["card_rarity"]
+                or item.get("parameterId") != card_id or item.get("category") != "character"
+                or item.get("enable") is not row["item_enabled"]
+                or item_messages[item["nameId"]].get("tw") != row["character_name_zh"]
+                or skill.get("id") != skill_id or skill.get("inheritFlag") is not True
+                or skill.get("rarity") != row["rarity_raw"] or skill_id in predecessors
+                or messages[skill["name"]].get("tw") != row["skill_name_zh"]
+                or not grades or len(set(grades)) != len(grades) or set(grades) - SLOT_NAMES.keys()):
+            raise ValueError(f"inheritance material differs from the PC snapshot: {card_id} {skill_id}")
+        chain = []
+        code = skill_id
+        while code != "none":
+            if code in chain or code not in skills or skills[code]["id"] != code:
+                raise ValueError(f"invalid inheritance material skill chain: {skill_id}")
+            chain.append(code)
+            code = skills[code]["changeId"]
+        if chain != row["skill_chain"]:
+            raise ValueError(f"inheritance material skill chain differs: {skill_id}")
+        preset = row["preset"]
+        if type(preset) is not bool or preset and (
+                item.get("enable") is not True or len(grades) != 1
+                or issuance_rule_status(skill, messages) != "ready"):
+            raise ValueError(f"invalid inheritance material preset: {card_id} {skill_id}")
+        entry = materials.setdefault(card_id, {"item_id": item_id, "preset": preset, "candidates": {}})
+        if entry["item_id"] != item_id or entry["preset"] != preset or skill_id in entry["candidates"]:
+            raise ValueError(f"inconsistent inheritance material bindings: {card_id} {skill_id}")
+        entry["candidates"][skill_id] = [SLOT_NAMES[grade] for grade in grades]
+    return materials
+
+
 def generate(archive: dict, tables: dict, legacy: dict, archive_digest: str) -> tuple[dict, list]:
     cards, skills, messages, items, item_messages = (tables[name] for name in TABLE_ROOTS)
     card_names = defaultdict(set)
@@ -204,6 +244,7 @@ def generate(archive: dict, tables: dict, legacy: dict, archive_digest: str) -> 
     observed.update(code for row in archive["unresolved_claims"] for code in row["skill_id_candidates"])
     blocked = sorted({successor for code in observed for successor in next_ids(code)})
     approved = [row for i, row in enumerate(rows) if i not in rejected]
+    materials = material_catalog(archive, tables)
     sync = {
         "schema_version": 1,
         "source": "compat",
@@ -220,11 +261,15 @@ def generate(archive: dict, tables: dict, legacy: dict, archive_digest: str) -> 
             "blocked_skill_ids": len(blocked),
             "unslotted": len(archive["unslotted"]),
             "unresolved_claims": len(archive["unresolved_claims"]),
+            "inheritance_material_cards": len(materials),
+            "inheritance_material_bindings": sum(len(entry["candidates"]) for entry in materials.values()),
+            "inheritance_material_presets": sum(entry["preset"] for entry in materials.values()),
             "skipped_source_rows": dict(Counter(rejected.values())),
         },
         "local_classic_items": classic,
         "research_blocklist": blocked,
         "scopes": scopes,
+        "inheritance_materials": materials,
     }
     validate_config(dict(legacy, catalog_sync=sync))
     return sync, [(rows[i], rejected[i]) for i in sorted(rejected)]
@@ -273,6 +318,9 @@ def pending_review(archive: dict, tables: dict, skipped: list) -> str:
     out = ["# 固有技待核实清单", "",
            "若记得是哪版卡、哪一期活动、开眼写着 G2、G4 或 G6，或能找到卡面或开眼截图，请按条补上。三围顺序为攻／防／智。",
            "效果取 PC 技能说明的主要句子，卡技原始概率仍待验证。"]
+    if archive.get("provenance_supplement_20261129"):
+        out += ["", "11 月 29 日补充包的逐行核对及材料卡发放限制见"
+                "[补充包核验](skill-provenance-supplement-20261129.md)。"]
     out += section(f"{len(archive['unslotted'])} 条槽位待定", [
         observed_row(row, f"已有持有记录，缺 G2／G4／G6 证据（{row['source_scope']}）")
         for row in archive["unslotted"]

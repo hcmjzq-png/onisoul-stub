@@ -166,6 +166,29 @@ class CharacterInheritanceTests(unittest.TestCase):
         with patch("app.business.character_inheritance.randbelow", return_value=0):
             self.assertEqual(self.call()["destCharacter"]["skills"]["1"]["learning"], 4.0)
 
+    def test_dedicated_g1_material_inherits_into_corresponding_learned_g4(self):
+        player = self.saved()
+        donor = "chara1_02042_01"
+        self.catalog.samples["character"][donor] = dict(
+            self.catalog.samples["character"][BASE], id=donor, characterCode=60001,
+        )
+        player["characters"]["90"].update(baseId=donor, grade=1.0)
+        player["characters"]["90"]["skills"]["1"]["learning"] = 1.0
+        player["characters"]["80"]["skills"]["1"]["learning"] = 4.0
+        self.save(player)
+        self.reject()  # Recipient has not learned its G4 slot.
+        player["characters"]["80"]["grade"] = 4.0
+        self.save(player)
+        self.reject(srcSkillSlot=0)
+        self.reject(destCharacterId=90, srcCharacterId=80)
+        with patch("app.business.character_inheritance.randbelow", return_value=0):
+            body = self.call()
+        self.assertIs(body["isSucceed"], True)
+        self.assertEqual(body["removeCharacterId"], "90")
+        self.assertEqual(body["destCharacter"]["skills"]["1"], {
+            "id": NEW, "learning": 4.0, "level": 1.0, "exp": 0.0, "visible": True,
+        })
+
     def test_material_protection_avatar_and_all_deck_pages(self):
         original = self.saved()
         for kind in KINDS:

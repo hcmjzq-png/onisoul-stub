@@ -96,10 +96,18 @@ class CharacterInheritance(CharacterPowerUp):
             raise ValueError("保护中、头像或编队中的武将不能作为继承材料。")
         target, food = owned[dest], owned[src]
         target_row, grade, _, _ = self.card(target)
-        _, food_grade, _, _ = self.card(food)
+        food_row, food_grade, _, _ = self.card(food)
+        if target_row.get("characterCode") == 60001:
+            raise ValueError("inheritance material cannot receive skills")
         previous = self.learned(target, dest_slot, grade)
         selected = self.learned(food, src_slot, food_grade)
-        if integer(previous["learning"], 1, 10) != integer(selected["learning"], 1, 10):
+        target_learning = integer(previous["learning"], 1, 10)
+        donor_learning = integer(selected["learning"], 1, 10)
+        # A grade-one dedicated donor can already carry a skill in its matching
+        # physical slot. The recipient still needs its usual G2/G4/G6 unlock.
+        dedicated = (food_row.get("characterCode") == 60001 and donor_learning == 1
+                     and target_learning == 2 * (int(dest_slot) + 1))
+        if target_learning != donor_learning and not dedicated:
             raise ValueError("只能在习得品阶相同的技能槽之间继承。")
         definition = self.row("skill", selected["id"])
         odds = self.odds(definition, target_row, grade)
