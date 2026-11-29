@@ -5,6 +5,11 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Callable, TYPE_CHECKING
 
+if __package__:
+    from .local_player_panel import friendly_error, named_results, search_key
+else:
+    from local_player_panel import friendly_error, named_results, search_key
+
 if TYPE_CHECKING:
     from app.business.local_card_debug import LocalCardDebug
     from tools.local_raid_debug import RaidDebug
@@ -107,16 +112,16 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
             notice.set("")
 
     def filter_cards(*_) -> None:
-        term = search.get().strip().casefold()
-        choices = [name for name in card_options if term in name.casefold()]
+        term = search_key(search.get())
+        choices = [name for name, code in card_options.items() if term in search_key(name) or term in code.casefold()]
         choice.configure(values=choices)
         if choice.get() not in choices:
             choice.set(choices[0] if choices else "")
             reset_fields()
 
     def filter_skills(*_) -> None:
-        term = skill_search.get().strip().casefold()
-        choices = ["无", *(name for name in skill_options if term in name.casefold())]
+        term = search_key(skill_search.get())
+        choices = ["无", *(name for name, code in skill_options.items() if term in search_key(name) or term in code.casefold())]
         for skill, _ in skills:
             selected = skill.get()
             current = choices if selected in choices else [*choices, selected]
@@ -129,10 +134,10 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
         try:
             if not card_options:
                 names, skill_names = service.names(), service.skill_names()
-                card_labels = {code: f"{name}　{code}" for code, name in names.items()}
-                skill_labels = {code: f"{name}　{code}" for code, name in skill_names.items()}
-                card_options = {name: code for code, name in card_labels.items()}
-                skill_options = {name: code for code, name in skill_labels.items()}
+                card_options = choices_with_names(names, kind)
+                skill_options = choices_with_names(skill_names, "技能")
+                card_labels = {code: name for name, code in card_options.items()}
+                skill_labels = {code: name for name, code in skill_options.items()}
                 filter_cards()
                 filter_skills()
             if not player_id:
@@ -144,12 +149,12 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
             count = len(player.get(service.inventory, {}))
             if active:
                 card, instance = record[service.receipt], str(record["lastId"])
-                name = names.get(card["baseId"], card["baseId"])
-                detail = "、".join(skill_names.get(skill["id"], skill["id"]) for skill in card["skills"].values())
-                line = f"已生成 {name} · G{card['grade']} Lv.{card['level']} · 攻 {card['atk']} 防 {card['def']} 智 {card['int']}"
+                name = card_labels.get(card["baseId"], f"未命名{kind}")
+                detail = "、".join(skill_labels.get(skill["id"], "未命名技能") for skill in card["skills"].values())
+                line = f"已生成 {name} · {card['grade']} 阶 {card['level']} 级 · 攻 {card['atk']} 防 {card['def']} 智 {card['int']}"
                 summary.set(f"{line}\n{kind}栏 {record['beforeCount']} → {count} {count_unit} · 技能 {detail or '无'}")
                 if displayed != (player_id, instance):
-                    choice.set(card_labels.get(card["baseId"], card["baseId"]))
+                    choice.set(name)
                     fill_fields(card)
                     notice.set(f"重新打开原客户端的编成{kind}栏查看。")
                 displayed = (player_id, instance)
@@ -157,7 +162,7 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
                 summary.set(f"当前{kind}栏 {count} {count_unit}。选择{kind}后可直接生成，也可填写测试参数。")
                 displayed = None
         except Exception as exc:
-            summary.set(str(exc))
+            summary.set(friendly_error(exc))
         finally:
             create.state(["!disabled"] if ready and not active else ["disabled"])
             defaults.state(["!disabled"] if ready and not active else ["disabled"])
@@ -184,7 +189,7 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
                                                        "skills": options})
             refresh()
         except Exception as exc:
-            notice.set(str(exc))
+            notice.set(friendly_error(exc))
 
     def finish(remove: bool) -> None:
         try:
@@ -193,7 +198,7 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
             notice.set(f"已撤回。重新打开编成{kind}栏查看。" if remove else f"已保留{kind}并结束测试。")
             refresh()
         except Exception as exc:
-            notice.set(str(exc))
+            notice.set(friendly_error(exc))
 
     choice.bind("<<ComboboxSelected>>", reset_fields)
     search.trace_add("write", filter_cards)
@@ -203,3 +208,10 @@ def card_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable, serv
     recall.configure(command=lambda: finish(True))
     keep.configure(command=lambda: finish(False))
     return refresh
+
+
+def choices_with_names(names: dict[str, str], group: str) -> dict[str, str]:
+    choices = named_results(names, "", browse=True, limit=len(names))
+    unnamed = sorted(code for code, name in names.items() if not name or name == code)
+    choices.update({f"未命名{group} {number}": code for number, code in enumerate(unnamed, 1)})
+    return choices

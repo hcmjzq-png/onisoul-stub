@@ -21,7 +21,7 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
                         font=("Microsoft YaHei UI", size), anchor="w", justify="left")
 
     label("补发测试物品", size=18).pack(fill="x")
-    label("原表物品ID或名称；实例物品受库存容量限制", color="#a8c0d2").pack(fill="x", pady=(1, 12))
+    label("从列表挑物品并填数量。物品栏满了时，先整理仓库。", color="#a8c0d2").pack(fill="x", pady=(1, 12))
     fields = tk.Frame(panel, background="#111b28")
     fields.pack(fill="x")
     choice = ttk.Combobox(fields, values=list(labels.values()), width=30)
@@ -56,7 +56,7 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
         typed = choice.get().strip()
         if typed in labels:
             return typed
-        raise ValueError("请输入原表物品ID或从列表选择。")
+        raise ValueError("请从列表选择物品，也可以直接输入物品编号。")
 
     def refresh(_=None) -> None:
         nonlocal visible

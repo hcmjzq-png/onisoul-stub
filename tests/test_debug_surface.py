@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from app.transport.patrol_assets import presentation_file
 from tools import local_debug_surface as surface
 
 
@@ -131,6 +132,45 @@ class DebugSurfaceTest(unittest.TestCase):
         (patrol / "active.json").write_text("{}", encoding="utf-8")
         (patrol / "app.unity3d").write_bytes(b"active patrol")
         self.assertEqual(surface.target_path(self.settings), patrol / "app.unity3d")
+
+    def verified_presentation(self):
+        stage = self.root / "assets/pc/patrol-first-two"
+        active = stage / "presentation"
+        auxiliary_asset = Path("cch") / ("a" * 32 + ".unity3d")
+        (active / auxiliary_asset.parent).mkdir(parents=True)
+        (stage / "active.json").write_text("{}", encoding="utf-8")
+        self.target = active / "app.unity3d"
+        self.target.write_bytes(b"production presentation app")
+        (active / auxiliary_asset).write_bytes(b"unrelated scene")
+        overlay = active / "presentation-manifest.json"
+        original = {"schema": "story-presentation-delivery-v1", "issues": [], "files": [
+            {"file": path.as_posix(), "bytes": (active / path).stat().st_size, "sha256": surface.digest(active / path)}
+            for path in (Path("app.unity3d"), auxiliary_asset)]}
+        overlay.write_text(json.dumps(original), encoding="utf-8")
+        self.manifest["source_sha256"] = surface.digest(self.target)
+        self.write_manifest()
+        self.served.side_effect = lambda: surface.digest(surface.target_path(self.settings))
+        return stage, overlay, auxiliary_asset, original
+
+    def test_upgrade_active_presentation_preserves_other_assets_and_rolls_back_both_files(self):
+        stage, overlay, other, original = self.verified_presentation()
+        self.assertEqual(surface.target_path(self.settings), self.target)
+        app_before, manifest_before = self.target.read_bytes(), overlay.read_bytes()
+        self.assertTrue(surface.install(self.settings, self.bundle)["installed"])
+        manifest = json.loads(overlay.read_bytes())
+        self.assertEqual(manifest["files"][1], original["files"][1])
+        self.assertEqual(manifest["files"][0]["sha256"], surface.digest(self.bundle))
+        self.assertIsNotNone(presentation_file(stage, other.as_posix()))
+        surface.rollback(self.settings)
+        self.assertEqual((self.target.read_bytes(), overlay.read_bytes()), (app_before, manifest_before))
+
+    def test_presentation_http_failure_rolls_back_both_files(self):
+        _, overlay, _, _ = self.verified_presentation()
+        app_before, manifest_before = self.target.read_bytes(), overlay.read_bytes()
+        self.served.side_effect = [surface.digest(self.target), "other response"]
+        with self.assertRaisesRegex(ValueError, "回包摘要"):
+            surface.install(self.settings, self.bundle)
+        self.assertEqual((self.target.read_bytes(), overlay.read_bytes()), (app_before, manifest_before))
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ def build(source, output, expected, csc, unity, mscorlib, cecil, pwsh, replace=F
         shutil.copyfile(mscorlib, stage/"mscorlib.dll")
         helper = stage/"OniPaidPackCompat.dll"
         root = Path(__file__).resolve().parent
-        subprocess.run([str(csc), "/nologo", "/noconfig", "/target:library", "/optimize+", "/nostdlib+",
+        subprocess.run([str(csc), "/nologo", "/noconfig", "/codepage:65001", "/target:library", "/optimize+", "/nostdlib+",
                         f"/reference:{unity.resolve()}", f"/reference:{mscorlib.resolve()}",
                         f"/out:{helper}", str(root/"client_paid_pack_compat.cs")], check=True)
         patched = stage/"paid.dll"

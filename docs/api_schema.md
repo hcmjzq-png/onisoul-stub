@@ -676,3 +676,11 @@ v2或已识别legacy教学存档分流，token型progress/encount/auto查询允�
 | --- | --- | --- |
 | HTTP 503 的 error=SERVICE_UNAVAILABLE、recoverable=true、retryable=true、retryAfter=1 | 待验证：本服兼容扩展 | 仅明确的 ConnectionPoolTimeout（事务尚未取得连接）映射到此响应；不含 errorReason，不把服务过载当作 token 失效。正常业务响应形状不变；普通 TimeoutError/未知事务结果不声明可重试，也不自动重放任何写操作 |
 | Retry-After: 1 | 待验证：本服 HTTP 过载策略 | 与上述可重试 503 一起返回；业务查询、会话解析及直接登录/续票解析的池耗尽采用同一策略，实际客户端体验仍待合并后批次回归 |
+
+## 本地玩家调试工具（Item 77）
+
+| 字段 | 来源 | 用途 |
+| --- | --- | --- |
+| `debug/localPlayerTools` 的 `succeeded`、`now`、`message` | 待验证，本地工具自定义接口 | 在 `local-test` 注册。按当前真实会话执行；中文 `message` 说明结果和刷新步骤。重开或清除要求 `confirmed=true` |
+| `requestId` | 待验证，本地工具自定义字段 | 原样回传合规的请求编号，用来辨认 F8 当前操作的回复 |
+| `packName`、`price` | 待验证，本地工具自定义字段 | F9 显示已开启的奖池名和当前单抽价；价格取既有卡包表和角色购买档位 |

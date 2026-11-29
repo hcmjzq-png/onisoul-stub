@@ -30,8 +30,8 @@ namespace UnityEngine {
     public static class Screen {public static int width=1280,height=720;}
     public static class Application {static string scene="title";public static int sceneReads;public static string loadedLevelName{get{sceneReads++;return scene;}set{scene=value;}}}
     public static class PlayerPrefs {public static Dictionary<string,int> data=new Dictionary<string,int>();public static int saves;public static int GetInt(string key,int fallback){return data.ContainsKey(key)?data[key]:fallback;}public static void SetInt(string key,int value){data[key]=value;}public static void Save(){saves++;}}
-    public enum KeyCode {F9}
-    public static class Input {public static bool f9;public static bool GetKeyDown(KeyCode key){bool value=f9;f9=false;return value;}}
+    public enum KeyCode {F9, LeftShift, RightShift}
+    public static class Input {public static bool f9,shift=true;public static bool GetKeyDown(KeyCode key){bool value=f9;f9=false;return value;}public static bool GetKey(KeyCode key){return shift && key==KeyCode.LeftShift;}}
     public struct Vector3 {public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;}}
     public struct Quaternion {public static Quaternion identity {get{return new Quaternion();}}}
     public struct Matrix4x4 {public float scale; public static Matrix4x4 TRS(Vector3 p,Quaternion q,Vector3 s){return new Matrix4x4{scale=s.x};}public static Matrix4x4 operator*(Matrix4x4 a,Matrix4x4 b){return new Matrix4x4{scale=a.scale*b.scale};}}
@@ -97,7 +97,8 @@ public static class RuntimeTest {
             Scene("politic");UnityEngine.Object.active=new UnityEngine.Object[]{global,chat,ui,map,placement,maskColor,maskPanel};driver.LateUpdate();Eq(global.orthographicSize,540,"return town");
         }
         int regBefore=g.registered,scans=UnityEngine.Object.findMany,childrenBefore=Component.childScans;
-        Input.f9=true;driver.LateUpdate();Eq(chat.enabled?1:0,1,"F9 show camera");Eq(click.enabled?1:0,1,"F9 restore collider");Eq(disabled.enabled?1:0,0,"original disabled preserved");Eq(g.registered,regBefore+1,"UI camera restored once");Eq(PlayerPrefs.data["oni.chat.visible.52"],1,"saved shown");
+        Input.shift=false;Input.f9=true;driver.LateUpdate();Eq(chat.enabled?1:0,0,"plain F9 reserved for packs");
+        Input.shift=true;Input.f9=true;driver.LateUpdate();Eq(chat.enabled?1:0,1,"Shift+F9 show camera");Eq(click.enabled?1:0,1,"Shift+F9 restore collider");Eq(disabled.enabled?1:0,0,"original disabled preserved");Eq(g.registered,regBefore+1,"UI camera restored once");Eq(PlayerPrefs.data["oni.chat.visible.52"],1,"saved shown");
         Eq(lateClick.enabled?1:0,1,"new collider restored when shown");
         Eq(UnityEngine.Object.findMany,scans,"F9 uses cached cameras");Eq(Component.childScans,childrenBefore,"F9 uses cached colliders");Stable(driver,"shown");
         driver.LateUpdate();Eq(g.registered,regBefore+1,"show idempotent");Input.f9=true;driver.LateUpdate();Eq(chat.enabled?1:0,0,"F9 hide");Eq(PlayerPrefs.saves,2,"persist both toggles");Stable(driver,"hidden again");
