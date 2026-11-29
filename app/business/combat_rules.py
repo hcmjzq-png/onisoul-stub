@@ -9,7 +9,8 @@ import re
 from struct import pack, unpack
 from typing import Any
 
-from app.business.player_skill_effects import POSITIONS, STATS, compile_effects
+from app.business.player_skill_effects import POSITIONS, STATS, TRANSLATION
+from app.business.vs_skill_effects import compile_vs_effects
 
 MEMBER_TRAITS = {
     "countOni": ("attribute", "oni"), "countEvil": ("attribute", "evil"),
@@ -24,24 +25,32 @@ MATCH_TEAMS = {"match_friends": "friends", "match_rivals": "rivals", "match_all"
 SINGLE_FIELDS = {"deckPosition": "position", "attribute": "attribute",
                  "characterAttribute": "attribute", "playerCountry": "country", "grade": "grade"}
 COMPARISONS = {"equal", "higher", "higherEqual", "lower", "lowerEqual"}
-DECOY_SKILL = "skill1_09004_01"
 SLOTS = re.compile(r"deck_(self|rival)_([1-5]+)")
 RELATIVE_SLOTS = re.compile(r"relative_(self|rival)_\(?(-?[0-4](?:,-?[0-4])*)\)?")
 RATIO_EFFECTS = {*(stat + "Ratio" for stat in STATS), "criticalRatio", "criticalEffect", "skillRatio"}
+DUEL_FIELDS = {"winCount": "won", "loseCount": "lost", "prevDecision": "previous"}
+MAX_BATTLE_STAT = 2**53 - 1  # PC replay deserializes JSON numbers as doubles.
 
 
 class SkillBattleMode(IntEnum):
     # CharacterConflatePreviewSkillType.vsSkilEnableType in the PC client.
     VS = 1
+    SIEGE = 3
     STORY_MONSTER = 4
     RAID_BOSS = 7
     STRATEGY = 8
     GIGANTIC_RAID_BOSS = 9
 
 
+DUEL_MODES = (SkillBattleMode.VS, SkillBattleMode.SIEGE, SkillBattleMode.STRATEGY)
+HP_MODES = (SkillBattleMode.STORY_MONSTER, SkillBattleMode.RAID_BOSS, SkillBattleMode.GIGANTIC_RAID_BOSS)
+LIVE_MODES = (SkillBattleMode.VS, *HP_MODES)
+
+
 def allows_battle_mode(row: dict, mode: int) -> bool:
-    modes = row.get("battleType")
-    return not modes or modes == [0] or mode in modes
+    modes = row.get("battleType", [])
+    return isinstance(modes, list) and all(type(value) is int for value in modes) and (
+        modes in ([], [0]) or mode in modes)
 
 
 def hp_damage(attack: int, defense: int, *, critical: bool = False,
@@ -49,7 +58,7 @@ def hp_damage(attack: int, defense: int, *, critical: bool = False,
     base = max(3 * attack, min(6 * attack, 7 * attack - 2 * defense)) // 6
     if critical:
         base = base * max(0, 150 + critical_bonus) // 100
-    return base * max(0, 100 + damage_bonus) // 100
+    return min(MAX_BATTLE_STAT, base * max(0, 100 + damage_bonus) // 100)
 
 
 @dataclass
@@ -71,8 +80,12 @@ class Fighter:
     country: str = ""
     grade: int = 0
     effect_flags: set[tuple[str, str]] = field(default_factory=set)
+    forced_defeat: bool = False
 
     def hit(self, rival: Fighter, rng: Random) -> tuple[int, bool]:
+        if self.forced_defeat:
+            self.damage_bonus = 0
+            return 0, False
         # The original default critical probability is unknown. In the local
         # rules only a verified skill can add a chance to the zero baseline.
         critical = self.critical_chance > 0 and rng.randrange(100) < self.critical_chance
@@ -114,13 +127,23 @@ def condition_supported(row: dict) -> bool:
         return kind == "normal" and attr in (None, "none")
     if sign not in COMPARISONS or source not in ("self", "rival", "friends", "rivals"):
         return False
+    if attr in DUEL_FIELDS:
+        return (kind == "normal" and source in ("self", "rival") and reference == "value"
+                and (value in ("win", "lose", "none") and sign == "equal" if attr == "prevDecision"
+                     else type(value) is int))
+    if attr == "playerAttribute":
+        return (kind == "normal" and source in ("self", "rival") and sign == "equal"
+                and (reference == "value" and value in ("oni", "evil", "human")
+                     or reference in ("self", "rival") and value in ("attribute", "characterAttribute")))
+    if attr == "hpRatio":
+        return kind == "normal" and reference == "value" and type(value) is int and 0 <= value <= 100
     if reference == "struct":
         return attr in ROSTER_FIELDS and source in ("friends", "rivals") and isinstance(value, str) and all(
             key and count.isdigit() for key, _, count in (part.partition("_") for part in value.split(",")))
     if reference == "values":
         return attr == "playerCountry" and sign == "equal" and isinstance(value, str)
     if reference == "value":
-        return attr in (*STATS, *SINGLE_FIELDS, *MEMBER_TRAITS, "monsterClass", "hpRatio")
+        return attr in (*STATS, *SINGLE_FIELDS, *MEMBER_TRAITS, "monsterClass")
     if reference in ("self", "rival", "friends", "rivals"):
         return attr in STATS and value in STATS
     return False
@@ -139,11 +162,10 @@ def compare(sign: str, left: Any, right: Any) -> bool:
 
 class Combat:
     def __init__(self, attackers: list[Fighter], defenders: list[Fighter], rng: Random, mode: int,
-                 *, pve: bool = False):
+                 *, attributes: dict[str, str] | None = None):
         self.teams = {"attacker": attackers, "defender": defenders}
         self.rng = rng
         self.mode = mode
-        self.pve = pve
         self.fired: set[tuple[str, str, str, int | str]] = set()
         self.used_tactics: dict[str, dict[str, str]] = {"attacker": {}, "defender": {}}
         self.process: dict[str, dict] = {}
@@ -151,6 +173,17 @@ class Combat:
         self.skill_counts = dict.fromkeys(self.teams, 0)
         self.max_attack = self.total("attacker")["atk"]
         self.health: dict[str, tuple[int, int]] = {}
+        self.attributes = attributes if attributes is not None else {}
+        self.decisions = {side: dict(won=0, lost=0, previous="none") for side in self.teams}
+        self.initial_stats = {id(f): dict(f.stats) for team in self.teams.values() for f in team}
+        self.activations: dict[tuple[str, str, str], int] = {}
+        self.chain_bonus = 0
+
+    def record_decision(self, winner: str) -> None:
+        for side, decision in self.decisions.items():
+            won = winner == side
+            decision["won" if won else "lost"] += 1
+            decision["previous"] = "win" if won else "lose"
 
     def add(self, event: str, **value: Any) -> None:
         self.observe_attack()
@@ -207,7 +240,11 @@ class Combat:
             return sum(card.category == "troops" and getattr(card, field) == value for card in cards)
         if source not in ("self", "rival"):
             return None
-        card = cards[0]
+        card = fighter if source == "self" else rival
+        if attr == "playerAttribute":
+            return self.attributes.get(card.side)
+        if attr in DUEL_FIELDS:
+            return self.decisions[card.side][DUEL_FIELDS[attr]]
         if attr == "monsterClass":
             return self.operand("value", card.category, fighter, rival)
         field = SINGLE_FIELDS.get(attr)
@@ -239,8 +276,8 @@ class Combat:
         return compare(sign, left, self.operand(reference, value, fighter, rival))
 
     def effects(self, row: dict) -> tuple:
-        if row["id"].startswith("skill"):
-            return battle_skill_rule(row, pve=self.pve)[0]
+        if row.get("_equipment") or row["id"].startswith("skill"):
+            return battle_skill_rule(row, mode=self.mode)[0]
         return self.structured_effects(row)
 
     @staticmethod
@@ -258,17 +295,15 @@ class Combat:
             return a in STATS and type(b) is int
         if action == "paramSwap":
             return a in STATS and b in STATS
-        if action in ("criticalRatio", "criticalEffect", "damageUpRatio", "skillDownRatio", "skillRatio"):
+        if action in ("criticalRatio", "criticalEffect", "damageUpRatio", "skillDownRatio", "skillUpRatio", "skillRatio"):
             return type(a) is int
         if action in ("paramAdd", "paramAbsorb"):
             if a not in STATS or not isinstance(b, tuple):
                 return False
             source, stat, percent = b
-            slots = SLOTS.fullmatch(target)
-            single_target = target in ("self", "rival") or bool(slots and len(slots[2]) == 1)
             return (Combat.supports_target(source) and source != "conditionTarget"
                     and stat in STATS and type(percent) is int
-                    and (action == "paramAdd" or (single_target and 0 <= percent <= 100)))
+                    and percent >= 0)
         if action == "paramPerMemberRatio":
             return (a in STATS and isinstance(b, tuple) and b[0] in ("friends", "rivals", "all")
                     and b[1] in MEMBER_TRAITS and type(b[2]) is int)
@@ -276,8 +311,25 @@ class Combat:
             return a in ("self", "rival") and isinstance(b, str) and any(
                 b.startswith(stat + "_") and b[4:].isdigit() for stat in STATS.values())
         if action == "changeParam":
-            return a == "attribute" and b in ("oni", "evil", "human")
-        return action in ("seal", "unseal", "resetSkillRatio")
+            return b in {"attribute": ("oni", "evil", "human"), "sex": ("male", "female", "none"),
+                         "troop": ("blade", "spear", "bow", "gun", "navy", "troop")}.get(a, ())
+        if action in ("crossSwap", "copyParam"):
+            source, stat = b
+            return a in STATS and stat in STATS and Combat.supports_target(source) and source != "conditionTarget"
+        if action == "randomParamRatio":
+            low, high, direction = b
+            return a in STATS and 0 <= low <= high and direction in (-1, 1)
+        if action == "restoreParam":
+            return a in STATS
+        if action == "activationParamRatio":
+            return a in STATS and b[0] in ("self", "friends") and bool(b[1]) and type(b[2]) is int
+        if action == "randomChoice":
+            return len(a) >= 2 and all(all(Combat.supports(effect) for effect in alternative) for alternative in a)
+        if action == "requiresSkill":
+            return isinstance(a, str) and bool(a)
+        if action in ("healRatio", "giganticChain"):
+            return type(a) is int and a >= 0
+        return action in ("seal", "unseal", "blockSeal", "resetSkillRatio", "blockSwap", "forceDefeat")
 
     @staticmethod
     def supports_target(target: str) -> bool:
@@ -297,6 +349,13 @@ class Combat:
         effects = self.effects(row)
         if not effects or not all(self.supports(effect) for effect in effects):
             return
+        requirements = [name for _, action, name, _ in effects if action == "requiresSkill"]
+        if row.get("_activationName"):
+            requirements.append(row["_activationName"])
+        if any(not self.activation_count(fighter, name) for name in requirements):
+            return
+        if requirements:
+            effects = tuple(effect for effect in effects if effect[1] != "requiresSkill")
         matching = []
         if row["conditionType"] == "normal":
             if not self.matches(row, fighter, rival):
@@ -328,7 +387,20 @@ class Combat:
         elif kind == "Skill":
             self.skill_count += 1
             self.skill_counts[fighter.side] += 1
+            name = row.get("_name") or row.get("name") or row["id"]
+            key = self.activation_key(fighter, name)
+            self.activations[key] = self.activations.get(key, 0) + 1
+        if len(effects) == 1 and effects[0][1] == "randomChoice":
+            effects = self.rng.choice(effects[0][2])
+            targets = [self.targets(effect[0], fighter, rival, matching) for effect in effects]
         self.apply(fighter, rival, row, kind, effects, targets)
+
+    @staticmethod
+    def activation_key(fighter: Fighter, name: str) -> tuple[str, str, str]:
+        return fighter.side, fighter.position, name.translate(TRANSLATION)
+
+    def activation_count(self, fighter: Fighter, name: str) -> int:
+        return self.activations.get(self.activation_key(fighter, name), 0)
 
     def chance(self, row: dict, level: int, fighter: Fighter, kind: str) -> Fraction:
         chance = activation_chance(row, level)
@@ -381,6 +453,10 @@ class Combat:
         for (_, action, a, b), cards in zip(effects, by_effect):
             if not cards:
                 continue
+            if action == "healRatio":
+                for side in dict.fromkeys(card.side for card in cards):
+                    self.heal(side, a)
+                continue
             if action in ("paramAdd", "paramAbsorb"):
                 source, stat, percent = b
                 sources = self.targets(source, fighter, rival)
@@ -413,25 +489,35 @@ class Combat:
 
     def absorb(self, member: Fighter, stat: str, percent: int) -> int:
         amount = member.stats[stat] * percent // 100
-        member.stats[stat] -= amount
+        member.stats[stat] = max(0, member.stats[stat] - amount)
         return amount
+
+    def heal(self, side: str, percent: int) -> None:
+        current, maximum = self.health.get(side, (0, 0))
+        # The PC repair event reads a signed int, even though damage uses long.
+        restored = min(maximum, current + maximum * percent // 100, 2**31 - 1)
+        if restored > current:
+            self.health[side] = restored, maximum
+            self.add("updateHp", type=side, param=restored)
 
     def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
         if action in ("paramUp", "paramDown"):
             delta = b if action == "paramUp" else -b
-            card.stats[STATS[a]] = max(0, card.stats[STATS[a]] + delta)
+            card.stats[STATS[a]] = max(0, min(MAX_BATTLE_STAT, card.stats[STATS[a]] + delta))
         elif action in ("paramUpRatio", "paramDownRatio"):
             delta = b if action == "paramUpRatio" else -b
-            card.stats[STATS[a]] = card.stats[STATS[a]] * max(0, 100 + delta) // 100
+            card.stats[STATS[a]] = min(MAX_BATTLE_STAT, card.stats[STATS[a]] * max(0, 100 + delta) // 100)
             if delta:
                 card.effect_flags.add((a + "Ratio", "up" if delta > 0 else "down"))
         elif action == "paramSwap":
+            if ("blockSwap", "active") in card.effect_flags:
+                return
             card.stats[STATS[a]], card.stats[STATS[b]] = card.stats[STATS[b]], card.stats[STATS[a]]
             card.effect_flags.add(("paramSwapSelf", "active"))
         elif action == "paramAddAtk":
             source = owner if a == "self" else rival
             stat, percent = b.split("_", 1)
-            card.stats["atk"] += source.stats[stat] * int(percent) // 100
+            card.stats["atk"] = min(MAX_BATTLE_STAT, card.stats["atk"] + source.stats[stat] * int(percent) // 100)
         elif action == "criticalRatio":
             card.critical_chance += a
             if a:
@@ -442,34 +528,99 @@ class Combat:
                 card.effect_flags.add((action, "up" if a > 0 else "down"))
         elif action == "damageUpRatio":
             card.damage_bonus += a
-        elif action in ("skillDownRatio", "skillRatio"):
+        elif action in ("skillDownRatio", "skillUpRatio", "skillRatio"):
             # Use a percentage-point modifier until the original odds formula is verified.
             delta = -a if action == "skillDownRatio" else a
             card.skill_chance_modifier += delta
             if delta:
                 card.effect_flags.add(("skillRatio", "up" if delta > 0 else "down"))
         elif action == "changeParam":
-            card.attribute = b
-            self.add("changeStaticParam", type=card.side, position=card.position, paramName="attribute", value=b)
+            setattr(card, a, b)
+            self.add("changeStaticParam", type=card.side, position=card.position,
+                     paramName="troopClass" if a == "troop" else a, value=b)
         elif action == "seal":
-            card.sealed = True
+            if ("blockSeal", "active") not in card.effect_flags:
+                card.sealed = True
         elif action == "unseal":
             card.sealed = False
+        elif action in ("blockSeal", "blockSwap"):
+            card.effect_flags.add((action, "active"))
         elif action == "resetSkillRatio":
             card.skill_chance_modifier = 0
             card.effect_flags.difference_update({("skillRatio", "up"), ("skillRatio", "down")})
+        elif action == "forceDefeat":
+            card.forced_defeat = True
+        elif action == "giganticChain":
+            self.chain_bonus += a
+        elif action == "randomParamRatio":
+            low, high, direction = b
+            self.apply_effect(card, owner, rival, "paramUpRatio" if direction > 0 else "paramDownRatio",
+                              a, self.rng.randint(low, high))
+        elif action == "restoreParam":
+            card.stats[STATS[a]] = self.initial_stats[id(card)][STATS[a]]
+            card.effect_flags.difference_update({(a + "Ratio", "up"), (a + "Ratio", "down")})
+        elif action == "activationParamRatio":
+            source, name, percent = b
+            count = sum(self.activation_count(f, name) for f in self.targets(source, owner, rival))
+            self.apply_effect(card, owner, rival, "paramUpRatio", a, count * percent)
+        elif action in ("copyParam", "crossSwap"):
+            self.exchange(card, owner, rival, a, b, swap=action == "crossSwap")
+
+    def exchange(self, card: Fighter, owner: Fighter, rival: Fighter, stat: str,
+                 source: tuple[str, str], *, swap: bool) -> None:
+        selector, donor_stat = source
+        donors = self.targets(selector, owner, rival)
+        if not donors:
+            return
+        stat, donor_stat = STATS[stat], STATS[donor_stat]
+        if not swap:
+            card.stats[stat] = min(MAX_BATTLE_STAT, sum(donor.stats[donor_stat] for donor in donors))
+            return
+        donor = donors[0]
+        if any(("blockSwap", "active") in f.effect_flags for f in (card, donor)):
+            return
+        card.stats[stat], donor.stats[donor_stat] = donor.stats[donor_stat], card.stats[stat]
+        for fighter in (card, donor):
+            fighter.effect_flags.add(("paramSwapSelf", "active"))
+        self.add("changeParam", type=donor.side, position=donor.position, param=dict(donor.stats))
+        self.add("updateTotalParam", type=donor.side, param=self.total(donor.side))
 
 
-def battle_skill_rule(row: dict, *, pve: bool = False) -> tuple[tuple, str]:
-    # Decoy buffs the team in PvE while its owner still takes a normal turn.
-    effects, status = compile_effects(row.get("_description", ""),
-                                      omit_intentional_loss=pve and row["id"] == DECOY_SKILL)
+def effect_rule_status(effect: tuple, mode: int, *, has_match: bool) -> str:
+    target, action, a, _ = effect
+    if target == "conditionTarget" and not has_match:
+        return "unsupported_target"
+    if action == "rewardRatio":
+        return "unimplemented_reward_base"
+    if action == "healRatio" and mode not in HP_MODES:
+        return "unsupported_mode_effect"
+    if action == "giganticChain" and mode != SkillBattleMode.GIGANTIC_RAID_BOSS:
+        return "unsupported_mode_effect"
+    if action == "randomChoice":
+        for alternative in a:
+            for item in alternative:
+                if (status := effect_rule_status(item, mode, has_match=has_match)) != "ready":
+                    return status
+    return "ready" if Combat.supports(effect) else "unsupported_action"
+
+
+def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS) -> tuple[tuple, str]:
+    if row.get("type") == "politic":
+        return (), "not_battle"
+    if not allows_battle_mode(row, mode):
+        return (), "restricted_battle_mode"
+    effects, status = compile_vs_effects(row)
     if status != "ready":
         return (), status
     if not condition_supported(row):
         return (), "unsupported_condition"
-    if not all(Combat.supports(effect) for effect in effects):
-        return (), "unsupported_action"
-    if row["conditionType"] == "normal" and any(target == "conditionTarget" for target, *_ in effects):
-        return (), "unsupported_target"
+    if (row.get("condition1B") in DUEL_FIELDS and mode not in DUEL_MODES
+            or row.get("condition1B") == "hpRatio" and mode not in HP_MODES):
+        return (), "unsupported_mode_condition"
+    for effect in effects:
+        status = effect_rule_status(effect, mode, has_match=row["conditionType"] in MATCH_TEAMS)
+        if status != "ready":
+            return (), status
+    if all(effect[1] == "requiresSkill" for effect in effects):
+        return (), "no_effect"
     return effects, "ready"

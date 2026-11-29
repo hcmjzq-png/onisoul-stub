@@ -8,25 +8,14 @@ import json
 from pathlib import Path
 
 from app.tables import TableCatalog
-from app.business.combat_rules import allows_battle_mode, condition_supported
+from app.business.combat_rules import allows_battle_mode, battle_skill_rule
 from app.business.player_skill_effects import skill_description
-from app.business.vs_combat import VsCombat, tactics_rule_status
-from app.business.vs_skill_effects import INFERRED_TEXT_REPAIRS, compile_vs_effects, prepare_equipment_condition
+from app.business.vs_combat import tactics_rule_status
+from app.business.vs_skill_effects import INFERRED_TEXT_REPAIRS, prepare_equipment_condition
 
 
 def rule_status(row: dict) -> str:
-    row = prepare_equipment_condition(row)
-    effects, status = compile_vs_effects(row)
-    if status != "ready":
-        return status.split(":", 1)[0]
-    if not all(VsCombat.supports(effect) for effect in effects):
-        return "unsupported_action"
-    if VsCombat.needs_reward_base(effects):
-        return "unimplemented_reward_base"
-    if not condition_supported(row) and row.get("condition1B") not in (
-            "playerAttribute", "winCount", "loseCount", "prevDecision") and not str(row.get("condition1B", "")).startswith("kokugi_"):
-        return "unsupported_condition"
-    return "ready"
+    return battle_skill_rule(prepare_equipment_condition(row))[1].partition(":")[0]
 
 
 def reward_sources(catalog: TableCatalog) -> dict:

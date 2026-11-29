@@ -149,7 +149,8 @@ class NativeStoryBattle(AdventureBattles):
         fighters, cards = QuestBattleFormation(self.service).formation(player)
         player_ids = {POSITIONS[row["position"]]: row["characterId"] for row in inputs["formation"]}
         rng = Random(event.get("combatSeed"))
-        combat = Combat(fighters, [rival], rng, mode=SkillBattleMode.STORY_MONSTER, pve=True)
+        combat = Combat(fighters, [rival], rng, mode=SkillBattleMode.STORY_MONSTER,
+                        attributes={"attacker": faction, "defender": rival.attribute})
         initial = combat.total("attacker")
         player_hp = sum(initial.values())
         remaining_hp = hp

@@ -515,10 +515,7 @@ class NormalVs(VsFormation):
             else:
                 winner = "attacker" if a else "defender"
                 ap["critical"], dp["critical"] = False, False
-                for side in combat.teams:
-                    won = side == winner
-                    combat.decisions[side]["won" if won else "lost"] += 1
-                    combat.decisions[side]["previous"] = "win" if won else "lose"
+                combat.record_decision(winner)
             win_counts[winner] += 1
             decisions[order] = winner
             combat.add("endRound", roundNumber=order, winner=winner,

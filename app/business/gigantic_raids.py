@@ -322,7 +322,7 @@ class GiganticRaids(RaidBattles, VsFormation):
         return matches[0] if matches else None
 
     def extra_rewards(self, player: dict, *, period: str, phase: int, chain: int,
-                      lucky: dict | None, operation: str, damage: int, now: int) -> tuple[dict, dict]:
+                      lucky: list[dict], operation: str, damage: int, now: int) -> tuple[dict, dict]:
         """Per-operation lucky / per-participated-phase receipts, one atomic save.
 
         Participation timing is an explicit local policy: first damaging attack
@@ -333,14 +333,14 @@ class GiganticRaids(RaidBattles, VsFormation):
         """
         receipts = self.actor_ledger(player)["events"][period].setdefault("extraRewards", {})
         tier = self.participation_tier(phase) if damage else None
-        for key, kind, row, reward in (
-            ("lucky:" + operation, "luckyCount", lucky, (lucky or {}).get("reward")),
-            ("participation:" + str(phase), "participation", tier, (tier or {}).get("rewardId")),
-        ):
-            if row is not None:
-                receipts.setdefault(key, dict(kind=kind, tierId=row.get("id", "count_" + str(chain)),
-                    phase=phase, chain=chain, source=deepcopy(row), rewardId=reward or "",
-                    operationId=operation, status="pending" if reward else "noItemReference"))
+        reached = [("lucky:" + operation + (":" + str(row["count"]) if i else ""),
+                    "luckyCount", row, row.get("reward"), row["count"]) for i, row in enumerate(lucky)]
+        if tier is not None:
+            reached.append(("participation:" + str(phase), "participation", tier, tier.get("rewardId"), chain))
+        for key, kind, row, reward, count in reached:
+            receipts.setdefault(key, dict(kind=kind, tierId=row.get("id", "count_" + str(count)),
+                phase=phase, chain=count, source=deepcopy(row), rewardId=reward or "",
+                operationId=operation, status="pending" if reward else "noItemReference"))
         pool = self.extra_table("reward15_gigantic") if any(r["status"] == "pending" for r in receipts.values()) else {}
         awarded, deferred = Counter(), Counter()
         for key in list(receipts):
@@ -413,10 +413,11 @@ class GiganticRaids(RaidBattles, VsFormation):
                  for key in ("punishPoint","soul")}
         points = max(1,pools["punishPoint"]*damage//maximum) if damage else 0
         souls = max(1,pools["soul"]*damage//maximum) if damage else 0
-        chain = boss["chain"]+1 if boss["chainUntil"]>now else 1
-        lucky = next((dict(r, id=r.get("id", key)) for key, r in self.table("giganticLuckyCount").items()
-                      if r["count"]==chain),None)
-        bonus = integer(lucky["contributePoint"]) if lucky else 0
+        previous_chain = boss["chain"] if boss["chainUntil"] > now else 0
+        chain = previous_chain + 1 + feed.pop("_chainBonus", 0)
+        lucky = sorted((dict(r, id=r.get("id", key)) for key, r in self.table("giganticLuckyCount").items()
+                        if previous_chain < r["count"] <= chain), key=lambda row: row["count"])
+        bonus = sum(integer(row["contributePoint"]) for row in lucky)
         extra, extra_deferred = self.extra_rewards(player, period=w.id, phase=boss["phase"],
             chain=chain, lucky=lucky, operation=operation, damage=damage, now=now)
         from app.business.gigantic_battle_rewards import grant_basic
@@ -439,8 +440,10 @@ class GiganticRaids(RaidBattles, VsFormation):
         if boss["phase"] not in member["phases"]:
             member["phases"].append(boss["phase"])
         boss.update(hp=remaining,chain=chain,chainUntil=now+event["chainTTL"])
-        if lucky and lucky.get("isRecord", 1):
-            boss["lucky"].append(dict(username=member["username"],count=chain,phase=boss["phase"],operationId=operation))
+        for milestone in lucky:
+            if milestone.get("isRecord", 1):
+                boss["lucky"].append(dict(username=member["username"], count=milestone["count"],
+                                          phase=boss["phase"], operationId=operation))
         killed = remaining==0
         phase = boss["phase"]
         if killed and phase<row["phase"]:
@@ -450,8 +453,10 @@ class GiganticRaids(RaidBattles, VsFormation):
         boss["logs"].append(dict(playerName=member["username"],damage=float(damage),time=float(now),chain=chain,punish=killed))
         boss["logs"] = boss["logs"][-100:]
         additional = dict(chain=chain,contributePoint=points+bonus,punishPoint=points,
-            chainBonus={"0":chain} if lucky else {},chainId={"0":lucky["id"]} if lucky else {},
-            bonusContributePoint={"0":bonus} if lucky else {},reward=extra,toInbox=extra_deferred)
+            chainBonus={str(i): row["count"] for i, row in enumerate(lucky)},
+            chainId={str(i): row["id"] for i, row in enumerate(lucky)},
+            bonusContributePoint={str(i): integer(row["contributePoint"]) for i, row in enumerate(lucky)},
+            reward=extra,toInbox=extra_deferred)
         feed["giganticResult"] = dict(chain=chain,damage=float(damage),phase=phase,
             winner="attacker" if killed else "defender")
         feed["additionalResult"] = additional

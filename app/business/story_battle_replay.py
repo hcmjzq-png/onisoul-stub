@@ -10,12 +10,12 @@ from copy import deepcopy
 from math import isfinite
 from typing import Any
 
-from app.business.combat_rules import Combat, Fighter, POSITIONS, STATS, battle_skill_rule
+from app.business.combat_rules import Combat, Fighter, POSITIONS, STATS
 from app.business.decks import character_id
 from app.business.player_services import integer
 from app.business.player_skill_effects import skill_description
 from app.business.quest_battle_formation import MAX_DURABLE_STAT, QuestBattleFormation
-from app.business.vs_skill_effects import compile_vs_effects, prepare_equipment_condition
+from app.business.vs_skill_effects import prepare_equipment_condition
 
 
 class StoryFormation(QuestBattleFormation):
@@ -72,17 +72,6 @@ class StoryReplayCombat(Combat):
             self.max_attack = max(self.max_attack, value["param"]["atk"])
         super().add(event, **value)
 
-    def effects(self, row: dict) -> tuple:
-        if row.get("_equipment") and not row.get("_conditionPrepared"):
-            return ()
-        if not row["id"].startswith(("skill", "eskill")):
-            return super().effects(row)
-        effects, status = battle_skill_rule(row, pve=True)
-        if status != "ready":
-            effects, status = compile_vs_effects(row)
-        # The text compiler is shared read-only. Unsupported effects remain
-        # inactive rather than silently executing a partial ability or a VS rule.
-        return effects if status == "ready" and all(self.supports(e) for e in effects) else ()
 
 
 def _mapping(value: Any) -> dict:

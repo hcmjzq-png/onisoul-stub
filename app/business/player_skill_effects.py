@@ -55,7 +55,6 @@ PER_MEMBER = re.compile(
 SEAL = re.compile(rf"(?:封住|封锁|封印)({TARGET})的技能")
 UNSEAL = re.compile(rf"解除({TARGET})所(?:受|遭受)(?:之|的)?技能(?:封锁|封印)(?:的)?效果")
 RESET_CHANCE = re.compile(rf"({TARGET})(?:的技能发动率回复至战斗开始时|恢复战斗开始时的技能发动率)")
-NO_EFFECT = re.compile(r"无(?:效果)?")
 
 
 def skill_description(messages: dict, row: dict) -> str:
@@ -139,40 +138,6 @@ def parse_effect(clause: str) -> tuple | None:
     if match:
         return target_code(match[1]), "resetSkillRatio", None, None
     return None
-
-
-@lru_cache(maxsize=4096)
-def compile_effects(description: str, *, omit_intentional_loss: bool = False) -> tuple[tuple, str]:
-    if not description.strip():
-        return (), "missing_description"
-    effects = []
-    for clause in clauses(description):
-        if clause.startswith("发动率:"):
-            if clause.endswith("无"):
-                continue
-            if not re.fullmatch(r"发动率:\{0\}(?:\([^()]*\))*", clause):
-                return (), "unsupported_note"
-            continue
-        if re.search(r"(?:时发动|人以上发动|场以上发动|会?产生效果|为对象)$", clause):
-            # The structured condition carries activation and target selection.
-            continue
-        clause = clause.removeprefix("※")
-        if NO_EFFECT.fullmatch(clause):
-            continue
-        if omit_intentional_loss and clause == "故意战败":
-            continue
-        match = STAT_LIST.fullmatch(clause)
-        if match:
-            target, stats, direction, number, percent = match.groups()
-            action = ("paramUp" if direction in UP else "paramDown") + ("Ratio" if percent else "")
-            effects.extend((target_code(target), action, STAT_NAMES[stat], int(number))
-                           for stat in re.split("[、和及]", stats))
-            continue
-        effect = parse_effect(clause)
-        if effect is None:
-            return (), "unsupported_effect"
-        effects.append(effect)
-    return (tuple(effects), "ready") if effects else ((), "no_effect")
 
 
 RESOURCE_CODES = {"金钱": "gold", "粮食": "food", "食粮": "food", "木材": "wood", "铁矿": "iron"}
