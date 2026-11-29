@@ -165,7 +165,7 @@ class RaidDebug:
 
 def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Callable:
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import messagebox, ttk
 
     from app.business.local_raid_debug import points
 
@@ -207,9 +207,9 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
     controls = tk.Frame(panel, background="#111b28")
     controls.grid(row=7, columnspan=3, sticky="w", pady=(9, 7))
     buttons = []
-    for title, action in (("准备恶鬼", backend.prepare), ("恢复战前", backend.restore),
-                          ("还原原状态", lambda pid: backend.restore(pid, original=True))):
-        button = ttk.Button(controls, text=title, command=lambda selected=action: change(selected))
+    for title, action, confirm in (("准备恶鬼", backend.prepare, False), ("恢复战前", backend.restore, True),
+                                    ("还原原状态", lambda pid: backend.restore(pid, original=True), True)):
+        button = ttk.Button(controls, text=title, command=lambda selected=action, ask=confirm: change(selected, ask))
         button.pack(side="left", padx=(0, 10))
         buttons.append(button)
 
@@ -258,7 +258,10 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
             for button, ready in zip(buttons, (player_id and not active, active, active)):
                 button.state(["!disabled"] if ready else ["disabled"])
 
-    def change(action):
+    def change(action, confirm):
+        if confirm and not messagebox.askyesno("确定恢复？", "恢复会撤回本轮恶鬼战果和奖励。确定继续？",
+                                               default="no", icon="warning", parent=root):
+            return
         try:
             action(current_id())
             feedback.set("操作已完成。回主城重新打开恶鬼罗刹查看。")

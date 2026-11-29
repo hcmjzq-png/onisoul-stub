@@ -81,6 +81,20 @@ def card_choice(service, base: str, skill: str | None) -> dict:
     return options
 
 
+def skill_targets(names: dict[str, str], skill: str | None) -> tuple[dict[str, str], bool]:
+    if not skill:
+        return {}, False
+    related = {base: names[base] for base in skill_cards().get(skill, {}) if base in names}
+    if related:
+        return named_results(related, "", browse=True), True
+    # Offer a known eligible card for a standalone combat test when there is
+    # no recorded ownership. The card picker can still choose a different one.
+    fallback = "chara1_00001_01"
+    if fallback not in names:
+        fallback = next((code for code, name in names.items() if name and name != code), "")
+    return named_results({fallback: names[fallback]} if fallback else {}, "", browse=True), False
+
+
 def friendly_error(error: Exception) -> str:
     message = str(error)
     if "stub has no assets" in message:
@@ -160,12 +174,13 @@ def home_panel(root, backend, current_id, open_story):
         if terms[0].get().strip():
             return
         skill = options[1].get(selectors[1].get())
-        related = {base: names[0][base] for base in skill_cards().get(skill, {}) if base in names[0]}
-        options[0] = named_results(related, "", browse=True)
+        options[0], matched = skill_targets(names[0], skill)
         selectors[0].configure(values=list(options[0]))
         selectors[0].set(next(iter(options[0]), ""))
-        if skill and not options[0]:
-            note.set("这个技能暂无可自动匹配的武将。请自己搜索一名武将，再发测试卡。")
+        if options[0] and matched:
+            note.set("已找到有这个固有技的武将。选好后可直接发卡。")
+        elif options[0]:
+            note.set(f"已选「{selectors[0].get()}」试用这个技能。要换人，可以再搜武将。")
 
     def search(index):
         nonlocal names

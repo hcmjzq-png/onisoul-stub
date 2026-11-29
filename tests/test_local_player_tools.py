@@ -12,7 +12,7 @@ from app.business.gameplay import GameplayService
 from app.business.local_player_tools import API, TEST_CREDIT_TARGET, register
 from app.business.production_inventory import RESOURCES, SOULS
 from app.business.registry import Registry
-from tools.local_player_panel import card_choice, named_results, skill_cards
+from tools.local_player_panel import card_choice, named_results, skill_cards, skill_targets
 
 
 @pytest.fixture
@@ -139,3 +139,7 @@ def test_skill_only_match_can_use_known_slot_or_equip_on_explicit_card():
     assert card["status"] == {"grade": grade}
     assert card["skills"][str(grade // 2)] == {"id": skill, "learning": grade}
     assert card_choice(card_service, "test-card", skill)["skills"]["1"]["learning"] == 1
+    choices, known = skill_targets({base: "已知武将", "chara1_00001_01": "测试武将"}, skill)
+    assert known and choices == {"已知武将": base}
+    choices, known = skill_targets({"chara1_00001_01": "测试武将"}, "unlinked-skill")
+    assert not known and choices == {"测试武将": "chara1_00001_01"}
