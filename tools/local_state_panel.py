@@ -292,7 +292,7 @@ def navigator_panel(root, backend, current_id):
 
 def paid_pack_panel(root, backend, current_id):
     status, feedback = tk.StringVar(), tk.StringVar()
-    ttk.Label(root, text="本地兼容单抽测试池。先补25小判并开启测试，再在原客户端按F9刷新价格、购买；回编成读卡。原活动均过期，测试奖池和每抽一阶为本地规则。",
+    ttk.Label(root, text="先补25小判，再开启普通测试或经典 BP「天下布武‧壹」。在原客户端按 F9 刷新价格并单抽，回编成看 G2／G4／G6。经典池按本服兼容概率选固有技。",
               wraplength=480).pack(anchor="w", pady=(0, 10))
     ttk.Label(root, textvariable=status, wraplength=480).pack(anchor="w", pady=8)
 
@@ -304,15 +304,16 @@ def paid_pack_panel(root, backend, current_id):
                 return
             body = backend.local_request("politic/boosterPack/getRemains", pid, {})
             player, receipt = backend.view(pid, backend.paid_namespace)
-            status.set(f"当前单抽阶次 {body['creditStepCount']['singleRange']} · 小判 {player['resources']['credit']['amount']}\n本轮记录：{'活动' if receipt.get('active') else '无'} · 已购买 {len(receipt.get('operations', []))} 次")
+            pool = ("经典 BP" if receipt.get("classic") else "普通测试") if receipt.get("active") else "无"
+            status.set(f"当前单抽阶次 {body['creditStepCount']['singleRange']} · 小判 {player['resources']['credit']['amount']}\n本轮奖池 {pool} · 已购买 {len(receipt.get('operations', []))} 次")
         except Exception as exc:
             status.set(str(exc))
 
     def change(action):
         try:
             backend.check_server()
-            if action == "prepare":
-                backend.paid_booster.prepare(current_id())
+            if action in ("prepare", "classic"):
+                backend.paid_booster.prepare(current_id(), classic=action == "classic")
             else:
                 if action == "keep" and not messagebox.askokcancel("保留购买", "保留本轮扣费、武将和阶次？", parent=root):
                     return
@@ -324,7 +325,8 @@ def paid_pack_panel(root, backend, current_id):
 
     bar = ttk.Frame(root)
     bar.pack(anchor="w", pady=8)
-    for title, action in (("开启测试", "prepare"), ("恢复购买前", "undo"), ("保留本轮购买", "keep")):
+    for title, action in (("开启普通测试", "prepare"), ("开启经典 BP", "classic"),
+                          ("恢复购买前", "undo"), ("保留本轮购买", "keep")):
         ttk.Button(bar, text=title, command=lambda selected=action: change(selected)).pack(side="left", padx=(0, 8))
     ttk.Button(root, text="读回购买阶次", command=refresh).pack(anchor="w", pady=8)
     ttk.Label(root, textvariable=feedback, wraplength=480).pack(anchor="w", pady=8)
