@@ -32,7 +32,7 @@ def test_generated_approvals_are_exact_current_archive_rows():
     assert sync["source"] == "compat"
     assert 0 < sync["chance"] < 1
     assert len(config["characters"]) == 41
-    assert len(sync["local_classic_items"]) == 19
+    assert len(sync["local_classic_items"]) == sync["counts"]["classic_test_cards"] == 27
     policy = CharacterSkillPolicy(None)
     rows = {
         (r["source_region"], r["source_kind"], r["source_scope"], r["source_date"],
@@ -57,9 +57,9 @@ def test_generated_approvals_are_exact_current_archive_rows():
             assert (card, code, slot) not in unresolved and (card, code, None) not in unresolved
             assert code in policy.reserved_ids
             triples.add((card, code, slot))
-    assert len({card for card, _, _ in triples}) == sync["counts"]["cards"] == 436
-    assert len({(card, skill) for card, skill, _ in triples}) == sync["counts"]["card_skill_pairs"] == 611
-    assert len(triples) == sync["counts"]["card_skill_slot_tuples"] == 611
+    assert len({card for card, _, _ in triples}) == sync["counts"]["cards"] == 572
+    assert len({(card, skill) for card, skill, _ in triples}) == sync["counts"]["card_skill_pairs"] == 918
+    assert len(triples) == sync["counts"]["card_skill_slot_tuples"] == 919
 
 
 def test_same_scope_conflict_is_rejected():

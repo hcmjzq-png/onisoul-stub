@@ -1,22 +1,30 @@
-"""Compile ordinary VS/equipment effects from the installed skill descriptions."""
+"""Compile battle and equipment effects from the installed skill descriptions."""
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
-from app.business.player_skill_effects import STAT_LIST, STAT_NAMES, TARGET, TRANSLATION, clauses, compile_effects, parse_effect, target_code
+from app.business.player_skill_effects import STAT_LIST, STAT_NAMES, TARGET, TRANSLATION, clauses, parse_effect, target_code
 
 RANGE = re.compile(rf"({TARGET})(?:的|之)?({'|'.join(STAT_NAMES)})"
                    r"(上升|增加|提高|减少|下降|降低)(\d+)[~〜～](\d+)%")
 LOSS = re.compile(rf"({TARGET})?(?:的)?故意战败")
 RESTORE = re.compile(rf"({TARGET})(?:的|之)?({'|'.join(STAT_NAMES)})力?(?:恢复|回复)至战斗开始时")
 COUNT = re.compile(rf"({TARGET})(?:的|之)?({'|'.join(STAT_NAMES)})依(部队|自身)「([^」]+)」的发动数[×x](\d+)%上升")
-REWARD = re.compile(r"报酬所获得(?:之|的)「(金钱|技能经验值)」(?:增加|上升)(\d+)%")
+REWARD = re.compile(r"(?:报酬(?:当中)?所获得(?:之|的)|获得报酬的)「(金钱|技能经验值)」(?:增加|上升)(\d+)%")
 CROSS_SWAP = re.compile(rf"(自身|对方)的?({'|'.join(STAT_NAMES)})(?:跟|和|与)(自身|对方)的?({'|'.join(STAT_NAMES)})互换")
 PREFIX_AMOUNT = re.compile(rf"(追加|吸收)({TARGET})(\d+)%的?({'|'.join(STAT_NAMES)})(?:至|到)({TARGET})的?({'|'.join(STAT_NAMES)})")
 POSTFIX_AMOUNT = re.compile(rf"({TARGET})的?(\d+)%的?({'|'.join(STAT_NAMES)})(追加|吸收)(?:至|到)({TARGET})的?({'|'.join(STAT_NAMES)})")
 COPY_PARAM = re.compile(rf"复制({TARGET})的?({'|'.join(STAT_NAMES)})数值成为({TARGET})的?({'|'.join(STAT_NAMES)})")
 NEIGHBORS = re.compile(rf"自身(与自身)?「前方」(?:与|、)「后方」各([1-4])名武将的?({'|'.join(STAT_NAMES)})(上升|减少)(\d+)%")
 BLOCK_SWAP = re.compile(rf"避免({TARGET})遭受能力互换效果的攻击")
+BLOCK_SEAL = re.compile(rf"避免({TARGET})遭受技能(?:封锁|封印)效果(?:的攻击)?")
+HEAL = re.compile(rf"({TARGET})的?体力(?:回复|恢复)(\d+)%")
+DONOR_FIRST = re.compile(rf"({TARGET})的?({'|'.join(STAT_NAMES)})的(\d+)%让({TARGET})吸收")
+REQUIRES_SKILL = re.compile(r"自身发动「([^」]+)」时")
+ADD_TO_SELF = re.compile(rf"自身的?({'|'.join(STAT_NAMES)})的(\d+)%(?:追加|加)至({'|'.join(STAT_NAMES)})")
+RESOURCE_COST = re.compile(r"(?:消耗|消费).*\d.*")
+GIGANTIC_CHAIN = re.compile(r"攻击巨大恶鬼罗刹时连锁数增加(\d+)")
 
 # The four other stages in group 9066 all explicitly reduce intelligence.
 # This is a documented inference for one malformed source clause, not a
@@ -54,39 +62,49 @@ def compile_vs_effects(row: dict) -> tuple[tuple, str]:
         row = prepare_equipment_condition(row)
         if not row["_conditionPrepared"]:
             return (), "unsupported_equipment_condition"
-    description = (row.get("_description", "").translate(TRANSLATION)
+    return compile_description(row.get("_description", ""), row["id"], row.get("group"), row.get("changeId"),
+                               bool(row.get("_equipment")), bool(row.get("_conditionPrepared")))
+
+
+@lru_cache(maxsize=8192)
+def compile_description(text: str, code: str, group: int | str | None, next_id: str | None,
+                        equipment: bool, prepared: bool) -> tuple[tuple, str]:
+    description = (text.translate(TRANSLATION)
         .replace("相手", "对手").replace("对象命一击", "对象致命一击")
         .translate(str.maketrans("與換敗後複", "和换败后复")).replace("智力", "智略").replace("攻击力", "攻击")
         .replace("攻击致命一击效果", "致命一击效果")
+        .replace("致命一发动率", "致命一击发动率").replace("技能发度动率", "技能发动率")
+        .replace("致命一击効果", "致命一击效果").replace(")n※", ")\n※")
         .replace("两部队", "双方部队").replace("的技发动率", "的技能发动率").replace("所得到的", "所获得的"))
     description = re.sub(r"(对方|对手)(先锋|次锋|中坚|副将|大将)", r"\1部队的\2", description)
-    ready, status = compile_effects(description)
-    if status == "ready":
-        return ready, status
     if not description.strip():
         return (), "missing_description"
     effects, alternatives = [], []
     choice, exclude_self = False, False
     for clause in clauses(description):
-        clause = clause.translate(str.maketrans("為時裡堅", "为时里坚"))
-        repair = INFERRED_TEXT_REPAIRS.get(row.get("id"))
-        if (repair and clause == repair[0] and row.get("group") == 9066
-                and row.get("changeId") == "skill1_09068_01"):
+        clause = clause.translate(str.maketrans("為時裡堅勝場", "为时里坚胜场"))
+        repair = INFERRED_TEXT_REPAIRS.get(code)
+        if repair and clause == repair[0] and group == 9066 and next_id == "skill1_09068_01":
             clause = repair[1]
         if clause.startswith("发动率:"):
             # This prefix also carries inheritance notes; effects can follow it.
-            clause = re.sub(r"^发动率:\{0\}(?:\([^)]*\)?)*", "", clause)
+            clause = re.sub(r"^发动率:\{0\}(?:\([^)]*\))*\)*", "", clause)
+            if re.fullmatch(r"\((?:仅限[男女]性继承|兵科:[^()]+可继承)", clause):
+                continue  # Two original descriptions omit the last parenthesis.
             if not clause or clause == "无":
                 continue
         if clause.startswith("※"):
             if re.fullmatch(r"※可?发动以下技能之一", clause):
                 choice = True
                 continue
-            # Ordinary character skills carry their condition in table fields.
-            if not row.get("_equipment") or row.get("_conditionPrepared"):
+            if equipment and prepared:
                 continue
-            return (), "unsupported_equipment_condition"
-        if clause == "无":
+            if equipment:
+                return (), "unsupported_equipment_condition"
+            # Some original notes are actual effects (e.g. 故意战败).
+            # Condition and target notes have their own clause below.
+            clause = clause.removeprefix("※")
+        if clause in ("无", "无效果"):
             continue
         if clause == "除自身以外":
             exclude_self = True
@@ -96,7 +114,7 @@ def compile_vs_effects(row: dict) -> tuple[tuple, str]:
             exclude_self, clause = True, clause.removeprefix("除自身以外,")
         if choice:
             clause = re.sub(r"^[^:]+:", "", clause)
-            alternative, status = compile_vs_effects(dict(row, _description=clause))
+            alternative, status = compile_description(clause, code, group, next_id, equipment, prepared)
             if status != "ready":
                 return (), status
             alternatives.append(alternative)
@@ -109,10 +127,12 @@ def compile_vs_effects(row: dict) -> tuple[tuple, str]:
                 continue
         clause = re.sub(r"(上升\d+%)上升$", r"\1", clause)
         clause = re.sub(r"上(?=\d+%)", "上升", clause)
+        clause = re.sub(r"(「(?:前方|后方)」)的(?=[1-4]名武将)", r"\1", clause)
         clause = re.sub(r"「(先锋|次锋|中坚|副将|大将)」", r"\1", clause)
-        if row.get("_conditionPrepared") and re.fullmatch(r"自身发动「[^」]+」时", clause):
+        if match := REQUIRES_SKILL.fullmatch(clause):
+            effects.append(("self", "requiresSkill", match[1], None))
             continue
-        if clause.endswith("时发动") and not row.get("_equipment"):
+        if re.search(r"(?:时发动?|以上发动|产生效果|为对象|比.+高时)$", clause) and not equipment:
             continue  # The character table carries the condition separately.
         clause = re.sub(r"^(先锋|次锋|中坚|副将|大将)", r"部队的\1", clause)
         clause = re.sub(r"(至|到)(先锋|次锋|中坚|副将|大将)", r"\1部队的\2", clause)
@@ -144,7 +164,22 @@ def compile_vs_effects(row: dict) -> tuple[tuple, str]:
             target = "relative_self_" + ",".join(map(str, offsets))
             effects.append((target, "paramUpRatio" if direction == "上升" else "paramDownRatio", STAT_NAMES[stat], int(percent)))
             continue
-        if match := LOSS.fullmatch(clause):
+        if match := ADD_TO_SELF.fullmatch(clause):
+            source, amount, stat = match.groups()
+            effects.append(("self", "paramAdd", STAT_NAMES[stat], ("self", STAT_NAMES[source], int(amount))))
+        elif match := DONOR_FIRST.fullmatch(clause):
+            source, stat, amount, target = match.groups()
+            effects.append((target_code(target), "paramAbsorb", STAT_NAMES[stat],
+                            (target_code(source), STAT_NAMES[stat], int(amount))))
+        elif match := BLOCK_SEAL.fullmatch(clause):
+            effects.append((target_code(match[1]), "blockSeal", None, None))
+        elif match := HEAL.fullmatch(clause):
+            effects.append((target_code(match[1]), "healRatio", int(match[2]), None))
+        elif match := GIGANTIC_CHAIN.fullmatch(clause):
+            effects.append(("self", "giganticChain", int(match[1]), None))
+        elif RESOURCE_COST.fullmatch(clause):
+            return (), "unimplemented_resource_cost"
+        elif match := LOSS.fullmatch(clause):
             effects.append((target_code(match[1] or "自身"), "forceDefeat", None, None))
         elif match := RANGE.fullmatch(clause):
             who, stat, direction, low, high = match.groups()

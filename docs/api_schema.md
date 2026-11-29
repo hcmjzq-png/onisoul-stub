@@ -592,6 +592,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | executeInfo.runId；可选请求runId，operationId/expectedStep | 待验证，本服扩展 | 稳定点击身份与过期run保护，不宣称原服协议；重放不重复扣点／演出 |
 | getQuestEncount的story.questId/chapter/area/step；getQuestBossPunish.script | bundle | 第1阶段历史行为见原批记录；当前20章五态投影及兼容脚本接点以下表为准，旧巡检待战不再回落 |
 | battle.log/information.attacker/defender/battle、process的beginBattle/beginTurn/beginRound/playerAttack/monsterAction/endBattle、result.payment/bonus/record/skill | bundle | 沿RaidBattles消费形状，STORY_MONSTER；独立物语求解，双方HP与真实winner持久化 |
+| 战斗技能块内 `updateHp.value.type/param` | bundle | PC `BattleLogManager.RoundSkillBlock` 和 `updateHpForRepair` 读取阵营和恢复后的绝对血量。 |
 | 怪物name/maxHp/voice/images | bundle | 原Boss血量2700不改；images同时保留在战报怪物对象 |
 | 敌atk/def/int/attribute/category、回合上限、败局归零 | 待验证，本服规则 | 版本化配置逐项标来源，不拿推荐编队preAtk等当敌人值 |
 | reward.area/chapter/quest、toInbox.area | bundle | 第1阶段area仅A奥村安1/B平手政秀1/C金钱5000；满仓整包转投时toInbox.area为itemId→double数量；重复领奖为空 |

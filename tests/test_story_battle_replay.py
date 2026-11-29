@@ -109,6 +109,22 @@ class StoryReplayTests(StoryHarness):
         self.player["characters"]["1"]["skills"] = {"0": restricted, "1": unlearned}
         self.assertEqual(self.events(self.resolve(), "execSkill"), [])
 
+    def test_loss_and_repair_match_native_attack_and_hp_events(self):
+        self.config["maxTurns"] = 1
+        loss = self.skill("skill_loss", "battle", "故意战败。\n部队的攻击上升20%。")
+        heal = self.skill("skill_heal", description="部队的体力回复70%。")
+        self.player["characters"]["1"]["skills"] = {"0": loss}
+        self.player["characters"]["2"]["skills"] = {"0": heal}
+        feed = self.resolve(maxHp=9000, atk=500)
+        self.assertEqual(self.events(feed, "playerAttack")[0]["damage"], 0)
+        self.assertGreater(self.events(feed, "playerAttack")[1]["damage"], 0)
+        self.assertEqual(feed["information"]["battle"]["roundDecision"]["1st"], "defender")
+        initial_hp = feed["information"]["attacker"]["initHp"]
+        self.assertEqual(self.events(feed, "updateHp"), [{"type": "attacker", "param": initial_hp}])
+        counters = self.events(feed, "monsterAction")[1:]
+        self.assertEqual(feed["information"]["attacker"]["hp"],
+                         initial_hp - sum(sum(e["detail"].get(p, 0) for p in POSITIONS) for e in counters))
+
     def test_overkill_finishes_current_five_member_pass_without_dead_monster_counter(self):
         feed = self.resolve(maxHp=1)
         self.assertEqual(len(self.events(feed, "playerAttack")), 5)

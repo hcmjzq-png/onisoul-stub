@@ -33,7 +33,7 @@ from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import QuestBattleFormation
 from app.business.trophy_rewards import grant_trophy, trophy_result
-from app.business.vs_skill_effects import compile_vs_effects, prepare_equipment_condition
+from app.business.vs_skill_effects import prepare_equipment_condition
 
 EXECUTE = "battle/executeBattle"
 TROPHY_PROGRESS = "trophy/getTrophyProgress"
@@ -74,28 +74,6 @@ class RaidCombat(Combat):
                     if row.get("_equipment") and "_conditionPrepared" not in row:
                         fighter.skills[index] = (prepare_equipment_condition(row), level)
 
-    def effects(self, row: dict) -> tuple:
-        if not row.get("_equipment"):
-            return super().effects(row)
-        if not row.get("_conditionPrepared") or row.get("_activationName"):
-            # Activation-name dependencies need the VS activation ledger;
-            # never turn a dependent equipment effect into an unconditional one.
-            return ()
-        effects, status = compile_vs_effects(row)
-        return effects if status == "ready" and all(self.supports(e) for e in effects) else ()
-
-    @staticmethod
-    def supports(effect: tuple) -> bool:
-        target, action, a, b = effect
-        if action == "randomParamRatio":
-            return Combat.supports_target(target)
-        return Combat.supports(effect)
-
-    def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a: Any, b: Any) -> None:
-        if action == "randomParamRatio":
-            low, high, sign = b
-            action, b = ("paramUpRatio" if sign > 0 else "paramDownRatio"), self.rng.randint(low, high)
-        super().apply_effect(card, owner, rival, action, a, b)
 
 
 class RaidBattles(QuestBattleFormation):
@@ -789,11 +767,12 @@ class RaidBattles(QuestBattleFormation):
                                                    "int": row["minInt"]}, row["attribute"], row["category"],
                           sex=row.get("sex", ""))
         monster.skills = [(self.definition("monsterSkill", skill), 1) for skill in row["skills"]]
-        combat = RaidCombat(fighters, [monster], rng, mode=self.combat_mode, pve=True)
-        initial = combat.total("attacker")
-        initial_monster = dict(monster.stats)
         entity = player["entity"]
         faction = self.definition("country_setting", entity["country"])["attribute"]
+        combat = RaidCombat(fighters, [monster], rng, mode=self.combat_mode,
+                            attributes={"attacker": faction, "defender": monster.attribute})
+        initial = combat.total("attacker")
+        initial_monster = dict(monster.stats)
         start_hp, monster_hp = sum(initial.values()), current["hp"]
         player_hp = start_hp
         combat.health.update(attacker=(player_hp, start_hp), defender=(monster_hp, max_hp))
@@ -827,11 +806,12 @@ class RaidBattles(QuestBattleFormation):
                 combat.turn(monster, fighter)
                 damage, critical = monster.hit(fighter, rng)
                 counter_damage[order] = damage
-                player_hp -= damage
+                player_hp = max(0, combat.health["attacker"][0] - damage)
                 combat.health["attacker"] = (max(0, player_hp), start_hp)
                 combat.add("monsterAction", detail={"action": "attack", order: damage, "critical": critical})
                 combat.add("endMonster")
-            decision[order] = "attacker" if monster_hp <= 0 else "defender"
+            player_hp = combat.health["attacker"][0]
+            decision[order] = "attacker" if monster_hp <= 0 and not fighter.forced_defeat else "defender"
             combat.add("endRound")
             if monster_hp <= 0 or player_hp <= 0:
                 break
@@ -859,6 +839,8 @@ class RaidBattles(QuestBattleFormation):
                    defenderCountryId="0", winner=winner, decision={})
         battle = dict(isSettled=True, prevWinner="none", roundDecision=decision, effects={},
                       usedTactics=combat.used_tactics)
-        return (dict(log=log, information=dict(attacker=attacker, defender=defender, battle=battle),
-                     process=combat.process, result=dict(payment={}, bonus={}, record=record, skill={})),
-                max(0, monster_hp))
+        feed = dict(log=log, information=dict(attacker=attacker, defender=defender, battle=battle),
+                    process=combat.process, result=dict(payment={}, bonus={}, record=record, skill={}))
+        if combat.chain_bonus:
+            feed["_chainBonus"] = combat.chain_bonus  # Consumed by gigantic settlement before serialization.
+        return feed, max(0, monster_hp)

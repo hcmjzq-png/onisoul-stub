@@ -129,6 +129,25 @@ class GiantTests(TestCase):
         self.assertEqual(self.boss("31")["hp"],100)
         self.assertEqual(self.rows["eve"]["souls"]["purple"],0)
 
+    def test_skill_chain_bonus_preserves_crossed_lucky_milestones_and_replays_once(self):
+        self.enter()
+        self.tables["giganticLuckyCount"]["count_3"] = dict(count=3, contributePoint=75)
+        base_resolve = self.giant.resolve
+
+        def boosted(*args):
+            feed, remaining = base_resolve(*args)
+            return dict(feed, _chainBonus=2), remaining
+
+        with patch.object(self.giant, "resolve", side_effect=boosted) as resolve:
+            reply = self.attack()
+            self.assertEqual(reply, self.attack())
+            self.assertEqual(resolve.call_count, 1)
+        self.assertNotIn("_chainBonus", reply)
+        self.assertEqual(reply["giganticResult"]["chain"], 3)
+        self.assertEqual(reply["additionalResult"]["chainBonus"], {"0": 2, "1": 3})
+        self.assertEqual(reply["additionalResult"]["bonusContributePoint"], {"0": 50, "1": 75})
+        self.assertEqual([record["count"] for record in self.boss()["lucky"]], [2, 3])
+
     def test_stale_phase_window_and_cannon_do_not_spend(self):
         self.enter()
         for field,value in (("requestPhase",2),("eventId","old"),("buildingId","fake"),("difficulty",True)):

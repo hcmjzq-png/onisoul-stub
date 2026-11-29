@@ -65,8 +65,10 @@ class QuestBattleFormation(PlayerServices):
                 if skill.get("id") not in (None, "", "none") and skill.get("learning", 0) <= grade:
                     definition = self.definition("skill", skill["id"])
                     if definition.get("type") == "battle":
-                        description = skill_description(self.table("skillMessage.json"), definition)
-                        fighter.skills.append((dict(definition, _description=description), integer(skill["level"], 1)))
+                        messages = self.table("skillMessage.json")
+                        label = messages.get(definition.get("name"), {})
+                        fighter.skills.append((dict(definition, _description=skill_description(messages, definition),
+                            _name=label.get("tw") or label.get("jp")), integer(skill["level"], 1)))
             # The native defense panel stores one shared book in slot zero.
             # A zero-stock defense book stays assigned but cannot activate;
             # running out must not make the owner impossible to challenge.

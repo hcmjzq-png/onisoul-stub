@@ -20,12 +20,13 @@ class StoryCombat(StoryFormation):
             monster_skills = monster_skills.values()
         monster.skills = [(self.definition("monsterSkill", skill), 1) for skill in monster_skills
                           if skill not in (None, "", "none", "empty")]
-        combat = StoryReplayCombat(fighters, [monster], Random(seed), mode=SkillBattleMode.STORY_MONSTER, pve=True)
+        faction = self.definition("country_setting", player["entity"]["country"])["attribute"]
+        combat = StoryReplayCombat(fighters, [monster], Random(seed), mode=SkillBattleMode.STORY_MONSTER,
+                                   attributes={"attacker": faction, "defender": monster.attribute})
         initial, initial_enemy = combat.total("attacker"), dict(monster.stats)
         max_hp, start_hp = source["maxHp"], sum(initial.values())
         hp, player_hp = max_hp, start_hp
         combat.health.update(attacker=(player_hp, start_hp), defender=(hp, max_hp))
-        faction = self.definition("country_setting", player["entity"]["country"])["attribute"]
         combat.add("beginBattle")
         combat.apply_faction_bonus(faction, self.definition("commonEffect", "effect_00001_01"))
         combat.phase("battle", fighters, [monster])
@@ -55,11 +56,12 @@ class StoryCombat(StoryFormation):
                     combat.turn(monster, fighter)
                     damage, critical = monster.hit(fighter, combat.rng)
                     counters[order] += damage
-                    player_hp = max(0, player_hp - damage)
+                    player_hp = max(0, combat.health["attacker"][0] - damage)
                     combat.health["attacker"] = player_hp, start_hp
                     combat.add("monsterAction", detail={"action": "attack", order: damage, "critical": critical})
                     combat.add("endMonster")
-                decisions[order] = "attacker" if hp <= 0 else "defender"
+                player_hp = combat.health["attacker"][0]
+                decisions[order] = "attacker" if hp <= 0 and not fighter.forced_defeat else "defender"
                 combat.add("endRound")
                 if player_hp == 0:
                     break

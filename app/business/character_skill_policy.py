@@ -39,16 +39,17 @@ class CharacterSkillPolicy:
             | frozenset(self.config.get("catalog_sync", {}).get("research_blocklist", ()))
             | frozenset(item["skill_id"] for rule in (*research, *self.approved.values()) for item in rule["pool"])
         )
-        self._checked: dict[str, tuple[dict, str, str]] = {}
+        self._checked: dict[tuple[str, bool], tuple[dict, str, str]] = {}
 
-    def ready(self, definition: dict, messages: dict) -> bool:
+    def ready(self, definition: dict, messages: dict, *, generic: bool = False) -> bool:
         from app.business.player_skill_effects import skill_description
 
-        code, description = definition["id"], skill_description(messages, definition)
-        cached = self._checked.get(code)
+        key = definition["id"], generic
+        description = skill_description(messages, definition)
+        cached = self._checked.get(key)
         if cached is None or cached[:2] != (definition, description):
-            cached = (definition.copy(), description, issuance_rule_status(definition, messages))
-            self._checked[code] = cached
+            cached = (definition.copy(), description, issuance_rule_status(definition, messages, generic=generic))
+            self._checked[key] = cached
         return cached[2] == "ready"
 
     @staticmethod
@@ -142,7 +143,7 @@ class CharacterSkillPolicy:
                 raise ValueError("no stub response: invalid refresh skill reference")
             rarity = definition.get("rarity")
             if (code in excluded or code in self.reserved_ids or type(rarity) is not int or rarity not in (1, 2)
-                    or not self.ready(definition, messages)):
+                    or not self.ready(definition, messages, generic=True)):
                 continue
             try:
                 eligible = CharacterInheritance.odds(definition, source, threshold) > 0

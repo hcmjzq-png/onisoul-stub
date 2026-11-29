@@ -105,9 +105,9 @@ class CharacterSkillGenerationTests(unittest.TestCase):
                 rival = Fighter("defender", "1st", {"atk": 1000, "def": 1000, "int": 1000}, "evil")
                 versus = VsCombat([fighter], [rival], Random(60), {}, {})
                 self.assertEqual(versus.unsupported, {})
-                story = StoryReplayCombat([fighter], [rival], Random(60), SkillBattleMode.STORY_MONSTER, pve=True)
+                story = StoryReplayCombat([fighter], [rival], Random(60), SkillBattleMode.STORY_MONSTER)
                 self.assertTrue(story.effects(row))
-                self.assertEqual(battle_skill_rule(row, pve=True)[1], "ready")
+                self.assertEqual(battle_skill_rule(row, mode=SkillBattleMode.STORY_MONSTER)[1], "ready")
 
     def test_all_curated_cards_use_generic_presets_in_starter_mission_story_and_soul(self):
         rng = Random(60)

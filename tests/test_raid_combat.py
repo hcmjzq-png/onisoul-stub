@@ -64,8 +64,14 @@ class CombatRulesTest(TestCase):
     def test_unresolved_second_effect_does_not_apply_first_effect(self):
         row = dict(id="skill_fixture", timing="battle", ratio=100,
                    conditionType="normal", sign="none",
-                   _description="部队的攻击上升20%。\n故意战败。")
-        self.assertEqual(battle_skill_rule(row), ((), "unsupported_effect"))
+                   _description="部队的攻击上升20%。\n消耗100金钱。")
+        self.assertEqual(battle_skill_rule(row), ((), "unimplemented_resource_cost"))
+        owner = Fighter("attacker", "1st", {"atk": 100, "def": 50, "int": 20}, "human", skills=[(row, 1)])
+        rival = Fighter("defender", "monster", {"atk": 100, "def": 50, "int": 20}, "evil")
+        combat = Combat([owner], [rival], Random(1), mode=7)
+        combat.phase("battle", [owner], [rival])
+        self.assertEqual(owner.stats["atk"], 100)
+        self.assertFalse(combat.process)
 
     def test_boss_opening_skill_lowers_following_player_skill_chance(self):
         class Rolls:

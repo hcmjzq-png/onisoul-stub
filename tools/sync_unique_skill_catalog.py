@@ -1,4 +1,4 @@
-"""Build the Item 75 server approvals and owner review from a pinned PC snapshot."""
+"""Build server approvals and owner review from a pinned PC snapshot."""
 from __future__ import annotations
 
 import argparse
@@ -38,14 +38,18 @@ REASONS = {
     "bad_identity": "原表的卡面、技能或显示文字与档案对不上",
     "material": "该卡是素材或不可编进出战队伍",
     "not_battle": "原表为非战斗技能",
-    "restricted_battle_mode": "原表限制了战斗类型，无法在本服规定的四类战斗通用",
+    "restricted_battle_mode": "原表允许的战斗类型暂无可用计算器",
     "inactive": "原表一级技能无可用发动率",
     "unsupported_effect": "本服战斗引擎尚不能完整执行效果",
     "unsupported_action": "战斗引擎还不支持这一动作",
     "unsupported_note": "本服还不能执行这项特殊说明",
     "unsupported_condition": "本服还不能执行这项发动条件",
+    "unsupported_target": "本服还不能执行这项目标选择",
+    "unsupported_mode_effect": "原表许可场景缺少该效果的结算能力",
+    "unsupported_mode_condition": "原表许可场景没有该发动条件所需的状态",
     "unsupported_vs_action": "本服对战还不支持这一动作",
     "unimplemented_reward_base": "战斗奖励基数还未实现",
+    "unimplemented_resource_cost": "技能资源扣费与战斗结算尚未接通",
     "invalid_skill_definition": "原表定义无法由战斗引擎执行",
     "no_effect": "战斗引擎未解析出可执行效果",
     "legacy_slot_conflict": "同一卡面同一技能与旧兼容配置的槽位不一致",
@@ -84,7 +88,7 @@ def generate(archive: dict, tables: dict, legacy: dict, archive_digest: str) -> 
 
     @cache
     def status(code: str) -> str:
-        return issuance_rule_status(skills[code], messages)
+        return issuance_rule_status(skills[code], messages).partition(":")[0]
 
     def next_ids(code: str):
         seen = set()
