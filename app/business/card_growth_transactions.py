@@ -48,7 +48,8 @@ class OperationContext:
             raise ValueError("operation context does not match authenticated request")
 
 
-def settle_once(player: dict, context: OperationContext, action: Callable[[dict], dict]) -> dict:
+def settle_once(player: dict, api: str, params: dict, operation_id: str,
+                action: Callable[[dict], dict]) -> dict:
     """Copy, validate, mutate and add receipt inside the existing single-save CAS.
 
     A committed retry is an error, even when the first response was lost. This
@@ -58,22 +59,23 @@ def settle_once(player: dict, context: OperationContext, action: Callable[[dict]
     receipts = player.get("cardGrowthOperations", {})
     if not isinstance(receipts, dict):
         raise ValueError("no stub response: invalid card growth operation ledger")
-    key = operation_key(context.operation_id)
+    key = operation_key(operation_id)
+    digest = request_digest(api, params)
     if key in receipts:
         record = receipts[key]
         if not isinstance(record, dict) or record.get("status") != "committed":
             raise ValueError("no stub response: invalid card growth operation receipt")
-        if record.get("api") != context.api or record.get("bodyDigest") != context.body_digest:
+        if record.get("api") != api or record.get("bodyDigest") != digest:
             raise ValueError("operation identity was already used for another request")
-        raise ValueError("operation already committed; refresh character, potions and resources")
+        raise ValueError("operation already committed; refresh player data")
     if len(receipts) >= 1024:
         raise ValueError("no stub response: card growth receipt archive required")
     candidate = copy.deepcopy(player)
     payload = action(candidate)
     candidate.setdefault("cardGrowthOperations", {})[key] = {
-        "api": context.api, "bodyDigest": context.body_digest, "status": "committed",
+        "api": api, "bodyDigest": digest, "status": "committed",
         # Hash, not a replayable response; unchanged historical receipts remain valid.
-        "resultDigest": request_digest(context.api, payload),
+        "resultDigest": request_digest(api, payload),
     }
     player.clear()
     player.update(candidate)

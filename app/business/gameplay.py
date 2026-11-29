@@ -35,7 +35,7 @@ from app.business.progression import ProgressionServices, level_cap
 from app.business.city_services import CityServices
 from app.business.city_kokudaka import KokudakaError, main_city_kokudaka
 from app.business.city_production_services import CityProductionServices
-from app.business.card_growth_services import CardGrowthServices
+from app.business.card_growth_services import CardGrowthServices, SELL_TACTICS, TRANSFER_CHARACTERS
 from app.business.character_powerup import CharacterPowerUp
 from app.business.character_evolution import CharacterEvolution
 from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardChannel, CardIssuance
@@ -203,7 +203,8 @@ class GameplayService:
             "politic/shop/sellBuildings",
         }))
         CardGrowthServices(self).register(registry, apis=frozenset({
-            "deck/sellCharacters", "deck/sellEquips", "politic/lottery/getSouls",
+            "deck/sellCharacters", "deck/sellEquips", SELL_TACTICS, TRANSFER_CHARACTERS,
+            "politic/lottery/getSouls",
         }))
         CharacterPowerUp(self).register(registry)
         CharacterEvolution(self).register(registry)
@@ -274,7 +275,10 @@ class GameplayService:
         if api == "auth/createPlayer":
             fatal = True
         elif fatal is None:
-            fatal = (message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
+            # The native callbacks apply sale deltas or retain local warehouse
+            # moves on a normal callback. The error filter forces a reload.
+            fatal = (api in {SELL_TACTICS, TRANSFER_CHARACTERS}
+                     or message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
                      or message.startswith(("stub has no assets:", "session store "))
                      or any(marker in message for marker in (
                          "migration required", "needs explicit migration", "requires repair", "invalid saved",

@@ -29,6 +29,7 @@ BLOCKED_WRITES = {
     "politic/boosterPack/buyWithItem": "道具卡包购买尚未开放，未消耗道具",
     "politic/mypage/playNineGridGacha": "九宫格抽取尚未开放，未扣除资源",
     "politic/mypage/claimReward": "九宫格领奖尚未开放，未发放或消耗奖励资格",
+    "deck/sellTactics": "战术出售尚未开放，未出售战术或发放金币",
     "deck/transferStoreCharacters": "武将仓库转移尚未开放，武将位置未改变",
     "deck/extendCharacterStore": "武将仓库扩容尚未开放，未扣除资源或道具",
     # Research331 B: placeholder success must not advance quest/combat UI.
@@ -56,13 +57,13 @@ BLOCKED_WRITES = {
 # Only unsafe UNIMPLEMENTED envelope writes use this compatibility refusal.
 # Real handlers replace placeholders in Registry; read/menu probes stay readable.
 # bundle consumers: PoliticFSMChangeMap.cs:94, BoosterPack_Work.cs:219,
-# NineGridDataManager.cs:79-110, DeckStorage.endCall, DeckAddMaxCharacter.
+# NineGridDataManager.cs:79-110, DeckAddMaxCharacter.
 # errorCode/recoverable are the existing local PC dispatcher extension.
 RECOVERABLE_WRITES = {
     api: BLOCKED_WRITES[api] for api in (
         "politic/map/switchMap", "politic/boosterPack/buy", "politic/boosterPack/buyWithItem",
         "politic/mypage/playNineGridGacha", "politic/mypage/claimReward",
-        "deck/transferStoreCharacters", "deck/extendCharacterStore")
+        "deck/extendCharacterStore")
 }
 
 _DEFAULT: dict[str, Any] = {

@@ -8,12 +8,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.parse import urlencode
 
 from app import state
 from app.business.card_growth_services import CardGrowthServices, SOUL_COLORS
 from app.business.gameplay import GameplayService
 from app.business.decks import character_wire
 from app.business.registry import Registry
+from app.protocol.envelope import parse_params
 from app.tables import TableCatalog, MissingTableError
 from tools.gameplay_smoke import MemorySessions, MemoryState
 
@@ -55,7 +57,6 @@ class CardGrowthTest(unittest.TestCase):
         self.service = GameplayService(catalog=GrowthCatalog(), load_state=self.states.load,
                                        save_state=self.states.save, session_store=self.sessions)
         self.registry = self.service.register(Registry()).register_contract_defaults()
-        CardGrowthServices(self.service).register(self.registry)
 
     def saved(self):
         return self.states.load(self.session["playerId"])
@@ -68,8 +69,8 @@ class CardGrowthTest(unittest.TestCase):
         self.assertEqual(status, 200)
         return body
 
-    def transfer(self, into=None, out=None):
-        return self.call("deck/transferStoreCharacters", toStoreIds=into or [], toCharacterIds=out or [])
+    def transfer(self, into=None, out=None, **params):
+        return self.call("deck/transferStoreCharacters", toStoreIds=into or [], toCharacterIds=out or [], **params)
 
     def test_sale_prices_ids_and_reload(self):
         before = self.saved()["resources"]["gold"]["amount"]
@@ -116,9 +117,13 @@ class CardGrowthTest(unittest.TestCase):
         self.assertIn("overflow", failure_message(self, self.call("deck/sellCharacters", characterIds=[90])))
         self.assertEqual(self.saved(), before)
 
-    def test_transfer_protected_card_preserves_record_and_reload(self):
+    def test_transfer_rejects_protection_in_both_directions_and_preserves_record(self):
         self.call("deck/setCharacterProtect", characterIds=[90], enable=True)
         original = self.saved()["characters"]["90"]
+        before = self.saved()
+        self.assertIn("protected", self.transfer([91, 90])["errorReason"])
+        self.assertEqual(self.saved(), before)
+        self.call("deck/setCharacterProtect", characterIds=[90], enable=False)
         with patch("app.business.card_growth_services.time.time", return_value=10000):
             result = self.transfer([90])
         self.assertEqual(result["characterCount"], 1.0)
@@ -127,10 +132,15 @@ class CardGrowthTest(unittest.TestCase):
         self.reload()
         self.assertEqual(self.call("deck/getCharactersInStore")["90"], character_wire(original))
         self.assertNotIn("90", self.call("common/getCharacters"))
-        self.assertIn("90", self.call("deck/getProtectedCharacterIds").values())
+        self.call("deck/setCharacterProtect", characterIds=[90], enable=True)
+        before = self.saved()
         with patch("app.business.card_growth_services.time.time", return_value=13601):
+            self.assertIn("protected", self.transfer([91], [90])["errorReason"])
+            self.assertEqual(self.saved(), before)
+            self.call("deck/setCharacterProtect", characterIds=[90], enable=False)
             self.assertTrue(self.transfer(out=[90])["succeeded"])
         self.assertEqual(self.saved()["characters"]["90"], original)
+        self.assertEqual(self.saved()["counters"]["characterCount"], len(self.saved()["characters"]))
 
     def test_cooldown_boundary_retry_and_atomic_swap(self):
         with patch("app.business.card_growth_services.time.time", return_value=10000):
@@ -145,15 +155,63 @@ class CardGrowthTest(unittest.TestCase):
             self.assertTrue(self.transfer([91], [90])["succeeded"])
         self.assertEqual(set(self.saved()["storedCharacters"]), {"91"})
 
-    def test_transfer_no_policy_paid_extension_and_bad_sources(self):
+    def test_transfer_rejects_invalid_sources_and_incomplete_saved_extension(self):
         before = self.saved()
         for into, out in (([90, 999], []), ([90], [90]), ([], [90]), ([], []), ([1], [])):
             assert_failure(self, self.transfer(into, out))
             self.assertEqual(self.saved(), before)
-        for info in ({}, {"nextOpenLimit": 0}, {"nextOpenLimit": 3600, "extendSlot": 1}):
+        for info in ({"nextOpenLimit": -1}, {"nextOpenLimit": 3600, "extendSlot": 1}):
             p = self.saved(); p["characterStore"] = info; self.save(p)
             before = self.saved()
             assert_failure(self, self.transfer([90]))
+            self.assertEqual(self.saved(), before)
+
+    def test_legacy_transfer_uses_table_cooldown_in_read_and_write(self):
+        player = self.saved()
+        player.pop("characterStore")
+        self.save(player)
+        before = self.saved()
+        self.assertEqual(self.call("deck/getCharacterStoreInfo")["nextOpenLimit"], 3600.0)
+        self.assertEqual(self.saved(), before)
+        with patch("app.business.card_growth_services.time.time", return_value=10000):
+            self.assertEqual(self.transfer([90])["nextOpenLimit"], 3600.0)
+
+    def test_transfer_receipt_blocks_old_request_after_inverse_move_and_reload(self):
+        op = "a" * 32
+        with patch("app.business.card_growth_services.time.time", return_value=10000):
+            self.assertTrue(self.transfer([90], operationId=op)["succeeded"])
+        self.reload()
+        self.session, _ = self.service._issue_login("c-card-growth")
+        with patch("app.business.card_growth_services.time.time", return_value=13601):
+            self.assertIn("already used", self.transfer(out=[90], operationId=op)["errorReason"])
+            self.assertTrue(self.transfer(out=[90], operationId="b" * 32)["succeeded"])
+        committed = self.saved()
+        with patch("app.business.card_growth_services.time.time", return_value=17202):
+            self.assertIn("already committed", self.transfer([90], operationId=op)["errorReason"])
+            self.assertEqual(self.saved(), committed)
+            self.assertTrue(self.transfer([90], operationId="c" * 32)["succeeded"])
+
+    def test_transfer_counts_active_saved_slots_and_rejects_expired_overflow(self):
+        player = self.saved()
+        player["storedCharacters"] = {str(i): copy.deepcopy(player["characters"]["90"]) for i in range(1000, 1100)}
+        player["characterStore"].update(extendSlot=1, extendLimit=10000)
+        self.save(player)
+        before = self.saved()
+        with patch("app.business.card_growth_services.time.time", return_value=10001):
+            self.assertIn("capacity", self.transfer([90])["errorReason"])
+        self.assertEqual(self.saved(), before)
+        with patch("app.business.card_growth_services.time.time", return_value=10000):
+            self.assertEqual(self.transfer([90])["characterCount"], 101.0)
+
+    def test_transfer_rejects_a_formation_reference_in_either_source(self):
+        player = self.saved()
+        player["storedCharacters"] = {"91": player["characters"].pop("91")}
+        player["decks"]["siege"]["0"]["ids"]["0"] = 90.0
+        player["decks"]["strategy"]["1"]["ids"]["0"] = 91.0
+        self.save(player)
+        before = self.saved()
+        for into, out in (([90], []), ([], [91])):
+            self.assertIn("deck/avatar", self.transfer(into, out)["errorReason"])
             self.assertEqual(self.saved(), before)
 
     def test_capacity_both_directions_and_duplicate_inventory(self):
@@ -164,6 +222,12 @@ class CardGrowthTest(unittest.TestCase):
         self.assertEqual(self.saved(), before)
         with patch.object(self.service, "_possession_limits", return_value={"character": {"result": 0}}):
             self.assertIn("capacity", failure_message(self, self.transfer(out=[1000])))
+        self.assertEqual(self.saved(), before)
+        with patch.object(self.service, "_possession_limits",
+                          return_value={"character": {"result": len(p["characters"])}}):
+            self.assertTrue(self.transfer([90], [1000])["succeeded"])
+        self.assertEqual(self.saved()["storedCharacters"]["90"], before["characters"]["90"])
+        p = before
         p["storedCharacters"]["90"] = copy.deepcopy(p["characters"]["90"]); self.save(p)
         self.assertIn("duplicate inventory", self.transfer([91])["errorReason"])
         before = self.saved()
@@ -189,15 +253,27 @@ class CardGrowthTest(unittest.TestCase):
         self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
         self.assertEqual(self.saved()["resources"]["gold"]["amount"], before_gold + 300)
         with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(lambda _: self.transfer([91]), range(2)))
+            results = list(pool.map(lambda _: self.transfer([91], operationId="a" * 32), range(2)))
         self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)
+        self.assertEqual(len(self.saved()["cardGrowthOperations"]), 1)
 
     def test_revision_conflict_does_not_commit_or_report_success(self):
         before = self.saved()
         with patch.object(self.service, "save_state", side_effect=state.StateConflictError("conflict")):
             assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
-            assert_failure(self, self.transfer([90]))
+            assert_failure(self, self.transfer([90], operationId="a" * 32))
         self.assertEqual(self.saved(), before)
+
+    def test_transfer_save_failure_rolls_back_move_time_counter_and_receipt(self):
+        before = self.saved()
+        op = "a" * 32
+        params = {"toStoreIds": [90], "toCharacterIds": [], "operationId": op}
+        with patch.object(self.service, "save_state", side_effect=RuntimeError("write failed")):
+            status, result = self.registry.dispatch("deck/transferStoreCharacters", params, self.session)
+        self.assertEqual(status, 500)
+        self.assertFalse(result["succeeded"])
+        self.assertEqual(self.saved(), before)
+        self.assertTrue(self.transfer([90], operationId=op)["succeeded"])
 
     def test_missing_table_distinct_from_missing_row(self):
         before = self.saved()
@@ -351,10 +427,26 @@ class CardGrowthTest(unittest.TestCase):
         self.assertIn("already committed", failure_message(self, self.tactic_sale()))
         self.assertEqual(self.saved(), before)
 
-    def test_tactic_settlement_is_not_registered_as_public_handler(self):
+    def test_public_tactic_sale_parses_native_form_and_requires_retry_identity(self):
         self.seed_tactics()
-        handler = self.registry._handlers["deck/sellTactics"]
-        self.assertEqual(handler.__module__, "app.business.placeholders")
+        api = "deck/sellTactics"
+        stock = {"card1_00001_01": 2, "card1_00002_01": 1}
+        before = self.saved()
+        self.assertIn("errorReason", self.call(api, tactics=stock))
+        self.assertIn("errorReason", self.call(api, tactics=stock, operationId="invalid"))
+        self.assertEqual(self.saved(), before)
+        form = urlencode({"params": json.dumps({"token": self.session["token"],
+                                                 "tactics": stock, "operationId": "a" * 32})})
+        params = parse_params(form.encode(), "application/x-www-form-urlencoded")
+        result = self.call(api, **params)
+        self.assertEqual(result["sellPrice"], 40.0)
+        self.assertEqual(result["tactics"], {"card1_00001_01": 2.0, "card1_00002_01": 1.0})
+        committed = self.saved()
+        self.assertEqual(committed["resources"]["gold"]["amount"], before["resources"]["gold"]["amount"] + 40)
+        self.assertEqual(self.call("common/getTactics")["card1_00001_01"]["amount"], 8)
+        self.assertIn("already committed", self.call(api, **params)["errorReason"])
+        self.assertEqual(self.saved(), committed)
+        self.assertTrue(self.call(api, tactics=stock, operationId="b" * 32)["succeeded"])
 
     def test_tactic_two_service_instances_cas_loser_retries_from_receipt(self):
         self.seed_tactics(); before = self.saved()
@@ -373,8 +465,8 @@ class CardGrowthTest(unittest.TestCase):
         instances = [GameplayService(catalog=GrowthCatalog(), load_state=synchronized_load,
                                      save_state=cas_save, session_store=self.sessions) for _ in range(2)]
         def run(service):
-            return CardGrowthServices(service).sell_tactics_with_receipt(
-                {"tactics": {"card1_00001_01": 2}}, self.session, operation_id="same-intent")
+            params = {"tactics": {"card1_00001_01": 2}, "operationId": "a" * 32}
+            return service.register(Registry()).dispatch("deck/sellTactics", params, self.session)[1]
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(run, instances))
         self.assertEqual(sum(r.get('succeeded') is not False for r in results), 1)

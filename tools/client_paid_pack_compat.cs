@@ -25,12 +25,12 @@ public class OniPaidPackCompat : MonoBehaviour
     {
         if (args == null) return;
         // One identity per httpCall intent, retained by its existing retry
-        // coroutine. Required for repeatable skill-coin/credit purchases and
-        // inheritance whose protective potion can leave the donor alive.
+        // coroutine. Used by operations that may still be valid after their first commit.
         if (api != "politic/lottery/lot" && api != "politic/errantry/send3" && api != "politic/errantry/receive3" && api != "politic/errantry/call3"
             && api != "deck/powerUpCharacter" && api != "deck/powerUpEquip"
             && api != "deck/gradeUpCharacter" && api != "deck/gradeUpEquip"
-            && api != "deck/inheritCharacterSkill" && api != "deck/setSkillcoins" && api != "deck/setSkillSlot") return;
+            && api != "deck/inheritCharacterSkill" && api != "deck/setSkillcoins" && api != "deck/setSkillSlot"
+            && api != "deck/sellTactics" && api != "deck/transferStoreCharacters") return;
         if (!args.ContainsKey("operationId")) args["operationId"] = Guid.NewGuid().ToString("N");
         if ((api == "politic/errantry/receive3" || api == "politic/errantry/call3") && !args.ContainsKey("journeyId")) args["journeyId"] = travelJourney;
     }

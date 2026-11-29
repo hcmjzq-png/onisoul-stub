@@ -16,6 +16,7 @@ from tools.gameplay_smoke import MemorySessions, MemoryState
 
 MOUNTED = {
     "politic/shop/sellBuildings", "deck/sellCharacters", "deck/sellEquips",
+    "deck/sellTactics", "deck/transferStoreCharacters",
     "politic/lottery/getSouls", "politic/lottery/lot", "common/getPlayerCogid", "plugin/getPluginData",
     "plugin/getPluginLog", "plugin/addPluginLog",
     "trophy/getTrophyProgress", "trophy/completeTrophy", "trophy/messageWindowTrophy",
@@ -32,11 +33,11 @@ MOUNTED = {
     "quest/getQuestEncountWorks",
 }
 HELD = {
-    "politic/map/getBackgrounds", "politic/map/setBackground", "deck/transferStoreCharacters",
+    "politic/map/getBackgrounds", "politic/map/setBackground",
     "strategy/isAlive", "ranking/getRankersInKokudaka", "ranking/getBriefOfKokudaka",
     "common/getRevisions", "plugin/setPluginData",
     # Round 2 components still need producers, migration or runtime tables.
-    "quest/clearObstacle", "deck/sellTactics",
+    "quest/clearObstacle",
     "politic/shop/getBackgroundItems", "politic/shop/buyBackgroundItem",
     "politic/shop/getShopItemsFromNationalPower", "politic/shop/buyShopItemFromNationalPower",
     "siege/getPairings",
