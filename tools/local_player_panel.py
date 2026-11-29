@@ -35,7 +35,7 @@ def named_results(names: dict[str, str], term: str, *, limit: int = 120, browse:
         return {}
     candidates = []
     for code, name in names.items():
-        if name == code:
+        if not name or name == code:
             continue
         key = search_key(name)
         if query in key:
@@ -83,6 +83,8 @@ def card_choice(service, base: str, skill: str | None) -> dict:
 
 def friendly_error(error: Exception) -> str:
     message = str(error)
+    if "stub has no assets" in message:
+        return "本地游戏缺少这项操作需要的资料。请先检查本地资源。"
     if isinstance(error, ValueError) and any("\u3400" <= ch <= "\u9fff" for ch in message):
         return message
     return "暂时无法完成。请确认本地游戏已进入主城、本地测试服在线，再试一次。"

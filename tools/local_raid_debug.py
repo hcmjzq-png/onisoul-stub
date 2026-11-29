@@ -293,8 +293,8 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
         from local_player_panel import friendly_error, home_panel
 
     root.title("鬼武者魂 · 本地测试工具")
-    root.geometry("940x640")
-    root.minsize(900, 605)
+    root.geometry("940x685")
+    root.minsize(900, 660)
     root.configure(background="#111b28", padx=14, pady=12)
     style = ttk.Style(root)
     style.configure("TButton", font=("Microsoft YaHei UI", 10))
@@ -366,7 +366,12 @@ def desktop(root: tk.Tk, backend: RaidDebug) -> None:
             accounts = backend.accounts()
             ids[:] = [pid for pid, _ in accounts]
             names = Counter(name for _, name in accounts)
-            role["values"] = [f"{name}  ({pid})" if names[name] > 1 else name for pid, name in accounts]
+            order = Counter()
+            labels = []
+            for _, name in accounts:
+                order[name] += 1
+                labels.append(f"{name}（同名角色 {order[name]}）" if names[name] > 1 else name)
+            role["values"] = labels
             if selected in ids:
                 role.current(ids.index(selected))
             elif len(ids) == 1:
