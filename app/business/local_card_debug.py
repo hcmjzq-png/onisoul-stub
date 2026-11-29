@@ -85,19 +85,35 @@ class LocalCardDebug(PlayerServices):
         protected = (player.get("protectedCards") or {}).get(self.inventory) or []
         return CardGrowthServices.references(player, self.inventory) | set(protected)
 
+    def check_capacity(self, player: dict) -> tuple[int, int]:
+        count = len(player.get(self.inventory, {}))
+        limit = self.service._possession_limits(player)[self.kind]["result"]
+        if count >= limit:
+            raise ValueError(f"{self.label}栏已满。")
+        return count, limit
+
+    def active_card_matches(self, record: dict, card: dict) -> bool:
+        return record[self.receipt] == card
+
     def create(self, player_id: str, params: dict) -> None:
         card = self.blueprint(params.get("baseId"), params.get("status"), params.get("skills"))
+        self.commit_card(player_id, card)
+
+    def commit_card(self, player_id: str, card: dict, *, versions: tuple[int, int] | None = None,
+                    receipt_metadata: dict | None = None) -> None:
         key = (self.namespace, player_id)
-        with state.atomic(player_ids=(player_id,), shared_keys=(key,)) as unit:
+        expected = {} if versions is None else {
+            "expected_players": {player_id: versions[0]}, "expected_records": {key: versions[1]},
+        }
+        with state.atomic(player_ids=(player_id,), shared_keys=(key,), **expected) as unit:
             player, record = unit.players[player_id], unit.records[key] or {}
             CardGrowthServices.require_player(player)
             if record.get("active"):
-                if record[self.receipt] != card:
+                if not self.active_card_matches(record, card):
                     raise ValueError(f"请先撤回或结束当前{self.label}测试。")
                 return
+            self.check_capacity(player)
             owned = player.setdefault(self.inventory, {})
-            if len(owned) >= self.service._possession_limits(player)[self.kind]["result"]:
-                raise ValueError(f"{self.label}栏已满。")
             occupied = owned.keys() | self.blocked(player)
             if self.storage:
                 occupied |= player.get(self.storage, {}).keys()
@@ -109,7 +125,7 @@ class LocalCardDebug(PlayerServices):
                 player[self.high_water] = int(instance)
             owned[instance] = card
             player["counters"][f"{self.kind}Count"] = len(owned)
-            unit.records[key] = {"_revision": record.get("_revision", 0), "active": True,
+            unit.records[key] = {**(receipt_metadata or {}), "_revision": record.get("_revision", 0), "active": True,
                                  "lastId": int(instance), self.receipt: deepcopy(card), "beforeCount": len(owned) - 1}
 
     def finish(self, player_id: str, *, remove: bool) -> None:

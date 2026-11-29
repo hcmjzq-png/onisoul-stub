@@ -50,31 +50,49 @@ def named_results(names: dict[str, str], term: str, *, limit: int = 120, browse:
     return results
 
 
+def choices_with_names(names: dict[str, str], group: str) -> dict[str, str]:
+    choices = named_results(names, "", browse=True, limit=len(names))
+    unnamed = sorted(code for code, name in names.items() if not name or name == code)
+    choices.update({f"未命名{group} {number}": code for number, code in enumerate(unnamed, 1)})
+    return choices
+
+
 @lru_cache(maxsize=1)
-def skill_cards() -> dict[str, dict[str, int]]:
+def sourced_skills() -> dict[tuple[str, int], dict[str, str]]:
     from app.business.character_unique_skills import SLOT_NAMES, approvals, load_config
 
     config = load_config()
     grades = {slot: grade for grade, slot in SLOT_NAMES.items()}
-    mapping = {}
-    rules = [(card, slot, rule) for card, row in config["characters"].items()
-             for slot, rule in row["slots"].items()]
-    rules.extend((card, slot, rule) for (_, _, card, slot), rule in approvals(config).items())
-    for card, slot, rule in rules:
+    scopes = config["catalog_sync"]["scopes"]
+    result: dict[tuple[str, int], dict[str, str]] = {}
+    for (channel, reference, card, slot), rule in approvals(config).items():
+        scope = scopes.get(reference)
+        source = f"{scope['scope']}（{scope['date']}）" if scope else f"{channel} / {reference}"
         for entry in rule["pool"]:
-            cards = mapping.setdefault(entry["skill_id"], {})
-            grade = grades[slot]
+            result.setdefault((card, grades[slot]), {}).setdefault(entry["skill_id"], f"固有技 · {source}")
+    for card, material in config["catalog_sync"].get("inheritance_materials", {}).items():
+        for code, slots in material["candidates"].items():
+            for slot in slots:
+                result.setdefault((card, grades[slot]), {}).setdefault(code, f"继承材料 · {material['item_id']}")
+    return result
+
+
+@lru_cache(maxsize=1)
+def skill_cards() -> dict[str, dict[str, int]]:
+    mapping: dict[str, dict[str, int]] = {}
+    for (card, grade), candidates in sourced_skills().items():
+        for code in candidates:
+            cards = mapping.setdefault(code, {})
             cards[card] = min(grade, cards.get(card, grade))
     return mapping
 
 
 def card_choice(service, base: str, skill: str | None) -> dict:
-
     options = {"baseId": base, "status": {}, "skills": {}}
     if not skill:
         return options
-    grade = skill_cards().get(skill, {}).get(base, 1)
-    slot_index = max(1, grade // 2)
+    grade = skill_cards().get(skill, {}).get(base, 2)
+    slot_index = grade // 2
     options["status"] = {"grade": grade}
     options["skills"] = {str(slot_index): {"id": skill, "learning": grade}}
     service.blueprint(base, options["status"], options["skills"])
@@ -104,7 +122,7 @@ def friendly_error(error: Exception) -> str:
     return "暂时无法完成。请确认本地游戏已进入主城、本地测试服在线，再试一次。"
 
 
-def home_panel(root, backend, current_id, open_story):
+def home_panel(root, backend, current_id, open_story, open_character):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
@@ -162,9 +180,9 @@ def home_panel(root, backend, current_id, open_story):
         if index == 4:
             ttk.Button(section, text="选关与进度", command=open_story).pack(anchor="w", pady=(4, 0))
 
-    cards = ttk.LabelFrame(frame, text="搜武将、发到编成", padding=(10, 6))
+    cards = ttk.LabelFrame(frame, text="武将生成快捷入口", padding=(10, 6))
     cards.pack(fill="x", pady=(5, 3))
-    ttk.Label(cards, text="输入武将名或技能名（简繁都行），选中结果后发一张。回游戏重新打开编成查看。",
+    ttk.Label(cards, text="可先按中文名称搜索武将或技能，再进入三槽配置与预览。",
               wraplength=710).pack(anchor="w")
     names: tuple[dict, dict] = ({}, {})
     options = [{}, {}]
@@ -178,7 +196,7 @@ def home_panel(root, backend, current_id, open_story):
         selectors[0].configure(values=list(options[0]))
         selectors[0].set(next(iter(options[0]), ""))
         if options[0] and matched:
-            note.set("已找到有这个固有技的武将。选好后可直接发卡。")
+            note.set("已找到有来源记录的武将。打开生成可核对技能槽和来源。")
         elif options[0]:
             note.set(f"已选「{selectors[0].get()}」试用这个技能。要换人，可以再搜武将。")
 
@@ -215,20 +233,18 @@ def home_panel(root, backend, current_id, open_story):
             selector.bind("<<ComboboxSelected>>", select_related)
         term.trace_add("write", lambda *_args, i=index: selectors[i].set(""))
 
-    def grant():
+    def configure():
         base = options[0].get(selectors[0].get())
         skill = options[1].get(selectors[1].get())
-        if not base or (terms[1].get().strip() and not skill):
-            note.set("请先查找并选中一名武将。要带技能时，再查找并选中一个技能。")
+        if (terms[0].get().strip() and not base) or (terms[1].get().strip() and not skill):
+            note.set("请从搜索结果中选中武将或技能。")
             return
         pid = current_id()
         if not pid:
             note.set("请先选择当前已登录的本地角色。")
             return
         try:
-            backend.local_request(backend.characters.api, pid, card_choice(backend.characters, base, skill))
-            suffix = f"，已装上「{selectors[1].get()}」" if skill else ""
-            note.set(f"已发放「{selectors[0].get()}」{suffix}。重新打开游戏编成即可查看。")
+            open_character(base, skill)
         except Exception as exc:
             note.set(friendly_error(exc))
 
@@ -242,7 +258,7 @@ def home_panel(root, backend, current_id, open_story):
 
     line = ttk.Frame(cards)
     line.pack(anchor="w", pady=(4, 0))
-    for label, command in (("发一张测试卡", grant), ("保留上一张", lambda: finish(False)), ("撤回上一张", lambda: finish(True))):
+    for label, command in (("打开武将生成", configure), ("保留上一张", lambda: finish(False)), ("撤回上一张", lambda: finish(True))):
         button = ttk.Button(line, text=label, command=command)
         button.pack(side="left", padx=(0, 6))
         controls.append(button)

@@ -12,6 +12,11 @@ on:
       - 'assets/pc/web/client/js/commontool.js'
       - 'assets/pc/web/client/mailbox/**'
       - 'tools/proxy80.py'
+      - 'tools/launch_wave6.py'
+      - 'tools/local_character_panel.py'
+      - 'tools/local_player_panel.py'
+      - 'tools/local_equip_panel.py'
+      - 'tools/local_raid_debug.py'
       - 'tools/sync_unique_skill_catalog.py'
       - 'docs/analysis/character_unique_skills_wiki_catalog.json'
       - 'docs/analysis/unique-skills-pending-owner-review.md'
@@ -45,6 +50,7 @@ jobs:
           tests/test_story_playtest_b_presentation.py
           tests/test_audit_batch1_gacha_evo.py tests/test_ordinary_lottery.py tests/test_local_lottery.py
           tests/test_local_paid_booster.py tests/test_local_player_tools.py tests/test_player_debug_client.py tests/test_debug_surface.py
+          tests/test_launch_wave6.py tests/test_local_character_panel.py tests/test_local_character_debug.py tests/test_local_equip_debug.py
           tests/test_character_evolution.py tests/test_character_inheritance.py
           tests/test_collection_rewards.py tests/test_story_quest_mvp.py tests/test_raid_settlement.py
           tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
