@@ -46,9 +46,9 @@ def skill_options(definitions: dict, names: dict, messages: dict, pool: dict, un
             priority, source = 1, f"原表 skillRefreshG{threshold} · 刷新池"
         else:
             priority, source = 2, "原技能表 · 此槽来源待验证（本地模拟）"
+        effect = " ".join(simplified(skill_description(messages, row)).split())
         result[code] = SkillOption(code, simplified(names.get(code, code)), kind,
-                                   simplified(skill_description(messages, row)) or "效果说明待验证",
-                                   simplified(source), priority)
+                                   effect or "效果说明待验证", simplified(source), priority)
     return result
 
 
@@ -76,8 +76,19 @@ def character_panel(parent, backend, current_id):
     from tkinter import messagebox, ttk
 
     service = backend.characters
-    panel = ttk.Frame(parent, padding=(16, 8))
-    panel.pack(fill="both", expand=True)
+    footer = ttk.Frame(parent, padding=(16, 2, 16, 8))
+    footer.pack(side="bottom", fill="x")
+    body = ttk.Frame(parent)
+    body.pack(fill="both", expand=True)
+    viewport = tk.Canvas(body, highlightthickness=0, background=ttk.Style(parent).lookup("TFrame", "background"))
+    scrollbar = ttk.Scrollbar(body, orient="vertical", command=viewport.yview)
+    scrollbar.pack(side="right", fill="y")
+    viewport.pack(side="left", fill="both", expand=True)
+    viewport.configure(yscrollcommand=scrollbar.set)
+    panel = ttk.Frame(viewport, padding=(16, 8))
+    window = viewport.create_window((0, 0), window=panel, anchor="nw")
+    viewport.bind("<Configure>", lambda event: viewport.itemconfigure(window, width=event.width))
+    panel.bind("<Configure>", lambda _event: viewport.configure(scrollregion=viewport.bbox("all")))
     header = ttk.Frame(panel)
     header.pack(fill="x")
     ttk.Label(header, text="武将").pack(side="left", padx=(0, 6))
@@ -149,7 +160,7 @@ def character_panel(parent, backend, current_id):
     expand = ttk.Button(advanced, text="展开高级设置")
     expand.pack(side="left")
     summary, notice = tk.StringVar(), tk.StringVar()
-    controls = ttk.Frame(panel)
+    controls = ttk.Frame(footer)
     controls.pack(fill="x", pady=(4, 0))
     create = ttk.Button(controls, text="预览生成")
     recall = ttk.Button(controls, text="撤回本张")
@@ -157,7 +168,7 @@ def character_panel(parent, backend, current_id):
     for button in (create, recall, keep):
         button.pack(side="left", padx=(0, 6))
     ttk.Label(controls, textvariable=summary).pack(side="left", padx=6)
-    ttk.Label(panel, textvariable=notice, wraplength=805).pack(fill="x", pady=(2, 0))
+    ttk.Label(footer, textvariable=notice, wraplength=805).pack(fill="x", pady=(2, 0))
 
     names, card_labels = {}, {}
     catalogues = [{} for _ in THRESHOLDS]
