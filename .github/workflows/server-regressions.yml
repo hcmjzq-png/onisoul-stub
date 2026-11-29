@@ -44,7 +44,7 @@ jobs:
           tests/test_tutorial_production.py tests/test_production_batch.py tests/test_player_services.py
           tests/test_story_playtest_b_presentation.py
           tests/test_audit_batch1_gacha_evo.py tests/test_ordinary_lottery.py tests/test_local_lottery.py
-          tests/test_local_paid_booster.py tests/test_local_player_tools.py tests/test_player_debug_client.py
+          tests/test_local_paid_booster.py tests/test_local_player_tools.py tests/test_player_debug_client.py tests/test_debug_surface.py
           tests/test_character_evolution.py tests/test_character_inheritance.py
           tests/test_collection_rewards.py tests/test_story_quest_mvp.py tests/test_raid_settlement.py
           tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
