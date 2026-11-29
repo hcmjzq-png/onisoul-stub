@@ -43,12 +43,15 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
     controls.pack(fill="x", pady=(10, 0))
     add = ttk.Button(controls, text="补发选中物品")
     restore = ttk.Button(controls, text="撤回本次补发")
+    keep = ttk.Button(controls, text="保留并继续")
     add.pack(side="left", padx=(0, 10))
-    restore.pack(side="left")
+    restore.pack(side="left", padx=(0, 10))
+    keep.pack(side="left")
     message = label(variable=feedback, color="#ffc895")
     message.configure(wraplength=490)
     message.pack(fill="x", pady=(4, 0))
     visible = ()
+    shown_grant: tuple[str, int] | None = None
 
     def selected_item() -> str:
         if choice.current() >= 0:
@@ -59,7 +62,8 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
         raise ValueError("请从列表选择物品，也可以直接输入物品编号。")
 
     def refresh(_=None) -> None:
-        nonlocal visible
+        nonlocal visible, shown_grant
+        shown_grant = None
         player_id = current_id()
         active, ready, rows = False, False, ()
         try:
@@ -70,7 +74,8 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
             active = record.get("active", False)
             ready = True
             if active:
-                status.set("已补发。重新打开对应的游戏面板查看数量。")
+                shown_grant = (player_id, record["_revision"])
+                status.set("已补发。撤回本次补发，或点「保留并继续」结束撤回记录。")
                 entries = record["changes"].items()
                 if len(record["quantities"]) == 1:
                     item, count = next(iter(record["quantities"].items()))
@@ -91,6 +96,7 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
         finally:
             add.state(["!disabled"] if ready and not active else ["disabled"])
             restore.state(["!disabled"] if active else ["disabled"])
+            keep.state(["!disabled"] if shown_grant is not None else ["disabled"])
             choice.configure(state="disabled" if active else "normal")
             quantity.configure(state="disabled" if active else "normal")
             if rows != visible:
@@ -99,18 +105,24 @@ def inventory_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable)
                     table.insert("", "end", values=row)
                 visible = rows
 
-    def change(action: Callable) -> None:
+    def run_action(action: Callable[[], object]) -> None:
         try:
             backend.check_server()
-            action(current_id())
+            action()
             feedback.set("")
         except Exception as exc:
             feedback.set(str(exc))
         refresh()
 
-    add.configure(command=lambda: change(lambda pid: backend.local_request(
-        "debug/addItems", pid, {"ids": {selected_item(): int(amount.get())}})))
-    restore.configure(command=lambda: change(service.restore))
+    def keep_grant() -> None:
+        grant = shown_grant
+        if grant is not None:
+            run_action(lambda: service.keep(*grant))
+
+    add.configure(command=lambda: run_action(lambda: backend.local_request(
+        "debug/addItems", current_id(), {"ids": {selected_item(): int(amount.get())}})))
+    restore.configure(command=lambda: run_action(lambda: service.restore(current_id())))
+    keep.configure(command=keep_grant)
     choice.bind("<<ComboboxSelected>>", refresh)
     choice.bind("<Return>", refresh)
     return refresh
