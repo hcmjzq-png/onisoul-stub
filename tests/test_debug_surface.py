@@ -164,6 +164,18 @@ class DebugSurfaceTest(unittest.TestCase):
         surface.rollback(self.settings)
         self.assertEqual((self.target.read_bytes(), overlay.read_bytes()), (app_before, manifest_before))
 
+    def test_castle_perk_install_has_separate_recovery_record(self):
+        _, overlay, _, _ = self.verified_presentation()
+        previous = self.target.read_bytes(), overlay.read_bytes()
+        debug_record = surface.state_path(self.settings)
+        debug_record.parent.mkdir(parents=True)
+        debug_record.write_bytes(b"previous debug patch record")
+        self.assertTrue(surface.install(self.settings, self.bundle, layer="castle-perk")["installed"])
+        self.assertEqual(debug_record.read_bytes(), b"previous debug patch record")
+        surface.rollback(self.settings, layer="castle-perk")
+        self.assertEqual((self.target.read_bytes(), overlay.read_bytes()), previous)
+        self.assertEqual(debug_record.read_bytes(), b"previous debug patch record")
+
     def test_presentation_http_failure_rolls_back_both_files(self):
         _, overlay, _, _ = self.verified_presentation()
         app_before, manifest_before = self.target.read_bytes(), overlay.read_bytes()

@@ -197,6 +197,33 @@ public static class PatchDebugSurface
         return text.ToString();
     }
 
+    private static void HookCastlePerk(MethodDefinition button)
+    {
+        var rows = button.Body.Instructions;
+        var state = rows.Single(i => (i.Operand as MethodReference)?.Name == "ChangeState");
+        var native = state.Previous.Previous;
+        var swipe = rows.Single(i => (i.Operand as MethodReference)?.Name == "get_IsSwipe").Next;
+        var open = types["OniPaidPackCompat"].Methods.Single(m => m.Name == "TryOpenCastlePerk");
+        if (button.ReturnType.MetadataType != MetadataType.Void || button.Parameters.Count != 0
+            || native.OpCode != OpCodes.Ldarg_0 || swipe.OpCode != OpCodes.Brfalse || swipe.Next.OpCode != OpCodes.Ret)
+            throw new InvalidDataException("Unexpected castle perk button guards");
+        if (swipe.Operand != native)
+        {
+            var existing = swipe.Operand as Instruction;
+            if (existing != native.Previous?.Previous?.Previous || existing?.OpCode != OpCodes.Call
+                || existing.Operand != open || existing.Next.OpCode != OpCodes.Brfalse
+                || existing.Next.Operand != native || existing.Next.Next.OpCode != OpCodes.Ret)
+                throw new InvalidDataException("Unexpected existing castle perk hook");
+            return;
+        }
+        var il = button.Body.GetILProcessor();
+        var call = il.Create(OpCodes.Call, open);
+        il.InsertBefore(native, call);
+        il.InsertBefore(native, il.Create(OpCodes.Brfalse, native));
+        il.InsertBefore(native, il.Create(OpCodes.Ret));
+        swipe.Operand = call;
+    }
+
     public static string Upgrade(string original, string debugHelper, string paidHelper, string output)
     {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
@@ -213,6 +240,7 @@ public static class PatchDebugSurface
             var others = module.Types.SelectMany(All).SelectMany(t => t.Methods)
                 .Where(m => !replacements.ContainsKey(m.DeclaringType.FullName)).ToArray();
             var unchanged = others.ToDictionary(m => m.FullName, m => Fingerprint(m, false));
+            var castlePerk = others.Single(m => m.DeclaringType.Name == "PoliticButton" && m.Name == "gotoBooster");
             bool changedChat = false;
             // Keep both helper assemblies open until Cecil has written the imported types.
             using (var debug = AssemblyDefinition.ReadAssembly(debugHelper, options))
@@ -235,6 +263,8 @@ public static class PatchDebugSurface
                     else if (field != null && replacements.ContainsKey(field.DeclaringType.FullName)) instruction.Operand = Field(field);
                     else if (type != null && replacements.ContainsKey(type.FullName)) instruction.Operand = Type(type);
                 }
+                HookCastlePerk(castlePerk);
+                unchanged[castlePerk.FullName] = Fingerprint(castlePerk, false);
                 var chat = others.SingleOrDefault(m => m.DeclaringType.Name == "OniWidescreen52" && m.Name == "LateUpdate");
                 if (chat != null)
                 {
@@ -259,7 +289,7 @@ public static class PatchDebugSurface
                     if (!methods.ContainsKey(pair.Key) || Fingerprint(methods[pair.Key], false) != pair.Value)
                         throw new InvalidDataException("Unrelated client method changed: " + pair.Key);
             }
-            return "Upgraded F8/F9; preserved " + (unchanged.Count - (changedChat ? 1 : 0))
+            return "Upgraded F8/F9 and castle perk entry; preserved " + (unchanged.Count - 1 - (changedChat ? 1 : 0))
                 + " other client methods" + (changedChat ? "; chat reassigned to Shift+F9" : "");
         }
     }
