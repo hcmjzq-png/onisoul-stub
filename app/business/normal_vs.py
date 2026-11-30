@@ -6,14 +6,12 @@ tactics, points, trophies and both players' replay records commit atomically.
 from __future__ import annotations
 
 from copy import deepcopy
-from collections import Counter
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from fractions import Fraction
 from itertools import chain
 from random import Random
-import re
 from secrets import randbits, token_hex
 from time import time
 from typing import Any, Callable
@@ -21,15 +19,14 @@ from typing import Any, Callable
 from app import environment, state
 from app.business import response_shapes
 from app.business.collection_rewards import CollectionServices
-from app.business.combat_rules import POSITIONS
 from app.business.decks import character_id
 from app.business.item_delivery import ItemDelivery
 from app.business.mission_chain import MissionChain, UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import MAX_DURABLE_STAT
-from app.business.vs_combat import (RESOURCES, VsCombat, VsFormation, battle_deck_costs, country_rank,
-                                    defense_deck_preview)
+from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,
+                                    country_rank, defense_deck_preview, duel_operation)
 from app.business.trophy_rewards import grant_trophy, trophy_result
 
 EXECUTE = "battle/executeBattle"
@@ -370,16 +367,9 @@ class NormalVs(VsFormation):
         return dict(mine, timestamp=str(int(self.clock())), neighboring={str(i): totals.get(code,
                     dict(countryId=code, won=0, lost=0, rank=-1)) for i, code in enumerate(neighbors)})
 
-    @staticmethod
-    def operation(params: dict) -> str:
-        value = params.get("operationId")
-        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", value):
-            raise ValueError("stable operationId required; update the local client compatibility bundle")
-        return value
-
     def execute(self, player: dict, params: dict, *, rows: dict, records: dict) -> dict:
         info = params["battleInformation"]
-        operation = self.operation(info)
+        operation = duel_operation(info)
         if operation in player.get(UNDONE, {}):
             raise ValueError("battle test operation was undone")
         actor, rival = player["entity"]["playerId"], info.get("rivalId")
@@ -412,18 +402,12 @@ class NormalVs(VsFormation):
             raise MatchRefreshRequired("对手防守编队已更新，请刷新对手列表后重试。")
         self.ledger(other)
         costs = self.costs(player, index)
-        for key, count in costs.items():
-            if player["resources"][key]["amount"] < count:
-                raise ValueError("insufficient battle resource: " + key)
+        check_duel_resources(player, costs)
         feed = self.resolve(player, other, index, Random(randbits(128)))
         feed["log"]["isBot"] = is_bot
         if is_bot and other["entity"].get("botNameKey"):
             feed["log"]["botNameKey"] = other["entity"]["botNameKey"]
-        for key, count in costs.items():
-            player["resources"][key]["amount"] -= count
-        feed["information"]["attacker"]["resources"] = {
-            key: {field: player["resources"][key][field] for field in ("amount", "maxAmount")}
-            for key in RESOURCES}
+        consume_duel_resources(player, other, costs, feed)
         won = feed["log"]["winner"] == "attacker"
         reward_rival = other if won else player
         winner_player = player if won else other
@@ -439,14 +423,6 @@ class NormalVs(VsFormation):
                 wins_by_day = ledger.setdefault("winsByDay", {d: v // 5 for d, v in ledger["days"].items()})
                 wins_by_day[today] = integer(wins_by_day.get(today, 0) + 1)
                 ledger["days"][today] = integer(ledger["days"].get(today, 0) + victory_points)
-        for side, target in (("attacker", player), ("defender", other)):
-            activated = feed["information"]["battle"]["usedTactics"][side].values()
-            # Defense shares one assigned book across its deployed members.
-            used = Counter(set(activated) if side == "defender" else activated)
-            for tactic, count in used.items():
-                if integer(target["tactics"][tactic]["amount"]) < count:
-                    raise ValueError("insufficient tactics for the deployed formation")
-                target["tactics"][tactic]["amount"] -= count
         points = {"attacker": victory_points if won else 0, "defender": 0 if won else victory_points}
         feed["result"]["points"] = points
         # Rewards are the original table's point trophies, not invented drops.
@@ -469,56 +445,7 @@ class NormalVs(VsFormation):
         return feed
 
     def resolve(self, player: dict, other: dict, index: int, rng: Random) -> dict:
-        attackers, acards = self.formation(player, "attack", index)
-        defenders, dcards = self.formation(other, "defense", 0, "defender")
-        attributes = {side: self.definition("country_setting", owner["entity"]["country"])["attribute"]
-                      for side, owner in (("attacker", player), ("defender", other))}
-        combat = VsCombat(attackers, defenders, rng, self.table("defines"), attributes)
-        initial = {side: combat.total(side) for side in combat.teams}
-        combat.add("beginBattle")
-        combat.apply_factions(self.table("commonEffect"))
-        combat.phase("battle", attackers, defenders)
-        decisions, win_counts = {}, dict(attacker=0, defender=0)
-        for order in POSITIONS:
-            a = next((f for f in attackers if f.position == order), None)
-            d = next((f for f in defenders if f.position == order), None)
-            if not a and not d:
-                decisions[order] = ""
-                continue
-            combat.add("beginRound", roundNumber=order)
-            if a and d:
-                combat.phase("round", [a], [d])
-            ap, dp = dict(a.stats) if a else dict.fromkeys(("atk", "def", "int"), 0), dict(d.stats) if d else dict.fromkeys(("atk", "def", "int"), 0)
-            if a and d:
-                winner, ap, dp = combat.compare_round(a, d)
-            else:
-                winner = "attacker" if a else "defender"
-                ap["critical"], dp["critical"] = False, False
-                combat.record_decision(winner)
-            win_counts[winner] += 1
-            decisions[order] = winner
-            combat.add("endRound", roundNumber=order, winner=winner,
-                       attackerParam=ap, defenderParam=dp)
-        winner = "attacker" if win_counts["attacker"] > win_counts["defender"] else "defender"
-        combat.add("endBattle", winner=winner)
-        info = {}
-        for side, owner, cards, fighters in (("attacker", player, acards, attackers), ("defender", other, dcards, defenders)):
-            for f in fighters:
-                cards[f.position]["work"] = dict(f.stats, tactics=f.tactics["id"] if f.tactics else "empty")
-            e = owner["entity"]
-            info[side] = dict(category="troops", name=e["username"], level=e["level"], country=e["country"],
-                honor=owner.get("countryRankId") or "none",
-                attribute=self.definition("country_setting", e["country"])["attribute"],
-                leaderPosition=fighters[-1].position, winCount=win_counts[side], characters=cards,
-                defaultTotal=initial[side], totalParameter=combat.total(side), positions={o: o for o in POSITIONS})
-        info["battle"] = dict(isSettled=True, prevWinner="none", roundDecision=decisions, effects={}, usedTactics=combat.used_tactics)
-        a, d = player["entity"], other["entity"]
-        return dict(log=dict(time=str(int(self.clock())), isBot=False, attackerId=a["playerId"], attackerName=a["username"],
-            attackerCountryId=a["country"], defenderId=d["playerId"], defenderName=d["username"], defenderCountryId=d["country"],
-            winner=winner, decision=decisions), information=info, process=combat.process,
-            result=dict(payment={}, bonus={}, record={
-                "skillCount": dict(value=combat.skill_counts["attacker"], update=False),
-                "maxAttack": dict(value=combat.max_attack, update=False)}, skill={}))
+        return self.resolve_duel(player, other, index, rng, self.clock())
 
     def logs(self, player: dict, params: dict, **_: Any) -> dict:
         force = params.get("force")
@@ -569,7 +496,7 @@ class NormalVs(VsFormation):
             raise ValueError("trophy test operation was undone")
         operations = data.setdefault("trophyOperations", {})
         if operation is not None:
-            self.operation(params)
+            duel_operation(params)
             if operation in operations:
                 return trophy_result(player, operations[operation], self.progress(player, {}))
             progress = self.progress(player, {})["vsBattlePoint"]

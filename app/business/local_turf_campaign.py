@@ -1,17 +1,21 @@
 """The local PC enrollment campaign and its normal client projections."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
+from copy import deepcopy
 from functools import partial
 import json
+from random import Random
+from secrets import randbits
 from time import time
 from uuid import uuid4
 
 from app import db, environment, state
 from app.business import response_shapes, turf_war
-from app.business.player_services import PlayerServices
+from app.business.player_services import integer
 from app.business.placeholders import make_handler
-from app.business.vs_combat import battle_deck_costs, defense_deck_preview
+from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,
+                                    defense_deck_preview, duel_operation)
 from app.business.war_campaigns_commands import player_country, restore_turf_enrollment, withdraw_turf_war
 from app.business.war_campaigns_events import declare_turf_war, replay_turf_roster, turf_war_phase
 from app.business.war_campaigns_services import WarEnrollmentServices
@@ -22,8 +26,11 @@ WITHDRAW = "debug/withdrawTurfWar"
 TOP_RANKERS = "ranking/getTopRankersInTurfWar"
 RIVALS = "battle/getRivals2"
 SELF_RECORD = "battle/getSelfRecord"
+EXECUTE = "battle/executeBattle"
 NAMESPACE = "local_turf_campaign_v1"
 ACTIVE = (NAMESPACE, "active")
+BATTLE_SEQUENCE = (NAMESPACE, "battleSequence")
+BATTLE_RECEIPTS = "localTurfBattleReceiptsV1"
 WINDOW_SECONDS = 30 * 60
 
 
@@ -37,7 +44,7 @@ def read_record(cursor, key: tuple[str, str]) -> dict:
     return json.loads(row["state_json"]) if row and row["state_json"] else {}
 
 
-class LocalTurfCampaign(PlayerServices):
+class LocalTurfCampaign(VsFormation):
     def __init__(self, gameplay, *, clock=time) -> None:
         super().__init__(gameplay)
         self.clock = clock
@@ -252,25 +259,118 @@ class LocalTurfCampaign(PlayerServices):
         player_id = self.service._player_id(session)
         if not player_id:
             return self.service._failure(SELF_RECORD, "authentication required")
+        stats = {}
         try:
-            with state.snapshot(player_ids=(player_id,)) as unit:
+            event = self.active()
+            event_id = event["plan"]["eventId"] if event else None
+            key = (NAMESPACE, event_id) if event_id else None
+            with state.snapshot(player_ids=(player_id,), shared_keys=(ACTIVE, key) if key else ()) as unit:
                 player = unit.players[player_id]
                 player_country(player, player_id)
                 load_rows = partial(self.table, "battleCost")
                 costs = {key: battle_deck_costs(player, int(key), load_rows, category=2)
                          for key in player["decks"]["attack"]}
+                if key and (unit.records[ACTIVE] or {}).get("eventId") == event_id:
+                    current = unit.records[key]
+                    if turf_war_phase(self.event(current, event_id), self.clock()) == "open":
+                        stats = current.get("battleRecords", {}).get(player_id, {})
         except (KeyError, ValueError) as exc:
             return self.service._failure(SELF_RECORD, str(exc))
-        # The local enrollment campaign has no battle, scoring or reward ledger.
-        # decisiveBattleSituation.setup still needs these nested tables before
-        # the native opponent screen can finish loading.
+        won, lost = stats.get("won", 0), stats.get("lost", 0)
+        # The original scoring and reward rules have yet to be verified.
         return response_shapes.success(SELF_RECORD, {
             "costs": costs, "verificationCode": "",
-            "record": dict.fromkeys(("won", "lost", "average", "dailyAttackPoint", "dailyDefensePoint",
-                                     "totalAttackPoint", "totalDefensePoint"), 0),
+            "record": {"won": won, "lost": lost, "average": won * 100 // (won + lost) if won + lost else 0,
+                       "dailyAttackPoint": 0, "dailyDefensePoint": 0, "totalAttackPoint": 0, "totalDefensePoint": 0},
             "bonus": {"team": turf_war.NONE, "battlefield": turf_war.NONE, "endTime": -1.0},
             "turfWarBattlePoint": {"status": "none"},
         })
+
+    def execute(self, previous, params, session) -> dict:
+        info = params.get("battleInformation")
+        if not isinstance(info, dict) or info.get("battleType") != "VS_BATTLE" or info.get("isTurfWar") is not True:
+            return previous(params, session)
+        actor = self.service._player_id(session)
+        if not actor:
+            return self.service._failure(EXECUTE, "authentication required")
+        try:
+            operation = duel_operation(info)
+            rival = info.get("rivalId")
+            if (not isinstance(rival, str) or not rival or len(rival) > 128 or rival == actor
+                    or info.get("isBot") is not False or info.get("itemId") != "none"):
+                raise ValueError("本地天下割据战只支持同场真人对战，秘宝尚未接入。")
+            decks = info.get("deckIndex")
+            if not isinstance(decks, dict) or set(decks) != {"attacker", "defender"} or integer(decks["defender"]) != 0:
+                raise ValueError("invalid turfWar deckIndex")
+            index = integer(decks["attacker"])
+            feed = self.settle_battle(actor, rival, index, operation)
+        except (KeyError, TypeError, ValueError, state.StateConflictError) as exc:
+            # The native full/skip callbacks assume a battle feed and may debit
+            # the HUD before parsing it. Use the existing native error gate.
+            return self.service._failure(EXECUTE, str(exc), fatal=True)
+        return response_shapes.success(EXECUTE, feed)
+
+    def settle_battle(self, actor: str, rival: str, index: int, operation: str) -> dict:
+        ids = tuple(sorted((actor, rival)))
+        signature = [rival, index]
+        with ExitStack() as locks:
+            for pid in ids:
+                locks.enter_context(self.service._lock_for(pid))
+            active = self.active()
+            event_id = active["plan"]["eventId"] if active else None
+            key = (NAMESPACE, event_id) if event_id else None
+            keys = (ACTIVE, key, BATTLE_SEQUENCE) if key else ()
+            with state.atomic(player_ids=ids, shared_keys=keys) as unit:
+                player, other = unit.players[actor], unit.players[rival]
+                prior = player.get(BATTLE_RECEIPTS, {}).get(operation)
+                if prior:
+                    if prior["request"] != signature:
+                        raise ValueError("operationId was reused for a different turfWar battle")
+                    return prior["feed"]
+                if not key or (unit.records[ACTIVE] or {}).get("eventId") != event_id:
+                    raise ValueError("本地合战场次已结束或切换。")
+                record = unit.records[key]
+                now = self.clock()
+                field = self.require_battlefield(self.event(record, event_id), player, other, actor, rival, now)
+                costs = battle_deck_costs(player, index, partial(self.table, "battleCost"), category=2)
+                check_duel_resources(player, costs)
+                feed = self.resolve_duel(player, other, index, Random(randbits(128)), now)
+                consume_duel_resources(player, other, costs, feed)
+                sequence = unit.records[BATTLE_SEQUENCE] or {"nextId": 1}
+                battle_id = str(integer(sequence["nextId"], 1, 2147483646))
+                sequence["nextId"] += 1
+                unit.records[BATTLE_SEQUENCE] = sequence
+                feed["log"]["battleId"] = battle_id
+                feed["result"]["points"] = {"attacker": 0, "defender": 0}
+                stats = record.setdefault("battleRecords", {})
+                winner = actor if feed["log"]["winner"] == "attacker" else rival
+                for pid in ids:
+                    row = stats.setdefault(pid, {"won": 0, "lost": 0, "consecutiveWin": 0})
+                    row["won" if pid == winner else "lost"] += 1
+                    row["consecutiveWin"] = row["consecutiveWin"] + 1 if pid == winner else 0
+                for name, key_name in (("totalWin", "won"), ("consecutiveWin", "consecutiveWin")):
+                    feed["result"]["record"][name] = {"value": stats[actor][key_name], "update": winner == actor}
+                player.setdefault(BATTLE_RECEIPTS, {})[operation] = {
+                    "request": signature, "eventId": event_id, "battlefield": field, "feed": deepcopy(feed),
+                }
+            for pid in ids:
+                self.service._reads.invalidate(pid)
+        return feed
+
+    def require_battlefield(self, event: dict, player: dict, other: dict, actor: str, rival: str, now: float) -> str:
+        roster = replay_turf_roster(event)
+        if turf_war_phase(event, now, roster=roster) != "open":
+            raise ValueError("当前没有开放的本地合战。")
+        if rival not in self.rival_ids(roster.members, actor):
+            raise ValueError("对手须为同一战场的敌方角色。")
+        for pid, row in ((actor, player), (rival, other)):
+            if player_country(row, pid) != roster.members[pid]["country"]:
+                raise ValueError("角色所属国已改变，请刷新合战状态。")
+        field = roster.members[actor]["battlefield"]
+        slot = next(slot for slot, value in event["plan"]["battlefields"].items() if value == field)
+        if self.definition("turf_war_battlefield", slot)["day0"] != "none":
+            raise ValueError("本地天下割据战暂只支持无特殊规则的战场。")
+        return field
 
     def withdraw(self, params, session) -> dict:
         player_id = self.service._player_id(session)
@@ -310,5 +410,7 @@ def register(registry, gameplay) -> None:
     registry.register(RIVALS, partial(campaign.rivals, previous))
     previous = registry._handlers.get(SELF_RECORD) or make_handler(SELF_RECORD)
     registry.register(SELF_RECORD, partial(campaign.self_record, previous))
+    previous = registry._handlers.get(EXECUTE) or make_handler(EXECUTE)
+    registry.register(EXECUTE, partial(campaign.execute, previous))
     for api in WarEnrollmentServices.APIS:
         registry.register(api, partial(campaign.enroll, api))

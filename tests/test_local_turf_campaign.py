@@ -28,6 +28,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.registry.register(turf.STATUS, self.base)
         self.registry.register(turf.RIVALS, lambda params, session: {"mode": params.get("matchingType")})
         self.registry.register(turf.SELF_RECORD, lambda params, session: {"mode": params.get("matchingType")})
+        self.registry.register(turf.EXECUTE, lambda params, session: {"mode": "previous"})
         for modification in (
             patch.object(environment, "identity", return_value={"environment": "local-test"}),
             patch.object(state, "atomic", self.atomic),
@@ -213,6 +214,72 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.assertEqual(result["bonus"], {"team": "none", "battlefield": "none", "endTime": -1.0})
         self.assertEqual(result["turfWarBattlePoint"], {"status": "none"})
         self.assertEqual((self.players, self.records), before)
+
+    def test_execute_turf_battle_spends_once_and_records_a_real_duel(self):
+        event = self.campaign.start()
+        field = event["plan"]["battlefields"]["battlefield03"]
+        self.now = 103
+        for pid, strength in (("local", 300), ("other", 80)):
+            player = self.players[pid]
+            player["entity"].update(username=pid, level=19)
+            player["characters"] = {"42": dict(baseId="chara_0001", grade=4, level=21, voice="none",
+                                             atk=strength, **{"def": strength, "int": strength})}
+            player["decks"] = {side: {"0": {"ids": {"0": 42}}} for side in ("attack", "defense")}
+            player["resources"] = {key: {"amount": 50, "maxAmount": 100} for key in ("gold", "food", "wood", "iron")}
+            self.assertTrue(self.call("turfWar/entryWar", session={"playerId": pid})["succeeded"])
+
+        originals = self.campaign.table
+        tables = {
+            "character": {"chara_0001": dict(attribute="human", troopClass="spear", sex="male", characterCode=1)},
+            "item01": {"card": dict(parameterId="chara_0001", nameId="name")},
+            "item01Message.json": {"name": {"tw": "武将"}},
+            "defines": {"critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5}},
+            "commonEffect": {},
+            "battleCost": {"cost": dict(category=2, index=4, range=[21, -1], gold=3, food=2, wood=1, iron=0)},
+        }
+        info = {"battleType": "VS_BATTLE", "rivalId": "other", "itemId": "none", "isBot": False,
+                "isTurfWar": True, "operationId": "operation_00000001", "deckIndex": {"attacker": 0, "defender": 0}}
+        request = {"battleInformation": info}
+        with patch.object(self.campaign, "table", side_effect=lambda name: tables[name] if name in tables else originals(name)):
+            self.assertEqual(self.call(turf.EXECUTE, {"battleInformation": dict(info, isTurfWar=False)}), {"mode": "previous"})
+            before = deepcopy((self.players, self.records))
+            result = self.call(turf.EXECUTE, request, session=None)
+            self.assertFalse(result["succeeded"])
+            for changes in ({}, {"isBot": True}, {"operationId": ""}):
+                result = self.call(turf.EXECUTE, {"battleInformation": dict(info, **changes)})
+                self.assertIn("errorReason", result)
+            self.assertEqual((self.players, self.records), before)
+            for pid in self.players:
+                self.assertTrue(self.call("turfWar/entryBattlefield", {"battlefield": field},
+                                          session={"playerId": pid})["succeeded"])
+            player = self.players["local"]
+            player["resources"]["gold"]["amount"] = 2
+            before = deepcopy((self.players, self.records))
+            result = self.call(turf.EXECUTE, request)
+            self.assertIn("insufficient battle resource", result["errorReason"])
+            self.assertEqual((self.players, self.records), before)
+            player["resources"]["gold"]["amount"] = 50
+
+            feed = self.call(turf.EXECUTE, request)
+            self.assertTrue(feed["succeeded"], feed)
+            self.assertEqual(feed["log"]["winner"], "attacker")
+            self.assertEqual(feed["information"]["attacker"]["resources"], self.players["local"]["resources"])
+            self.assertEqual({key: wallet["amount"] for key, wallet in self.players["local"]["resources"].items()},
+                             {"gold": 47, "food": 48, "wood": 49, "iron": 50})
+            self.assertEqual(feed["result"]["points"], {"attacker": 0, "defender": 0})
+            self.assertNotIn("localVsV1", self.players["local"])
+            self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"})["record"]["won"], 1)
+            self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"}, {"playerId": "other"})["record"]["lost"], 1)
+            before = deepcopy((self.players, self.records))
+            self.assertEqual(self.call(turf.EXECUTE, request)["log"], feed["log"])
+            changed = dict(info, deckIndex={"attacker": 1, "defender": 0})
+            self.assertIn("operationId was reused", self.call(turf.EXECUTE, {"battleInformation": changed})["errorReason"])
+            self.assertEqual((self.players, self.records), before)
+            self.campaign.stop(event["plan"]["eventId"])
+            self.assertEqual(self.call(turf.EXECUTE, request)["process"], feed["process"])
+            new = dict(info, operationId="operation_00000002")
+            self.assertFalse(self.call(turf.EXECUTE, {"battleInformation": new})["succeeded"])
+            self.assertEqual(self.players, before[0])
 
     def test_player_can_withdraw_and_restore_their_own_enrollment(self):
         event = self.campaign.start()
