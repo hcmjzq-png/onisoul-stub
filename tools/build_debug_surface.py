@@ -17,6 +17,7 @@ from tools.repair_unityweb_lzma import layout
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = {("ClockTimer", "OnGUI"), ("BattleEnvironment", "Start")}
+CASTLE_PERK = ("PoliticButton", "gotoBooster")
 
 
 def sha(value: bytes) -> str:
@@ -33,10 +34,12 @@ def validate_assembly(before: Path, after: Path, *, upgrade: bool = False) -> di
     """Strictly decode the new methods; Cecil verifies every original method."""
     modified = AssemblyModel(after)
     hooks, helper_methods, guarded = set(), 0, []
+    expected_hooks = HOOKS | {CASTLE_PERK} if upgrade else HOOKS
     helpers = {"OniDebugSurface", "OniPaidPackCompat"} if upgrade else {"OniDebugSurface"}
     methods = set()
     for rid, owner, row in modified.iter_method_rows():
-        if owner not in helpers and (owner, str(row.Name)) not in HOOKS and owner not in {
+        key = (owner, str(row.Name))
+        if owner not in helpers and key not in expected_hooks and owner not in {
             "DebugMakeEquipMenu", "DebugFindItemInfoMenu", "DebugMakeCharacterMenu"}:
             continue
         body = modified.body_for_rid(rid)
@@ -51,11 +54,27 @@ def validate_assembly(before: Path, after: Path, *, upgrade: bool = False) -> di
             continue
         instructions = body.body.instructions if upgrade else body.body.instructions[:2]
         calls = [modified.instruction_target(insn) for insn in instructions]
+        if key == CASTLE_PERK:
+            found = [i for i, call in enumerate(calls)
+                     if call and (call.owner, call.name) == ("OniPaidPackCompat", "TryOpenCastlePerk")]
+            if len(found) != 1:
+                raise ValueError("Missing or duplicated castle perk hook")
+            index = found[0]
+            swipe, = [i for i, call in enumerate(calls) if call and call.name == "get_IsSwipe"]
+            branch, exit_on_success, native = instructions[index + 1:index + 4]
+            if (instructions[swipe + 1].opcode.name != "brfalse"
+                    or instructions[swipe + 1].operand != instructions[index].offset
+                    or branch.opcode.name != "brfalse" or branch.operand != native.offset
+                    or exit_on_success.opcode.name != "ret" or not any(
+                        modified.instruction_string(insn) == "boosterPack" for insn in instructions[index + 3:])):
+                raise ValueError("Castle perk hook does not preserve the native guards and fallback")
+            hooks.add(key)
+            continue
         expected = "Install" if owner == "ClockTimer" else "BeforeBattle"
         if sum(bool(call and call.owner == "OniDebugSurface" and call.name == expected) for call in calls) != 1:
             raise ValueError(f"Missing lifecycle hook: {owner}.{row.Name}")
         hooks.add((owner, str(row.Name)))
-    if hooks != HOOKS or not helper_methods:
+    if hooks != expected_hooks or not helper_methods:
         raise ValueError("Missing debug surface or lifecycle hooks")
     if upgrade and not {("OniPaidPackCompat", "OnPackStatus"), ("OniDebugSurface", "PlayerActionReply")} <= methods:
         raise ValueError("Missing F8/F9 reply handlers")

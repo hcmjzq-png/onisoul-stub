@@ -104,6 +104,30 @@ public class OniPaidPackCompat : MonoBehaviour
         return scene != null && Convert.ToString(scene.GetType().GetProperty("SceneName").GetValue(scene, null)) == "politic";
     }
 
+    private bool ShowingPack
+    {
+        get { return visible && !daily && !travel && !national && !gigantic && !cog; }
+    }
+
+    public static bool TryOpenCastlePerk()
+    {
+        if (!Allowed()) return false;
+        Install();
+        if (!instance.ShowingPack) instance.OpenPack();
+        return true;
+    }
+
+    private void OpenPack()
+    {
+        national = gigantic = cog = daily = travel = false;
+        visible = true;
+        window = new Rect(620, 40, 580, 310);
+        if (busy) return;
+        lastPurchase = null;
+        packFeedback = null;
+        RefreshPack();
+    }
+
     private void Update()
     {
         if (!resolvedPanelCheck)
@@ -132,15 +156,15 @@ public class OniPaidPackCompat : MonoBehaviour
                 Send(travelRequest.ContainsKey("buildingId")?"politic/errantry/send3":"politic/errantry/receive3",travelRequest,false);
             else if (!busy) for (int i=0;i<6;i++) if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) TravelSubmit(i);
         }
-        if (packKey || Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
+        if (Input.GetKeyDown(KeyCode.F10) || Input.GetKeyDown(KeyCode.F11) || Input.GetKeyDown(KeyCode.F12))
         { travel = daily = false; window = new Rect(620, 40, 580, 310); }
         if (!Allowed()) visible = false;
         else if (packKey)
         {
-            visible = national || gigantic || cog || !visible;
-            national = gigantic = cog = false;
-            if (visible && !busy) { lastPurchase = null; packFeedback = null; RefreshPack(); }
+            if (ShowingPack) visible = false;
+            else OpenPack();
         }
+        else if (ShowingPack && Input.GetKeyDown(KeyCode.Escape)) visible = false;
         else if (Input.GetKeyDown(KeyCode.F10)) { visible = !national || !visible; national = true; gigantic = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F11)) { visible = !gigantic || !visible; gigantic = true; national = cog = false; }
         else if (Input.GetKeyDown(KeyCode.F12)) { visible = !cog || !visible; cog = true; national = gigantic = false; }
@@ -177,6 +201,7 @@ public class OniPaidPackCompat : MonoBehaviour
     }
     private void RefreshPack()
     {
+        packName = "";
         packPrice = 0;
         Hashtable args = new Hashtable();
         args["action"] = "packStatus";
@@ -187,7 +212,8 @@ public class OniPaidPackCompat : MonoBehaviour
         if (!visible || !Allowed()) return;
         int prior = GUI.depth;
         GUI.depth = -10001;
-        window = GUI.Window(7909, window, Draw, daily ? "每日任务" : "本地工具 · F9 卡包 · F10 国力 · F11 巨恶 · F12 登录测试");
+        window = GUI.Window(7909, window, Draw, ShowingPack ? "特典 · 本地卡包" :
+            daily ? "每日任务" : "本地工具 · F10 国力 · F11 巨恶 · F12 登录测试");
         GUI.depth = prior;
     }
     private void Draw(int id)
@@ -197,7 +223,7 @@ public class OniPaidPackCompat : MonoBehaviour
         if (cog) { DrawCog(); return; }
         if (gigantic) { DrawGigantic(); return; }
         if (national) { DrawNation(); return; }
-        GUILayout.Label(String.IsNullOrEmpty(packName) ? "卡包还没开启。请关掉此窗，按 F8 开启经典卡包。" : packName);
+        if (!String.IsNullOrEmpty(packName)) GUILayout.Label(packName);
         GUILayout.Label("每次用测试小判抽一张武将。抽到后重新打开编成查看。");
         GUI.enabled = !busy;
         if (GUILayout.Button("刷新卡包和价格")) RefreshPack();
@@ -214,7 +240,7 @@ public class OniPaidPackCompat : MonoBehaviour
         GUI.enabled = !busy && lastPurchase != null;
         if (GUILayout.Button("重试上一次抽卡（不会重复扣费）")) Send("politic/boosterPack/buy", lastPurchase, true);
         GUI.enabled = true;
-        if (GUILayout.Button("关闭（F9）")) visible = false;
+        if (GUILayout.Button("返回城下町（Esc）")) visible = false;
         GUILayout.Label(message);
         GUI.DragWindow(new Rect(0, 0, window.width, 20));
     }
@@ -526,7 +552,9 @@ public class OniPaidPackCompat : MonoBehaviour
         if (ReplyFailed(body)) { packName = ""; return; }
         packName = Convert.ToString(body["packName"]);
         packPrice = Convert.ToInt32(body["price"]);
-        message = packFeedback ?? "卡包和价格已更新。";
+        message = packFeedback ?? (String.IsNullOrEmpty(packName)
+            ? "当前没有开放的卡包。需要测试时，返回城下町并在 F8 开启经典卡包。"
+            : "卡包和价格已更新。");
         packFeedback = null;
     }
 

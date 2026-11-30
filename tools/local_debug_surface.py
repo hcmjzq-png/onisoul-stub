@@ -59,18 +59,21 @@ def served_digest() -> str:
             return hashlib.sha256(response.read()).hexdigest()
 
 
-def state_path(settings: dict) -> Path:
-    return Path(settings["runtime_root"]) / "backups/debug-surface/installed.local.json"
+def state_path(settings: dict, *, layer: str = "debug-surface") -> Path:
+    if layer not in ("debug-surface", "castle-perk"):
+        raise ValueError("未知的客户端补丁。")
+    return Path(settings["runtime_root"]) / "backups" / layer / "installed.local.json"
 
 
 def presentation_manifest(target: Path) -> Path:
     return target.with_name("presentation-manifest.json")
 
 
-def status(settings: dict) -> dict:
-    record = state_path(settings)
+def status(settings: dict, *, layer: str = "debug-surface") -> dict:
+    record = state_path(settings, layer=layer)
+    name = "F8 控制台" if layer == "debug-surface" else "城下町特典补丁"
     if not record.exists():
-        return {"installed": False, "message": "尚未安装 F8 控制台"}
+        return {"installed": False, "message": f"尚未安装 {name}"}
     value = json.loads(record.read_text(encoding="utf-8"))
     target = recorded_target(settings, value)
     current = digest(target)
@@ -78,7 +81,7 @@ def status(settings: dict) -> dict:
     if installed and (overlay := value.get("presentation")):
         manifest = presentation_manifest(target)
         installed = manifest.is_file() and digest(manifest) == overlay["sha256"]
-    return {"installed": installed, "message": "F8 控制台已安装" if installed else "客户端包已改变，保留回退记录",
+    return {"installed": installed, "message": f"{name}已安装" if installed else "客户端包已改变，保留回退记录",
             "sha256": current, "record": str(record)}
 
 
@@ -117,7 +120,7 @@ def apply_files(changes: list[tuple[Path, bytes, bytes]], served_after: str) -> 
         raise
 
 
-def install(settings: dict, bundle: Path) -> dict:
+def install(settings: dict, bundle: Path, *, layer: str = "debug-surface") -> dict:
     health(settings)
     target = target_path(settings)
     manifest = json.loads(bundle.with_suffix(".manifest.json").read_text(encoding="utf-8"))
@@ -127,9 +130,9 @@ def install(settings: dict, bundle: Path) -> dict:
         raise ValueError("构建产物或本地原包摘要已改变，请从当前原包重新构建。")
     if served_digest() != manifest["source_sha256"]:
         raise ValueError("本地代理实际下发包与安装目标不符，未修改任何包。")
-    record = state_path(settings)
-    if record.exists() and status(settings)["installed"]:
-        raise ValueError("已安装控制台；先回退当前版本。")
+    record = state_path(settings, layer=layer)
+    if record.exists() and status(settings, layer=layer)["installed"]:
+        raise ValueError("已安装此补丁；先回退当前版本。")
     record.parent.mkdir(parents=True, exist_ok=True)
     backup = record.parent / (datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".unity3d")
     original, updated = target.read_bytes(), bundle.read_bytes()
@@ -164,12 +167,12 @@ def install(settings: dict, bundle: Path) -> dict:
         if previous_record is not None:
             replace(record, previous_record)
         raise
-    return status(settings)
+    return status(settings, layer=layer)
 
 
-def rollback(settings: dict) -> dict:
+def rollback(settings: dict, *, layer: str = "debug-surface") -> dict:
     health(settings)
-    record = state_path(settings)
+    record = state_path(settings, layer=layer)
     value = json.loads(record.read_text(encoding="utf-8"))
     backup = Path(value["backup"])
     root = record.parent.resolve()
@@ -196,11 +199,14 @@ def main() -> None:
     parser.add_argument("action", choices=("status", "install", "rollback"))
     parser.add_argument("--config", type=Path, default=Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local")) / "OniSoul/environments/profiles.local.json")
     parser.add_argument("--bundle", type=Path)
+    parser.add_argument("--layer", choices=("debug-surface", "castle-perk"), default="debug-surface")
     args = parser.parse_args()
     settings = json.loads(args.config.read_text(encoding="utf-8-sig"))
     if args.action == "install" and args.bundle is None:
         parser.error("install requires --bundle")
-    value = install(settings, args.bundle) if args.action == "install" else rollback(settings) if args.action == "rollback" else status(settings)
+    action = {"install": install, "rollback": rollback, "status": status}[args.action]
+    positional = (settings, args.bundle) if args.action == "install" else (settings,)
+    value = action(*positional, layer=args.layer)
     print(json.dumps(value, ensure_ascii=False, indent=2))
 
 
