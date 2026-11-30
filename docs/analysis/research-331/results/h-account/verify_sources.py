@@ -1,5 +1,6 @@
 """Rebuild small H evidence samples; read-only access to original materials."""
 from pathlib import Path
+from tempfile import gettempdir
 import hashlib
 import json
 import sys
@@ -8,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT))
 from tools.extract_tables_from_bundle import extract_assets
 
-SOURCE = Path('C:/Users/74378/AppData/Local/Temp/onisoul-static-original-20261115')
+SOURCE = Path(gettempdir()) / "onisoul-static-original-20261115"
 CONTAINER = Path('D:/onisoul/work/quest-contract-20261115/tableAssets.bin')
 OUT = Path(__file__).parent
 FIX = ROOT / 'tests/fixtures/research331/h-account'

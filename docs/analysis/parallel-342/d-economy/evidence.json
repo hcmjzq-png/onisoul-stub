@@ -44,7 +44,7 @@
   "original_protocol": {
     "sources": [
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionDataManager.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionDataManager.cs",
         "sha256": "c8bc4dac82924af2d3db04557db6281c53ccd6da11251e8d4e81cef8fb41d901",
         "methods": {
           "OnAuctionStatus": [
@@ -86,7 +86,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourcePriceDropListBtn.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourcePriceDropListBtn.cs",
         "sha256": "2fef4d81b67d9a4e5b774147421d684f216f5e9f192c8d05033691e5a4c38551",
         "methods": {
           "OnRange1Click": [
@@ -101,7 +101,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceAmountDropListBtn.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceAmountDropListBtn.cs",
         "sha256": "4690e2fc64ab9a0244f73e045356657ab71a918a0fbd4c69eb10847c095e420d",
         "methods": {
           "OnRange1Click": [
@@ -113,7 +113,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionBuyResourcePage.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionBuyResourcePage.cs",
         "sha256": "3347705400a1e804fe27aade1a647a256fd3f7146e6e4a405610a6a7ecc31b95",
         "methods": {
           "Search": [
@@ -125,7 +125,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageShopBgWindow.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageShopBgWindow.cs",
         "sha256": "89a26e6ec3f75cfcd51d1fe0c959a687c0cbb60a97c93edcf4bb237aaaf13032",
         "methods": {
           "phaseInit": [
@@ -140,7 +140,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemBgTableAccessor.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemBgTableAccessor.cs",
         "sha256": "af9cc414dc9c32a5cfaa79b87681520c50d379bbe642cd9eec3a55b3e2cb7fa4",
         "methods": {
           "IsEnable": [
@@ -158,7 +158,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageBgSelectWindow.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageBgSelectWindow.cs",
         "sha256": "2a6566b2fe2bf68e3df2e979c268369f12853b04fb419affeed8180a09691676",
         "methods": {
           "makeBgList": [
@@ -167,7 +167,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageBgItemSelect.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageBgItemSelect.cs",
         "sha256": "5fa022e45b096fe107fd2781aa2aca6d9213e8c3de54ff9a74822ae1db8db14a",
         "methods": {
           "init": [
@@ -176,7 +176,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ItemsTableAccessor.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ItemsTableAccessor.cs",
         "sha256": "9cc83fb58f0bed02a4c38e9915c7804fc7434483b17d9cb4d14e5c5b8921a605",
         "methods": {
           "getValue": [
@@ -186,7 +186,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopUpdateNationalPower.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopUpdateNationalPower.cs",
         "sha256": "363891752a8e7d54cba4c9f93880e19d683703db3f0dc72f5ad6dc18714e519d",
         "methods": {
           "createItemObject": [
@@ -198,7 +198,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
         "sha256": "f3b44433dbb49b8050f74c1d6828f764e01f0d1076362de8722089831f7f5f81",
         "methods": {
           "saleWindowResult": [
@@ -207,7 +207,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticErrantryEntryWindow.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticErrantryEntryWindow.cs",
         "sha256": "3a1243339e6abbe0b8235e5db0b37ee904a9c4fdbf04c401bbf38ee28565f9a3",
         "methods": {
           "callErrantry": [
@@ -216,7 +216,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMErrantryReward.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMErrantryReward.cs",
         "sha256": "f00b45186b91ed3aa689ece8811145a7991d7f607167092752bb0a36a6ef84ae",
         "methods": {
           "createRewardAll": [
@@ -228,7 +228,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
         "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac",
         "methods": {
           "updateTravel": [
@@ -240,7 +240,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMWaterTradeEntry.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMWaterTradeEntry.cs",
         "sha256": "312e8907334e61c8519c4366387d62b04952a4a5cca1cfc378fd8219884f2f85",
         "methods": {
           "getFleetInfo": [
@@ -252,7 +252,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticWaterTradeWindow.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticWaterTradeWindow.cs",
         "sha256": "79a411a5ba27b527e02d535f3b9a2145a9f0d725bdb4bae0cef395a22a4a1ada",
         "methods": {
           "getTimeCrunchRate": [
@@ -267,7 +267,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticWaterTradeProgressStatus.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticWaterTradeProgressStatus.cs",
         "sha256": "036100f4a6d297161663580cac29f16321231f4451db4069f5159e558f20ba72",
         "methods": {
           "setup": [
@@ -276,7 +276,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMWaterTradeReward.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMWaterTradeReward.cs",
         "sha256": "e0ca7b98c40b04dd2cfda1da26bfda1b680ea20fd723cc575413e092ba097ac5",
         "methods": {
           "createRewardAll": [
@@ -288,7 +288,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMissionProgressList.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMissionProgressList.cs",
         "sha256": "38b74b7269dc0398e746c16e291b3ec715977c5e2096ca6edde86fa506c66e4c",
         "methods": {
           "updateWaterTradeList": [
@@ -300,7 +300,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
         "sha256": "6ff68e6041dd0cb38c418736950a3d5af5cf2d31764583b3fd24030d9b456363",
         "methods": {
           "listupInvokedIds": [
@@ -312,7 +312,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiDedicateWindow.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiDedicateWindow.cs",
         "sha256": "473bb270b47586250c44416a92875cd415d1fd15e5611a6f91e144abbe98ac7d",
         "methods": {
           "doDedicate": [
@@ -321,7 +321,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiNetCafeExchangeDialog.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiNetCafeExchangeDialog.cs",
         "sha256": "73ce337436ee523c6cfe1bfc2dfdf419e8ca99840ad744d962ed28726abba240",
         "methods": {
           "onExchangeNPointResult": [
@@ -330,7 +330,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryTableAccessor.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryTableAccessor.cs",
         "sha256": "01ca4b70ecaa856c273f5cd4cdc93e350bb043942ebec2e99b4660f643e87154",
         "methods": {
           "setup": [
@@ -343,7 +343,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WaterBorneTradeTableAccessor.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WaterBorneTradeTableAccessor.cs",
         "sha256": "f256d8f97115e33525a60118d7a2aa7c3dcb37018294bd9137a6b7df0216ceb6",
         "methods": {
           "setup": [
@@ -355,7 +355,7 @@
         }
       },
       {
-        "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+        "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
         "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43",
         "wrappers": {
           "politic/shop/getShopItemsCredit": [

@@ -1,5 +1,5 @@
 {
-  "installer_path": "C:\\Users\\74378\\Downloads\\OniSoul_Setup_20140712.exe",
+  "installer_path": "<user-profile>\\Downloads\\OniSoul_Setup_20140712.exe",
   "installer_sha256": "ad34a14e3dd67b30c59d5abd9ed2a82b2ab53161e24f3be654a63175e6d890ad",
   "cache_record_count": 159,
   "query_strings_removed": true,
@@ -844,115 +844,115 @@
   "absence_scope": "Only this original installer cache; not proof pages never existed or all client assets were searched",
   "original_cs": [
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BrowserProxy.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BrowserProxy.cs",
       "sha256": "ba02b20688aea58470be85333fa6cafad7834e1a32f5adc63e0108464f8fd077"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLSiegeMediator.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLSiegeMediator.cs",
       "sha256": "f628604c34a17f8f48aa4c9b21b106c39c804f46a13d6ce0ba539bd099716721"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMatchMediator.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMatchMediator.cs",
       "sha256": "59bf1ffddd3d0b569a6625fcfd3bd33403aea3bec900d141c0fde033a8f8f60f"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMatchMediator_History.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMatchMediator_History.cs",
       "sha256": "7bb8ae46e3e233e50b065cca0b2c1b64e1f6198a81401429788b5106822d86b6"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategy.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategy.cs",
       "sha256": "2dc57cae895c2d89e8c2d832d6c999aaeaaf0573c95680798007e551c97755f8"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediator2.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediator2.cs",
       "sha256": "074434f30c8b34316848a26938508c2ad19be5ba83fe6e69b69833360c7e9c33"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayer.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayer.cs",
       "sha256": "6e371f0d9f9e0ab317752080d7f36a0bca3cce8837c91659ba6077496fcf17f5"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayer2.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayer2.cs",
       "sha256": "3acdebf46b9ecec3224b9802384fbc138e4f4568a74cb45ff9b9f99d9fc1ffc3"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayerBattle.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLStrategyMediatorPlayerBattle.cs",
       "sha256": "d8100da6484f0001feec90aa15c36a99ba30dcd9e48d8bb402d15a1f5175afdd"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyLogAnalizer.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyLogAnalizer.cs",
       "sha256": "022b5d769d7786c9aab3807cf9c35f5388a7dde02e42766ee72f5ba3530b98e8"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyResultWindow2.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyResultWindow2.cs",
       "sha256": "3053aad96bf6b5c656f3e4ed3476323a956d119a4f66a4d2b1f70862a57af21d"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyResultPoliticWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyResultPoliticWindow.cs",
       "sha256": "cbdca4712b19297676bf4e3773606f614c846e5e8c026ba816ab52fc065d1914"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SiegeResultRenderer.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SiegeResultRenderer.cs",
       "sha256": "5ff2ccd9bbf9461e8533466b9c08d13906e5153cf57bfc305bd402d993be6b53"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarResultRenderer.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarResultRenderer.cs",
       "sha256": "bf28b3412d452eb86e738061f21abff7b259a7e6899054b267e57698e9a5d54b"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategySelect.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategySelect.cs",
       "sha256": "8ea06faed8a8b403f4b577a87cd70d471d4615a34ffa75ae8f01a2ff47901802"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategySelect_army.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategySelect_army.cs",
       "sha256": "a19cdca01a396f851c0d8297b25421da1ddbb37b724129b3d862d64c2a5f1029"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyMoveableRegionSelector.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\StrategyMoveableRegionSelector.cs",
       "sha256": "64fc028c8797e0b607a5131fce9b6298251ddead9a0b00f34baed67cfd394f06"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticButton.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticButton.cs",
       "sha256": "9a6b3936a1bf1c2cbbd37d092c8365b0a366c5495f4c7a6c7de68c1ebeb8cd44"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventStrategyButton.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventStrategyButton.cs",
       "sha256": "ae800583d5836e15679b4622933a2846e7aef7b6241d26fd4379babe982dacc3"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventSiegeButton.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventSiegeButton.cs",
       "sha256": "51a3a985f4d5b3315227a03ecbbc029d22d4abbf6c5f76725f2c6a6c4b33a475"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventTurfWarButton.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticEventTurfWarButton.cs",
       "sha256": "dba8b4f3d8e4b89a31d6b1f3f56562b72ddf2182631a803b3e8915edf4f32998"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarWorldMap.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarWorldMap.cs",
       "sha256": "fdc39a81aab5791e572c22b279491416906b1308bffb8a0fef8e2784bc3d122e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarBriefCache.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TurfWarBriefCache.cs",
       "sha256": "d3834cf7aa9a42f51fcd52d7bcbc27c58ed63b3992d0ca36c49444a6640c0868"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\siegeBriefMenu.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\siegeBriefMenu.cs",
       "sha256": "580efc16cbdac4f0424bdd0212d72271d410ff8053e94c6e9ee90963cd084436"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\vsSetting_Siege.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\vsSetting_Siege.cs",
       "sha256": "5782cd031b60e11f861803d6ca8a4b671b3bb9dec8558e6794a514d30510616e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessFuncs.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessFuncs.cs",
       "sha256": "517f91fc078044b7461ff9ea14d92d9dfe57c8bebe218c40c5af995ae85ad15c"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
       "sha256": "f35537d17a9758c7bebf1ec8d42c61ebf696a53d460f46b9e77bb60405c6df2e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TimeFuncs.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TimeFuncs.cs",
       "sha256": "d1654b2cf206530ccc9487ca98cd81dd7f26700c19fe8ff0fc0779ba889e82ef"
     }
   ],

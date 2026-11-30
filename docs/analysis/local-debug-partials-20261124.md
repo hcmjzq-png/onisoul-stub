@@ -57,7 +57,7 @@
 ```powershell
 $env:ONI_QUEST_HUD_TEST_BUNDLE = 'work/debug-partials-20261124/quest-hud-before.unity3d'
 & D:\onisoul\.venv\Scripts\python.exe -m unittest tests.test_quest_hud_metadata -v
-& D:\OniSoul-Local\.venv\Scripts\python.exe -m unittest tests.test_local_state_debug.LocalStateDebugTest.test_artifact_counts_stay_individual_and_undo_preserves_other_collections tests.test_local_state_debug.LocalStateDebugTest.test_collection_mixed_invalid_slot_is_rejected_without_partial_grant -v
+& '<local-root>\.venv\Scripts\python.exe' -m unittest tests.test_local_state_debug.LocalStateDebugTest.test_artifact_counts_stay_individual_and_undo_preserves_other_collections tests.test_local_state_debug.LocalStateDebugTest.test_collection_mixed_invalid_slot_is_rejected_without_partial_grant -v
 ```
 
 真实包测试执行时使用安装前的旧包；安装后复现须使用上述旧包备份，不能把修复后的生效包当成原输入。原有已通过测试未整轮重跑。

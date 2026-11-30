@@ -24,7 +24,7 @@
 
 ## 原始材料（只读）
 
-- 原反编译：`C:/Users/74378/AppData/Local/Temp/onisoul-static-original-20261115`。
+- 原反编译：`<user-profile>/AppData/Local/Temp/onisoul-static-original-20261115`。
 - 原表：`D:/onisoul/work/quest-contract-20261115/all-tables`。
 - 七张补表：`D:/onisoul/work/verified-trophies-20261115/package`；合并原表验证目录：`D:/onisoul/work/verified-trophies-20261115/runtime-tables`。
 - 原表容器：`D:/onisoul/work/quest-contract-20261115/tableAssets.bin`，SHA-256 `20b987a41c5ec8f0b70dfe65bf0383c7acf25cc755f38f5b4d9dbdaa361dc4f7`。

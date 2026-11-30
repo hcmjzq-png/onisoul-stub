@@ -1,6 +1,6 @@
 {
   "baseline": "1f287e33123afa452d2f5d2aac2427566d549f73",
-  "source_root": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115",
+  "source_root": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115",
   "table_root": "D:\\onisoul\\work\\quest-contract-20261115\\all-tables",
   "original_protocol": {
     "common/getActionPoints": {
@@ -606,12 +606,12 @@
   },
   "sources": {
     "ArtifactSeriesTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ArtifactSeriesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ArtifactSeriesTableAccessor.cs",
       "sha256": "44347ebdd8de1524e2f566099794b06f3e60f46c6ff4728626a856de77a1807f",
       "method_lines": []
     },
     "Configs.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Configs.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Configs.cs",
       "sha256": "53b24ca9c1848d12472b4b60411d69a68c4b27417fa577cd68268b8507268994",
       "method_lines": [
         {
@@ -621,7 +621,7 @@
       ]
     },
     "DailyMissionScene.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
       "sha256": "ade4b5a99ee026617af780168c79d71759d0b7d0514166e026bd7546e0a78bc1",
       "method_lines": [
         {
@@ -639,7 +639,7 @@
       ]
     },
     "DailyMissionTab.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTab.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTab.cs",
       "sha256": "8c8c0f82fec10f7d4f92481f1e5a12a8c3945938c4b88146f6234a78c7b36530",
       "method_lines": [
         {
@@ -653,12 +653,12 @@
       ]
     },
     "DailyMissionTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTableAccessor.cs",
       "sha256": "de31787416e375d13de315fb0e6e39eecfb97da9d12e58afe32932f7ea4eaac1",
       "method_lines": []
     },
     "DrawLotter.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DrawLotter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DrawLotter.cs",
       "sha256": "37a7f9992a7368006db0a34536b0f7ee95bda778970864751cc52bae7017f2e6",
       "method_lines": [
         {
@@ -668,7 +668,7 @@
       ]
     },
     "DrawSystem.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DrawSystem.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DrawSystem.cs",
       "sha256": "36c68a305a1bdf578d67f68d7d70506ea19a74a2206059757dd03ec04daaa54c",
       "method_lines": [
         {
@@ -690,22 +690,22 @@
       ]
     },
     "GameRestarter.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\GameRestarter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\GameRestarter.cs",
       "sha256": "b9879a51b44a682f466f2cded6815b644e4a9c4b5900f33d126ae701a11af5ea",
       "method_lines": []
     },
     "HashAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
       "sha256": "f35537d17a9758c7bebf1ec8d42c61ebf696a53d460f46b9e77bb60405c6df2e",
       "method_lines": []
     },
     "JewelSeriesTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\JewelSeriesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\JewelSeriesTableAccessor.cs",
       "sha256": "40be576174991613bae07446e6ed73d02b653be3f0d6715fc8722665122b4c0e",
       "method_lines": []
     },
     "LoginBounusMenu.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginBounusMenu.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginBounusMenu.cs",
       "sha256": "43a8f9c6d0ffb457fa641abc743f8aa3fc102c61bfc1e3868d78d59928c54e47",
       "method_lines": [
         {
@@ -719,7 +719,7 @@
       ]
     },
     "MigrateCache.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MigrateCache.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MigrateCache.cs",
       "sha256": "426bf2ff370e842342d08b2d41b9912e1bb326c795bf28596f2b9ca539273226",
       "method_lines": [
         {
@@ -729,12 +729,12 @@
       ]
     },
     "MigrateComfirmation.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MigrateComfirmation.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MigrateComfirmation.cs",
       "sha256": "cce1f905ce3db95b21ca17545a9f83194988f8ca3621c9e71ddb1b2b8bc60d58",
       "method_lines": []
     },
     "NineGridDataManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataManager.cs",
       "sha256": "20f65fd87a4bc495dfdc9cc99ac6c524aeaaaca5dedc423d4ef08f76ee5db7da",
       "method_lines": [
         {
@@ -744,7 +744,7 @@
       ]
     },
     "NineGridDataParser.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataParser.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataParser.cs",
       "sha256": "255290d3bdd379b3baa45533b0de1d71a123bf74e5079135fc57de55d87aa6e4",
       "method_lines": [
         {
@@ -754,7 +754,7 @@
       ]
     },
     "PluginBattleSetting.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginBattleSetting.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginBattleSetting.cs",
       "sha256": "b32824a837cef40c42a612b5e2d9f9a7d4183b755d4980f801f4eab6adf0d56e",
       "method_lines": [
         {
@@ -772,7 +772,7 @@
       ]
     },
     "PluginLogManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginLogManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginLogManager.cs",
       "sha256": "36b50417f22bbc53e933ff0d7f4ac380efbe95d4d1850253f7f19bc57b1f0e28",
       "method_lines": [
         {
@@ -790,7 +790,7 @@
       ]
     },
     "PluginPoliticSetting.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticSetting.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticSetting.cs",
       "sha256": "69077805abacdf9d12a0c553a7126b2ca0ae369fa255d9d2ef08efb6a14a828b",
       "method_lines": [
         {
@@ -800,12 +800,12 @@
       ]
     },
     "PluginTaskDataConverter.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginTaskDataConverter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginTaskDataConverter.cs",
       "sha256": "f9b8233f2c72034d4acc57ef4926d8f9f80b6a97d47320c5904c561ae6f6f0ff",
       "method_lines": []
     },
     "PluginTaskManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginTaskManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginTaskManager.cs",
       "sha256": "3af63f8b2810f8813b05dc4a7b1e7d11790498438306ab04c84c91e813d8ae92",
       "method_lines": [
         {
@@ -827,12 +827,12 @@
       ]
     },
     "PluginUIManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginUIManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginUIManager.cs",
       "sha256": "847b860c5560ce722ce2ff8466d52ff140659c0b92cd9249b1ea5a7a089ddbb6",
       "method_lines": []
     },
     "PoliticFSMLogin.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMLogin.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMLogin.cs",
       "sha256": "28b74f8c1868368eb5ce978435f9017dfea2b2f4638243fa1ed624197007c2b9",
       "method_lines": [
         {
@@ -846,7 +846,7 @@
       ]
     },
     "RewardProcessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
       "sha256": "00a403c195aa271fd36691b605034890c2a2f8b53aa1d58cdf8654d368eb9bb4",
       "method_lines": [
         {
@@ -856,7 +856,7 @@
       ]
     },
     "RewardTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardTableAccessor.cs",
       "sha256": "bc04bca53baf665e9618c82f31da8c0dffeff429cee1cd18c49e2660149f6111",
       "method_lines": [
         {
@@ -874,7 +874,7 @@
       ]
     },
     "TableLoad.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TableLoad.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TableLoad.cs",
       "sha256": "82e4f0f8b794f0d6984647425553c471be5c4c006e9b3348dd30d2b989361943",
       "method_lines": [
         {
@@ -884,17 +884,17 @@
       ]
     },
     "TrophySettingTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophySettingTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophySettingTableAccessor.cs",
       "sha256": "919d9751810bf25211424d735d90291145ca55487394f8760ab69faf4128041e",
       "method_lines": []
     },
     "TrophyTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophyTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophyTableAccessor.cs",
       "sha256": "82413830e859443d75604883733e6ac17303ba424d078edaaa41db1f5d71b4fc",
       "method_lines": []
     },
     "TrophyWindow.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophyWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TrophyWindow.cs",
       "sha256": "968db0c18a7db01c412586db83af5fd9ef5e28798ff4d8ffd35d22ff1ea6abbc",
       "method_lines": [
         {
@@ -908,7 +908,7 @@
       ]
     },
     "UserStatus.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
       "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac",
       "method_lines": [
         {
@@ -918,7 +918,7 @@
       ]
     },
     "WebApiClient.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43",
       "method_lines": [
         {
@@ -952,7 +952,7 @@
       ]
     },
     "mypageCollectionArtifact.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionArtifact.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionArtifact.cs",
       "sha256": "d9d2dc05d3188800f1ea717f31a15cc787e0cd071b1f9cca73dbb1265ab4728f",
       "method_lines": [
         {
@@ -966,7 +966,7 @@
       ]
     },
     "mypageCollectionJewel.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionJewel.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionJewel.cs",
       "sha256": "ae6fb411a51c4de834c81fae5db87c9019f1f3c1a1d27f7cca3940a4fa46b2cc",
       "method_lines": [
         {
@@ -980,7 +980,7 @@
       ]
     },
     "mypageCollectionSeriesParam.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionSeriesParam.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionSeriesParam.cs",
       "sha256": "49e4eb86237042c0ed4c39d75157be7c33c0c07a01764c0cf4c6999d7a53ca65",
       "method_lines": [
         {
@@ -990,7 +990,7 @@
       ]
     },
     "mypageCollectionWork.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionWork.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionWork.cs",
       "sha256": "3339619b4449ade164d80aec78f9b7f2336915279523a24cc0534ae666ca15b4",
       "method_lines": [
         {
@@ -1004,7 +1004,7 @@
       ]
     },
     "mypageEmigrateObject.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageEmigrateObject.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageEmigrateObject.cs",
       "sha256": "b080211ce6d71cdef601a301e6ab623a12cfafd4974091be2c569a61e24a802a",
       "method_lines": [
         {
@@ -1014,7 +1014,7 @@
       ]
     },
     "mypageEmigrateUpdate.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageEmigrateUpdate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageEmigrateUpdate.cs",
       "sha256": "6da309c3567f61dec57a5df7b37721174aa40dbc2292e5b30d6882b5a8969b90",
       "method_lines": [
         {
@@ -1028,7 +1028,7 @@
       ]
     },
     "mypageLibrary.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageLibrary.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageLibrary.cs",
       "sha256": "95b240d303807b797916400bda175e8dc7a4a2005c1ec911d80e921302882d6a",
       "method_lines": [
         {
@@ -1038,7 +1038,7 @@
       ]
     },
     "mypageLoginStampDialog.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageLoginStampDialog.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageLoginStampDialog.cs",
       "sha256": "3104d8b4383c1f00a8c26c395c8c3a058ef7821c2109084141cd246abcf9cafa",
       "method_lines": [
         {
@@ -1052,7 +1052,7 @@
       ]
     },
     "mypageRecord.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecord.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecord.cs",
       "sha256": "4a4d72b3101c917bfe7c5045ce85ea76b9cb3cd139d8b734c82627768d5f8bbf",
       "method_lines": [
         {
@@ -1078,7 +1078,7 @@
       ]
     },
     "mypageRecordUpdate.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecordUpdate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecordUpdate.cs",
       "sha256": "233c3b94cb89a8f7c11b349309efe9a8bc1eb54f8c4f0fdf32c9d77d4deb5c0f",
       "method_lines": [
         {
@@ -1108,7 +1108,7 @@
       ]
     },
     "mypageSerialCode.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageSerialCode.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageSerialCode.cs",
       "sha256": "c8174e8c431e513bf9f120620a933b89454e97132024d6caa3fcd9328b2044d8",
       "method_lines": [
         {
@@ -1126,7 +1126,7 @@
       ]
     },
     "mypageSerialCodeWindow.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageSerialCodeWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageSerialCodeWindow.cs",
       "sha256": "b82c641796dc96b2447d871aedf2afa9dba0d6859f267c9906fd057c9f8650a8",
       "method_lines": [
         {
@@ -1136,7 +1136,7 @@
       ]
     },
     "mypageTrophyItem.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyItem.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyItem.cs",
       "sha256": "baf2915ace91422c1f6c10e1cfe82dcbf45008caecafc78593e6404549fa1191",
       "method_lines": [
         {
@@ -1150,7 +1150,7 @@
       ]
     },
     "mypageTrophyItemDetail.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyItemDetail.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyItemDetail.cs",
       "sha256": "fe36ab3bc7294328f168671cd66dd7cedd95238b609688a7fdc9fbed84939c79",
       "method_lines": [
         {
@@ -1164,7 +1164,7 @@
       ]
     },
     "mypageTrophyReward.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyReward.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyReward.cs",
       "sha256": "ca646d8e4b049e63e44d790d6afc2458959e6f9c3894378311b1267d021a3ae3",
       "method_lines": [
         {
@@ -1178,7 +1178,7 @@
       ]
     },
     "mypageTrophyUpdate.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyUpdate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageTrophyUpdate.cs",
       "sha256": "9194d403626f3d313e879b25c34735bc37512a9008cc8d2f8944ae6a6bb10b61",
       "method_lines": [
         {

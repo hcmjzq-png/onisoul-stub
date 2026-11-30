@@ -4,207 +4,207 @@
   "source_kind": "original installer decompilation; no old AI/client edits",
   "sources": [
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BoosterPackScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BoosterPackScene.cs",
       "sha256": "8387aca62d2df69cbddc87b3949b4a7e3d3cdc432219ed62097efe807dc06c0e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BoosterPack_Work.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BoosterPack_Work.cs",
       "sha256": "291dbaea98ce74fea8a17c4adfe31779613c123baf5dcb1e43b5b4ed25f65336"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterConflateFablic.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterConflateFablic.cs",
       "sha256": "16583039d597b0a931a5ef24452815245838a3eb26f1a932d30f201817064736"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterGradeTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterGradeTableAccessor.cs",
       "sha256": "0ede83a49930d4e0f254abaf2e7139fa42194d85adf7bfcff1f8ee32f2fe1b86"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterLavelTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterLavelTableAccessor.cs",
       "sha256": "d36e2631ebedb1fd999165efc92cbe60cea653281babc5dd1ca4df01860855fd"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterStatus.cs",
       "sha256": "15c42f061d3aef4279513a5301803afb5f53d038ae58ccc287195841c9d7e673"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\CharacterTableAccessor.cs",
       "sha256": "7903fa9f44bd2ccef4c660e55489831b45d00e5e80f848137438a48ff530fad1"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
       "sha256": "ade4b5a99ee026617af780168c79d71759d0b7d0514166e026bd7546e0a78bc1"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckAddMaxCharacter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckAddMaxCharacter.cs",
       "sha256": "306c168db6675cc036a3da676f6c9bc9a4e34fe12a0984c34189cad9e3dcfcab"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckChangeVoice.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckChangeVoice.cs",
       "sha256": "7b6990ef56b502aba4fbd7e98a878c18d9e6f06185dc284dadda5ed421f4c698"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Conflate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Conflate.cs",
       "sha256": "a123dd67f34ef85066f7a77341e769d41ac644df3ab868bdf02a0a67e5cd19fa"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Evo.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Evo.cs",
       "sha256": "39e783a836c1a4c846894705a468305b8ba6b7338f3a8df286b521fcb0af00a3"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Skill.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_Skill.cs",
       "sha256": "975dd8d1526794fd2a350650be3e0e6f3231a24a282abfe9c276ff477001e722"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_SkillRefresh.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckConflate_SkillRefresh.cs",
       "sha256": "3f53464ce504c073bf669486782dfaad5e3321f6acb8c0de8cca0a6a1defe843"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckEquip_Conflate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckEquip_Conflate.cs",
       "sha256": "a59f8faa36dd53d3a08684f5826004f0f910b276b4d287160e8b363e25840040"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckEquip_Evo.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckEquip_Evo.cs",
       "sha256": "35f5a4223d91360d02391c18c06492237ea15aec316c6631bc5a616aaedb9911"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckMode.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckMode.cs",
       "sha256": "a4f84a5f9d449c717ab47cebd04b32ec63a6ab3d02aafc7dacef9e52cc202725"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Character.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Character.cs",
       "sha256": "26b474f6222926e42292fe04ec7d62bb2e21e1b078292a7aaface0cfb12e2847"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Equip.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Equip.cs",
       "sha256": "cb3630c4771f5ad06081a4cb919b49f93fdda0f1fe9a80fb959c9e17478b5bee"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Tactics.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckSale_Tactics.cs",
       "sha256": "32062ed91691174f403d6695823bae885dd4195f994416e37984ebac29ad57b8"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckScene.cs",
       "sha256": "c3660a1c80e2e44a403429206a5256cfca0bce6472c980a6a38859a5c5dd28e1"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckStorage.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckStorage.cs",
       "sha256": "b988e97d6f0d699eaf7ff1f2ceef97e54a9d570967fdb36f788aa545e4c5b52a"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckUseItem_confimation.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DeckUseItem_confimation.cs",
       "sha256": "b95010aa22cf20b65ddbc298b082735de0328373692ca16990900cd902d39d94"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
       "sha256": "bb6d18eeb1ca74e4ab22f061bbe608e29dcc56066fd2a7eca1bfa965eb0e4fd4"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EnlargeCharacterLimitTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EnlargeCharacterLimitTableAccessor.cs",
       "sha256": "0c08bb90aa4afbfb185e6bb4a196d924ec9173d96abc8fb032892f5b45567cc0"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipGradeTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipGradeTableAccessor.cs",
       "sha256": "3078fd875c2c15091efce6a89ef1b6344596bb62dd1e027568e42fe25aeda1cb"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipLevelTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipLevelTableAccessor.cs",
       "sha256": "329c65808fed377b6c6f2ff41a3565025079bd5b64392766f559022d32d1c9c2"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipStatus.cs",
       "sha256": "9d8d6a57edf15af252d421bf516b17be1263484ece766a645b70ca96c54483f8"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\EquipTableAccessor.cs",
       "sha256": "a0450a69ff959417e6655b6300b4a3a241db2a690e48211ce47c189170be7034"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessFuncs.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessFuncs.cs",
       "sha256": "517f91fc078044b7461ff9ea14d92d9dfe57c8bebe218c40c5af995ae85ad15c"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
       "sha256": "f35537d17a9758c7bebf1ec8d42c61ebf696a53d460f46b9e77bb60405c6df2e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LotteryTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LotteryTableAccessor.cs",
       "sha256": "4041a8d5318f096690fb1cc5dee3bf9e1c6e1dd224bf07c06c1af263c295921d"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeEnv.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeEnv.cs",
       "sha256": "64f628efd6a04c5237e05cc1e23db114005f5af1c4f9e75a687adaa31edcae79"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeSelect.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeSelect.cs",
       "sha256": "a95ad980b244f327588216d48b226fc9d97dbcb1c78f10d84db8ba0805535760"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeSelectRental.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorChangeSelectRental.cs",
       "sha256": "1a198935ac43ddd79693e9dd48934a1f45873ccda9a5504d9a1cb62c2d563d0a"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NavigatorTableAccessor.cs",
       "sha256": "82b5ef6e36b82d6cced0a656c7eb5214db8c1226d5f0fb4a92ac32561c0bf3e1"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataManager.cs",
       "sha256": "20f65fd87a4bc495dfdc9cc99ac6c524aeaaaca5dedc423d4ef08f76ee5db7da"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataParser.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NineGridDataParser.cs",
       "sha256": "255290d3bdd379b3baa45533b0de1d71a123bf74e5079135fc57de55d87aa6e4"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionAll.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionAll.cs",
       "sha256": "e8687f75ca11674659ffa74e9834b303c799ad9cd7d5ff8fa98e5ee2a538c017"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionPolitic.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionPolitic.cs",
       "sha256": "f62aeab9bde921bb0eebcdd62c4319ad32ea910be5eeabab65b038aabb59c8f8"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionQuest.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionQuest.cs",
       "sha256": "d620059161f0090d72aece2b474210222f82e5bafa16c53766b459147af0a006"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionRaidboss.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoPotionRaidboss.cs",
       "sha256": "09f0e45b5912bbdce39367e619ddcccb7b68e5678aa61d44ae321ecd1badd319"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticItemInventory.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticItemInventory.cs",
       "sha256": "cab5f604d9b3ac41214147246b428abd68608fa21d252cb6f30b63595163423e"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PotionTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PotionTableAccessor.cs",
       "sha256": "618796e19cebba7caacee13ce02ba08e3a4c1b8a2255312b3cab3b863c202a08"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestScriptCommand.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestScriptCommand.cs",
       "sha256": "39c8a0a662ad34428c23d1dbb9544817836292154af28ab66adda5c91eb11466"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SimpleInventoryDialog.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SimpleInventoryDialog.cs",
       "sha256": "62f0100a3852d7fffe67bd7d02ca19997a216f80ebd2773eacfdc26f184ccbe6"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SkillTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SkillTableAccessor.cs",
       "sha256": "cac0aec16ab9fce274d80cb5a93540392842b3634c01b39ea69b9b0200f41fbf"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TacticsTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\TacticsTableAccessor.cs",
       "sha256": "82f3fe35a3d1d0ad4aedc655887da4086dac1da38190c066a37d65b628fb2d63"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\VoiceTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\VoiceTableAccessor.cs",
       "sha256": "f3ae7a908d188a1f27e69037a867f895765c503c281e2e93deadf81f74105a09"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiWork.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiWork.cs",
       "sha256": "95722a0cc6d0d157e31ef63a1653569938aa4d3415daeaf153fd1793f84df3f4"
     }
   ],

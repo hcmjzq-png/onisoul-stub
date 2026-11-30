@@ -1,4 +1,4 @@
-"""Reject public host literals and credential artifacts in tracked/staged files.
+"""Reject public host literals, credentials, and private paths in tracked/staged files.
 
 Never prints the matched value. This checks current content, not Git history.
 Loopback/private/example address ranges remain usable for protocol examples.
@@ -16,7 +16,25 @@ IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 SECRET = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----|"
                     r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})|"
                     r"(?m:^ssh-(?:rsa|ed25519) [A-Za-z0-9+/=]{64,})")
-PRIVATE_FILE = re.compile(r"(?:\.local\.(?:json|ps1|toml)|\.(?:pem|key|env|sql\.gz))$|(?:^|/)\.env$")
+PRIVATE_FILE = re.compile(
+    r"(?:\.local\.(?:json|ps1|toml)|\.(?:pem|key|env|sql\.gz))$"
+    r"|(?:^|/)\.env$|(?:^|/)(?:GEMINI\.md|\.pm)(?:/|$)",
+    re.IGNORECASE,
+)
+WINDOWS_PROFILE = re.compile(
+    r"\b[A-Z]:[/\\]+Users[/\\]+"
+    r"(?!(?:Public|Default)(?=[/\\\"'`]|[ \t]*(?:$|[\r\n),;])))"
+    r"(?!<[^<>\r\n]+>)[^/\\\s<>\"'`]",
+    re.IGNORECASE,
+)
+LOCAL_FILE_URI = re.compile(r"\bfile:/{2,}[A-Z]:(?=[/\\]|$)", re.IGNORECASE)
+LOCAL_RUNTIME = re.compile(r"\b[A-Z]:[/\\]+OniSoul-Local(?:-backups)?\b", re.IGNORECASE)
+CONTENT_RULES = (
+    (SECRET, "credential material"),
+    (WINDOWS_PROFILE, "personal Windows profile path; use a placeholder"),
+    (LOCAL_FILE_URI, "local drive file URI; use a placeholder"),
+    (LOCAL_RUNTIME, "private local runtime path; use a placeholder"),
+)
 
 
 def inspect(name: str, raw: bytes) -> list[tuple[int, str]]:
@@ -27,8 +45,9 @@ def inspect(name: str, raw: bytes) -> list[tuple[int, str]]:
     except UnicodeDecodeError:
         return []
     findings = []
-    for match in SECRET.finditer(content):
-        findings.append((content.count("\n", 0, match.start()) + 1, "credential material"))
+    for pattern, reason in CONTENT_RULES:
+        for match in pattern.finditer(content):
+            findings.append((content.count("\n", 0, match.start()) + 1, reason))
     for match in IPV4.finditer(content):
         try:
             address = ipaddress.IPv4Address(match.group())

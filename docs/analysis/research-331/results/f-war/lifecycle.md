@@ -1,6 +1,6 @@
 # 三套战争的时序及证据边界
 
-原代码目录：`C:/Users/74378/AppData/Local/Temp/onisoul-static-original-20261115`。
+原代码目录：`<user-profile>/AppData/Local/Temp/onisoul-static-original-20261115`。
 目标包 `OniSoul_Setup_20140712.exe`。下列为客户端时序，不冒充原服务器实现。
 
 | 系统 | 开启／报名／配对 | 行动／战斗 | 结算与日志 | 本轮处理 |

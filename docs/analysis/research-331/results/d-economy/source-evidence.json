@@ -5,87 +5,87 @@
   },
   "sources": {
     "WebApiClient.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43"
     },
     "UserStatus.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
       "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac"
     },
     "PoliticErrantryEntryWindow.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticErrantryEntryWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticErrantryEntryWindow.cs",
       "sha256": "3a1243339e6abbe0b8235e5db0b37ee904a9c4fdbf04c401bbf38ee28565f9a3"
     },
     "PoliticFSMErrantryReward.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMErrantryReward.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMErrantryReward.cs",
       "sha256": "f00b45186b91ed3aa689ece8811145a7991d7f607167092752bb0a36a6ef84ae"
     },
     "PoliticScriptCommand.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticScriptCommand.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticScriptCommand.cs",
       "sha256": "1e7810767f3f06d2d5166e24301ef3539901e9aaabb3fec0115f155e543241a3"
     },
     "PoliticDeckTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticDeckTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticDeckTableAccessor.cs",
       "sha256": "b42e2e2fe448d21d64b76ee98f6f828d92b9ae58866cce1fe04e47c62d1a4936"
     },
     "ErrantryTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryTableAccessor.cs",
       "sha256": "01ca4b70ecaa856c273f5cd4cdc93e350bb043942ebec2e99b4660f643e87154"
     },
     "ErrantryResultTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryResultTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ErrantryResultTableAccessor.cs",
       "sha256": "c4881edfeaee6613fa7ebca2311500e2d2769adca3aa5de140cf61ee6aca9edd"
     },
     "BuildingErrantryTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BuildingErrantryTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BuildingErrantryTableAccessor.cs",
       "sha256": "7c0c4f4530601933283c033ecbf9e1b078bb17d393ee3926538edeb681c8f9d9"
     },
     "AuctionDataManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionDataManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionDataManager.cs",
       "sha256": "c8bc4dac82924af2d3db04557db6281c53ccd6da11251e8d4e81cef8fb41d901"
     },
     "AuctionSellResourcePage.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellResourcePage.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellResourcePage.cs",
       "sha256": "9ed7b52d93a5506e686cca12bc554dbc87368e88973bd4a757e4a7cd890bf333"
     },
     "AuctionResourceSellSlot.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceSellSlot.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceSellSlot.cs",
       "sha256": "bd3452d18aad4e86c3c2026111b3cd349fa0028e004e74c1a33943a4a54ff758"
     },
     "AuctionResourceSellingTimeDropListBtn.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceSellingTimeDropListBtn.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionResourceSellingTimeDropListBtn.cs",
       "sha256": "fde383b6546abb3a355ec627e7b753fe6059686682054e5c08c6a7e67799351f"
     },
     "AuctionPostToSellBtn.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionPostToSellBtn.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionPostToSellBtn.cs",
       "sha256": "71aca8a86f44493d368f3fe38d746f8b5f3552866e5942d7629eecee0265b982"
     },
     "SingleAuctionResource.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SingleAuctionResource.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SingleAuctionResource.cs",
       "sha256": "1ad319159ec1f4e62641fac5453ee570d49f80ab545cd958e66fd14697f7f471"
     },
     "KokugiScene.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
       "sha256": "6ff68e6041dd0cb38c418736950a3d5af5cf2d31764583b3fd24030d9b456363"
     },
     "ShopItemNationalPower.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
       "sha256": "f3b44433dbb49b8050f74c1d6828f764e01f0d1076362de8722089831f7f5f81"
     },
     "DefinesTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
       "sha256": "bb6d18eeb1ca74e4ab22f061bbe608e29dcc56066fd2a7eca1bfa965eb0e4fd4"
     },
     "onikujiMaster.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiMaster.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\onikujiMaster.cs",
       "sha256": "ac50aee378ce350491b4e440d9f47df549e8ae733746311181ccd876fd97276e"
     },
     "PoliticMissionProgressList.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMissionProgressList.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMissionProgressList.cs",
       "sha256": "38b74b7269dc0398e746c16e291b3ec715977c5e2096ca6edde86fa506c66e4c"
     },
     "PluginPoliticDataManager.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataManager.cs",
       "sha256": "7092568987429386245ebc05183e18267647f1795213dabbd25d8412b9ca5714"
     }
   },

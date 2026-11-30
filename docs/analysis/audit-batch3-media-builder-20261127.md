@@ -8,7 +8,7 @@
 
 ## 实盘范围及口径
 
-读取 `D:/OniSoul-Local/assets/pc/tables/` 的五张开放奖池表，以及 `item01.json`、
+读取 `<local-root>/assets/pc/tables/` 的五张开放奖池表，以及 `item01.json`、
 `character.json`、两张名称表、`onoff_table.json`、`raidBoss.json`、`music.json`。
 奖位通过 `item01.parameterId` 关联角色，只纳入启用、正权重的武将奖项；五池共 233 个武将奖位，去重后为 208 个 G1 包。
 147 个首领对应 137 个去重 G1 立绘。
@@ -105,9 +105,9 @@ WAV 载荷比原 OGG 更大，原 PC 的实际播放、循环及内存表现仍�
 
 | 精确来源路径 | 本轮只读覆盖 |
 | --- | --- |
-| `D:/OniSoul-Local/assets/pc/bundles/chara`、`cch`、`bgm` | 现行实盘包、完整性检查与原图保留 |
-| `D:/OniSoul-Local/assets/pc/converted` | 不存在，记录探测结果 |
-| `D:/OniSoul-Local/assets/pc/bundles/converted/pr69/index.json` | 12,162 条派生媒体索引，目标对象匹配 0；未冒称原盘 |
+| `<local-root>/assets/pc/bundles/chara`、`cch`、`bgm` | 现行实盘包、完整性检查与原图保留 |
+| `<local-root>/assets/pc/converted` | 不存在，记录探测结果 |
+| `<local-root>/assets/pc/bundles/converted/pr69/index.json` | 12,162 条派生媒体索引，目标对象匹配 0；未冒称原盘 |
 | `C:/RPCS3/dev_hdd0/game/NPJB00304/USRDIR/Media/Raw` | 10,462 个原 PS3 包，实际内容族为语音、建筑及场景，无目标具名对象 |
 | `E:/oni-soul/downloads`、`E:/oni-soul/10-原版客户端` | 原 Android 归档与原客户端数据 |
 | `E:/oni-soul/work/and_data`、`E:/oni-soul/work/official_cache`、`E:/oni-soul/work/webcache` | 解出的 Android 序列化文件和原 PC 缓存 |
@@ -130,7 +130,7 @@ WAV 载荷比原 OGG 更大，原 PC 的实际播放、循环及内存表现仍�
 | `E:/oni-soul/downloads/onisoul_1.00.18.apk` | `38ebe7df34a03034a8c3464d24862555e974958cbcb300effa0ae608fd6e0021` |
 | `E:/oni-soul/ps3/NPJB00304_OnimushaSoul_JP.pkg` | `c8a19a789468b6674f643a46c496ea9b22d1510f9dd82f3fe3aae52e548aad3c` |
 | `E:/oni-soul/美术资源/1.6G鬼武者页游U3D版卡牌2D全套资源下载-UI界面，头像，卡牌，角色.rar` | `0d098641c68a2671ecbe712e6e6f711a854aede81fb77dc786db50b7c6a396ad` |
-| `D:/OniSoul-Local/assets/pc/bundles/converted/pr69/index.json` | `c8068dbf604b5490f77b4cb719475002914402100f2465e58e9bfce7940bc385` |
+| `<local-root>/assets/pc/bundles/converted/pr69/index.json` | `c8068dbf604b5490f77b4cb719475002914402100f2465e58e9bfce7940bc385` |
 
 归档限制如实保留：构建器对 PKG/RAR/7z 记录原文件指纹，使用既有已解出原盘目录读取内容；不安装或运行新的客户端。
 Windows bsdtar 列出美术 RAR 的 2707 项（2705 张 TGA，未见 mm_14/mm_15），但再次抽取样本报 `Invalid PPMd sequence`；

@@ -58,6 +58,10 @@ venv/
 *.local.ps1
 *.local.toml
 
+# 本机 AI 项目管家配置与日志
+GEMINI.md
+.pm/
+
 # 备份与临时文件
 *.bak
 *.tmp

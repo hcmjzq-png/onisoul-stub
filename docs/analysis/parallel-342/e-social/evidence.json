@@ -456,7 +456,7 @@
   ],
   "sources": [
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43",
       "references": [
         "WebApiClient.cs:2328 recordChat; Chat.cs:497-504",
@@ -506,7 +506,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendData.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendData.cs",
       "sha256": "98404adc46c6af34914115dfa82cedc4a747b0a49c9c5fb4c500e5a44f503796",
       "references": [
         "WebApiClient.cs:2724 getFriendProfile; FriendData.cs:40-94; Politic.cs:362-368; HTMLUtil.cs:20-66",
@@ -514,7 +514,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendListWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendListWindow.cs",
       "sha256": "bc37ace82c5c3c3b68c512d605fe147222e210da006599480d8c3edcebaea10a",
       "references": [
         "WebApiClient.cs:2658 findFriends; FriendListWindow.cs:60-116; FriendSearchIf.cs:66; FriendSearchWindow.cs",
@@ -522,7 +522,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendConfirmationWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendConfirmationWindow.cs",
       "sha256": "3f0ca33259a4eae557cff290955b07c1b97ca6783b40b8effb1e560b5f3d1d1b",
       "references": [
         "WebApiClient.cs:2632 cancelFriendOffer; FriendConfirmationWindow.cs:127-154,195-299; FriendSpecWindow.cs:102-174",
@@ -534,7 +534,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSpecWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSpecWindow.cs",
       "sha256": "f0a0ae5059fe59d37ad51b99f81952f074b2d42e25a3a511a198e31835663ead",
       "references": [
         "WebApiClient.cs:2632 cancelFriendOffer; FriendConfirmationWindow.cs:127-154,195-299; FriendSpecWindow.cs:102-174",
@@ -544,21 +544,21 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendWindowControll.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendWindowControll.cs",
       "sha256": "96d5e8354fe955ecd15abfb79ae9dcaf0201808b1f74d0714b56a374366f37cb",
       "references": [
         "WebApiClient.cs:2650 updateFriendData; FriendWindowControll.cs:118-127; FriendConfirmationWindow.cs:168-184"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PlayerLevelTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PlayerLevelTableAccessor.cs",
       "sha256": "4c952d3a3c4fb3e1947e5343c1cc2e563e21b4f96d06ad96f80a3ef08848ad72",
       "references": [
         "see README/integration-notes methods"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
       "sha256": "bb6d18eeb1ca74e4ab22f061bbe608e29dcc56066fd2a7eca1bfa965eb0e4fd4",
       "references": [
         "see README/integration-notes methods",
@@ -566,21 +566,21 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HashAccessor.cs",
       "sha256": "f35537d17a9758c7bebf1ec8d42c61ebf696a53d460f46b9e77bb60405c6df2e",
       "references": [
         "see README/integration-notes methods"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLUtil.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLUtil.cs",
       "sha256": "de63460c2c0a5e2eae8c83eaa94a97d92c85fb531ce08fa50074a6cc9faa1a56",
       "references": [
         "WebApiClient.cs:2724 getFriendProfile; FriendData.cs:40-94; Politic.cs:362-368; HTMLUtil.cs:20-66"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Politic.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Politic.cs",
       "sha256": "c56766260a6b1db8fbd3c163c37dd054c8de125998aa1e56f4741ab0e7b3c528",
       "references": [
         "WebApiClient.cs:2724 getFriendProfile; FriendData.cs:40-94; Politic.cs:362-368; HTMLUtil.cs:20-66",
@@ -589,35 +589,35 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticUserInfo.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticUserInfo.cs",
       "sha256": "d49b826c62e125fb8de2080cac7c6d33abcf351d5285e07f4a213296d37ffe69",
       "references": [
         "see README/integration-notes methods"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMFriendMap.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMFriendMap.cs",
       "sha256": "1fe5804d921f9da73570df2cb6d51cf22f010cc869cd2166fa312e341e036325",
       "references": [
         "see README/integration-notes methods"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuilding.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuilding.cs",
       "sha256": "12ce58588bea07a4eb39f70c86d54b7cabb00380846dcef449c104b227fd5a9a",
       "references": [
         "see README/integration-notes methods"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFriendMapRewardMenu.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFriendMapRewardMenu.cs",
       "sha256": "b0f070d5e48dd4b122fe202b699cfd7c3abcd6597ca6f6836c83999b93e2d0c4",
       "references": [
         "WebApiClient.cs:2707 visitFriendMap; Politic.cs:322-325; PoliticFriendMapRewardMenu.cs; UserStatus.cs:updateFriendMap"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
       "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac",
       "references": [
         "WebApiClient.cs:2707 visitFriendMap; Politic.cs:322-325; PoliticFriendMapRewardMenu.cs; UserStatus.cs:updateFriendMap",
@@ -626,7 +626,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMapInfo.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticMapInfo.cs",
       "sha256": "93d7567d0292f12f4acb01559560cd717abae8de124c91befcf08e34aaec3e0e",
       "references": [
         "see README/integration-notes methods",
@@ -634,7 +634,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLBbsMediator.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLBbsMediator.cs",
       "sha256": "84503b0cebc54778bf537755c889077302954ecc8be6e99b18d7ce1427c2151a",
       "references": [
         "WebApiClient.cs:2573 closeBBS; HTMLBbsMediator.cs:360",
@@ -657,7 +657,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLMailCore.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\HTMLMailCore.cs",
       "sha256": "67985a7192bd5a89739fd119e2351d20bdaa00fcb478bb4bf71d96f2821f666e",
       "references": [
         "WebApiClient.cs:3384 deleteMails; HTMLMailCore.cs:122-149",
@@ -667,7 +667,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\InboxReader.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\InboxReader.cs",
       "sha256": "7d0813b7767a8baf4a11f430ff0588ebf8a1cae990453f8eef9dc3ed2d050023",
       "references": [
         "WebApiClient.cs:3451 getParcels; InboxReader.cs:92-177",
@@ -676,7 +676,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\InboxResolveWorker.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\InboxResolveWorker.cs",
       "sha256": "b29e223b35246675f030f795004128e91dba2e3df374a5962c9af4ab59f91d16",
       "references": [
         "WebApiClient.cs:3461 resolveParcels; InboxResolveWorker.cs:11-35,48-105",
@@ -685,56 +685,56 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecord.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageRecord.cs",
       "sha256": "4a4d72b3101c917bfe7c5045ce85ea76b9cb3cd139d8b734c82627768d5f8bbf",
       "references": [
         "WebApiClient.cs:2716 getVisitFriendLogs; mypageRecord.cs:185-198,240-253"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageInvitation.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageInvitation.cs",
       "sha256": "fc3d2c3049cd6c8b057e38db0ed8749e17dba4e8a7c85a4e26f2cc8d96eebeb7",
       "references": [
         "WebApiClient.cs:2091 getMyInvitationCode; mypageInvitation.cs:95-113"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginEnvironment.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginEnvironment.cs",
       "sha256": "87b4a22f7b127aa2b52306f61511cceb0faef556f7846acd58f6f8703ad26fe3",
       "references": [
         "WebApiClient.cs:2082 registerInvitationCode; LoginEnvironment.cs:228-249"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCastleTownUpdate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCastleTownUpdate.cs",
       "sha256": "3168a926cffdebac2d0d22a68c27fe87228dbcf8d273d56b341daf836e465f50",
       "references": [
         "WebApiClient.cs:2300 setGuestMap; mypageCastleTownUpdate.cs:128-146"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendListMissionWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendListMissionWindow.cs",
       "sha256": "2c0be109a0185baa940ffee5a61326b26f51ca3b7676c3f9d0f20a094bca6b7a",
       "references": [
         "WebApiClient.cs:2734 getFindFriendsAndSend; FriendListMissionWindow.cs:40-58"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSearchIf.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSearchIf.cs",
       "sha256": "921071681b304be694028cfa9fd9a485abaeef6871d642aa14053668918ce83e",
       "references": [
         "WebApiClient.cs:2658 findFriends; FriendListWindow.cs:60-116; FriendSearchIf.cs:66; FriendSearchWindow.cs"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSearchWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\FriendSearchWindow.cs",
       "sha256": "3a10baeb5f1296667826a2613c8986579848d92cb10d1fd8fc1e1e380ef0d5fd",
       "references": [
         "WebApiClient.cs:2658 findFriends; FriendListWindow.cs:60-116; FriendSearchIf.cs:66; FriendSearchWindow.cs"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Chat.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Chat.cs",
       "sha256": "d20d939aec68804102eb9fc57787acee04c1b98d089b0805d680de82fb7960c7",
       "references": [
         "WebApiClient.cs:2328 recordChat; Chat.cs:497-504"
@@ -762,7 +762,7 @@
       "sample_sha256": "322fd06787e457a98a2f84c98216ea5ca86e2702820c6154d18bfb6949113e63"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoReceiveMail.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoReceiveMail.cs",
       "sha256": "5d90bf137d0c6a00a70e7d84c47a47c2b274de4302e1b12477e7c67f0ff4c7e5",
       "references": [
         "Run:12-20 getParcels(0,499)",
@@ -771,7 +771,7 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
       "sha256": "00a403c195aa271fd36691b605034890c2a2f8b53aa1d58cdf8654d368eb9bb4",
       "references": [
         "parameterTables_g:23-49; resorucerTables_g:51-73 map four item IDs",
@@ -779,14 +779,14 @@
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RpcQueue.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RpcQueue.cs",
       "sha256": "4396bce9b6cb125a2aef47c803fa40105df4be435db43256b6b66a9d178ef972",
       "references": [
         "reliable:105-108; predicable:110-118 enqueue calls; no receipt ledger"
       ]
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PeriodicRounder.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PeriodicRounder.cs",
       "sha256": "687d151687e21d0f145624c9b95c5718c06c61188ed2e3a1f69280e46f16bb74",
       "references": [
         "refresh:64-79 dispatches periodicInquiry result to subscribers"

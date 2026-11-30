@@ -3,13 +3,14 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import re
 import struct
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-CS = Path("C:/Users/74378/AppData/Local/Temp/onisoul-static-original-20261115")
+CS = Path(gettempdir()) / "onisoul-static-original-20261115"
 TABLES = Path("D:/onisoul/work/quest-contract-20261115/all-tables")
 CACHE = Path("D:/onisoul-worktrees/parallel-342-f-war-campaigns/docs/analysis/parallel-342/f-war-campaigns/war_campaigns_local")
 

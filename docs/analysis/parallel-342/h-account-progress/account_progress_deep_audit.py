@@ -1,10 +1,11 @@
 """Reproduce H phase-2 evidence and small fixtures from the fingerprinted container."""
 from pathlib import Path
+from tempfile import gettempdir
 import sys, json, hashlib, re
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 from tools.extract_tables_from_bundle import extract_assets, NAME_PATTERN
-SRC = Path(r'C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115')
+SRC = Path(gettempdir()) / "onisoul-static-original-20261115"
 SOURCE = Path(r'D:\onisoul\work\quest-contract-20261115\tableAssets.bin')
 OUT = Path(__file__).parent
 FIX = ROOT / 'tests/fixtures/account_progress/trophies'

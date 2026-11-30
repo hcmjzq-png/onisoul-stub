@@ -162,7 +162,7 @@ python tools/build_ost_bgm_bundles.py verify "<bundle-review>/ost-bgm-manifest.j
 
 ## 本机真实离线产物
 
-审阅根：`C:/Users/74378/.orca/bots/pm/scratch/ost_bgm_verify/`。
+审阅根：`<user-profile>/.orca/bots/pm/scratch/ost_bgm_verify/`。
 `fingerprint-final/ost-fingerprint-audit.json` 是最终 20×20 MP3／APE 和 7×20 bundle／APE 证据，
 SHA256 `3c619cbcd200c02d7160f6808bb197a67da0f31ae2fbb4a04f3b7bc49fe1cac3`。
 `fingerprint/` 是修正共同淡出评分之前的中间结果，不作为最终证据。

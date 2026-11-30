@@ -45,7 +45,7 @@ AccountProgressServices(service, revisions=verified_manifest).register(registry)
 
 ## 来源与复现
 
-原反编译：`C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115`；只读原表：`D:\onisoul\work\quest-contract-20261115\all-tables`。
+原反编译：`<user-profile>\AppData\Local\Temp\onisoul-static-original-20261115`；只读原表：`D:\onisoul\work\quest-contract-20261115\all-tables`。
 沿用基线 source-proof 中 DLL SHA-256 `b27be6995d07248f860e2c0700b50d52e936b17922b5568fa24f5d6659e6334e`；本批逐文件 SHA-256、请求方法/行号、辅助读字段方法和原表散列另存 evidence.json。
 七份单行原表样本位于 `tests/fixtures/account_progress/`，仅用于审阅规则依据；业务没有加载这些样本来假冒完整目录。
 `plugin-setting.json` 是 PluginTaskManager.CreateSampleTask 的 potion 参数小样本（81—92行），仅用于存储往返测试，不是默认发放或推荐配置。

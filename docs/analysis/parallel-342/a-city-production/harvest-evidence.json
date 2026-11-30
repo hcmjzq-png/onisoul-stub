@@ -113,107 +113,107 @@
   },
   "source_files": [
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardTableAccessor.cs",
       "sha256": "bc04bca53baf665e9618c82f31da8c0dffeff429cee1cd18c49e2660149f6111",
       "methods_or_lines": "getReward:52-82"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ProductsTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ProductsTableAccessor.cs",
       "sha256": "06c27eee427434ff9e23889f90956949a4ec192b9fc3d8b3f5b056e60df2d02f",
       "methods_or_lines": "getGain:77-98 (no external textual call found)"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingParameter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingParameter.cs",
       "sha256": "ff7f635f305109926a5ad774eada7365352b7fdfed88e534d697df1d4e2e2996",
       "methods_or_lines": "IsInfiniteDurability/IsDead:79-81; set:157-170"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DefinesTableAccessor.cs",
       "sha256": "bb6d18eeb1ca74e4ab22f061bbe608e29dcc56066fd2a7eca1bfa965eb0e4fd4",
       "methods_or_lines": "getAutoHarvestPoint:77-84; getInfiniteDurability:145-153"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PopUpBuildingIcon.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PopUpBuildingIcon.cs",
       "sha256": "1c2237f68d065cff23a13e170f62bd72d0324626705fc7b3b7a83a4859f4e8dc",
       "methods_or_lines": "setZzzPopUp:420-463; setProducingPopUp:500-537"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingState\\StateAutoProduce.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingState\\StateAutoProduce.cs",
       "sha256": "7d82b4c4220823af6de97a6f2011745c26a7c965495469778aed5d0cd03933b2",
       "methods_or_lines": "payout:96-188; onCompliteProducings:401-430; onComplite:475-507"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingState\\StateManualProduce.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuildingState\\StateManualProduce.cs",
       "sha256": "3570c727533ada094e5c25ff5602b5f695703a285c6ee17fd1eab34027d660cf",
       "methods_or_lines": "onComplite:78-85"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResourceExp.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResourceExp.cs",
       "sha256": "58118e407944fe2fb360525dd56bc7c2fea9a60e8bd34773e9f137c2b4049543",
       "methods_or_lines": "getGainResource:15-22"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResource.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResource.cs",
       "sha256": "5def47fd43d2f09afa9fb7d3f3667799ac88b9a048dcff3054abd5c6b7b8388b",
       "methods_or_lines": "getGainResource:17-20"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResourceCreate.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticGainResourceCreate.cs",
       "sha256": "03fa7d2a415e1e6715fc4820e67665fc8f44be205d2b6ae6d7befcf84c8664fa",
       "methods_or_lines": "createPayResourceIcon"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuilding.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBuilding.cs",
       "sha256": "12ce58588bea07a4eb39f70c86d54b7cabb00380846dcef449c104b227fd5a9a",
       "methods_or_lines": "getProductCosts:1872-1885; processDead:549-568; submitProduce:1110-1134"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataReader.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataReader.cs",
       "sha256": "0f71ce610a764f933682ba0ed4cf2f582e3ab1323df19cef886fb58d5b174518",
       "methods_or_lines": "getProductCosts:220-238"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LevelUpTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LevelUpTableAccessor.cs",
       "sha256": "9280ac11104667e1679660a33de1d78a19c6574348d7c57af6850c83e8433d74",
       "methods_or_lines": "getCostRatio:53-61; getIntervalRatio:63-71; getGainRatio:73-81"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
       "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac",
       "methods_or_lines": "calcAmount:1735-1741"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMAutoHarvest.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMAutoHarvest.cs",
       "sha256": "81beebb6e9b31e57fe8f3296dce1a4592d1043324f181d079481ce1471eb4a67",
       "methods_or_lines": "noticeResult:83-125"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoHarvest.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoHarvest.cs",
       "sha256": "1eefc3d4f3fa86d64512955236c1fa52ef5ab48b636938c84a10afde4f856ea9",
       "methods_or_lines": "CalcPoliticPoint:81-87"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataWriter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginPoliticDataWriter.cs",
       "sha256": "b3dc93560785f28e7b1aa58e85ffe6ccf13a2c831ff60d55e1f7027c20c7688f",
       "methods_or_lines": "OnGetProductings:20-47"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticRoadChecker.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticRoadChecker.cs",
       "sha256": "bfd17102fa64a2c88f8c387068a605e0860324b43bdf3ae26b7ad9a3727a2158",
       "methods_or_lines": "Update:34-71"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticConnectBase.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticConnectBase.cs",
       "sha256": "2018962ff12a1fd0ee58b67d7f6a66443a97c1c8e457ae1b447bc5ebe6db2fed",
       "methods_or_lines": "addRoad:236-257; searchRoad:355-435"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticPeople.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticPeople.cs",
       "sha256": "871fda1723a7c72b17a766ce9147a20c07d90d5305cce83aa1c6bcf2bdda32c7",
       "methods_or_lines": "RoadChecker calls:192,298,394"
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SkillTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SkillTableAccessor.cs",
       "sha256": "cac0aec16ab9fce274d80cb5a93540392842b3634c01b39ea69b9b0200f41fbf",
       "methods_or_lines": "getDesc; getCategory; no road multiplier formula"
     }

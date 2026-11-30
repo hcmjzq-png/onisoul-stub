@@ -7,7 +7,7 @@
   },
   "files": {
     "WebApiClient.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43",
       "reviewed_line_ranges": [
         "671-684",
@@ -15,14 +15,14 @@
       ]
     },
     "GameRestarter.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\GameRestarter.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\GameRestarter.cs",
       "sha256": "b9879a51b44a682f466f2cded6815b644e4a9c4b5900f33d126ae701a11af5ea",
       "reviewed_line_ranges": [
         "60-92"
       ]
     },
     "ClockTimer.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ClockTimer.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ClockTimer.cs",
       "sha256": "798952c85623b3c1197cc7cddaa5c8894fc4f8aac2849f875b6d7f90366b0640",
       "reviewed_line_ranges": [
         "23-48",
@@ -30,21 +30,21 @@
       ]
     },
     "SceneResources.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SceneResources.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\SceneResources.cs",
       "sha256": "98fd8f79f177384a112e9a130fbb075453bcec5b85984e92356533b5ea804fcc",
       "reviewed_line_ranges": [
         "114-117"
       ]
     },
     "Politic.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Politic.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\Politic.cs",
       "sha256": "c56766260a6b1db8fbd3c163c37dd054c8de125998aa1e56f4741ab0e7b3c528",
       "reviewed_line_ranges": [
         "116-124"
       ]
     },
     "PoliticFSMLogin.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMLogin.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticFSMLogin.cs",
       "sha256": "28b74f8c1868368eb5ce978435f9017dfea2b2f4638243fa1ed624197007c2b9",
       "reviewed_line_ranges": [
         "48-69",
@@ -52,14 +52,14 @@
       ]
     },
     "PoliticScriptCommand.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticScriptCommand.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticScriptCommand.cs",
       "sha256": "1e7810767f3f06d2d5166e24301ef3539901e9aaabb3fec0115f155e543241a3",
       "reviewed_line_ranges": [
         "1571-1605"
       ]
     },
     "LoginBounusMenu.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginBounusMenu.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\LoginBounusMenu.cs",
       "sha256": "43a8f9c6d0ffb457fa641abc743f8aa3fc102c61bfc1e3868d78d59928c54e47",
       "reviewed_line_ranges": [
         "175-180",
@@ -68,7 +68,7 @@
       ]
     },
     "UserStatus.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\UserStatus.cs",
       "sha256": "03b4cb5e9916ffd5f76e52365af40f05229410a806e176eff2909a8114fd5bac",
       "reviewed_line_ranges": [
         "777-788",
@@ -76,7 +76,7 @@
       ]
     },
     "RewardProcessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\RewardProcessor.cs",
       "sha256": "00a403c195aa271fd36691b605034890c2a2f8b53aa1d58cdf8654d368eb9bb4",
       "reviewed_line_ranges": [
         "25-70",
@@ -84,7 +84,7 @@
       ]
     },
     "DailyMissionScene.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionScene.cs",
       "sha256": "ade4b5a99ee026617af780168c79d71759d0b7d0514166e026bd7546e0a78bc1",
       "reviewed_line_ranges": [
         "136-192",
@@ -93,14 +93,14 @@
       ]
     },
     "DailyMissionTableAccessor.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\DailyMissionTableAccessor.cs",
       "sha256": "de31787416e375d13de315fb0e6e39eecfb97da9d12e58afe32932f7ea4eaac1",
       "reviewed_line_ranges": [
         "1-26"
       ]
     },
     "mypageCollectionSeriesParam.cs": {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionSeriesParam.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageCollectionSeriesParam.cs",
       "sha256": "49e4eb86237042c0ed4c39d75157be7c33c0c07a01764c0cf4c6999d7a53ca65",
       "reviewed_line_ranges": [
         "48-89",

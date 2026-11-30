@@ -6,6 +6,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import sys
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -18,7 +19,7 @@ CONTAINER_SHA = "20b987a41c5ec8f0b70dfe65bf0383c7acf25cc755f38f5b4d9dbdaa361dc4f
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--container", type=Path, default=Path(r"D:\onisoul\work\quest-contract-20261115\tableAssets.bin"))
-    parser.add_argument("--source", type=Path, default=Path(r"C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115"))
+    parser.add_argument("--source", type=Path, default=Path(gettempdir()) / "onisoul-static-original-20261115")
     parser.add_argument("--tables", type=Path, default=Path(r"D:\onisoul\work\quest-contract-20261115\all-tables"))
     parser.add_argument("--write", action="store_true", help="Write C-group proof and selected sample rows only")
     args = parser.parse_args()

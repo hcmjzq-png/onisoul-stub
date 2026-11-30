@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import sys
 from types import SimpleNamespace
 
@@ -13,7 +14,7 @@ from app.business.economy_shop_services import EconomyShopServices
 from tools.extract_tables_from_bundle import extract_assets
 
 TABLES = Path(r"D:\onisoul\work\quest-contract-20261115\all-tables")
-SOURCE = Path(r"C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115")
+SOURCE = Path(gettempdir()) / "onisoul-static-original-20261115"
 CONTAINER = TABLES.parent / "tableAssets.bin"
 
 

@@ -1,7 +1,8 @@
 from pathlib import Path
+from tempfile import gettempdir
 import re,json,hashlib,csv
 ROOT=Path(__file__).resolve().parents[4]
-SRC=Path(r'C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115')
+SRC=Path(gettempdir()) / "onisoul-static-original-20261115"
 TABLE=Path(r'D:\onisoul\work\quest-contract-20261115\all-tables')
 OUT=Path(__file__).parent
 FIX=ROOT/'tests/fixtures/account_progress'

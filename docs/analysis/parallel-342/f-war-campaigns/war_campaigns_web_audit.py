@@ -7,6 +7,7 @@ Extraction is local/ignored. This script does not upload original code or caches
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import struct
 from urllib.parse import urlsplit, urlunsplit
 import zlib
@@ -14,7 +15,7 @@ import zlib
 HERE = Path(__file__).resolve().parent
 LOCAL = HERE / "war_campaigns_local"
 INSTALLER = Path.home() / "Downloads" / "OniSoul_Setup_20140712.exe"
-SOURCE = Path(r"C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115")
+SOURCE = Path(gettempdir()) / "onisoul-static-original-20261115"
 
 
 def sha(path):

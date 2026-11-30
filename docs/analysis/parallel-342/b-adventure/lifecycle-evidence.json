@@ -1,9 +1,9 @@
 {
-  "source_root": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115",
+  "source_root": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115",
   "original_protocol_sources": {
     "WebApiClient.cs": {
       "sha256": "83072872383d59a98c5211d77235cbef435ecba3fdea05338dfe7385e9ca0d43",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WebApiClient.cs",
       "line_ranges": [
         [
           190,
@@ -29,7 +29,7 @@
     },
     "QuestAreaTableAccessor.cs": {
       "sha256": "2cc0bae23604905b438fd1d7deedd41675c0521b4de75dabeaf5eac035548788",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestAreaTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestAreaTableAccessor.cs",
       "line_ranges": [
         [
           36,
@@ -47,7 +47,7 @@
     },
     "QuestStoryAreaConfirm.cs": {
       "sha256": "ae5212644ed30b04cf6a5d33f9b03ba7995324500f06f306ecce6d8a49430611",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestStoryAreaConfirm.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestStoryAreaConfirm.cs",
       "line_ranges": [
         [
           331,
@@ -57,7 +57,7 @@
     },
     "QuestScriptCommand.cs": {
       "sha256": "39c8a0a662ad34428c23d1dbb9544817836292154af28ab66adda5c91eb11466",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestScriptCommand.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\QuestScriptCommand.cs",
       "line_ranges": [
         [
           299,
@@ -99,7 +99,7 @@
     },
     "PluginQuestStepHelper.cs": {
       "sha256": "834eea53e709fbce558112adc0f00ec2d2a076efbbd8cb848a0fc66a061dacc1",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginQuestStepHelper.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginQuestStepHelper.cs",
       "line_ranges": [
         [
           186,
@@ -117,7 +117,7 @@
     },
     "BattleLogManager.cs": {
       "sha256": "bf3ada868c109d0d2cc74fa46e9a626ceb9b2e1b619f8b10782fbfcfacf20d89",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleLogManager.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleLogManager.cs",
       "line_ranges": [
         [
           3249,
@@ -135,7 +135,7 @@
     },
     "BattleQuestResult.cs": {
       "sha256": "343605eb23d0b59d01ca362e364e62b04657de92d1a4d262b8cad832ecaf2463",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleQuestResult.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleQuestResult.cs",
       "line_ranges": [
         [
           1,
@@ -145,7 +145,7 @@
     },
     "BattleEventIP_Initialize.cs": {
       "sha256": "51b51bb59b0196e0866716e39dd164ccea662c8d6b1228c79490cdd83db0327f",
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleEventIP_Initialize.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\BattleEventIP_Initialize.cs",
       "line_ranges": [
         [
           1,
