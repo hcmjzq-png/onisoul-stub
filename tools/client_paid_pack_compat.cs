@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
@@ -30,7 +31,11 @@ public class OniPaidPackCompat : MonoBehaviour
             && api != "deck/powerUpCharacter" && api != "deck/powerUpEquip"
             && api != "deck/gradeUpCharacter" && api != "deck/gradeUpEquip"
             && api != "deck/inheritCharacterSkill" && api != "deck/setSkillcoins" && api != "deck/setSkillSlot"
-            && api != "deck/sellTactics" && api != "deck/transferStoreCharacters") return;
+            && api != "deck/sellTactics" && api != "deck/transferStoreCharacters"
+#if ONI_NATIVE_BOOSTER
+            && api != "politic/boosterPack/buy"
+#endif
+            ) return;
         if (!args.ContainsKey("operationId")) args["operationId"] = Guid.NewGuid().ToString("N");
         if ((api == "politic/errantry/receive3" || api == "politic/errantry/call3") && !args.ContainsKey("journeyId")) args["journeyId"] = travelJourney;
     }
@@ -112,8 +117,6 @@ public class OniPaidPackCompat : MonoBehaviour
     public static bool TryOpenCastlePerk()
     {
 #if ONI_NATIVE_BOOSTER
-        // Installed together with both native bundles. Let the stock button
-        // handle the transition and retain F9 for the current test pack.
         return false;
 #else
         if (!Allowed()) return false;
@@ -122,6 +125,141 @@ public class OniPaidPackCompat : MonoBehaviour
         return true;
 #endif
     }
+
+#if ONI_NATIVE_BOOSTER
+    private static Hashtable nativeBooster;
+
+    public static void ReadNativeBooster(object result)
+    {
+        Hashtable reply = result as Hashtable;
+        nativeBooster = reply == null ? null : reply["localBooster"] as Hashtable;
+    }
+
+    private static bool IsNativeBooster(string id)
+    {
+        return nativeBooster != null && id != null && id == nativeBooster["id"] as string;
+    }
+
+    public static string NativeBoosterEnd(string date, string id)
+    {
+        // Only the in-scene date filter sees this local override.
+        return IsNativeBooster(id) ? "none" : date;
+    }
+
+    public static bool HasBoosterSelection(List<string> ids, int selected)
+    {
+        return ids != null && selected >= 0 && selected < ids.Count;
+    }
+
+    public static GameObject BindBoosterMaskCamera(GameObject camera)
+    {
+        if (camera == null && CurrentScene() == "boosterPack")
+            camera = GameObject.Find("MainCamera");
+        return camera;
+    }
+
+    private static object SingletonInstance(string name)
+    {
+        return Type("Singleton`1").MakeGenericType(Type(name)).GetProperty("Instance").GetValue(null, null);
+    }
+
+    private static void NativeBoosterMessage(string message)
+    {
+        Type window = Type("WindowController");
+        object owner = Type("ServiceLocator`1").MakeGenericType(window).GetProperty("Instance").GetValue(null, null);
+        window.GetMethod("createMessageWindowCS").Invoke(owner, new object[] { message, true, false, true, null });
+    }
+
+    public static void LocalBoosterRecharge()
+    {
+        NativeBoosterMessage("本地測試小判請回城下町，按 F8 進行一鍵補給。");
+    }
+
+    public static bool LocalBoosterDetails(string id)
+    {
+        if (!IsNativeBooster(id)) return false;
+        ArrayList items = nativeBooster["items"] as ArrayList;
+        object table = SingletonInstance("ItemsTableAccessor");
+        MethodInfo name = table.GetType().GetMethod("getName", new Type[] { typeof(string) });
+        string examples = "";
+        for (int i = 0; i < Math.Min(items.Count, 4); ++i)
+            examples += (i == 0 ? "" : "、") + Convert.ToString(name.Invoke(table, new object[] { items[i] }));
+        NativeBoosterMessage("經典 BP 試抽：每輪限 " + nativeBooster["limit"] + " 抽，支援單抽與十連。\n"
+            + "獎池共 " + items.Count + " 名武將，包含 " + examples + "。\n武將欄空間不足時，獎品送入收件箱。");
+        return true;
+    }
+
+    public static void LoadBoosterCover(Component sprite, string bundle, string asset, Delegate callback)
+    {
+        Type spriteType = sprite.GetType();
+        if (IsNativeBooster("pack10002") && asset == "booster10002_01")
+        {
+            // The pack cover is missing. Use an installed prize portrait in the same slot.
+            object table = SingletonInstance("CharacterTableAccessor");
+            object[] card = new object[] { "chara1_00344_01", 1 };
+            bundle = (string)table.GetType().GetMethod("getAssetName").Invoke(table, card);
+            asset = (string)table.GetType().GetMethod("getImageName", new Type[] { typeof(string), typeof(int), typeof(string) })
+                .Invoke(table, new object[] { card[0], card[1], "_3_01" });
+            spriteType.GetMethod("setSize").Invoke(sprite, new object[] { 256f, 256f });
+            Component simple = sprite.GetComponent(Type("SimpleSprite"));
+            simple.GetType().GetField("lowerLeftPixel").SetValue(simple, new Vector2(0f, 1024f));
+            simple.GetType().GetField("pixelDimensions").SetValue(simple, new Vector2(1024f, 1024f));
+        }
+        spriteType.GetMethod("load", new Type[] { typeof(string), typeof(string), callback.GetType() })
+            .Invoke(sprite, new object[] { bundle, asset, callback });
+    }
+
+    public static void RefreshBoosterSelection(Component booster)
+    {
+        if (booster != null) booster.GetType().GetMethod("setUp").Invoke(booster, null);
+    }
+
+    public static int NativeBoosterCapacity(int capacity, string id, bool ticket)
+    {
+        return IsNativeBooster(id) && !ticket ? int.MaxValue : capacity;
+    }
+
+    public static void HideNativeBoosterTicket(Component button, string id)
+    {
+        if (IsNativeBooster(id) && button != null) button.gameObject.SetActiveRecursively(false);
+    }
+
+    public static string NativeBoosterThumbnail(string variant)
+    {
+        return IsNativeBooster("pack10002") ? "_1_02" : variant;
+    }
+
+    public static IDictionaryEnumerator OrderedBoosterPrizes(Hashtable prizes)
+    {
+        if (!IsNativeBooster("pack10002")) return prizes.GetEnumerator();
+        SortedList ordered = new SortedList(StringComparer.Ordinal);
+        foreach (DictionaryEntry prize in prizes) ordered.Add(prize.Key, prize.Value);
+        return ordered.GetEnumerator();
+    }
+
+    public static object PrepareNativeBoosterReply(object result)
+    {
+        Hashtable reply = result as Hashtable;
+        if (reply == null || !IsNativeBooster(reply["boosterPackId"] as string)) return result;
+        Hashtable inbox = reply["toInbox"] as Hashtable;
+        if (inbox == null || inbox.Count == 0) return result;
+        // Delegated prizes do not yet have character IDs. The stock renderer
+        // needs one CharacterStatus per animation and subtracts inbox IDs.
+        Hashtable display = (Hashtable)reply.Clone();
+        display["items"] = new Hashtable();
+        display["toInbox"] = new Hashtable();
+        return display;
+    }
+
+    public static bool ShowNativeBoosterInbox(IList items, Component scene)
+    {
+        if (items.Count != 0 || !IsNativeBooster("pack10002")) return false;
+        scene.GetType().GetMethod("setEnableCollider").Invoke(scene, new object[] { false });
+        scene.GetType().GetMethod("setColliderDelegate").Invoke(scene, new object[] { null });
+        NativeBoosterMessage("武將欄空間不足，本次抽到的武將已送入收件箱。");
+        return true;
+    }
+#endif
 
     private void OpenPack()
     {

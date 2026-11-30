@@ -26,7 +26,7 @@ def local_tools(monkeypatch):
     player["resources"]["gold"]["amount"] = 60
     records = {}
     tables = {"defines": {"soul_limit": {"value": 100}, "gigantic_chain_expire_time": {"value": 120}},
-              "booster_packs": {paid.PACK: {"creditSingleA": 25, "creditSingleB": 35}},
+              "booster_packs": {paid.PACK: {"creditSingleA": 25, "creditSingleB": 35}, paid.CLASSIC_PACK: {}},
               "giganticRaidBoss": {giant.BOSS: {"minHp": 100, "phase": 5, "firstCost": [10]}}}
 
     @contextmanager

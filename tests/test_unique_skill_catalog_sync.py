@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.business import local_paid_booster as paid
 from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_skill_policy import CharacterSkillPolicy
@@ -168,6 +169,46 @@ def test_classic_overflow_claim_preserves_exact_scope_and_is_idempotent(classic)
     before = deepcopy(classic.player)
     inbox.resolve(classic.player, intent)
     assert classic.player == before
+
+
+def test_native_activity_quotes_both_buttons_and_replays_ten_draws(classic):
+    read = lambda: classic.service.read({}, {"playerId": "local"})
+    assert "localBooster" not in read()
+    assert not classic.buy(boosterPackId=paid.CLASSIC_PACK)["succeeded"]
+    classic.service.prepare("local", classic=True)
+    before = read()
+    assert before["localBooster"] == {"id": paid.CLASSIC_PACK, "limit": 20, "items": [PRIZE]}
+    assert before["remains"]["busho"] == "20"
+    classic.player["resources"]["credit"]["amount"] = 2000
+    classic.game._possession_limits = lambda _: {"character": {"result": 20}}
+    with patch(f"{POLICY_MODULE}.randbelow", return_value=0):
+        assert classic.buy(cost=500, boosterPackId=paid.CLASSIC_PACK, quantity=10)["ErrorCode"] == 1
+        first = classic.buy(cost=250, boosterPackId=paid.CLASSIC_PACK, quantity=10)
+        assert first["credit"]["amount"] == 1750 and first["remains"] == 10
+        assert first["creditStepCount"] == {"singleRange": "rangeA", "giftRange": "rangeB"}
+        assert list(first["items"]) == list(map(str, range(10)))
+        assert len(first["characters"]) == 10 and not first["toInbox"]
+        assert classic.buy(cost=250, boosterPackId=paid.CLASSIC_PACK, quantity=10) == first
+        assert not classic.buy(cost=250, boosterPackId=paid.CLASSIC_PACK, quantity=1)["succeeded"]
+        second = classic.buy("paid-intent-00000002", 350, boosterPackId=paid.CLASSIC_PACK, quantity=10)
+    assert second["credit"]["amount"] == 1400 and second["remains"] == 0
+    assert read()["remains"]["busho"] == "0"
+    rejected = classic.buy("paid-intent-00000003", 25, boosterPackId=paid.CLASSIC_PACK)
+    assert rejected["ErrorCode"] == 1 and classic.player["resources"]["credit"]["amount"] == 1400
+
+
+def test_native_ten_draw_overflow_enqueues_every_card_in_one_parcel(classic):
+    classic.service.prepare("local", classic=True)
+    classic.player["resources"]["credit"]["amount"] = 350
+    classic.game._possession_limits = lambda _: {"character": {"result": 1}}
+    with patch(f"{POLICY_MODULE}.randbelow", side_effect=AssertionError("roll on claim")):
+        body = classic.buy(cost=250, boosterPackId=paid.CLASSIC_PACK, quantity=10)
+    assert body["succeeded"] and body["credit"]["amount"] == 100
+    assert body["toInbox"] == {PRIZE: 10} and not body["characters"]
+    assert len(body["items"]) == 10 and body["remains"] == 10
+    assert classic.buy(cost=250, boosterPackId=paid.CLASSIC_PACK, quantity=10) == body
+    pending = classic.player["socialInbox"]["pending"]
+    assert len(pending) == 1 and next(iter(pending.values()))[CARD_ISSUANCE] == ISSUANCE.record()
 
 
 def test_normal_channels_cannot_borrow_classic_scope_and_legacy_evolution_remains_generic():

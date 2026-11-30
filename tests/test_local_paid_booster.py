@@ -19,6 +19,10 @@ class PaidBoosterTest(unittest.TestCase):
                                                    "creditSingleC": 50, "creditSingleD": 50, "creditSingleE": 50}},
                        "item01": {code: {"enable": True, "category": "character", "parameterId": "card"} for code in paid.POOL},
                        "character": {"card": {"atk": 10, "def": 20, "int": 30, "voice": "voice"}}}
+        self.tables["booster_packs"][paid.CLASSIC_PACK] = {
+            **self.tables["booster_packs"][paid.PACK], "giftQuantity": 10, "giftCredit": 500,
+            "creditGiftA": 250, "creditGiftB": 350,
+        }
         self.game = GameplayService(catalog=SimpleNamespace(load=self.tables.__getitem__))
         self.game._possession_limits = lambda _: {"character": {"result": 2}}
         self.service = paid.LocalPaidBooster(self.game, choose=lambda pool: pool[0])
@@ -26,6 +30,7 @@ class PaidBoosterTest(unittest.TestCase):
         self.records = {}
         self.key = (paid.NAMESPACE, "local")
         for mocked in (patch.object(state, "atomic", self.atomic),
+                       patch.object(state, "snapshot", self.atomic),
                        patch.object(state, "load", lambda _: deepcopy(self.player)),
                        patch("app.environment.identity", return_value={"environment": "local-test"})):
             mocked.start(); self.addCleanup(mocked.stop)

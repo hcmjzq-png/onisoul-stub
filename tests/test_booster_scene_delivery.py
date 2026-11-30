@@ -61,3 +61,19 @@ class BoosterSceneDeliveryTest(unittest.TestCase):
         self.assertEqual(self.app.read_bytes(), b"compat app")
         self.assertFalse(any(path.exists() for path in self.paths.values()))
         self.assertFalse(surface.state_path(self.settings, layer=booster.LAYER).with_name("scenes.local.json").exists())
+
+    def test_in_place_app_update_and_rollback_preserve_the_scene_pair(self):
+        with patch.object(booster, "served_digest", side_effect=lambda name, _: surface.digest(self.paths[name])):
+            booster.install(self.settings, self.candidate)
+            original = self.app.read_bytes()
+            app = self.candidate / "app.unity3d"
+            app.write_bytes(b"updated native app")
+            app.with_suffix(".manifest.json").write_text(json.dumps({
+                "source_sha256": sha256(original).hexdigest(), "sha256": surface.digest(app),
+                "local_instance": "local-fixture", "native_booster": True,
+            }), encoding="utf8")
+            assert booster.update(self.settings, self.candidate)["installed"]
+            assert self.app.read_bytes() == app.read_bytes()
+            surface.rollback(self.settings, layer=booster.UPDATE_LAYER)
+        assert self.app.read_bytes() == original
+        assert all(path.exists() for path in self.paths.values())

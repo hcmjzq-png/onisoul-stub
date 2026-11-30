@@ -15,6 +15,7 @@ from tools.port_ps3_booster_scene import SOURCES
 
 
 LAYER = "booster-scene"
+UPDATE_LAYER = "booster-scene-update"
 FILENAMES = {f"{key}.unity3d": fingerprint for key, fingerprint in SOURCES.items()}
 
 
@@ -100,6 +101,8 @@ def install(settings: dict, candidate: Path) -> dict:
 
 def rollback(settings: dict) -> dict:
     client.health(settings)
+    if client.state_path(settings, layer=UPDATE_LAYER).exists():
+        client.rollback(settings, layer=UPDATE_LAYER)
     paths = bundle_paths(settings)
     record = client.state_path(settings, layer=LAYER)
     journal = record.with_name("scenes.local.json")
@@ -120,16 +123,36 @@ def rollback(settings: dict) -> dict:
     return {"installed": False}
 
 
+def update(settings: dict, candidate: Path) -> dict:
+    """Update just the app while keeping the previously installed scene pair."""
+    client.health(settings)
+    if not client.status(settings, layer=LAYER)["installed"]:
+        raise ValueError("当前客户端与原生场景安装记录不符。")
+    journal = client.state_path(settings, layer=LAYER).with_name("scenes.local.json")
+    checksums = json.loads(journal.read_bytes())
+    for name, path in bundle_paths(settings).items():
+        if path.is_symlink() or client.digest(path) != checksums[name]:
+            raise ValueError(f"场景包 {name} 与安装记录不符。")
+        if served_digest(name, settings["local_instance"]) != checksums[name]:
+            raise ValueError(f"本地代理下发的场景包 {name} 与安装记录不符。")
+    return client.install(settings, candidate / "app.unity3d", layer=UPDATE_LAYER)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("install", "rollback"))
+    parser.add_argument("action", choices=("install", "update", "rollback-update", "rollback"))
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--config", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "OniSoul/environments/profiles.local.json")
     args = parser.parse_args()
-    if args.action == "install" and args.candidate is None:
-        parser.error("install requires --candidate")
+    if args.action in {"install", "update"} and args.candidate is None:
+        parser.error(f"{args.action} requires --candidate")
     settings = json.loads(args.config.read_text(encoding="utf-8-sig"))
-    result = install(settings, args.candidate) if args.action == "install" else rollback(settings)
+    if args.action in {"install", "update"}:
+        result = (install if args.action == "install" else update)(settings, args.candidate)
+    elif args.action == "rollback-update":
+        result = client.rollback(settings, layer=UPDATE_LAYER)
+    else:
+        result = rollback(settings)
     print(json.dumps(result, ensure_ascii=False))
 
 
