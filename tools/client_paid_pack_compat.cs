@@ -98,10 +98,10 @@ public class OniPaidPackCompat : MonoBehaviour
         heldInput = false;
     }
 
-    private static bool Town()
+    private static string CurrentScene()
     {
         Component scene = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;
-        return scene != null && Convert.ToString(scene.GetType().GetProperty("SceneName").GetValue(scene, null)) == "politic";
+        return scene == null ? "" : Convert.ToString(scene.GetType().GetProperty("SceneName").GetValue(scene, null));
     }
 
     private bool ShowingPack
@@ -111,10 +111,16 @@ public class OniPaidPackCompat : MonoBehaviour
 
     public static bool TryOpenCastlePerk()
     {
+#if ONI_NATIVE_BOOSTER
+        // Installed together with both native bundles. Let the stock button
+        // handle the transition and retain F9 for the current test pack.
+        return false;
+#else
         if (!Allowed()) return false;
         Install();
         if (!instance.ShowingPack) instance.OpenPack();
         return true;
+#endif
     }
 
     private void OpenPack()
@@ -136,7 +142,12 @@ public class OniPaidPackCompat : MonoBehaviour
             resolvedPanelCheck = true;
         }
         if (debugPanelCheck != null && (bool)debugPanelCheck.Invoke(null, null)) { CloseForPlayerTools(); return; }
-        bool packKey = Input.GetKeyDown(KeyCode.F9) && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) && Town();
+        bool packKey = Input.GetKeyDown(KeyCode.F9) && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift);
+        if (packKey)
+        {
+            string scene = CurrentScene();
+            packKey = scene == "politic" || scene == "boosterPack";
+        }
         if (Allowed() && Input.GetKeyDown(KeyCode.F6))
         {
             Component changer = UnityEngine.Object.FindObjectOfType(Type("StreamingSceneChanger")) as Component;

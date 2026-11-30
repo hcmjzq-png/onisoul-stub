@@ -135,6 +135,9 @@ def component_script(file, obj, sources) -> tuple | None:
 
 
 class LotteryScenePort:
+    ignored_scripts = PS3_PRIZE_GUIDE
+    local_global_scripts = frozenset()
+
     def __init__(self, args: argparse.Namespace) -> None:
         import UnityPy
 
@@ -228,11 +231,11 @@ class LotteryScenePort:
         for file in files.values():
             name = file.name.casefold()
             for obj in file.objects.values():
-                if obj.type.name == "MonoScript" and qualified(script_key(read_tree(obj)[0])) in PS3_PRIZE_GUIDE:
+                if obj.type.name == "MonoScript" and qualified(script_key(read_tree(obj)[0])) in self.ignored_scripts:
                     dropped[name].add(obj.path_id)
                 if obj.type.name == "MonoBehaviour":
                     key = component_script(file, obj, sources)
-                    if key is None or qualified(key) in PS3_PRIZE_GUIDE:
+                    if key is None or qualified(key) in self.ignored_scripts:
                         dropped[name].add(obj.path_id)
                     else:
                         bindings[name, obj.path_id] = key
@@ -249,6 +252,7 @@ class LotteryScenePort:
                 if ref in aliases:
                     link.path = aliases[ref].casefold()
             used, objects, asset = {}, [], None
+            imported_scripts = {}
             for obj in file.objects.values():
                 if obj.path_id in dropped[name]:
                     continue
@@ -265,6 +269,17 @@ class LotteryScenePort:
                         target = references[file_id - 1] if file_id else name
                         if path_id in dropped[target]:
                             ref.update(m_FileID=0, m_PathID=0)
+                        elif target == self.ps_global_name and path_id in self.local_global_scripts:
+                            if path_id not in imported_scripts:
+                                script = self.ps_global.objects[path_id]
+                                if script.type.name != "MonoScript":
+                                    raise ValueError(f"non-script global import {path_id}")
+                                script_value, script_schema = self.native_object(script, set())
+                                new_id = max(file.objects) + 1 + len(imported_scripts)
+                                imported_scripts[path_id] = new_id
+                                objects.append((new_id, script.class_id, script.class_id, script_schema,
+                                                encode(script_value, script_schema)))
+                            ref.update(m_FileID=0, m_PathID=imported_scripts[path_id])
                         elif path_id and target in self.external_ids:
                             ref["m_PathID"] = self.external_ids[target][path_id]
                     if kind == "AssetBundle":

@@ -84,7 +84,10 @@ def validate_assembly(before: Path, after: Path, *, upgrade: bool = False) -> di
 
 
 def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
-          unity: Path, mscorlib: Path, cecil: Path, pwsh: str = "pwsh", *, upgrade: bool = False) -> dict:
+          unity: Path, mscorlib: Path, cecil: Path, pwsh: str = "pwsh", *, upgrade: bool = False,
+          native_booster: bool = False) -> dict:
+    if native_booster and not upgrade:
+        raise ValueError("The native booster route requires the current local F8/F9 helpers")
     blob = source.read_bytes()
     if sha(blob) != expected.lower():
         raise ValueError("Source checksum differs from the selected local build")
@@ -135,7 +138,8 @@ def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
         upgrade_args = []
         if upgrade:
             paid = stage / "OniPaidPackCompat.dll"
-            subprocess.run([*compiler, f"/out:{paid}", str(ROOT / "tools/client_paid_pack_compat.cs")], check=True)
+            defines = ["/define:ONI_NATIVE_BOOSTER"] if native_booster else []
+            subprocess.run([*compiler, *defines, f"/out:{paid}", str(ROOT / "tools/client_paid_pack_compat.cs")], check=True)
             upgrade_args = ["-PaidHelper", str(paid)]
         patched = stage / "patched.dll"
         subprocess.run([pwsh, "-NoProfile", "-File", str(ROOT / "tools/patch_debug_surface.ps1"),
@@ -152,6 +156,7 @@ def build(source: Path, output: Path, expected: str, instance: str, csc: Path,
     with output.open("xb") as stream:
         stream.write(result)
     return {"source_sha256": sha(blob), "sha256": sha(result), "bytes": len(result), "local_instance": instance,
+            "native_booster": native_booster,
             "preserved_entries": preserved, "original_log_callback_owners": callback_owners, **verification}
 
 
@@ -163,9 +168,11 @@ def main() -> None:
     parser.add_argument("--instance", required=True)
     parser.add_argument("--pwsh", default="pwsh")
     parser.add_argument("--upgrade", action="store_true", help="replace both existing F8/F9 helpers, preserving other client code")
+    parser.add_argument("--native-booster", action="store_true", help="use the native entry with the local booster scene delivery")
     args = parser.parse_args()
     report = build(args.source, args.output, args.source_sha256, args.instance,
-                   args.csc, args.unity, args.mscorlib, args.cecil, args.pwsh, upgrade=args.upgrade)
+                   args.csc, args.unity, args.mscorlib, args.cecil, args.pwsh, upgrade=args.upgrade,
+                   native_booster=args.native_booster)
     args.output.with_suffix(".manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
