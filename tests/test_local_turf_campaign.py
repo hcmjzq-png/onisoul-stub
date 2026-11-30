@@ -73,6 +73,9 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.assertEqual(status["turfWar"]["endWarTime"], 1903)
         self.assertNotIn("turfWar", self.call(turf.STATUS, session=None))
         situation = self.call(turf.turf_war.API)
+        self.assertEqual((situation["openWarTime"], situation["endWarTime"], situation["updateTime"]),
+                         (103, 1903, 1903))
+        self.assertLess(situation["bonus"]["endTime"], 0)
         fields = set(event["plan"]["battlefields"].values())
         self.assertEqual(set(situation["situation"]["battlefields"]), fields)
         self.assertEqual(set(situation["battleRules"]), fields)
@@ -118,10 +121,25 @@ class LocalTurfCampaignTest(unittest.TestCase):
             turf.register(other, self.gameplay)
             self.assertNotIn("turfWar/entryWar", other.known())
             self.assertNotIn(turf.WITHDRAW, other.known())
+            self.assertNotIn(turf.TOP_RANKERS, other.known())
             self.assertFalse(auth.check(turf.WITHDRAW, self.session)["succeeded"])
             self.assertIsNone(self.campaign.active())
             with self.assertRaisesRegex(ValueError, "仅可在本地"):
                 self.campaign.start()
+
+    def test_detail_rankers_are_empty_read_only_and_scoped_to_active_campaign(self):
+        event = self.campaign.start()
+        field = min(event["plan"]["battlefields"].values())
+        request = {"battlefield": field, "team": "east"}
+        self.assertFalse(self.call(turf.TOP_RANKERS, request)["succeeded"])
+        self.now = 103
+        before = deepcopy(self.records)
+        for team in ("east", "west"):
+            self.assertEqual(self.call(turf.TOP_RANKERS, {**request, "team": team})["rankers"], {})
+        self.assertFalse(self.call(turf.TOP_RANKERS, request, session=None)["succeeded"])
+        self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "battlefield": "none"})["succeeded"])
+        self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "team": "none"})["succeeded"])
+        self.assertEqual(self.records, before)
 
     def test_player_can_withdraw_and_restore_their_own_enrollment(self):
         event = self.campaign.start()

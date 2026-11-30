@@ -1,5 +1,12 @@
 # 本批服务端字段来源与边界
 
+## 天下割据战本地选场
+
+| 接口和字段 | 来源 | 范围 |
+| --- | --- | --- |
+| `turfWar/getWarSituation` → `openWarTime`、`endWarTime`、`updateTime`、`bonus.endTime` | bundle，`PluginRunner_DoBattleNormal.cs:86`、`TurfWarWorldMap.cs:169,254` | 时间来自本地场次声明，刷新时间暂用关闭时间，原服排期及援军时段待验证。空援军使用原客户端识别的负值。 |
+| `ranking/getTopRankersInTurfWar` → `rankers` | bundle，`TurfWarBriefCache.cs:423` 和 `TurfWarDetailSide.cs:108` 读取 Hashtable | 仅本地开放场次，校验会话、战场和阵营。当前本地场次只记录报名和选场，空榜为本地兼容值，原服计分及榜单行待验证。 |
+
 ## Item 66 第三波 B 好友特典码与活动序列号
 
 | 接口和字段 | 来源 | 范围 |

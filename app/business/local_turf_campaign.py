@@ -17,6 +17,7 @@ from app.business.war_campaigns_views import turf_enrollment
 
 STATUS = "common/getEventStatuses"
 WITHDRAW = "debug/withdrawTurfWar"
+TOP_RANKERS = "ranking/getTopRankersInTurfWar"
 NAMESPACE = "local_turf_campaign_v1"
 ACTIVE = (NAMESPACE, "active")
 WINDOW_SECONDS = 30 * 60
@@ -126,8 +127,14 @@ class LocalTurfCampaign(PlayerServices):
         now = self.clock()
         if not event or turf_war_phase(event, now) != "open":
             return turf_war.handler(params, session)
-        fields = event["plan"]["battlefields"]
+        plan = event["plan"]
+        fields = plan["battlefields"]
         payload = turf_war.body()
+        # The map has its own clock consumer on getWarSituation, separate from
+        # the main-city icon's getEventStatuses countdown.
+        payload.update(openWarTime=plan["opensAt"], endWarTime=plan["closesAt"],
+                       updateTime=plan["closesAt"])
+        payload["bonus"]["endTime"] = -1.0  # The native map hides a negative/no rescue window.
         neutral = payload["situation"]["battlefields"].pop(turf_war.NONE)
         payload["situation"]["battlefields"] = {field: neutral.copy() for field in fields.values()}
         active_rows = self.table("turf_war_battlefield")
@@ -145,6 +152,19 @@ class LocalTurfCampaign(PlayerServices):
         service = WarEnrollmentServices(self.service, event_id=event["plan"]["eventId"],
                                         atomic=self.atomic_event, clock=self.clock)
         return service.enroll(api, params, session)
+
+    def top_rankers(self, params, session) -> dict:
+        if not self.service._player_id(session):
+            return self.service._failure(TOP_RANKERS, "authentication required")
+        event = self.active()
+        if not event or turf_war_phase(event, self.clock()) != "open":
+            return self.service._failure(TOP_RANKERS, "当前没有开启的本地合战。")
+        if (params.get("team") not in ("east", "west") or
+                params.get("battlefield") not in event["plan"]["battlefields"].values()):
+            return self.service._failure(TOP_RANKERS, "无效的阵营或战场。")
+        # The enrollment campaign has no scoring actions. The PC's detail panel
+        # waits for both teams' ranker callbacks and handles an empty Hashtable.
+        return response_shapes.success(TOP_RANKERS, {"rankers": {}})
 
     def withdraw(self, params, session) -> dict:
         player_id = self.service._player_id(session)
@@ -179,5 +199,6 @@ def register(registry, gameplay) -> None:
     registry.register(STATUS, partial(campaign.statuses, registry._handlers[STATUS]))
     registry.register(turf_war.API, campaign.situation)
     registry.register(WITHDRAW, campaign.withdraw)
+    registry.register(TOP_RANKERS, campaign.top_rankers)
     for api in WarEnrollmentServices.APIS:
         registry.register(api, partial(campaign.enroll, api))
