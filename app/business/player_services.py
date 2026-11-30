@@ -121,12 +121,21 @@ class PlayerServices:
         protected[kind] = sorted(values)
         return {}
 
-    @staticmethod
-    def storage_info(player: dict, params: dict) -> dict:
+    def storage_interval(self, stored: dict) -> int:
+        # Older saves lack a cooldown. Use the original table's interval as the
+        # local default so the read and transfer paths agree before the first move.
+        interval = integer(stored.get("nextOpenLimit", 0))
+        if interval:
+            return interval
+        row = self.table("defines").get("character_storage_open_interval", {})
+        return integer(row.get("value", 0))
+
+    def storage_info(self, player: dict, params: dict) -> dict:
         stored = player.get("characterStore") or {}
         return {"characterCount": float(len(player.get("storedCharacters") or {})),
+                "nextOpenLimit": float(self.storage_interval(stored)),
                 **{key: float(stored.get(key) or 0) for key in
-                   ("extendSlot", "extendLimit", "lastOpenDate", "nextOpenLimit")}}
+                   ("extendSlot", "extendLimit", "lastOpenDate")}}
 
     def deck_bonus(self, player: dict, params: dict) -> dict:
         # Per-card "bonus" drives special after-bonus sprites, not ordinary

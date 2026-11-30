@@ -272,7 +272,9 @@ totalBuildingCount 接受服务端明确剩余点击数为 0 的待确认建筑�
 | `common/getEquips`、`common/getTactics` | bundle | `DeckConflateCards.createStatus`，返回当前玩家保存的裸映射；不生成不存在的装备/战术。 |
 | `deck/getProtectedCharacterIds/getProtectedEquipIds`、`setCharacterProtect/setEquipProtect` | bundle | `WebApiClient.cs:1249-1288`、`DeckScene.cs:179-202` 和对应 CharacterConflatePreview 的 protectOrRelease。参数 characterIds/equipIds 与布尔 enable；读取是索引到 ID 的裸映射，设置成功为空表。只修改已拥有卡（含已入仓武将）的保护状态；整批验证后保存。 |
 | `deck/getCharactersInStore` | bundle | `DeckConflateCards_StrageCharacter.cs:21-26` 把根表传给 createStatus，故纠正为裸映射。旧契约把另一个响应 StorageInfoHash.extendSlot 误挂到本端点。 |
-| `deck/getCharacterStoreInfo` | bundle / 待验证 | `DeckScene.cs:66-72,141-146`、`DeckStorage.cs:118,147-166`，需 characterCount/extendSlot/extendLimit/lastOpenDate/nextOpenLimit/now。计数取保存的仓库武将，其他值取存档；缺失填 0 表示没有扩仓/开仓记录。这是兼容初始化策略，原服冷却时长未恢复，未新增存取/付费扩仓业务。 |
+| `deck/getCharacterStoreInfo`、`deck/transferStoreCharacters` 的 `characterCount/extendSlot/extendLimit/lastOpenDate/nextOpenLimit/now` | bundle / 待验证 | `DeckScene.cs:66–72,141–146`、`DeckStorage.cs:118,147–182`。计数取仓库武将数量，时间戳取 epoch 秒。无扩仓／开仓记录时回 0。缺省冷却取原表 `character_storage_open_interval`，成功后以结算秒记录 `lastOpenDate`，两项属本服策略，原服写入规则待验证。 |
+| `deck/sellTactics` 的 `sellPrice/tactics.<baseId>` | bundle | `DeckSale_Tactics.cs:337–361` 对库存扣已售数量、对金币加售价，两项均为数值增量。 |
+| `deck/sellTactics`、`deck/transferStoreCharacters` 的请求 `operationId`，拒绝回包 `errorReason/message` | bundle / 待验证 | `errorReason` 由 `GameRestarter.cs:70–95` 过滤。`operationId` 与拒绝提示 `message` 为本服兼容扩展，出售必传，仓库可选。重试失败进入原 PC 的重新加载流程，动态行为待批次回归。 |
 | `deck/getDeckBonus.deck.<kind>.<slot>.id/bonus` | bundle | `DeckScene.cs:214-238`、`vsSetting.cs:87-107`。读取实际编队中的 ID；当前未启用排行/限时加成，bonus 为空，不因存在 limitedTimeBonus 表就激活旧活动。不代表完整加成玩法实现。 |
 | `politic/mypage/getPlayerProfile` | bundle | `mypageProfileUpdate.cs:239-299`：username/level/country、三种 Point、characterCount/buildingCount/tacticCount/friendCount/raidBossPoint/rank、souls 七色、selfIntroduction.message/三项 habits。纠正旧契约把嵌套的 message、habits、颜色错误平铺到根。取玩家存档，无记录的统计为 0；无排行不伪造 rank。eachKokudaka 仅当前主城。 |
 | `politic/mypage/setSelfIntroduction` | bundle | `mypageSelfIntroduction.confirmCallback` 传 message 与 habits.0/1/2；长度按 defines.self_introduction_message_min/max_length，偏好 ID 按 habit 表，保存后 profile 返回。 |
@@ -385,7 +387,6 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | 字段 / 行为 | 来源 | 证据与限制 |
 | --- | --- | --- |
 | `getQuestEncountWorks.obstacle.<questType>.questId/chapter/area/step/category/type/needAmount/amount`；`clearObstacle.isSuccess/uses.category/uses.<resource>` | bundle / 待验证 | B lifecycle-evidence.json，QuestScriptCommand.cs:724-732,2189-2232,2287-2289。仅已生成且获授权的四资源障碍；已解除重试明确失败不重放扣费量是本服策略；未恢复原遭遇生成或活动授权。 |
-| `deck/sellTactics.sellPrice/tactics.<baseId>` | bundle / 待验证 | DeckSale_Tactics.cs:307-368、DeckSaleTacticsObj、TacticsTableAccessor；数量是已售数量增量。只有内部可信 operation_id 事务入口，收据/1024 限额为本服策略，未公开挂载。 |
 | `getBackgroundItems.shopItems`、`buyBackgroundItem.resources`；国家商城 `shopItems.<id>.state/remain`、根 `recommendedItems`、购买 `resources` | bundle / 待验证 | D shop-evidence.json / 原 ShopUpdateBg、ShopItemBackground、ShopItemNationalPower。shopItems 的背景空值是仅消费键的兼容选择。静态上架、全局 period、items 归属为待接内部策略，不证明原运营排期。 |
 | `inbox/getParcels` 的 `parcels.<id>.createdTime/rewards`、根 `totalCount`；`resolveParcels` 的 `successful.<id>.rewards`、根 `failed` | bundle / 待验证 | InboxReader.cs:92-177、InboxResolveWorker、PluginRunner_DoReceiveMail、RewardProcessor。2026-11-25扩为通用实例／物品；包含 end 的分页、排序、500请求上限、永久已领取ID、重试空rewards均为兼容选择。可信发行已接内部能力，旧档迁移与原服通知仍未恢复；原PC每30封拆批。 |
 | `siege/getPairings.pairings.<index>.defender/attacker.<slot>` | bundle | HTMLSiegeMediator.request 的数字槽及国家 ID；名称、排名、isMe 为客户端产生，不当作服务端字段。真实配对生产端未提供。 |

@@ -133,7 +133,7 @@ S06	deck/powerUpCharacter	dedicated_handler	app.business.gameplay	guarded	普通
 S06	deck/powerUpEquip	dedicated_handler	app.business.gameplay	guarded	普通武具强化费用/经验/材料/库存同次保存；rank1，三围曲线为本服策略，原服公式待验证
 S06	deck/sellCharacters	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/sellEquips	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
-S06	deck/sellTactics	contract_default	app.business.placeholders	placeholder_deck_sellTactics	仅契约默认回包；未实现玩法
+S06	deck/sellTactics	dedicated_handler	app.business.gameplay	guarded	正常战术出售；按原表计价，使用显式操作身份防重
 S06	deck/setCharacterProtect	dedicated_handler	app.business.gameplay	guarded	专用处理器；支持范围和验收见功能台账
 S06	deck/setCharacterVoice	contract_default	app.business.placeholders	placeholder_deck_setCharacterVoice	仅契约默认回包；未实现玩法
 S06	deck/setDecks	dedicated_handler	app.business.gameplay	guarded	保存拒绝同编队重复武具/空人槽挂装；生产与旅交易读旧非法武具时忽略且不改档，智略不重复加Add
@@ -141,7 +141,7 @@ S06	deck/setEquipProtect	dedicated_handler	app.business.gameplay	guarded	专用�
 S06	deck/setFormation	contract_default	app.business.placeholders	placeholder_deck_setFormation	仅契约默认回包；未实现玩法
 S06	deck/setSkillSlot	explicit_failure	app.business.placeholders	placeholder_deck_setSkillSlot	缺少 技能刷新尚未开放，未扣除技能币或点券
 S06	deck/setSkillcoins	explicit_failure	app.business.placeholders	placeholder_deck_setSkillcoins	缺少 技能币兑换尚未开放，未消耗武将
-S06	deck/transferStoreCharacters	contract_default	app.business.placeholders	placeholder_deck_transferStoreCharacters	仅契约默认回包；未实现玩法
+S06	deck/transferStoreCharacters	dedicated_handler	app.business.gameplay	guarded	武将仓库双向转移；最终容量、保护与编队检查
 S03	depletionmission/drawDepletionItem	contract_default	app.business.placeholders	placeholder_depletionmission_drawDepletionItem	仅契约默认回包；未实现玩法
 S03	depletionmission/exchangeDepletionPoint	contract_default	app.business.placeholders	placeholder_depletionmission_exchangeDepletionPoint	仅契约默认回包；未实现玩法
 S03	depletionmission/getDepletionMission	contract_default	app.business.placeholders	placeholder_depletionmission_getDepletionMission	仅契约默认回包；未实现玩法

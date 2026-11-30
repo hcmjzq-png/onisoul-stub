@@ -23,7 +23,8 @@ class Harness {
     METHOD
     static void Main() {
         string[] apis = { "deck/powerUpCharacter", "deck/powerUpEquip", "deck/gradeUpCharacter",
-            "deck/gradeUpEquip", "deck/inheritCharacterSkill", "deck/setSkillcoins", "deck/setSkillSlot" };
+            "deck/gradeUpEquip", "deck/inheritCharacterSkill", "deck/setSkillcoins", "deck/setSkillSlot",
+            "deck/sellTactics", "deck/transferStoreCharacters" };
         foreach(string api in apis) {
             Hashtable first = new Hashtable(); first["token"] = "real-session";
             PrepareMutation(api, first);
@@ -41,7 +42,7 @@ class Harness {
         PrepareMutation("deck/setSkillSlot", explicitId);
         if(Convert.ToString(explicitId["operationId"]) != "caller-identity") throw new Exception("explicit id overwritten");
         PrepareMutation("deck/setSkillSlot", null);
-        Console.WriteLine("7 growth intent hooks passed");
+        Console.WriteLine("9 card intent hooks passed");
     }
 }'''.replace("METHOD", method)
         with TemporaryDirectory() as folder:
@@ -52,4 +53,4 @@ class Harness {
             self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace"))
             result = subprocess.run([str(binary)], capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-            self.assertIn(b"7 growth intent hooks passed", result.stdout)
+            self.assertIn(b"9 card intent hooks passed", result.stdout)

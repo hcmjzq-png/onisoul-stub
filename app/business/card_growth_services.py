@@ -1,4 +1,4 @@
-"""C-group handlers; GameplayService mounts sales and saved soul balances only.
+"""Card sales, warehouse transfers and other card growth handlers.
 
 Evidence and support limits: docs/analysis/research-331/results/c-card-growth/.
 Uses PlayerServices.call and GameplayService's lock/save/revision boundary.
@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from app.business.decks import KINDS, character_id, character_wire
 from app.business.player_services import PlayerServices, integer
-from app.business.card_growth_transactions import OperationContext, settle_once
+from app.business.card_growth_transactions import OperationContext, operation_key, settle_once
 from app.business import response_shapes
 from app.business.rpc_identity import operation_id
 
@@ -22,6 +22,8 @@ SOUL_COLORS = ("red", "blue", "purple", "yellow", "green", "black", "white")
 ITEM_USE_APIS = frozenset({"politic/support_item/useDopingItem",
                            "politic/support_item/useSkillPotion"})
 ITEM_USE_RECEIPTS = "itemUseOperationsV1"
+SELL_TACTICS = "deck/sellTactics"
+TRANSFER_CHARACTERS = "deck/transferStoreCharacters"
 
 
 class OperationReceipts:
@@ -111,7 +113,7 @@ class CardGrowthServices(PlayerServices):
         client has no nonce. Test providers must never become production defaults.
         """
         for api in ("politic/support_item/useDopingItem",
-                    "politic/support_item/useDopingRemoveItem", "deck/sellTactics"):
+                    "politic/support_item/useDopingRemoveItem", SELL_TACTICS):
             registry.register(api, partial(self.mutate, api, operation_context))
 
     def mutate(self, api: str, provider: Callable[[], OperationContext | None],
@@ -121,31 +123,26 @@ class CardGrowthServices(PlayerServices):
         def action(player: dict, body: dict) -> dict:
             self.require_player(player)
             if api not in ("politic/support_item/useDopingItem",
-                           "politic/support_item/useDopingRemoveItem", "deck/sellTactics"):
+                           "politic/support_item/useDopingRemoveItem", SELL_TACTICS):
                 raise ValueError("no stub response: unsupported card growth mutation")
             context = provider()
             if not isinstance(context, OperationContext):
                 raise ValueError("no stub response: trusted operation context unavailable")
             context.validate(self.service._player_id(session), api, body)
-            if api == "deck/sellTactics":
-                return settle_once(player, context, partial(
-                    self._sell_tactics, params=body, operation_id=context.operation_id))
-            handler = self.use_doping if api.endswith("/useDopingItem") else self.remove_doping
-            return settle_once(player, context, partial(handler, params=body))
+            if api == SELL_TACTICS:
+                action = partial(self._sell_tactics, params=body, operation_id=context.operation_id)
+            else:
+                handler = self.use_doping if api.endswith("/useDopingItem") else self.remove_doping
+                action = partial(handler, params=body)
+            return settle_once(player, api, body, context.operation_id, action)
 
         return self.service._guard(api, partial(self.call, api, action))(request, session)
 
     def sell_tactics_with_receipt(
         self, params: dict, session: dict | None, *, operation_id: str
     ) -> dict:
-        """Integration-only transaction entry, NOT an original request field.
-
-        The trusted dispatcher must supply a durable ID, identical for transport
-        retries and different for each new intent. Never derive it from the body,
-        a token or a time bucket. The original client supplies no such ID, so this
-        method is deliberately NOT registered as a public HTTP handler.
-        """
-        api = "deck/sellTactics"
+        """Retain the internal dispatcher entry and its historical receipt keys."""
+        api = SELL_TACTICS
         # Snapshot before taking the lock: the caller cannot mutate the request
         # between validation, settlement and receipt persistence.
         request = copy.deepcopy(params)
@@ -156,7 +153,8 @@ class CardGrowthServices(PlayerServices):
         handlers = {
             "deck/sellCharacters": partial(self.sell, kind="characters", table="character", field="characterIds"),
             "deck/sellEquips": partial(self.sell, kind="equips", table="equip", field="equipIds"),
-            "deck/transferStoreCharacters": self.transfer,
+            SELL_TACTICS: self.sell_tactics,
+            TRANSFER_CHARACTERS: self.transfer,
             "politic/lottery/getSouls": self.souls,
         }
         for api, action in handlers.items():
@@ -224,6 +222,15 @@ class CardGrowthServices(PlayerServices):
 
     def transfer(self, player: dict, params: dict) -> dict:
         self.require_player(player)
+        if set(params) - {"token", "toStoreIds", "toCharacterIds", "operationId"}:
+            raise ValueError("unexpected warehouse transfer request field")
+        if "operationId" in params:
+            op = operation_id(params["operationId"])
+            return settle_once(player, TRANSFER_CHARACTERS, params, op,
+                               partial(self._transfer, params=params))
+        return self._transfer(player, params)
+
+    def _transfer(self, player: dict, params: dict) -> dict:
         into = self.ids(params.get("toStoreIds"), allow_empty=True)
         out = self.ids(params.get("toCharacterIds"), allow_empty=True)
         if not into and not out or set(into) & set(out):
@@ -233,23 +240,27 @@ class CardGrowthServices(PlayerServices):
             raise ValueError("no stub response: duplicate inventory identity requires repair")
         if any(key not in owned for key in into) or any(key not in stored for key in out):
             raise ValueError("transfer source does not own requested card")
-        if set(into) & self.references(player, "characters"):
-            raise ValueError("cannot store a deck/avatar character")
+        blocked = self.references(player, "characters") | set(
+            (player.get("protectedCards") or {}).get("characters") or [])
+        if blocked.intersection(into) or blocked.intersection(out):
+            raise ValueError("cannot transfer a protected or deck/avatar character")
         info = player.get("characterStore") or {}
-        # nextOpenLimit is supplied by the server; no C# linkage proves the defines
-        # interval is the original server default. Require an explicit saved policy.
-        if "nextOpenLimit" not in info:
+        interval = self.storage_interval(info)
+        if interval == 0:
             raise ValueError("no stub response: warehouse cooldown policy not configured")
-        interval = integer(info["nextOpenLimit"], 1)
         now = int(time.time())
         if now - integer(info.get("lastOpenDate", 0), maximum=9007199254740991) <= interval:
             raise ValueError("warehouse is cooling down")
-        if info.get("extendSlot") or info.get("extendLimit"):
-            raise ValueError("no stub response: paid warehouse extension unsupported")
         row = self.table("defines").get("default_extend_character_store")
         if not row or "value" not in row:
             raise ValueError("no stub response: warehouse capacity table row missing")
-        limit = integer(row["value"])
+        limit = integer(row["value"], 1)
+        extra = integer(info.get("extendSlot", 0))
+        expiry = integer(info.get("extendLimit", 0), maximum=9007199254740991)
+        if bool(extra) != bool(expiry):
+            raise ValueError("no stub response: incomplete saved warehouse extension")
+        if expiry >= now:
+            limit += extra
         carrying = integer(self.service._possession_limits(player)["character"]["result"])
         if len(stored) + len(into) - len(out) > limit or len(owned) + len(out) - len(into) > carrying:
             raise ValueError("transfer exceeds destination capacity")
@@ -263,13 +274,16 @@ class CardGrowthServices(PlayerServices):
         player.setdefault("counters", {})["characterCount"] = len(owned)
         return self.storage_info(player, {})
 
+    def sell_tactics(self, player: dict, params: dict) -> dict:
+        # The compatible PC supplies a new ID per click and reuses it for HTTP retries.
+        op = operation_id(params.get("operationId"))
+        body = {key: value for key, value in params.items() if key != "operationId"}
+        return self._sell_tactics(player, body, operation_id=op)
+
     def _sell_tactics(self, player: dict, params: dict, *, operation_id: str) -> dict:
         """All quantities, gold and receipt commit in PlayerServices.call's save."""
         self.require_player(player)
-        if (not isinstance(operation_id, str) or not operation_id.isascii()
-                or not 1 <= len(operation_id) <= 128
-                or any(not (c.isalnum() or c in "-_.:") for c in operation_id)):
-            raise ValueError("no stub response: trusted sale operation id required")
+        receipt_key = operation_key(operation_id)
         raw = params.get("tactics")
         if set(params) - {"token", "tactics"}:
             raise ValueError("unexpected tactic sale request field")
@@ -283,7 +297,6 @@ class CardGrowthServices(PlayerServices):
         receipts = player.get("cardGrowthTacticSales", {})
         if not isinstance(receipts, dict):
             raise ValueError("no stub response: invalid tactic sale ledger")
-        receipt_key = hashlib.sha256(operation_id.encode("ascii")).hexdigest()
         if receipt_key in receipts:
             receipt = receipts[receipt_key]
             if not isinstance(receipt, dict) or not isinstance(receipt.get("quantities"), dict):

@@ -330,9 +330,9 @@ class ItemTransactionsTest(unittest.TestCase):
 
     def test_only_normal_item_handlers_are_mounted_from_candidates(self):
         registry = self.service.register(Registry()).register_contract_defaults()
-        for api in (USE, REMOVE):
+        for api in (USE, REMOVE, "deck/sellTactics"):
             self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")
-        for api in ("deck/sellTactics", "politic/mypage/getNineGridInfo",
+        for api in ("politic/mypage/getNineGridInfo",
                     "politic/mypage/playNineGridGacha", "politic/mypage/claimReward"):
             self.assertEqual(registry._handlers[api].__module__, "app.business.placeholders")
 
