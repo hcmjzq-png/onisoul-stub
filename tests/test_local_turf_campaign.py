@@ -9,6 +9,7 @@ from unittest.mock import patch
 from app import auth, environment, state
 from app.business import local_turf_campaign as turf
 from app.business.gameplay import GameplayService
+from app.business.local_turf_history import LOGS, REPLAY, REPLAY_ALIAS
 from app.business.registry import Registry
 from app.business.war_campaigns_events import replay_turf_roster, replay_turf_war
 from app.tables import TableCatalog
@@ -233,14 +234,18 @@ class LocalTurfCampaignTest(unittest.TestCase):
             "character": {"chara_0001": dict(attribute="human", troopClass="spear", sex="male", characterCode=1)},
             "item01": {"card": dict(parameterId="chara_0001", nameId="name")},
             "item01Message.json": {"name": {"tw": "武将"}},
-            "defines": {"critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5}},
+            "defines": {"critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5},
+                        "turf_war_log_max": {"value": 50}, "turf_war_detail_max": {"value": 3}},
             "commonEffect": {},
             "battleCost": {"cost": dict(category=2, index=4, range=[21, -1], gold=3, food=2, wood=1, iron=0)},
         }
         info = {"battleType": "VS_BATTLE", "rivalId": "other", "itemId": "none", "isBot": False,
                 "isTurfWar": True, "operationId": "operation_00000001", "deckIndex": {"attacker": 0, "defender": 0}}
         request = {"battleInformation": info}
-        with patch.object(self.campaign, "table", side_effect=lambda name: tables[name] if name in tables else originals(name)):
+        def table(name):
+            return tables[name] if name in tables else originals(name)
+
+        with patch.object(self.campaign, "table", side_effect=table), patch.object(self.campaign.history, "table", side_effect=table):
             self.assertEqual(self.call(turf.EXECUTE, {"battleInformation": dict(info, isTurfWar=False)}), {"mode": "previous"})
             before = deepcopy((self.players, self.records))
             result = self.call(turf.EXECUTE, request, session=None)
@@ -270,6 +275,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             self.assertNotIn("localVsV1", self.players["local"])
             self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"})["record"]["won"], 1)
             self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"}, {"playerId": "other"})["record"]["lost"], 1)
+            self.players["outsider"] = {"entity": {"created": True, "playerId": "outsider", "country": "country01"}}
             before = deepcopy((self.players, self.records))
             self.assertEqual(self.call(turf.EXECUTE, request)["log"], feed["log"])
             changed = dict(info, deckIndex={"attacker": 1, "defender": 0})
@@ -280,6 +286,21 @@ class LocalTurfCampaignTest(unittest.TestCase):
             new = dict(info, operationId="operation_00000002")
             self.assertFalse(self.call(turf.EXECUTE, {"battleInformation": new})["succeeded"])
             self.assertEqual(self.players, before[0])
+            after_close = deepcopy(self.records)
+            bid = feed["log"]["battleId"]
+            for pid, force, expected in (("local", "attacker", "win"), ("other", "defender", "lose")):
+                session = {"playerId": pid}
+                logs = self.call(LOGS, {"type": "turfWar", "force": force}, session)
+                self.assertEqual(logs["details"], {"0": int(bid)})
+                self.assertEqual(logs["turfWarResultLogCount"], 0)
+                self.assertEqual(logs["logs"][bid]["field"], field)
+                self.assertEqual(logs["logs"][bid]["battleType"], "TurfWar")
+                self.assertEqual(logs["logs"][bid]["decision"]["1st"], expected)
+                for api in (REPLAY, REPLAY_ALIAS):
+                    replay = self.call(api, {"type": "turfWar", "battleId": int(bid)}, session)
+                    self.assertEqual(replay["process"], feed["process"])
+            self.assertFalse(self.call(REPLAY, {"type": "turfWar", "battleId": int(bid)}, {"playerId": "outsider"})["succeeded"])
+            self.assertEqual((self.players, self.records), (before[0], after_close))
 
     def test_player_can_withdraw_and_restore_their_own_enrollment(self):
         event = self.campaign.start()

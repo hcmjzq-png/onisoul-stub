@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from app import db, environment, state
 from app.business import response_shapes, turf_war
+from app.business.local_turf_history import BATTLE_RECEIPTS, LocalTurfHistory
 from app.business.player_services import integer
 from app.business.placeholders import make_handler
 from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,
@@ -30,7 +31,6 @@ EXECUTE = "battle/executeBattle"
 NAMESPACE = "local_turf_campaign_v1"
 ACTIVE = (NAMESPACE, "active")
 BATTLE_SEQUENCE = (NAMESPACE, "battleSequence")
-BATTLE_RECEIPTS = "localTurfBattleReceiptsV1"
 WINDOW_SECONDS = 30 * 60
 
 
@@ -48,6 +48,7 @@ class LocalTurfCampaign(VsFormation):
     def __init__(self, gameplay, *, clock=time) -> None:
         super().__init__(gameplay)
         self.clock = clock
+        self.history = LocalTurfHistory(gameplay)
 
     def active(self) -> dict | None:
         if not enabled():
@@ -350,9 +351,11 @@ class LocalTurfCampaign(VsFormation):
                     row["consecutiveWin"] = row["consecutiveWin"] + 1 if pid == winner else 0
                 for name, key_name in (("totalWin", "won"), ("consecutiveWin", "consecutiveWin")):
                     feed["result"]["record"][name] = {"value": stats[actor][key_name], "update": winner == actor}
-                player.setdefault(BATTLE_RECEIPTS, {})[operation] = {
+                receipt = {
                     "request": signature, "eventId": event_id, "battlefield": field, "feed": deepcopy(feed),
                 }
+                player.setdefault(BATTLE_RECEIPTS, {})[operation] = receipt
+                self.history.remember_defense(other, operation, receipt)
             for pid in ids:
                 self.service._reads.invalidate(pid)
         return feed
@@ -402,6 +405,7 @@ def register(registry, gameplay) -> None:
     if not enabled():
         return
     campaign = LocalTurfCampaign(gameplay)
+    campaign.history.register(registry)
     registry.register(STATUS, partial(campaign.statuses, registry._handlers[STATUS]))
     registry.register(turf_war.API, campaign.situation)
     registry.register(WITHDRAW, campaign.withdraw)

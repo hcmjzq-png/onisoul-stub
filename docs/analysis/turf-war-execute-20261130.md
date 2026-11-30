@@ -19,4 +19,6 @@
 
 用既有本地测试角色开一场大三岛测试，预置一名西军角色。打开主城的「天下割据战」，选大三岛，在详情点击「次」。确认右侧守备，再分别走「简易合战」和「合战开始」，核对结果、四资源扣费后的余额，以及同一场次内的胜负读回。每次点击都会按该编队报价扣费。回到主城后重新进入可再次取对手。
 
-下一接口是 `battle/getVsBattleLogs` 的 `type=turfWar` 分支。原 PC 的 `mypageBattleLogUpdateTurfWar.cs:55` 通过 `WebApiClient.cs:1599–1607` 请求攻守履历。
+## 攻守履历和重放
+
+`mypageBattleLogUpdateTurfWar.cs:55` 通过 `WebApiClient.cs:1599–1607` 请求 `battle/getVsBattleLogs`。原 PC 点履历重放经过 `battle/getVsReplayData` 的 `type=turfWar` 分支。独立 `battle/getTurfWarReplayData` 包装器也绑定同一读取逻辑。保存攻方原战报与守方索引，回放校验双方归属及最近可重放窗口，关场后可继续查看，读取不扣费。既有本地库检查时没有旧版天下割据战收据。原 PC 履历与重放待批次验收。
