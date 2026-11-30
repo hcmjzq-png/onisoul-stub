@@ -28,12 +28,12 @@ from app.business.mission_chain import MissionChain, UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.player_services import integer
 from app.business.quest_battle_formation import MAX_DURABLE_STAT
-from app.business.vs_combat import VsCombat, VsFormation, country_rank
+from app.business.vs_combat import (RESOURCES, VsCombat, VsFormation, battle_deck_costs, country_rank,
+                                    defense_deck_preview)
 from app.business.trophy_rewards import grant_trophy, trophy_result
 
 EXECUTE = "battle/executeBattle"
 TZ = timezone(timedelta(hours=8))
-RESOURCES = ("gold", "food", "wood", "iron")
 SEQUENCE = ("normal_vs_v1", "sequence")
 UNDONE = "normalVsUndoneV1"
 BOT_PREFIX = "local-vs-bot-"
@@ -159,26 +159,7 @@ class NormalVs(VsFormation):
                     weeklyPoint=sum(v for d, v in days.items() if week <= d <= today))
 
     def costs(self, player: dict, index: int) -> dict:
-        deck = player["decks"].get("attack", {}).get(str(index))
-        if deck is None:
-            raise ValueError("invalid attack deck index")
-        result, seen = dict.fromkeys(RESOURCES, 0), set()
-        for value in deck["ids"].values():
-            if value == "empty":
-                continue
-            cid = character_id(value)
-            if cid in seen or cid not in player["characters"]:
-                raise ValueError("invalid attack formation ownership")
-            seen.add(cid)
-            card = player["characters"][cid]
-            rows = [r for r in self.table("battleCost").values() if r["category"] == 1
-                    and r["index"] == card["grade"] and r["range"][0] <= card["level"]
-                    and (r["range"][1] < 0 or card["level"] < r["range"][1])]
-            if len(rows) != 1:
-                raise ValueError("stub has no assets: missing or ambiguous battleCost")
-            for key in RESOURCES:
-                result[key] = integer(result[key] + integer(rows[0][key]))
-        return result
+        return battle_deck_costs(player, index, partial(self.table, "battleCost"), category=1)
 
     def self_record(self, player: dict, params: dict, **_: Any) -> dict:
         return dict(open=True, verificationCode="", record=self.record(player),
@@ -216,14 +197,12 @@ class NormalVs(VsFormation):
         return dict(rivals=candidates, bots=bots, updateTime=int(self.clock()) + 600)
 
     def preview(self, other: dict, player: dict) -> dict:
-        e, cards = other["entity"], other["characters"]
+        e = other["entity"]
         return dict(username=e["username"], country=e["country"], level=e["level"],
             countryRank=other.get("countryRankId") or "none", record=self.record(other),
             gainPoint=dict(base=self.base_points(other, player), countryRankBonus=integer(country_rank(self, other).get("vsBonusPoint", 0)),
                            hierarchy=self.hierarchy(player, other)),
-            deck={str(slot): ({k: cards[character_id(cid)][k] for k in ("baseId", "grade")}
-                            if (cid := other["decks"]["defense"]["0"]["ids"].get(str(slot), "empty")) != "empty"
-                            else dict(baseId="empty", grade=1)) for slot in range(5)})
+            deck=defense_deck_preview(other))
 
     def hierarchy(self, player: dict, other: dict) -> str:
         own, rival = (integer(self.record(p)["dailyPoint"]) for p in (player, other))

@@ -1,6 +1,7 @@
 """Ordinary VS formation and combat; table sources are recorded in normal-vs.md."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from fractions import Fraction
 from random import Random
 
@@ -8,15 +9,60 @@ from app.business.combat_rules import (
     Combat, DUEL_MODES, Fighter, MAX_BATTLE_STAT, SkillBattleMode, activation_chance,
     allows_battle_mode, battle_skill_rule, condition_supported, effect_rule_status,
 )
+from app.business.decks import character_id
 from app.business.player_services import integer
 from app.business.player_skill_effects import POSITIONS, STATS, skill_description
 from app.business.quest_battle_formation import MAX_DURABLE_STAT, QuestBattleFormation
 from app.business.vs_skill_effects import prepare_equipment_condition
 
+RESOURCES = ("gold", "food", "wood", "iron")
+
 
 def country_rank(service: QuestBattleFormation, player: dict) -> dict:
     code = player.get("countryRankId")
     return service.definition("countryRank", code) if code and code != "none" else {}
+
+
+def defense_deck_preview(player: dict) -> dict:
+    """The five public preview slots shared by the PC's two VS lists."""
+    cards = player["characters"]
+    slots = player["decks"]["defense"]["0"]["ids"]
+    deck = {}
+    for index in range(5):
+        slot = str(index)
+        card_id = slots.get(slot, "empty")
+        if card_id == "empty":
+            deck[slot] = {"baseId": "empty", "grade": 1}
+        else:
+            card = cards[character_id(card_id)]
+            deck[slot] = {"baseId": card["baseId"], "grade": card["grade"]}
+    return deck
+
+
+def battle_deck_costs(player: dict, index: int, load_rows: Callable[[], dict], *, category: int) -> dict:
+    deck = player["decks"].get("attack", {}).get(str(index))
+    if deck is None:
+        raise ValueError("invalid attack deck index")
+    result, seen = dict.fromkeys(RESOURCES, 0), set()
+    rows = None
+    for value in deck["ids"].values():
+        if value == "empty":
+            continue
+        cid = character_id(value)
+        if cid in seen or cid not in player["characters"]:
+            raise ValueError("invalid attack formation ownership")
+        seen.add(cid)
+        card = player["characters"][cid]
+        if rows is None:
+            rows = load_rows()
+        matches = [row for row in rows.values() if row["category"] == category
+                   and row["index"] == card["grade"] and row["range"][0] <= card["level"]
+                   and (row["range"][1] < 0 or card["level"] < row["range"][1])]
+        if len(matches) != 1:
+            raise ValueError("stub has no assets: missing or ambiguous battleCost")
+        for key in RESOURCES:
+            result[key] = integer(result[key] + integer(matches[0][key]))
+    return result
 
 
 class VsFormation(QuestBattleFormation):

@@ -26,9 +26,12 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.registry = self.gameplay.register(Registry())
         self.base = lambda params, session: {"succeeded": True, "strategy": {"status": "closed"}}
         self.registry.register(turf.STATUS, self.base)
+        self.registry.register(turf.RIVALS, lambda params, session: {"mode": params.get("matchingType")})
+        self.registry.register(turf.SELF_RECORD, lambda params, session: {"mode": params.get("matchingType")})
         for modification in (
             patch.object(environment, "identity", return_value={"environment": "local-test"}),
             patch.object(state, "atomic", self.atomic),
+            patch.object(state, "snapshot", self.snapshot),
             patch.object(turf.db, "connection", self.connection),
             patch.object(turf, "read_record", lambda _cursor, key: deepcopy(self.records.get(key, {}))),
         ):
@@ -54,6 +57,11 @@ class LocalTurfCampaignTest(unittest.TestCase):
         yield draft
         self.players.update(draft.players)
         self.records.update(draft.records)
+
+    @contextmanager
+    def snapshot(self, *, player_ids=(), shared_keys=()):
+        yield SimpleNamespace(players={pid: deepcopy(self.players[pid]) for pid in player_ids},
+                              records={key: deepcopy(self.records.get(key)) for key in shared_keys})
 
     def call(self, api, params=None, session=True):
         status, result = self.registry.dispatch(api, params or {}, self.session if session is True else session)
@@ -140,6 +148,71 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "battlefield": "none"})["succeeded"])
         self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "team": "none"})["succeeded"])
         self.assertEqual(self.records, before)
+
+    def test_turf_rivals_require_an_opposite_team_in_the_same_selected_field(self):
+        for pid, country in {"ally": "country01", "other-field": "country02", "unselected": "country02",
+                             "empty": "country02", "moved": "country02"}.items():
+            self.players[pid] = {"entity": {"created": True, "playerId": pid, "country": country}}
+        for pid, player in self.players.items():
+            player["entity"].update(username=pid, level=19)
+            player["characters"] = {"42": {"baseId": "chara_0001", "grade": 4, "atk": 123}}
+            slots = {"0": 42} if pid != "empty" else {"0": "empty"}
+            player["decks"] = {"defense": {"0": {"ids": slots}}}
+
+        params = {"matchingType": "turfWar"}
+        self.assertFalse(self.call(turf.RIVALS, params, session=None)["succeeded"])
+        self.assertEqual(self.call(turf.RIVALS, {"matchingType": "vs"}), {"mode": "vs"})
+        self.assertEqual(self.call(turf.RIVALS, params)["rivals"], {})
+        event = self.campaign.start()
+        field, other_field, _ = sorted(event["plan"]["battlefields"].values())
+        self.now = 103
+        for pid in self.players:
+            session = {"playerId": pid}
+            self.assertTrue(self.call("turfWar/entryWar", session=session)["succeeded"])
+            if pid != "unselected":
+                selected = other_field if pid == "other-field" else field
+                self.assertTrue(self.call("turfWar/entryBattlefield", {"battlefield": selected}, session=session)["succeeded"])
+        self.players["moved"]["entity"]["country"] = "country01"
+
+        before = deepcopy((self.players, self.records))
+        result = self.call(turf.RIVALS, params)
+        self.assertEqual(result["updateTime"], 103)
+        self.assertNotIn("bots", result)
+        self.assertEqual(list(result["rivals"]), ["other"])
+        preview = result["rivals"]["other"]
+        self.assertEqual((preview["username"], preview["level"], preview["country"]), ("other", 19, "country02"))
+        self.assertEqual(preview["deck"]["0"], {"baseId": "chara_0001", "grade": 4})
+        self.assertEqual(preview["deck"]["4"], {"baseId": "empty", "grade": 1})
+        self.assertEqual((self.players, self.records), before)
+        self.assertEqual(self.call(turf.RIVALS, params, session={"playerId": "unselected"})["rivals"], {})
+        self.assertTrue(self.call(turf.WITHDRAW, session={"playerId": "other"})["succeeded"])
+        self.assertEqual(self.call(turf.RIVALS, params)["rivals"], {})
+
+    def test_turf_self_record_uses_category_two_costs_without_saving(self):
+        player = self.players["local"]
+        player["characters"] = {"42": {"baseId": "chara_0001", "grade": 4, "level": 21}}
+        player["decks"] = {"attack": {"0": {"ids": {"0": 42}}, "1": {"ids": {"0": "empty"}}}}
+        rows = {
+            "vs": {"category": 1, "index": 4, "range": [21, -1], "gold": 11, "food": 12, "wood": 13, "iron": 14},
+            "turf": {"category": 2, "index": 4, "range": [21, -1], "gold": 21, "food": 22, "wood": 23, "iron": 24},
+        }
+        params = {"matchingType": "turfWar"}
+        before = deepcopy((self.players, self.records))
+        self.assertFalse(self.call(turf.SELF_RECORD, params, session=None)["succeeded"])
+        self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "vs"}), {"mode": "vs"})
+        with patch.object(self.campaign, "table", return_value=rows) as table:
+            result = self.call(turf.SELF_RECORD, params)
+        table.assert_called_once_with("battleCost")
+        self.assertEqual(result["costs"], {
+            "0": {"gold": 21, "food": 22, "wood": 23, "iron": 24},
+            "1": {"gold": 0, "food": 0, "wood": 0, "iron": 0},
+        })
+        self.assertEqual(result["record"], dict.fromkeys(("won", "lost", "average", "dailyAttackPoint",
+                         "dailyDefensePoint", "totalAttackPoint", "totalDefensePoint"), 0))
+        self.assertEqual(result["verificationCode"], "")
+        self.assertEqual(result["bonus"], {"team": "none", "battlefield": "none", "endTime": -1.0})
+        self.assertEqual(result["turfWarBattlePoint"], {"status": "none"})
+        self.assertEqual((self.players, self.records), before)
 
     def test_player_can_withdraw_and_restore_their_own_enrollment(self):
         event = self.campaign.start()

@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | `turfWar/getWarSituation` → `openWarTime`、`endWarTime`、`updateTime`、`bonus.endTime` | bundle，`PluginRunner_DoBattleNormal.cs:86`、`TurfWarWorldMap.cs:169,254` | 时间来自本地场次声明，刷新时间暂用关闭时间，原服排期及援军时段待验证。空援军使用原客户端识别的负值。 |
 | `ranking/getTopRankersInTurfWar` → `rankers` | bundle，`TurfWarBriefCache.cs:423` 和 `TurfWarDetailSide.cs:108` 读取 Hashtable | 仅本地开放场次，校验会话、战场和阵营。当前本地场次只记录报名和选场，空榜为本地兼容值，原服计分及榜单行待验证。 |
+| `battle/getSelfRecord`（`matchingType=turfWar`）→ `costs.<编队>.{gold,food,wood,iron}`、`verificationCode`、`record.{won,lost,average,dailyAttackPoint,dailyDefensePoint,totalAttackPoint,totalDefensePoint}`、`bonus.{endTime,team,battlefield}`、`turfWarBattlePoint.status` | bundle，`decisiveBattleSituation.cs:116`、`PlayerDeck.cs:234` 和 `BattleCost.cs:75`。消费预览来自原 `battleCost` 类别 2 | 记录归零、空验证码、无援军及无可领奖是本地占位，原服战绩、加成及奖励规则待验证。 |
+| `battle/getRivals2`（`matchingType=turfWar`）→ `updateTime`、`rivals.<角色ID>.{username,country,level,countryRank,deck,record,gainPoint}` | bundle，`vsSettingCache.cs:94` 和 `AdversaryData.cs:58`。`deck` 是五个 `{baseId,grade}` 槽，`record` 提供 `dailyPoint`，`gainPoint` 提供 `base`、`countryRankBonus`、`hierarchy` | 同场敌方、最多八人、即时刷新和分数为零及 `near` 是本地规则，原服匹配、刷新和计分待验证。 |
 
 ## Item 66 第三波 B 好友特典码与活动序列号
 
