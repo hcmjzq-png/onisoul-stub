@@ -10,6 +10,9 @@ from app import auth, environment, state
 from app.business import local_turf_campaign as turf
 from app.business.gameplay import GameplayService
 from app.business.local_turf_history import LOGS, REPLAY, REPLAY_ALIAS
+from app.business.local_turf_rankings import BRIEF, DAILY, DAILY_BRIEF, RANKS, TOP
+from app.business.local_turf_results import RESULT_LOG
+from app.business.local_turf_trophies import ACCESS, CATEGORY, CLAIM, PROGRESS
 from app.business.registry import Registry
 from app.business.war_campaigns_events import replay_turf_roster, replay_turf_war
 from app.tables import TableCatalog
@@ -131,7 +134,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             turf.register(other, self.gameplay)
             self.assertNotIn("turfWar/entryWar", other.known())
             self.assertNotIn(turf.WITHDRAW, other.known())
-            self.assertNotIn(turf.TOP_RANKERS, other.known())
+            self.assertNotIn(TOP, other.known())
             self.assertFalse(auth.check(turf.WITHDRAW, self.session)["succeeded"])
             self.assertIsNone(self.campaign.active())
             with self.assertRaisesRegex(ValueError, "仅可在本地"):
@@ -141,14 +144,14 @@ class LocalTurfCampaignTest(unittest.TestCase):
         event = self.campaign.start()
         field = min(event["plan"]["battlefields"].values())
         request = {"battlefield": field, "team": "east"}
-        self.assertFalse(self.call(turf.TOP_RANKERS, request)["succeeded"])
+        self.assertFalse(self.call(TOP, request)["succeeded"])
         self.now = 103
         before = deepcopy(self.records)
         for team in ("east", "west"):
-            self.assertEqual(self.call(turf.TOP_RANKERS, {**request, "team": team})["rankers"], {})
-        self.assertFalse(self.call(turf.TOP_RANKERS, request, session=None)["succeeded"])
-        self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "battlefield": "none"})["succeeded"])
-        self.assertFalse(self.call(turf.TOP_RANKERS, {**request, "team": "none"})["succeeded"])
+            self.assertEqual(self.call(TOP, {**request, "team": team})["rankers"], {})
+        self.assertFalse(self.call(TOP, request, session=None)["succeeded"])
+        self.assertFalse(self.call(TOP, {**request, "battlefield": "none"})["succeeded"])
+        self.assertFalse(self.call(TOP, {**request, "team": "none"})["succeeded"])
         self.assertEqual(self.records, before)
 
     def test_turf_rivals_require_an_opposite_team_in_the_same_selected_field(self):
@@ -213,7 +216,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
                          "dailyDefensePoint", "totalAttackPoint", "totalDefensePoint"), 0))
         self.assertEqual(result["verificationCode"], "")
         self.assertEqual(result["bonus"], {"team": "none", "battlefield": "none", "endTime": -1.0})
-        self.assertEqual(result["turfWarBattlePoint"], {"status": "none"})
+        self.assertEqual(result["turfWarBattlePoint"], {"level": 1, "status": "lock"})
         self.assertEqual((self.players, self.records), before)
 
     def test_execute_turf_battle_spends_once_and_records_a_real_duel(self):
@@ -238,6 +241,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
                         "turf_war_log_max": {"value": 50}, "turf_war_detail_max": {"value": 3}},
             "commonEffect": {},
             "battleCost": {"cost": dict(category=2, index=4, range=[21, -1], gold=3, food=2, wood=1, iron=0)},
+            "turfWarBattle_trophy": {"tier": {"id": "tier", "clearAmount": 5}},
         }
         info = {"battleType": "VS_BATTLE", "rivalId": "other", "itemId": "none", "isBot": False,
                 "isTurfWar": True, "operationId": "operation_00000001", "deckIndex": {"attacker": 0, "defender": 0}}
@@ -245,7 +249,9 @@ class LocalTurfCampaignTest(unittest.TestCase):
         def table(name):
             return tables[name] if name in tables else originals(name)
 
-        with patch.object(self.campaign, "table", side_effect=table), patch.object(self.campaign.history, "table", side_effect=table):
+        with (patch.object(self.campaign, "table", side_effect=table),
+              patch.object(self.campaign.history, "table", side_effect=table),
+              patch.object(self.campaign.trophies, "table", side_effect=table)):
             self.assertEqual(self.call(turf.EXECUTE, {"battleInformation": dict(info, isTurfWar=False)}), {"mode": "previous"})
             before = deepcopy((self.players, self.records))
             result = self.call(turf.EXECUTE, request, session=None)
@@ -271,10 +277,27 @@ class LocalTurfCampaignTest(unittest.TestCase):
             self.assertEqual(feed["information"]["attacker"]["resources"], self.players["local"]["resources"])
             self.assertEqual({key: wallet["amount"] for key, wallet in self.players["local"]["resources"].items()},
                              {"gold": 47, "food": 48, "wood": 49, "iron": 50})
-            self.assertEqual(feed["result"]["points"], {"attacker": 0, "defender": 0})
+            self.assertEqual(feed["result"]["points"], {"attacker": 1, "defender": 0})
             self.assertNotIn("localVsV1", self.players["local"])
             self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"})["record"]["won"], 1)
             self.assertEqual(self.call(turf.SELF_RECORD, {"matchingType": "turfWar"}, {"playerId": "other"})["record"]["lost"], 1)
+            self.assertEqual(self.call(PROGRESS, {"access": ACCESS})[CATEGORY], {"level": 1, "status": "accept"})
+            self.assertFalse(self.call(RESULT_LOG)["succeeded"])
+            situation = self.call(turf.turf_war.API)["situation"]
+            self.assertEqual(situation["battlefields"][field], {"advantage": "east", "eastPoint": 1,
+                             "westPoint": 0, "east": 100.0, "west": 0.0})
+            self.assertEqual(situation["global"]["advantage"], "east")
+            ranking = {"battlefield": field, "team": "east"}
+            row = self.call(TOP, ranking)["rankers"]["0"]
+            self.assertEqual((row["rank"], row["score"], row["avatar"]["baseId"]), (1, 1, "chara_0001"))
+            for api in (RANKS, DAILY):
+                query = {**ranking, "team": "all", "battlefield": "global", "term": "current", "startIndex": 0, "endIndex": 0}
+                result = self.call(api, query)
+                self.assertEqual(result["myRecord"]["rank"], 1)
+                self.assertEqual(result["rankers"]["0"]["playerId"], "local")
+                self.assertEqual(self.call(api, {**query, "term": "last"})["entries"], 0)
+            for api in (BRIEF, DAILY_BRIEF):
+                self.assertEqual(self.call(api, ranking)["brief"], {"score": 1, "rank": 1, "lastRank": -1})
             self.players["outsider"] = {"entity": {"created": True, "playerId": "outsider", "country": "country01"}}
             before = deepcopy((self.players, self.records))
             self.assertEqual(self.call(turf.EXECUTE, request)["log"], feed["log"])
@@ -300,7 +323,61 @@ class LocalTurfCampaignTest(unittest.TestCase):
                     replay = self.call(api, {"type": "turfWar", "battleId": int(bid)}, session)
                     self.assertEqual(replay["process"], feed["process"])
             self.assertFalse(self.call(REPLAY, {"type": "turfWar", "battleId": int(bid)}, {"playerId": "outsider"})["succeeded"])
+            summary = self.call(RESULT_LOG)
+            self.assertEqual(summary["global"]["end"], {"score": 1, "rank": 1, "defenseScore": 0})
+            self.assertEqual(summary["battlefield"]["end"][field], {"score": 1, "rank": 1})
+            self.assertEqual(summary["gainRedSoul"], 0)
+            self.assertFalse(self.call(RESULT_LOG, session={"playerId": "outsider"})["succeeded"])
             self.assertEqual((self.players, self.records), (before[0], after_close))
+
+    def test_one_move_is_persisted_and_uses_no_resources(self):
+        event = self.campaign.start()
+        first, second, third = event["plan"]["battlefields"].values()
+        self.now = 103
+        dst = {"battlefield": second}
+        self.assertFalse(self.call(turf.MOVE, dst)["succeeded"])
+        self.call("turfWar/entryWar")
+        self.call("turfWar/entryBattlefield", {"battlefield": first})
+        before = deepcopy(self.players)
+        self.assertTrue(self.call(turf.turf_war.API)["isMovable"])
+        self.assertFalse(self.call(turf.MOVE, dict(dst, playerId="other"))["succeeded"])
+        self.assertTrue(self.call(turf.MOVE, dst)["succeeded"])
+        self.assertTrue(self.call(turf.MOVE, dst)["succeeded"])
+        self.assertFalse(self.call(turf.MOVE, {"battlefield": third})["succeeded"])
+        situation = self.call(turf.turf_war.API)
+        self.assertEqual(situation["selfBelong"]["battlefield"], second)
+        self.assertFalse(situation["isMovable"])
+        self.assertEqual([row["kind"] for row in self.campaign.active()["journal"]], ["entered", "selected", "moved"])
+        self.assertEqual(self.players, before)
+
+    def test_earned_attack_trophy_retries_do_not_grant_twice(self):
+        event = self.campaign.start()
+        key = (turf.NAMESPACE, event["plan"]["eventId"])
+        self.now = 103
+        player = self.players["local"]
+        player.update(resources={"gold": {"amount": 100}}, actionPoints={})
+        row = {"id": "tier1", "clearAmount": 5, "clearReward": "reward1"}
+
+        def grant(service, player, rule, **kwargs):
+            self.assertEqual(rule, row)
+            player["resources"]["gold"]["amount"] += 7
+            return {"rewards": {"item": 7}}
+
+        with (patch.object(self.campaign.trophies, "table", return_value={"tier1": row}),
+              patch("app.business.local_turf_trophies.grant_trophy", side_effect=grant) as grant_mock):
+            params = {"access": ACCESS, "category": CATEGORY, "operationId": "trophy_operation_01"}
+            self.assertFalse(self.call(CLAIM, params)["succeeded"])
+            win = dict(playerId="local", force="attacker", team="east", at=self.now,
+                       battlefield=event["plan"]["battlefields"]["battlefield03"])
+            self.records[key]["victories"] = {str(i): dict(win) for i in range(5)}
+            self.assertEqual(self.call(PROGRESS, {"access": ACCESS})[CATEGORY]["status"], "complete")
+            first = self.call(CLAIM, params)
+            again = self.call(CLAIM, params)
+            self.assertEqual(first["progress"], {CATEGORY: {"level": 1, "status": "lock"}})
+            self.assertEqual(first["rewards"], again["rewards"])
+            self.assertFalse(self.call(CLAIM, dict(params, operationId="trophy_operation_02"))["succeeded"])
+            self.assertEqual(self.players["local"]["resources"]["gold"]["amount"], 107)
+            self.assertEqual(grant_mock.call_count, 1)
 
     def test_player_can_withdraw_and_restore_their_own_enrollment(self):
         event = self.campaign.start()

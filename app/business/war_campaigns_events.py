@@ -103,6 +103,7 @@ class TurfWarRoster:
     members: dict[str, dict]
     withdrawn: dict[str, dict]
     closed: bool
+    moved: set[str]
 
 
 def replay_turf_roster(event: Any) -> TurfWarRoster:
@@ -124,6 +125,7 @@ def replay_turf_roster(event: Any) -> TurfWarRoster:
         _fail("invalid turfWar journal")
     members: dict[str, dict] = {}
     withdrawn: dict[str, dict] = {}
+    moved: set[str] = set()
     closed = False
     for seq, row in enumerate(event["journal"], 1):
         if (not isinstance(row, dict) or type(row.get("seq")) is not int
@@ -159,6 +161,14 @@ def replay_turf_roster(event: Any) -> TurfWarRoster:
                     or pid not in members or members[pid]["battlefield"] != "none"):
                 _fail("invalid or repeated battlefield selection")
             members[pid]["battlefield"] = field
+        elif kind == "moved":
+            field = row.get("battlefield")
+            if (set(row) != {"seq", "kind", "at", "playerId", "battlefield"}
+                    or field not in plan["battlefields"].values() or pid not in members or pid in moved
+                    or members[pid]["battlefield"] in ("none", field)):
+                _fail("invalid or repeated battlefield movement")
+            members[pid]["battlefield"] = field
+            moved.add(pid)
         elif kind == "withdrawn":
             if set(row) != {"seq", "kind", "at", "playerId"} or pid not in members:
                 _fail("invalid or repeated withdrawal")
@@ -171,7 +181,7 @@ def replay_turf_roster(event: Any) -> TurfWarRoster:
             members[pid] = withdrawn.pop(pid)["member"]
         else:
             _fail("unsupported campaign event kind")
-    return TurfWarRoster(members, withdrawn, closed)
+    return TurfWarRoster(members, withdrawn, closed, moved)
 
 
 def replay_turf_war(event: Any) -> tuple[dict[str, dict], bool]:
