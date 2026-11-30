@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Original,
     [Parameter(Mandatory)][string]$Output,
     [Parameter(Mandatory)][string]$References,
-    [Parameter(Mandatory)][string]$Cecil
+    [Parameter(Mandatory)][string]$Cecil,
+    [switch]$FieldOnly
 )
 $ErrorActionPreference = 'Stop'
 $cecilFile = (Resolve-Path -LiteralPath $Cecil).Path
@@ -14,4 +15,4 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
     $assemblyReferences = @($cecilFile, 'System.Core.dll')
 }
 Add-Type -Path (Join-Path $PSScriptRoot 'patch_turf_war_client.cs') -ReferencedAssemblies $assemblyReferences
-[PatchTurfWarClient]::Run((Resolve-Path -LiteralPath $Original).Path, [IO.Path]::GetFullPath($Output), (Resolve-Path -LiteralPath $References).Path)
+[PatchTurfWarClient]::Run((Resolve-Path -LiteralPath $Original).Path, [IO.Path]::GetFullPath($Output), (Resolve-Path -LiteralPath $References).Path, $FieldOnly.IsPresent)

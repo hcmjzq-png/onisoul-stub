@@ -54,6 +54,16 @@ function text(n) {return String(n.textContent || '') + n.children.map(text).join
   p.receive({entry:0,unit:'kachi',_span:'daily'});
   assert.match(p.nodes.subtitle.textContent,/每日/);
   assert.match(text(p.nodes.rows),/暂无合战记录/);
+  p.receive({entry:0,unit:'kachi',_span:'daily',captionFileName:'img/turfnew_field_west_daily.png'});
+  assert.equal(p.nodes.title.textContent,'天下割据战排行');
+  assert.equal(p.nodes.subtitle.textContent,'西军 · 日榜');
+  assert.match(text(p.nodes.rows),/暂无天下割据战记录/);
+  p.receive({entry:1,unit:'kachi',_span:'noSpan',captionFileName:'img/turfnew_total_both_nospan.png',
+    0:{rank:1,score:5,username:'lord'}});
+  assert.equal(p.nodes.subtitle.textContent,'两军 · 总榜');
+  assert.equal(p.nodes.scoreLabel.textContent,'战场积分');
+  assert.equal(p.nodes.rows.children[0].children[1].textContent,'lord');
+  assert.equal(p.nodes.rows.children[0].children[3].textContent,'5');
   p.receive({entry:1,unit:'percent',countryRanking:1,myrank:{myrank:1,rank:1,score:'75.00'},
     0:{rank:1,score:'75.00',username:'纪伊',myrank:1}});
   assert.equal(p.nodes.title.textContent,'合战国排名');

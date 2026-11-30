@@ -1,4 +1,4 @@
-"""Build the local-test client override for the original turf war selection screen."""
+"""Build the local-test client override for the Turf War map and battlefield."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,7 @@ def main() -> None:
     for key in ("app", "references", "cecil", "out"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--powershell", default="powershell.exe")
+    parser.add_argument("--field-only", action="store_true", help="use an app with the map patch already installed")
     args = parser.parse_args()
     output = offline_output(args.out)
     original = args.app.read_bytes()
@@ -27,9 +28,10 @@ def main() -> None:
         inputs = Path(temporary)
         references_to(inputs, args.references, entries)
         patched = inputs / "patched.dll"
-        subprocess.run([args.powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                        "-File", str(patcher), "-Original", str(inputs / ASSEMBLY), "-Output", str(patched),
-                        "-References", str(inputs), "-Cecil", str(args.cecil.resolve(strict=True))], check=True)
+        command = [args.powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                   "-File", str(patcher), "-Original", str(inputs / ASSEMBLY), "-Output", str(patched),
+                   "-References", str(inputs), "-Cecil", str(args.cecil.resolve(strict=True))]
+        subprocess.run(command + (["-FieldOnly"] if args.field_only else []), check=True)
         payload, data_offset = replace_entry(body, ASSEMBLY, patched.read_bytes())
         candidate = pack_app(original, payload, data_offset)
     proof = compare(original, candidate)

@@ -6,6 +6,8 @@ using Mono.Cecil.Cil;
 
 public static class PatchTurfWarClient
 {
+    private const string FieldScene = "turfWarFieldLocal";
+
     private static MethodDefinition Method(ModuleDefinition module, string type, string name)
     {
         return module.Types.Single(t => t.FullName == type).Methods.Single(m => m.Name == name);
@@ -101,7 +103,74 @@ public static class PatchTurfWarClient
         il.InsertAfter(description, il.Create(OpCodes.Call, concat));
     }
 
-    public static void Run(string original, string output, string references)
+    private static void IsolateField(ModuleDefinition module)
+    {
+        var entry = Method(module, "TurfWarDetailCenter", "onPushDecide");
+        Call(entry, "vsSettingCache", "set_IsDecisiveBattle");
+        Call(entry, "vsSettingCache", "set_DecisiveBattleSituation");
+        SceneLiteral(entry).Operand = FieldScene;
+
+        var finish = Method(module, "BattleSkipBtn", "onFinishBattle");
+        var scene = SceneLiteral(finish);
+        var category = finish.Body.Instructions.First(i => IsCall(i, "BattleCategory", "get_category"));
+        var instance = category.Previous;
+        if (instance.OpCode != OpCodes.Call || ((MethodReference)instance.Operand).Name != "get_Instance")
+            throw new InvalidDataException("Unexpected battle result category lookup");
+        var tenka = module.Types.Single(t => t.Name == "BattleCategory").NestedTypes.Single(t => t.Name == "Category")
+            .Fields.Single(f => f.Name == "Tenkawakeme");
+        var il = finish.Body.GetILProcessor();
+        var ordinary = il.Create(OpCodes.Ldstr, "vsSetting");
+        var store = scene.Next;
+        if (store.OpCode.Code < Code.Stloc_0 || store.OpCode.Code > Code.Stloc_3)
+            throw new InvalidDataException("Unexpected scene result local");
+        // Keep all existing jumps to the start of the scene selection block.
+        scene.OpCode = OpCodes.Call;
+        scene.Operand = instance.Operand;
+        il.InsertBefore(store, il.Create(OpCodes.Callvirt, (MethodReference)category.Operand));
+        il.InsertBefore(store, il.Create(OpCodes.Ldc_I4, (int)tenka.Constant));
+        il.InsertBefore(store, il.Create(OpCodes.Bne_Un, ordinary));
+        il.InsertBefore(store, il.Create(OpCodes.Ldstr, FieldScene));
+        il.InsertBefore(store, il.Create(OpCodes.Br, store));
+        il.InsertBefore(store, ordinary);
+    }
+
+    private static Instruction SceneLiteral(MethodDefinition method)
+    {
+        return method.Body.Instructions.Single(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "vsSetting");
+    }
+
+    private static void ShowFieldName(ModuleDefinition module)
+    {
+        var setup = Method(module, "decisiveBattleSituation", "setup");
+        var asset = Call(setup, "TurfWarBattleFieldCatalogTableAccessor", "getAssetName");
+        var field = asset.Previous;
+        var closure = field.Previous;
+        var start = closure.Previous.Previous.Previous;
+        var end = Call(setup, "AsyncLoadSprite", "load").Next;
+        if (start.OpCode != OpCodes.Call || ((MethodReference)start.Operand).Name != "get_Instance" ||
+            closure.OpCode != OpCodes.Ldloc_S || field.OpCode != OpCodes.Ldfld ||
+            ((FieldReference)field.Operand).Name != "selfFieldName" || end.OpCode != OpCodes.Ldarg_0)
+            throw new InvalidDataException("Unexpected battlefield nameplate loader");
+        // Leave the original localized rule text and prefix the catalog's name.
+        // The archived nameplate images are missing, so omit the failed load.
+        var title = Call(setup, "TurfWarBriefCache", "get_BattleRuleTitle");
+        var description = Call(setup, "TurfWarBriefCache", "get_BattleRuleDesc");
+        if (!IsCall(description.Next, "System.String", "Concat") ||
+            !IsCall(description.Next.Next, "SpriteText", "set_Text"))
+            throw new InvalidDataException("Unexpected battlefield rule text setup");
+        var insert = title.Previous;
+        var il = setup.Body.GetILProcessor();
+        il.InsertBefore(insert, il.Create(OpCodes.Call, (MethodReference)start.Operand));
+        il.InsertBefore(insert, il.Create(closure.OpCode, (VariableDefinition)closure.Operand));
+        il.InsertBefore(insert, il.Create(field.OpCode, (FieldReference)field.Operand));
+        il.InsertBefore(insert, il.Create(OpCodes.Callvirt,
+            Method(module, "TurfWarBattleFieldCatalogTableAccessor", "getName")));
+        il.InsertBefore(insert, il.Create(OpCodes.Ldstr, "\n"));
+        il.InsertAfter(title, il.Create(OpCodes.Call, (MethodReference)description.Next.Operand));
+        OmitRange(setup, start, end);
+    }
+
+    public static void Run(string original, string output, string references, bool fieldOnly)
     {
         if (File.Exists(output)) throw new IOException("Choose a new output");
         using (var resolver = new DefaultAssemblyResolver())
@@ -110,9 +179,14 @@ public static class PatchTurfWarClient
             using (var assembly = AssemblyDefinition.ReadAssembly(original,
                 new ReaderParameters { AssemblyResolver = resolver }))
             {
-                PatchEntry(assembly.MainModule);
-                KeepDefaultLoginScript(assembly.MainModule);
-                ShowTextName(assembly.MainModule);
+                if (!fieldOnly)
+                {
+                    PatchEntry(assembly.MainModule);
+                    KeepDefaultLoginScript(assembly.MainModule);
+                    ShowTextName(assembly.MainModule);
+                }
+                IsolateField(assembly.MainModule);
+                ShowFieldName(assembly.MainModule);
                 assembly.Write(output);
             }
         }
