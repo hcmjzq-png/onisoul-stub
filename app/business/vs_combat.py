@@ -223,9 +223,9 @@ class VsCombat(Combat):
                     effects, status = battle_skill_rule(row, mode=self.mode)
                     if status == "ready":
                         fighter.skills[index] = (dict(row, _effects=effects), level)
-                    elif row.get("_equipment"):
-                        # Original slots can roll skills whose effects are still
-                        # unsupported in this mode. Keep the equipment usable.
+                    elif row.get("_equipment") and status == "unimplemented_reward_base":
+                        # These original rolls modify a reward base VS does not
+                        # produce yet. Keep the skill inert until it exists.
                         fighter.skills[index] = (dict(row, _effects=()), level)
                     elif status != "no_effect":
                         self.unsupported[row["id"]] = status
