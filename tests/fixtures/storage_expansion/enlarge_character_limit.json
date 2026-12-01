@@ -1,0 +1,8 @@
+{
+  "enlarge_character_limit": {
+    "enlarge_0001": {"id": "enlarge_0001", "category": "character", "enlarge": 500, "expiration": 864000, "credit": 108, "enable": true},
+    "enlarge_0002": {"id": "enlarge_0002", "category": "character", "enlarge": 500, "expiration": 2592000, "credit": 268, "enable": true},
+    "enlarge_0003": {"id": "enlarge_0003", "category": "store", "enlarge": 1000, "expiration": 864000, "credit": 70, "enable": false},
+    "enlarge_0004": {"id": "enlarge_0004", "category": "store", "enlarge": 1000, "expiration": 2592000, "credit": 268, "enable": true}
+  }
+}

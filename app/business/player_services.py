@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import math
+import time
 from functools import partial
 from typing import Any
 
@@ -17,6 +18,8 @@ from app.business.read_snapshots import READ_APIS
 from app.tables import TableError
 
 RECOVERY_POTION_IDS = frozenset(f"potion{number:07d}" for number in range(101, 109))
+MAX_EXPANSION_SLOTS = {"character": 500, "store": 1000, "equip": 500}
+MAX_WIRE_INTEGER = 2**53 - 1
 
 
 def integer(value: Any, minimum: int = 0, maximum: int = 2147483647) -> int:
@@ -27,6 +30,34 @@ def integer(value: Any, minimum: int = 0, maximum: int = 2147483647) -> int:
     if not minimum <= value <= maximum:
         raise ValueError("integer parameter out of range")
     return int(value)
+
+
+def expansion_terms(info: Any, kind: str, now: int) -> tuple[int, int]:
+    if not isinstance(info, dict):
+        raise ValueError("invalid saved storage expansion")
+    slots = integer(info.get("extendSlot", 0), maximum=MAX_WIRE_INTEGER)
+    expiry = integer(info.get("extendLimit", 0), maximum=MAX_WIRE_INTEGER)
+    if bool(slots) != bool(expiry):
+        raise ValueError("incomplete saved storage expansion")
+    if expiry < now:
+        return 0, 0
+    return min(slots, MAX_EXPANSION_SLOTS[kind]), expiry
+
+
+def normalize_storage_expansions(player: dict, now: int) -> None:
+    carried = player.get("possessionExpansions")
+    entries = {"store": player.get("characterStore")}
+    if isinstance(carried, dict):
+        entries.update({kind: carried.get(kind) for kind in ("character", "equip")})
+    for kind, info in entries.items():
+        if not isinstance(info, dict) or not {"extendSlot", "extendLimit"} & info.keys():
+            continue
+        try:
+            slots, expiry = expansion_terms(info, kind, now)
+        except ValueError:
+            # Preserve malformed legacy data for repair. It cannot grant slots.
+            continue
+        info.update(extendSlot=slots, extendLimit=expiry)
 
 
 class PlayerServices:
@@ -130,12 +161,26 @@ class PlayerServices:
         row = self.table("defines").get("character_storage_open_interval", {})
         return integer(row.get("value", 0))
 
-    def storage_info(self, player: dict, params: dict) -> dict:
-        stored = player.get("characterStore") or {}
+    def storage_capacity(self, slots: int) -> int:
+        row = self.table("defines").get("default_extend_character_store")
+        if not row or "value" not in row:
+            raise ValueError("no stub response: warehouse capacity table row missing")
+        return integer(row["value"], 1) + slots
+
+    def storage_info(self, player: dict, params: dict, *, now: int | None = None) -> dict:
+        now = int(time.time()) if now is None else now
+        stored = player.get("characterStore", {})
+        if not isinstance(stored, dict):
+            stored = {}
+        try:
+            slots, expiry = expansion_terms(stored, "store", now)
+        except ValueError:
+            slots, expiry = 0, 0
         return {"characterCount": float(len(player.get("storedCharacters") or {})),
                 "nextOpenLimit": float(self.storage_interval(stored)),
-                **{key: float(stored.get(key) or 0) for key in
-                   ("extendSlot", "extendLimit", "lastOpenDate")}}
+                "extendSlot": float(slots), "extendLimit": float(expiry),
+                "lastOpenDate": float(integer(stored.get("lastOpenDate", 0), maximum=MAX_WIRE_INTEGER)),
+                "now": float(now)}
 
     def deck_bonus(self, player: dict, params: dict) -> dict:
         # Per-card "bonus" drives special after-bonus sprites, not ordinary

@@ -1,4 +1,5 @@
 table_file	root_key	accessor_classes	purpose
+enlarge_equip_limit.json	enlarge_equip_limit		original equipment capacity offers used by the compatible storage expansion route
 reward03_questIndex.json	reward03_questIndex	RewardTableAccessor	original story quest/chapter rewards; runtime limited to patrol chapters 1 and 2
 errantry_result_0001.json	errantry_result_0001	ErrantryResultTableAccessor	original ordinary main-map route results; local sampling policy
 errantry_result_0002.json	errantry_result_0002	ErrantryResultTableAccessor	original ordinary main-map route results
