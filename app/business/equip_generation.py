@@ -1,32 +1,14 @@
-"""Generate only NEW equipment, never normalize/re-roll existing inventory.
-
-bundle: equip Min/Max, equipSkill IDs/rarity, EquipStatus skills fields.
-The installed tables have NO equip -> skill link or drop distribution.
-SERVER POLICY (待验证): independent uniform inclusive stats; one uniform legal
-battle skill at G1, further skills at G2/G4/G6, without replacement, rarity
-no greater than equipment rarity. Six native slots are the hard upper bound.
-Only skills executable in their applicable live battle modes enter the pool.
-This is a compatibility pool, not a recovered original random-drop pool.
-"""
+"""Roll equipment stats and its six-slot equipSkillLot mapping."""
 from __future__ import annotations
 
 from secrets import randbelow
 
-from app.business.combat_rules import LIVE_MODES, allows_battle_mode, battle_skill_rule
 from app.business.player_services import integer
-from app.business.player_skill_effects import skill_description
-from app.business.vs_skill_effects import prepare_equipment_condition
 from app.tables import TableError
 
-AWAKEN_GRADES = (1, 2, 4, 6)
 STATS = ("atk", "def", "int")
-
-
-def executable_equipment_skill(definition: dict, messages: dict) -> bool:
-    row = prepare_equipment_condition(dict(definition, _equipment=True,
-                                          _description=skill_description(messages, definition)))
-    modes = [mode for mode in LIVE_MODES if allows_battle_mode(row, mode)]
-    return bool(modes) and all(battle_skill_rule(row, mode=mode)[1] == "ready" for mode in modes)
+SLOTS = tuple(str(index) for index in range(1, 7))
+EMPTY_SKILLS = (None, "", "empty", "none")
 
 
 class EquipGeneration:
@@ -50,47 +32,73 @@ class EquipGeneration:
             result[stat] = lo + self.sample(hi - lo + 1)
         return result
 
+    def load(self, name: str) -> dict:
+        try:
+            return self.service.catalog.load(name)
+        except (TableError, KeyError) as exc:
+            raise ValueError(f"stub has no assets: required table {name}") from exc
+
+    @staticmethod
+    def candidates(lot: dict, slot: str, definitions: dict) -> list[tuple[int, str, int, int]]:
+        choices = []
+        for letter in "abcd":
+            key = slot + letter
+            weight = integer(lot.get("rate" + key, 0), 0, 100)
+            if not weight:
+                continue
+            code = lot.get("id" + key)
+            learning = integer(lot.get("grade" + key), 1, 10)
+            view = integer(lot.get("view" + key), 1, 10)
+            definition = definitions.get(code) if isinstance(code, str) else None
+            if not isinstance(definition, dict) or definition.get("id") != code or view != learning:
+                raise ValueError(f"武具技能槽配置无效，待验证：{lot['id']} 槽 {slot}。")
+            choices.append((weight, code, learning, view))
+        if choices and sum(choice[0] for choice in choices) != 100:
+            raise ValueError(f"武具技能槽权重无效：{lot['id']} 槽 {slot}。")
+        return choices
+
+    def fill_slots(self, card: dict, skills: dict, old_grade: int, new_grade: int) -> None:
+        base = card["baseId"]
+        lots = self.load("equipSkillLot")
+        if base not in lots:
+            return
+        lot = lots[base]
+        if not isinstance(lot, dict) or lot.get("id") != base:
+            raise ValueError(f"武具技能映射无效：{base}。")
+        definitions = self.load("equipSkill")
+        for slot in SLOTS:
+            if skills.get(slot, {}).get("id") not in EMPTY_SKILLS:
+                continue
+            if slot not in skills and len(skills) >= len(SLOTS):
+                continue
+            choices = self.candidates(lot, slot, definitions)
+            # Backfill only unambiguously future slots on older inventory.
+            # An occupied slot belongs to the saved card, even if it was
+            # rolled by the old compatibility pool.
+            if not choices or min(choice[2] for choice in choices) <= old_grade:
+                continue
+            ticket = self.sample(100) if len(choices) > 1 else 0
+            for weight, code, learning, view in choices:
+                if ticket < weight:
+                    skills[slot] = {"id": code, "learning": float(learning), "level": 1.0,
+                                    "exp": 0.0, "visible": new_grade >= view}
+                    break
+                ticket -= weight
+
     def awaken(self, card: dict, source: dict, old_grade: int, new_grade: int) -> dict:
         skills = card.get("skills", {})
-        if (not isinstance(skills, dict) or len(skills) > 6
+        if (not isinstance(skills, dict) or len(skills) > len(SLOTS)
                 or any(not isinstance(row, dict) for row in skills.values())):
             raise ValueError("武具技能存档无效。")
-        crossed = [grade for grade in AWAKEN_GRADES if old_grade < grade <= new_grade]
-        if not crossed:
-            return {}
-        try:
-            rows = self.service.catalog.load("equipSkill")
-            messages = self.service.catalog.load("equipSkillMessage.json")
-        except (TableError, KeyError) as exc:
-            raise ValueError("stub has no assets: required equipSkill tables") from exc
-        rarity = integer(source.get("rarity"), 1)
-        # No undisclosed conditions/class restrictions are guessed.
-        pool = sorted(code for code, row in rows.items()
-                      if row.get("id") == code and row.get("type") == "battle"
-                      and row.get("inheritClass") == ["all"]
-                      and row.get("inheritConditions") == []
-                      and integer(row.get("inheritGrade"), 1, 10) <= new_grade
-                      and integer(row.get("rarity"), 1) <= rarity
-                      and executable_equipment_skill(row, messages))
-        used = {row.get("id") for row in skills.values() if isinstance(row, dict)}
-        candidates = [code for code in pool if code not in used]
+        code = integer(source.get("equipCode"))
+        if code != 60000 and 65536 - code >= 10 and any(
+                skills.get(slot, {}).get("id") in EMPTY_SKILLS for slot in SLOTS):
+            self.fill_slots(card, skills, old_grade, new_grade)
         learned = {}
-        for threshold in crossed:
-            # Respect all legacy layouts and occupied slots, including explicit
-            # local presets at this threshold; never overwrite a historic skill.
-            if any(row.get("learning") == threshold and row.get("id") not in
-                   (None, "", "empty", "none") for row in skills.values()):
-                continue
-            free = next((str(i) for i in range(1, 7) if str(i) not in skills
-                         or skills[str(i)].get("id") in (None, "", "empty", "none")), None)
-            if free is None:
-                continue
-            if not candidates:
-                raise ValueError("武具没有合法的技能候选，未发放或消耗材料。")
-            code = candidates.pop(self.sample(len(candidates)))
-            skills[free] = {"id": code, "learning": float(threshold), "level": 1.0,
-                            "exp": 0.0, "visible": True}
-            learned[free] = dict(skills[free])
+        for slot, skill in skills.items():
+            if skill.get("id") not in EMPTY_SKILLS and old_grade < integer(skill.get("learning"), 1, 10) <= new_grade:
+                skill["visible"] = True
+                learned[slot] = dict(skill)
         card["skills"] = skills
         return learned
 
@@ -98,7 +106,5 @@ class EquipGeneration:
         card = {"baseId": base, "grade": 1, "level": 1, "exp": 0,
                 "combinedPoint": 0, "skills": {}, **self.stats(row),
                 **{stat + "Add": 0 for stat in STATS}}
-        code = integer(row.get("equipCode"))
-        if code != 60000 and 65536 - code >= 10:
-            self.awaken(card, row, 0, 1)
+        self.awaken(card, row, 0, 1)
         return card

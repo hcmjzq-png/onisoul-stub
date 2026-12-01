@@ -17,7 +17,7 @@ from unittest.mock import patch
 from app import state
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
 from app.business.equip_evolution import API as EVO
-from app.business.equip_generation import EquipGeneration, executable_equipment_skill
+from app.business.equip_generation import EquipGeneration
 from app.business.equip_powerup import GROWTH
 from app.business.gameplay import GameplayService
 from app.business.growth_rules import POWER_UP_RANKS, power_up_outcome
@@ -44,6 +44,8 @@ class GrowthCatalog(evolution_fixture.EvolutionCatalog):
         tables = json.loads((Path(__file__).parent / "fixtures/growth_core/tables.json").read_text(encoding="utf8"))
         for name, rows in tables.items():
             self.samples.setdefault(name, {}).update(rows)
+        lot = Path(__file__).parent / "fixtures/growth_core/equip_skill_lot.json"
+        self.samples.update(json.loads(lot.read_text(encoding="utf8")))
         generation = json.loads((Path(__file__).parent / "fixtures/character_skill_generation.json").read_text(encoding="utf8"))
         self.samples["skill"].update(generation["skill"])
         self.samples["skillMessage.json"] = generation["skillMessage.json"]
@@ -138,7 +140,7 @@ class GrowthCoreTests(unittest.TestCase):
                 self.assertEqual(self.call("deck/powerUpEquip", **params), first)
             self.assertEqual(self.saved(), after)
 
-    def test_all_72_original_equipment_rows_roll_inclusive_ranges_and_true_skills(self):
+    def test_all_72_original_equipment_rows_roll_inclusive_ranges(self):
         rows, skill_rows = self.catalog.load("equip"), self.catalog.load("equipSkill")
         self.assertEqual((len(rows), len(skill_rows)), (72, 117))
         malformed = []
@@ -154,13 +156,7 @@ class GrowthCoreTests(unittest.TestCase):
             for stat in ("atk", "def", "int"):
                 self.assertEqual(low[stat], row[stat + "Min"])
                 self.assertEqual(high[stat], row[stat + "Max"])
-            if row["equipCode"] != 60000 and 65536 - row["equipCode"] >= 10:
-                for card in (low, high):
-                    skill = card["skills"]["1"]
-                    self.assertIn(skill["id"], skill_rows)
-                    self.assertEqual(skill["learning"], 1)
-                    self.assertLessEqual(skill_rows[skill["id"]]["rarity"], row["rarity"])
-            else:
+            if base not in self.catalog.load("equipSkillLot"):
                 self.assertEqual(low["skills"], {})
         self.assertEqual(malformed, ["equip_00046_01"])
 
@@ -176,11 +172,84 @@ class GrowthCoreTests(unittest.TestCase):
         self.assertEqual({k: player["equips"][k] for k in old}, old)
         self.assertEqual(set(player["equips"]) - set(old), {"92", "93"})
         self.assertTrue(all(player["equips"][k]["skills"] for k in ("92", "93")))
+        self.save(player)
+        inventory = self.call("common/getEquips")
+        self.assertEqual(inventory, player["equips"])
+        self.assertFalse(inventory["92"]["skills"]["1"]["visible"])
+        self.assertEqual(self.saved()["equips"], player["equips"])
         definition = self.catalog.load("equipSkill")[self.equip()["skills"]["1"]["id"]]
         effects, status = compile_vs_effects(dict(definition, _equipment=True,
             _description=skill_description(self.catalog.load("equipSkillMessage.json"), definition)))
         self.assertEqual(status, "ready")
         self.assertTrue(effects)
+
+    def test_original_lot_resolves_weights_and_per_candidate_grade_without_deduplication(self):
+        base = "equip_00021_01"
+        row = self.catalog.load("equip")[base]
+        lots = self.catalog.load("equipSkillLot")
+        for ticket, suffix, grade in ((0, "01005", 2), (39, "01005", 2),
+                                     (40, "01010", 2), (60, "09011", 2),
+                                     (92, "10008", 5), (99, "10008", 5)):
+            generation = EquipGeneration(self.game, draw=lambda size: min(ticket, size - 1))
+            card = generation.create(base, row)
+            self.assertEqual(card["skills"]["1"], dict(id=f"eskill1_{suffix}_01",
+                                 learning=grade, level=1, exp=0, visible=False))
+            if grade == 5:
+                self.assertEqual(generation.awaken(card, row, 1, 2), {})
+                self.assertFalse(card["skills"]["1"]["visible"])
+                self.assertTrue(generation.awaken(card, row, 4, 5)["1"]["visible"])
+        self.assertEqual(self.equip()["skills"]["1"]["id"], self.equip()["skills"]["2"]["id"])
+        self.assertEqual(self.equip("equip_00024_01")["skills"], {})
+        fixed = self.equip("equip_00052_01")["skills"]
+        self.assertEqual(fixed["1"], dict(id="eskill1_10001_01", learning=1, level=1, exp=0, visible=True))
+        self.assertEqual((fixed["2"]["id"], fixed["2"]["learning"]), ("eskill1_10002_01", 3))
+        lots[EQUIP].update(id6a="eskill1_01003_01", rate6a=100, view6a=6, grade6a=6)
+        self.assertEqual(self.equip()["skills"]["6"]["learning"], 6)
+
+    def test_equip_evolution_backfills_only_future_empty_slots_on_legacy_cards(self):
+        player = self.saved()
+        skill = dict(id="eskill1_01001_01", learning=1, level=2, exp=9, visible=True)
+        player["equips"]["80"]["skills"] = {"1": skill}
+        self.save(player)
+        with patch("app.business.equip_generation.randbelow", return_value=0):
+            body = self.evo()
+        self.assertEqual(body["learningSkills"], {})
+        self.assertEqual(body["equipData"]["skills"]["1"], skill)
+        self.assertEqual(body["equipData"]["skills"]["2"]["learning"], 4)
+        self.assertFalse(body["equipData"]["skills"]["2"]["visible"])
+
+    def test_equipment_evolution_learns_g4_g5_and_g6_at_original_slots(self):
+        original = self.saved()
+        for grade, slot in ((4, "2"), (5, "3"), (6, "4")):
+            with self.subTest(grade=grade):
+                player = deepcopy(original)
+                card = player["equips"]["80"]
+                card.update(grade=grade - 1, level=self.catalog.load("equipGrade")[str(grade - 1)]["levelCap"])
+                for skill in card["skills"].values():
+                    skill["visible"] = skill["learning"] <= card["grade"]
+                self.save(player)
+                with (patch("app.business.equip_evolution.randbelow", return_value=0),
+                      patch("app.business.equip_generation.randbelow", side_effect=AssertionError("reroll"))):
+                    body = self.evo()
+                self.assertEqual(body["grade"], grade)
+                self.assertEqual(body["learningSkills"], {slot: dict(card["skills"][slot], visible=True)})
+                self.assertEqual(self.saved()["equips"]["80"]["skills"], {
+                    key: dict(skill, visible=skill["learning"] <= grade)
+                    for key, skill in card["skills"].items()
+                })
+
+    def test_missing_equip_lot_and_dangling_candidate_fail_before_consumption(self):
+        player = self.saved()
+        player["equips"]["80"]["skills"] = {}
+        self.save(player)
+        self.catalog.missing = "equipSkillLot"
+        result = self.evo()
+        self.assertIs(result["succeeded"], False)
+        self.assertIn("stub has no assets: required table equipSkillLot", result["errorReason"])
+        self.assertEqual(self.saved(), player)
+        self.catalog.missing = None
+        self.catalog.load("equipSkillLot")[EQUIP]["id1a"] = "bad_skill_id"
+        self.reject(EVO, baseId=80, materialId=90, itemId="empty")
 
     def test_equipment_evolution_native_callback_success_and_anchor_reset(self):
         before = self.saved(); player = deepcopy(before)
@@ -193,7 +262,10 @@ class GrowthCoreTests(unittest.TestCase):
         self.assertEqual((body["grade"], body["equipData"]["level"], body["equipData"]["exp"]), (2, 1, 0))
         self.assertEqual(body["images"], "equip_00001_02")
         self.assertEqual(body["equipData"]["atk"], before["equips"]["80"]["atk"])
-        self.assertTrue(body["learningSkills"])
+        learned = body["learningSkills"]
+        self.assertEqual(learned, {"1": dict(before["equips"]["80"]["skills"]["1"], visible=True)})
+        self.assertFalse(body["equipData"]["skills"]["2"]["visible"])
+        self.assertEqual(self.call("common/getEquips")["80"], body["equipData"])
         self.assertEqual(body["equipData"], self.saved()["equips"]["80"])
         self.assertEqual(self.saved()[GROWTH], {"91": {"keep": True}})
         self.assertEqual(self.saved()[EQUIP_HIGH_WATER], 91)
@@ -397,6 +469,8 @@ class GrowthCoreTests(unittest.TestCase):
         before = deepcopy(player)
         skill_id = gear["skills"]["1"]["id"]
         for formation, mode in ((VsFormation, 1), (StoryFormation, 4), (RaidBattles, 7), (GiganticRaids, 9)):
+            self.assertEqual(formation(game).formation(player)[0][0].skills, [])
+            gear["grade"] = 2
             fighters, replay = formation(game).formation(player)
             self.assertEqual(fighters[0].stats["atk"], 100 + gear["atk"])
             self.assertEqual(replay["1st"]["atk"], fighters[0].stats["atk"])
@@ -410,6 +484,7 @@ class GrowthCoreTests(unittest.TestCase):
             engine.phase("round", fighters, [defender])
             self.assertGreater(fighters[0].stats["atk"], 100 + gear["atk"])
             self.assertIn(skill_id, [e["value"]["id"] for e in engine.process.values() if e["event"] == "execSkill"])
+            gear["grade"] = 1
         self.assertEqual(player, before)
 
     def test_missing_skill_and_invalid_stat_tables_rollback_whole_reward(self):
@@ -428,19 +503,30 @@ class GrowthCoreTests(unittest.TestCase):
         player = self.saved(); player["items"]["item07_0060005"] = 0; self.save(player)
         self.reject("deck/inheritCharacterSkill", **params, operationId="a" * 32)
 
-    def test_unsupported_equipment_skills_never_enter_new_drop_pool(self):
-        rows = self.catalog.load("equipSkill")
-        messages = self.catalog.load("equipSkillMessage.json")
-        supported = {code for code, row in rows.items() if executable_equipment_skill(row, messages)}
-        self.assertEqual(len(supported), 76)
-        for code in ("eskill1_09003_01", "eskill1_09004_01", "eskill1_09026_01", "eskill1_09027_01"):
-            self.assertNotIn(code, supported)
-        # Generate every candidate by forcing its ticket in a rarity-3 row.
-        row = dict(self.catalog.load("equip")[EQUIP], rarity=3)
-        for index in range(len(supported)):
-            draw = iter((0, 0, 0, index))
-            card = EquipGeneration(self.game, draw=lambda size: next(draw)).create(EQUIP, row)
-            self.assertIn(card["skills"]["1"]["id"], supported)
+    def test_unimplemented_original_reward_effect_keeps_item_and_stays_dormant_in_vs(self):
+        from app.business.combat_rules import Fighter
+        from app.business.vs_combat import VsCombat, VsFormation
+
+        tables = combat_fixture.fixture_tables()
+        tables["equip"] = self.catalog.load("equip")
+        tables["equipSkill"] = self.catalog.load("equipSkill")
+        tables["equipSkillMessage"] = self.catalog.load("equipSkillMessage.json")
+        game = SimpleNamespace(catalog=SimpleNamespace(load=lambda n: tables[n.removesuffix(".json")]))
+        gear = EquipGeneration(self.game, draw=lambda size: size - 1).create(EQUIP, tables["equip"][EQUIP])
+        player = combat_fixture.player(count=1)
+        player["characters"]["1"]["skills"] = {}
+        gear.update(grade=5)
+        player["equips"]["9"] = gear
+        player["decks"]["attack"]["0"]["equip"] = {"0": "9"}
+        fighters, _ = VsFormation(game).formation(player)
+        code = gear["skills"]["3"]["id"]
+        self.assertEqual(code, "eskill1_09003_01")
+        self.assertIn(code, [row["id"] for row, _ in fighters[0].skills])
+        defender = Fighter("defender", "1st", {"atk": 1, "def": 1, "int": 1}, "evil")
+        engine = VsCombat(fighters, [defender], random.Random(1), tables["defines"],
+                          {"attacker": "human", "defender": "evil"})
+        engine.phase("round", fighters, [defender])
+        self.assertNotIn(code, [e["value"]["id"] for e in engine.process.values() if e["event"] == "execSkill"])
 
     def test_zero_coins_donor_conversion_then_native_slot_refresh_full_flow(self):
         self.grade(2)

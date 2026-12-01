@@ -28,6 +28,8 @@ class LocalEquipDebugTest(unittest.TestCase):
                   "item16": {"item16_0000001": {"category": "equip", "enable": True, "parameterId": self.base}},
                   "equipGrade": {"1": {"levelCap": 2}, "2": {"levelCap": 3}},
                   "equipLevel": {"1_1": {"exp": 0}, "1_2": {"exp": 31}},
+                  "equipSkillLot": {self.base: {"id": self.base, "id1a": self.skill,
+                                               "rate1a": 100, "view1a": 1, "grade1a": 1}},
                   "equipSkill": {self.skill: {"id": self.skill, "type": "battle", "rarity": 1,
                                              "inheritGrade": 1, "inheritClass": ["all"],
                                              "inheritConditions": [], "desc": "desc"}},

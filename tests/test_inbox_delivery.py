@@ -22,6 +22,7 @@ class InboxDeliveryTests(unittest.TestCase):
         base=next(iter(self.h.service.catalog.load("character")))
         self.tables={"equip":{"equip":{"equipCode":401,"rarity":1,
                      "atkMin":1,"atkMax":1,"defMin":2,"defMax":2,"intMin":3,"intMax":3}},
+                     "equipSkillLot":{},
                      "equipSkill":{"eskill1_01001_01":{"id":"eskill1_01001_01","type":"battle",
                          "rarity":1,"inheritGrade":1,"inheritClass":["all"],"inheritConditions":[],"desc":"desc"}},
                      "equipSkillMessage.json":{"desc":{"tw":"自身的攻击上升10%。"}},

@@ -13,9 +13,7 @@ from typing import Any
 from app.business.combat_rules import Combat, Fighter, POSITIONS, STATS
 from app.business.decks import character_id
 from app.business.player_services import integer
-from app.business.player_skill_effects import skill_description
 from app.business.quest_battle_formation import MAX_DURABLE_STAT, QuestBattleFormation
-from app.business.vs_skill_effects import prepare_equipment_condition
 
 
 class StoryFormation(QuestBattleFormation):
@@ -44,17 +42,7 @@ class StoryFormation(QuestBattleFormation):
             definition = self.definition("equip", owned["baseId"])
             if fighter.grade < integer(definition.get("equipGrade"), 1, 10):
                 continue
-            grade = integer(owned["grade"], 1, 10)
-            for stat in STATS.values():
-                fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
-            for _, skill in sorted(owned.get("skills", {}).items(), key=lambda item: int(item[0])):
-                if skill.get("id") in (None, "", "none", "empty") or skill.get("learning", 0) > grade:
-                    continue
-                row = self.definition("equipSkill", skill["id"])
-                if row.get("type") == "battle":
-                    row = prepare_equipment_condition(dict(row, _equipment=True,
-                        _description=skill_description(self.table("equipSkillMessage.json"), row)))
-                    fighter.skills.append((row, integer(skill["level"], 1)))
+            self.attach_equipment(fighter, owned)
             card.update(fighter.stats)
         if any(value != "empty" and slot not in occupied for slot, value in deck.get("equip", {}).items()):
             raise ValueError("story equipment requires a character in the same slot")

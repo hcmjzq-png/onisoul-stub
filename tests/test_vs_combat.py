@@ -103,12 +103,15 @@ class VsCombatTests(TestCase):
                 with self.assertRaisesRegex(ValueError,"unsupported_effect"):
                     battle(a,d)
 
-    def test_unknown_equipment_condition_is_rejected_instead_of_becoming_unconditional(self):
+    def test_unknown_equipment_condition_stays_dormant(self):
         a, d = fighter("attacker"), fighter("defender")
         a.skills = [(skill("※尚未支持的条件时发动。\n自身的攻击上升10%。",
                            id="eskill_unknown", _equipment=True), 1)]
-        with self.assertRaisesRegex(ValueError, "unsupported_equipment_condition"):
-            battle(a, d)
+        combat = battle(a, d)
+        before = dict(a.stats)
+        combat.phase("round", [a], [d])
+        self.assertEqual(a.stats, before)
+        self.assertEqual(combat.skill_count, 0)
 
     def test_faction_bonus_uses_each_players_attribute_and_attack_defense_role(self):
         a, d = fighter("attacker"), fighter("defender")
