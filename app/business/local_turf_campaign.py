@@ -1,24 +1,39 @@
 """The local PC enrollment campaign and its normal client projections."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
+from copy import deepcopy
 from functools import partial
 import json
+from random import Random
+from secrets import randbits
 from time import time
 from uuid import uuid4
 
 from app import db, environment, state
 from app.business import response_shapes, turf_war
-from app.business.player_services import PlayerServices
-from app.business.war_campaigns_commands import restore_turf_enrollment, withdraw_turf_war
+from app.business.local_turf_history import BATTLE_RECEIPTS, LocalTurfHistory
+from app.business.local_turf_rankings import LocalTurfRankings, record_points, team_situation
+from app.business.local_turf_results import RESULT_LOG, LocalTurfResults
+from app.business.local_turf_trophies import LocalTurfTrophies
+from app.business.player_services import integer
+from app.business.placeholders import make_handler
+from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,
+                                    defense_deck_preview, duel_operation)
+from app.business.war_campaigns_commands import move_turf_war, player_country, restore_turf_enrollment, withdraw_turf_war
 from app.business.war_campaigns_events import declare_turf_war, replay_turf_roster, turf_war_phase
 from app.business.war_campaigns_services import WarEnrollmentServices
 from app.business.war_campaigns_views import turf_enrollment
 
 STATUS = "common/getEventStatuses"
 WITHDRAW = "debug/withdrawTurfWar"
+RIVALS = "battle/getRivals2"
+SELF_RECORD = "battle/getSelfRecord"
+EXECUTE = "battle/executeBattle"
+MOVE = "turfWar/moveBattlefield"
 NAMESPACE = "local_turf_campaign_v1"
 ACTIVE = (NAMESPACE, "active")
+BATTLE_SEQUENCE = (NAMESPACE, "battleSequence")
 WINDOW_SECONDS = 30 * 60
 
 
@@ -32,19 +47,40 @@ def read_record(cursor, key: tuple[str, str]) -> dict:
     return json.loads(row["state_json"]) if row and row["state_json"] else {}
 
 
-class LocalTurfCampaign(PlayerServices):
+class LocalTurfCampaign(VsFormation):
     def __init__(self, gameplay, *, clock=time) -> None:
         super().__init__(gameplay)
         self.clock = clock
+        self.history = LocalTurfHistory(gameplay)
+        self.trophies = LocalTurfTrophies(self, ACTIVE)
 
-    def active(self) -> dict | None:
+    def active_record(self) -> dict | None:
         if not enabled():
             return None
         with db.connection() as con, con.cursor() as cursor:
             current = read_record(cursor, ACTIVE).get("eventId")
             if not current:
                 return None
-            return self.event(read_record(cursor, (NAMESPACE, current)), current)
+            record = read_record(cursor, (NAMESPACE, current))
+            self.event(record, current)
+            return record
+
+    def active(self) -> dict | None:
+        record = self.active_record()
+        return record["event"] if record else None
+
+    def last_closed_record(self) -> tuple[dict, float] | None:
+        with db.connection() as con, con.cursor() as cursor:
+            pointer = read_record(cursor, ACTIVE)
+            closed_at = pointer.get("closesAt")
+            event_id = pointer.get("eventId")
+            if not event_id or self.clock() < closed_at:
+                event_id, closed_at = pointer.get("previousEventId"), pointer.get("previousClosedAt")
+            if not event_id:
+                return None
+            record = read_record(cursor, (NAMESPACE, event_id))
+            self.event(record, event_id)
+            return record, closed_at
 
     @staticmethod
     def event(record: dict, event_id: str) -> dict:
@@ -78,7 +114,10 @@ class LocalTurfCampaign(PlayerServices):
                 countries=countries, battlefields=battlefields, catalogue=catalogue,
             )
             unit.records[key] = {"event": event, "_revision": 0}
-            unit.records[ACTIVE] = {"eventId": event_id, "closesAt": event["plan"]["closesAt"],
+            previous_id = pointer.get("eventId") or pointer.get("previousEventId")
+            previous_close = pointer.get("closesAt") if pointer.get("eventId") else pointer.get("previousClosedAt")
+            unit.records[ACTIVE] = {"eventId": event_id, "opensAt": opens, "closesAt": event["plan"]["closesAt"],
+                                    "previousEventId": previous_id, "previousClosedAt": previous_close,
                                     "_revision": pointer.get("_revision", 0)}
         return event
 
@@ -89,7 +128,11 @@ class LocalTurfCampaign(PlayerServices):
             pointer = unit.records[ACTIVE] or {}
             if pointer.get("eventId") != event_id:
                 raise ValueError("合战场次已切换，请刷新当前状态。")
-            unit.records[ACTIVE] = {"eventId": None, "_revision": pointer["_revision"]}
+            now = self.clock()
+            opened = now >= pointer.get("opensAt", pointer["closesAt"] - WINDOW_SECONDS)
+            unit.records[ACTIVE] = {"eventId": None, "_revision": pointer["_revision"],
+                                    "previousEventId": event_id if opened else pointer.get("previousEventId"),
+                                    "previousClosedAt": min(now, pointer["closesAt"]) if opened else pointer.get("previousClosedAt")}
 
     @contextmanager
     def atomic_event(self, event_id: str, player_id: str):
@@ -122,17 +165,25 @@ class LocalTurfCampaign(PlayerServices):
 
     def situation(self, params, session) -> dict:
         player_id = self.service._player_id(session)
-        event = self.active() if player_id else None
+        record = self.active_record() if player_id else None
+        event = record["event"] if record else None
         now = self.clock()
         if not event or turf_war_phase(event, now) != "open":
             return turf_war.handler(params, session)
-        fields = event["plan"]["battlefields"]
+        plan = event["plan"]
+        fields = plan["battlefields"]
         payload = turf_war.body()
-        neutral = payload["situation"]["battlefields"].pop(turf_war.NONE)
-        payload["situation"]["battlefields"] = {field: neutral.copy() for field in fields.values()}
+        # The map has its own clock consumer on getWarSituation, separate from
+        # the main-city icon's getEventStatuses countdown.
+        payload.update(openWarTime=plan["opensAt"], endWarTime=plan["closesAt"],
+                       updateTime=plan["closesAt"])
+        payload["bonus"]["endTime"] = -1.0  # The native map hides a negative/no rescue window.
+        payload["situation"] = team_situation(record, fields.values())
         active_rows = self.table("turf_war_battlefield")
         payload["battleRules"] = {field: active_rows[slot]["day0"] for slot, field in fields.items()}
         enrollment = turf_enrollment(event, player_id, now)
+        enrollment["isMovable"] = (enrollment["selfBelong"]["battlefield"] != turf_war.NONE
+                                  and player_id not in replay_turf_roster(event).moved)
         payload.update(enrollment["selfBelong"], **enrollment)
         return response_shapes.success(turf_war.API, payload)
 
@@ -145,6 +196,232 @@ class LocalTurfCampaign(PlayerServices):
         service = WarEnrollmentServices(self.service, event_id=event["plan"]["eventId"],
                                         atomic=self.atomic_event, clock=self.clock)
         return service.enroll(api, params, session)
+
+    def move(self, params, session) -> dict:
+        player_id = self.service._player_id(session)
+        if not player_id:
+            return self.service._failure(MOVE, "authentication required")
+        try:
+            field = params.get("battlefield")
+            if set(params) - {"token", "battlefield"} or not isinstance(field, str):
+                raise ValueError("无效的转场参数。")
+            event = self.active()
+            if not event:
+                raise ValueError("当前没有开放的本地合战。")
+            with self.atomic_event(event["plan"]["eventId"], player_id) as draft:
+                move_turf_war(draft["event"], draft["player"], player_id, field, now=self.clock())
+        except (ValueError, state.StateConflictError) as exc:
+            return self.service._failure(MOVE, str(exc), fatal=True)
+        return response_shapes.success(MOVE)
+
+    @staticmethod
+    def rival_ids(members: dict, player_id: str) -> tuple[str, ...]:
+        own = members.get(player_id)
+        if not own or own["battlefield"] == turf_war.NONE:
+            return ()
+        return tuple(sorted(pid for pid, member in members.items()
+                            if member["battlefield"] == own["battlefield"] and member["team"] != own["team"]))
+
+    @staticmethod
+    def rival_preview(player: dict, pid: str, country: str, daily_points: int) -> dict | None:
+        try:
+            if player_country(player, pid) != country:
+                return None
+            entity, deck = player["entity"], defense_deck_preview(player)
+            if not any(card["baseId"] != "empty" for card in deck.values()):
+                return None
+            return {
+                "username": entity["username"], "country": country, "level": entity["level"],
+                "countryRank": player.get("countryRankId") or "none", "deck": deck,
+                "record": {"dailyPoint": daily_points},
+                "gainPoint": {"base": 1, "countryRankBonus": 0, "hierarchy": "near"},
+            }
+        except (KeyError, TypeError, ValueError):
+            # A reset role or an outdated defense reference is not a rival.
+            return None
+
+    def rivals(self, previous, params, session) -> dict:
+        if params.get("matchingType") != "turfWar":
+            return previous(params, session)
+        player_id = self.service._player_id(session)
+        if not player_id:
+            return self.service._failure(RIVALS, "authentication required")
+        # An expired or unselected cached PC screen can still ask for rivals.
+        # An empty list is safe for its unguarded Hashtable callback.
+        result = {"rivals": {}, "updateTime": int(self.clock())}
+        try:
+            event = self.active()
+            if event:
+                result["rivals"] = self.campaign_rivals(event, player_id)
+        except ValueError as exc:
+            return self.service._failure(RIVALS, str(exc), payload=result)
+        return response_shapes.success(RIVALS, result)
+
+    def campaign_rivals(self, event: dict, player_id: str) -> dict:
+        event_id = event["plan"]["eventId"]
+        key = (NAMESPACE, event_id)
+        for _ in range(2):
+            hinted = replay_turf_roster(event)
+            selected = self.rival_ids(hinted.members, player_id)
+            with state.snapshot(player_ids=(player_id, *selected), shared_keys=(ACTIVE, key)) as unit:
+                if (unit.records[ACTIVE] or {}).get("eventId") != event_id:
+                    break
+                event = self.event(unit.records[key], event_id)
+                roster = replay_turf_roster(event)
+                now = self.clock()
+                if turf_war_phase(event, now, roster=roster) != "open":
+                    break
+                member = roster.members.get(player_id)
+                if not member or member["battlefield"] == turf_war.NONE:
+                    break
+                if selected != self.rival_ids(roster.members, player_id):
+                    # Roster changed between discovery and the consistent read.
+                    continue
+                if player_country(unit.players[player_id], player_id) != member["country"]:
+                    break
+                rivals = {}
+                for pid in selected:
+                    points = record_points(unit.records[key], pid, now)
+                    preview = self.rival_preview(unit.players[pid], pid, roster.members[pid]["country"],
+                                                 points["dailyAttackPoint"] + points["dailyDefensePoint"])
+                    if preview is None:
+                        continue
+                    rivals[pid] = preview
+                    if len(rivals) == 8:
+                        break
+                return rivals
+        return {}
+
+    def self_record(self, previous, params, session) -> dict:
+        if params.get("matchingType") != "turfWar":
+            return previous(params, session)
+        player_id = self.service._player_id(session)
+        if not player_id:
+            return self.service._failure(SELF_RECORD, "authentication required")
+        record, stats = {}, {}
+        try:
+            event = self.active()
+            event_id = event["plan"]["eventId"] if event else None
+            key = (NAMESPACE, event_id) if event_id else None
+            with state.snapshot(player_ids=(player_id,), shared_keys=(ACTIVE, key) if key else ()) as unit:
+                player = unit.players[player_id]
+                player_country(player, player_id)
+                load_rows = partial(self.table, "battleCost")
+                costs = {key: battle_deck_costs(player, int(key), load_rows, category=2)
+                         for key in player["decks"]["attack"]}
+                now = self.clock()
+                if key and (unit.records[ACTIVE] or {}).get("eventId") == event_id:
+                    current = unit.records[key]
+                    if turf_war_phase(self.event(current, event_id), now) == "open":
+                        record = current
+                        stats = current.get("battleRecords", {}).get(player_id, {})
+                trophies = self.trophies.progress(record, player, now)
+        except (KeyError, ValueError) as exc:
+            return self.service._failure(SELF_RECORD, str(exc))
+        won, lost = stats.get("won", 0), stats.get("lost", 0)
+        return response_shapes.success(SELF_RECORD, {
+            "costs": costs, "verificationCode": "",
+            "record": {"won": won, "lost": lost, "average": won * 100 // (won + lost) if won + lost else 0,
+                       **record_points(record, player_id, now)},
+            "bonus": {"team": turf_war.NONE, "battlefield": turf_war.NONE, "endTime": -1.0},
+            **trophies,
+        })
+
+    def execute(self, previous, params, session) -> dict:
+        info = params.get("battleInformation")
+        if not isinstance(info, dict) or info.get("battleType") != "VS_BATTLE" or info.get("isTurfWar") is not True:
+            return previous(params, session)
+        actor = self.service._player_id(session)
+        if not actor:
+            return self.service._failure(EXECUTE, "authentication required")
+        try:
+            operation = duel_operation(info)
+            rival = info.get("rivalId")
+            if (not isinstance(rival, str) or not rival or len(rival) > 128 or rival == actor
+                    or info.get("isBot") is not False or info.get("itemId") != "none"):
+                raise ValueError("本地天下割据战只支持同场真人对战，秘宝尚未接入。")
+            decks = info.get("deckIndex")
+            if not isinstance(decks, dict) or set(decks) != {"attacker", "defender"} or integer(decks["defender"]) != 0:
+                raise ValueError("invalid turfWar deckIndex")
+            index = integer(decks["attacker"])
+            feed = self.settle_battle(actor, rival, index, operation)
+        except (KeyError, TypeError, ValueError, state.StateConflictError) as exc:
+            # The native full/skip callbacks assume a battle feed and may debit
+            # the HUD before parsing it. Use the existing native error gate.
+            return self.service._failure(EXECUTE, str(exc), fatal=True)
+        return response_shapes.success(EXECUTE, feed)
+
+    def settle_battle(self, actor: str, rival: str, index: int, operation: str) -> dict:
+        ids = tuple(sorted((actor, rival)))
+        signature = [rival, index]
+        with ExitStack() as locks:
+            for pid in ids:
+                locks.enter_context(self.service._lock_for(pid))
+            active = self.active()
+            event_id = active["plan"]["eventId"] if active else None
+            key = (NAMESPACE, event_id) if event_id else None
+            keys = (ACTIVE, key, BATTLE_SEQUENCE) if key else ()
+            with state.atomic(player_ids=ids, shared_keys=keys) as unit:
+                player, other = unit.players[actor], unit.players[rival]
+                prior = player.get(BATTLE_RECEIPTS, {}).get(operation)
+                if prior:
+                    if prior["request"] != signature:
+                        raise ValueError("operationId was reused for a different turfWar battle")
+                    return prior["feed"]
+                if not key or (unit.records[ACTIVE] or {}).get("eventId") != event_id:
+                    raise ValueError("本地合战场次已结束或切换。")
+                record = unit.records[key]
+                now = self.clock()
+                field = self.require_battlefield(self.event(record, event_id), player, other, actor, rival, now)
+                costs = battle_deck_costs(player, index, partial(self.table, "battleCost"), category=2)
+                check_duel_resources(player, costs)
+                feed = self.resolve_duel(player, other, index, Random(randbits(128)), now)
+                consume_duel_resources(player, other, costs, feed)
+                sequence = unit.records[BATTLE_SEQUENCE] or {"nextId": 1}
+                battle_id = str(integer(sequence["nextId"], 1, 2147483646))
+                sequence["nextId"] += 1
+                unit.records[BATTLE_SEQUENCE] = sequence
+                feed["log"]["battleId"] = battle_id
+                stats = record.setdefault("battleRecords", {})
+                winning_side = feed["log"]["winner"]
+                winner = actor if winning_side == "attacker" else rival
+                feed["result"]["points"] = {side: int(side == winning_side) for side in ("attacker", "defender")}
+                army = feed["information"][winning_side]
+                leader = army["characters"][army["leaderPosition"]]
+                record.setdefault("victories", {})[battle_id] = {
+                    "playerId": winner, "username": army["name"], "country": army["country"], "at": now,
+                    "team": record["event"]["plan"]["countryTeams"][army["country"]], "battlefield": field,
+                    "force": winning_side, "avatar": {name: leader[name] for name in ("baseId", "grade")},
+                }
+                for pid in ids:
+                    row = stats.setdefault(pid, {"won": 0, "lost": 0, "consecutiveWin": 0})
+                    row["won" if pid == winner else "lost"] += 1
+                    row["consecutiveWin"] = row["consecutiveWin"] + 1 if pid == winner else 0
+                for name, key_name in (("totalWin", "won"), ("consecutiveWin", "consecutiveWin")):
+                    feed["result"]["record"][name] = {"value": stats[actor][key_name], "update": winner == actor}
+                receipt = {
+                    "request": signature, "eventId": event_id, "battlefield": field, "feed": deepcopy(feed),
+                }
+                player.setdefault(BATTLE_RECEIPTS, {})[operation] = receipt
+                self.history.remember_defense(other, operation, receipt)
+            for pid in ids:
+                self.service._reads.invalidate(pid)
+        return feed
+
+    def require_battlefield(self, event: dict, player: dict, other: dict, actor: str, rival: str, now: float) -> str:
+        roster = replay_turf_roster(event)
+        if turf_war_phase(event, now, roster=roster) != "open":
+            raise ValueError("当前没有开放的本地合战。")
+        if rival not in self.rival_ids(roster.members, actor):
+            raise ValueError("对手须为同一战场的敌方角色。")
+        for pid, row in ((actor, player), (rival, other)):
+            if player_country(row, pid) != roster.members[pid]["country"]:
+                raise ValueError("角色所属国已改变，请刷新合战状态。")
+        field = roster.members[actor]["battlefield"]
+        slot = next(slot for slot, value in event["plan"]["battlefields"].items() if value == field)
+        if self.definition("turf_war_battlefield", slot)["day0"] != "none":
+            raise ValueError("本地天下割据战暂只支持无特殊规则的战场。")
+        return field
 
     def withdraw(self, params, session) -> dict:
         player_id = self.service._player_id(session)
@@ -176,8 +453,19 @@ def register(registry, gameplay) -> None:
     if not enabled():
         return
     campaign = LocalTurfCampaign(gameplay)
+    campaign.history.register(registry)
+    campaign.trophies.register(registry)
+    LocalTurfRankings(campaign).register(registry)
+    registry.register(RESULT_LOG, LocalTurfResults(campaign).read)
     registry.register(STATUS, partial(campaign.statuses, registry._handlers[STATUS]))
     registry.register(turf_war.API, campaign.situation)
     registry.register(WITHDRAW, campaign.withdraw)
+    registry.register(MOVE, campaign.move)
+    previous = registry._handlers.get(RIVALS) or make_handler(RIVALS)
+    registry.register(RIVALS, partial(campaign.rivals, previous))
+    previous = registry._handlers.get(SELF_RECORD) or make_handler(SELF_RECORD)
+    registry.register(SELF_RECORD, partial(campaign.self_record, previous))
+    previous = registry._handlers.get(EXECUTE) or make_handler(EXECUTE)
+    registry.register(EXECUTE, partial(campaign.execute, previous))
     for api in WarEnrollmentServices.APIS:
         registry.register(api, partial(campaign.enroll, api))

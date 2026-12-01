@@ -72,6 +72,20 @@ def enroll_turf_war(event: dict, player: dict, player_id: str, *, now: float,
     return {}
 
 
+def move_turf_war(event: dict, player: dict, player_id: str, battlefield: str, *, now: float) -> None:
+    roster = replay_turf_roster(event)
+    if turf_war_phase(event, now, roster=roster) != "open":
+        raise ValueError("当前没有开放的本地合战。")
+    member = roster.members.get(player_id)
+    if (not member or member["battlefield"] == "none" or player_country(player, player_id) != member["country"]
+            or battlefield not in event["plan"]["battlefields"].values()):
+        raise ValueError("当前角色或目标战场无法转场。")
+    if member["battlefield"] != battlefield:
+        if player_id in roster.moved:
+            raise ValueError("当前角色已使用本场转场机会。")
+        append_turf_event(event, "moved", now, playerId=player_id, battlefield=battlefield)
+
+
 def withdraw_turf_war(event: dict, player: dict, player_id: str, *, now: float) -> None:
     roster = replay_turf_roster(event)
     if turf_war_phase(event, now, roster=roster) != "open":
