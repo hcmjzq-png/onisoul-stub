@@ -82,7 +82,7 @@ class LocalPlayerTools:
         if action in {"classicOpen", "classicClose"}:
             opened = action == "classicOpen"
             self.paid.set_classic(pid, opened=opened)
-            return ("已开启天下布武‧壹。回游戏主城按 F9，即可用测试小判单抽。" if opened
+            return ("已开启天下布武‧壹。回城下町点「特典 → 购买武将」，可用测试小判单抽或十连。F9 仍可单抽。" if opened
                     else "经典卡包已关闭，已抽到的武将和扣费保留。")
         if action == "raidOpen":
             self.raid.prepare(pid)

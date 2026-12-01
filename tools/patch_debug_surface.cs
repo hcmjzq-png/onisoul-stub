@@ -143,13 +143,19 @@ public static class PatchDebugSurface
         return Fingerprint(method, true);
     }
 
+    private static string CalledName(Instruction instruction)
+    {
+        var called = instruction.Operand as MethodReference;
+        return called == null ? null : called.Name;
+    }
+
     private static string Fingerprint(MethodDefinition method, bool stripOwnershipWrappers)
     {
         if (!method.HasBody) return "no body";
         var body = method.Body;
         var rows = body.Instructions.ToList();
         if (stripOwnershipWrappers && method.DeclaringType.Name == "BattleFullTestScene" && method.Name == "load" && rows.Count > 5
-            && (rows[2].Operand as MethodReference)?.Name == "NativeEnabled") rows.RemoveRange(0, 5);
+            && CalledName(rows[2]) == "NativeEnabled") rows.RemoveRange(0, 5);
         if (stripOwnershipWrappers && NativeWindows.Contains(method.DeclaringType.Name))
         {
             // Only the two-instruction local ownership wrapper is intentional.
@@ -200,9 +206,9 @@ public static class PatchDebugSurface
     private static void HookCastlePerk(MethodDefinition button)
     {
         var rows = button.Body.Instructions;
-        var state = rows.Single(i => (i.Operand as MethodReference)?.Name == "ChangeState");
+        var state = rows.Single(i => CalledName(i) == "ChangeState");
         var native = state.Previous.Previous;
-        var swipe = rows.Single(i => (i.Operand as MethodReference)?.Name == "get_IsSwipe").Next;
+        var swipe = rows.Single(i => CalledName(i) == "get_IsSwipe").Next;
         var open = types["OniPaidPackCompat"].Methods.Single(m => m.Name == "TryOpenCastlePerk");
         if (button.ReturnType.MetadataType != MetadataType.Void || button.Parameters.Count != 0
             || native.OpCode != OpCodes.Ldarg_0 || swipe.OpCode != OpCodes.Brfalse || swipe.Next.OpCode != OpCodes.Ret)
@@ -210,9 +216,10 @@ public static class PatchDebugSurface
         if (swipe.Operand != native)
         {
             var existing = swipe.Operand as Instruction;
-            if (existing != native.Previous?.Previous?.Previous || existing?.OpCode != OpCodes.Call
+            if (existing == null || existing.OpCode != OpCodes.Call || existing.Next == null
                 || existing.Operand != open || existing.Next.OpCode != OpCodes.Brfalse
-                || existing.Next.Operand != native || existing.Next.Next.OpCode != OpCodes.Ret)
+                || existing.Next.Operand != native || existing.Next.Next == null
+                || existing.Next.Next.OpCode != OpCodes.Ret || existing.Next.Next.Next != native)
                 throw new InvalidDataException("Unexpected existing castle perk hook");
             return;
         }
@@ -222,6 +229,141 @@ public static class PatchDebugSurface
         il.InsertBefore(native, il.Create(OpCodes.Brfalse, native));
         il.InsertBefore(native, il.Create(OpCodes.Ret));
         swipe.Operand = call;
+    }
+
+    private static MethodDefinition BoosterMethod(string type, string name)
+    {
+        return types[type].Methods.Single(m => m.Name == name);
+    }
+
+    private static MethodDefinition BoosterHelper(string name)
+    {
+        return BoosterMethod("OniPaidPackCompat", name);
+    }
+
+    private static Instruction BoosterCall(MethodDefinition method, string owner, string name)
+    {
+        var calls = method.Body.Instructions.Where(i => Calls(i, owner, name)).ToArray();
+        if (calls.Length != 1)
+            throw new InvalidDataException(method.FullName + " must call " + owner + "." + name + " once");
+        return calls[0];
+    }
+
+    private static bool Calls(Instruction instruction, string owner, string name)
+    {
+        var reference = instruction.Operand as MethodReference;
+        return reference != null && reference.DeclaringType.Name == owner && reference.Name == name;
+    }
+
+    private static void ReplaceBoosterCall(Instruction call, string helper)
+    {
+        call.OpCode = OpCodes.Call;
+        call.Operand = BoosterHelper(helper);
+    }
+
+    private static void InsertBefore(MethodDefinition method, Instruction anchor, params Instruction[] instructions)
+    {
+        var il = method.Body.GetILProcessor();
+        foreach (var instruction in instructions) il.InsertBefore(anchor, instruction);
+    }
+
+    private static IEnumerable<MethodDefinition> HookNativeBooster()
+    {
+        var scene = types["BoosterPackScene"];
+        var pack = types["BoosterPackObject"];
+        var objectId = pack.Fields.Single(f => f.Name == "nowBoosterPackId_");
+        var selected = pack.Fields.Single(f => f.Name == "nowIdIndex_");
+        var ids = pack.Fields.Single(f => f.Name == "ids_");
+        var receive = scene.Methods.Single(m => m.HasBody && m.Body.Instructions.Any(i =>
+            Calls(i, pack.Name, "setUpBooster")));
+        InsertBefore(receive, receive.Body.Instructions[0], Instruction.Create(OpCodes.Ldarg_1),
+            Instruction.Create(OpCodes.Call, BoosterHelper("ReadNativeBooster")));
+        yield return receive;
+
+        var dates = BoosterMethod(pack.Name, "setIds");
+        var end = BoosterCall(dates, "BoosterPackTableAccessor", "getEndPeriod");
+        var id = new VariableDefinition(target.TypeSystem.String);
+        dates.Body.Variables.Add(id);
+        InsertBefore(dates, end, Instruction.Create(OpCodes.Dup), Instruction.Create(OpCodes.Stloc, id));
+        InsertBefore(dates, end.Next, Instruction.Create(OpCodes.Ldloc, id),
+            Instruction.Create(OpCodes.Call, BoosterHelper("NativeBoosterEnd")));
+        ReplaceBoosterCall(BoosterCall(dates, "AsyncLoadSprite", "load"), "LoadBoosterCover");
+        yield return dates;
+
+        var setup = BoosterMethod(pack.Name, "setUp");
+        InsertBefore(setup, setup.Body.Instructions.Last(), Instruction.Create(OpCodes.Ldarg_0),
+            Instruction.Create(OpCodes.Ldfld, pack.Fields.Single(f => f.Name == "buttonTicket_")),
+            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, objectId),
+            Instruction.Create(OpCodes.Call, BoosterHelper("HideNativeBoosterTicket")));
+        foreach (string name in new[] { "setUp", "prevPack", "nextPack" })
+        {
+            var method = BoosterMethod(pack.Name, name);
+            var first = method.Body.Instructions[0];
+            InsertBefore(method, first, Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, ids),
+                Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, selected),
+                Instruction.Create(OpCodes.Call, BoosterHelper("HasBoosterSelection")),
+                Instruction.Create(OpCodes.Brtrue, first), Instruction.Create(OpCodes.Ret));
+            yield return method;
+        }
+
+        var refresh = BoosterMethod(scene.Name, "setCreditAndCharacterNum");
+        ReplaceBoosterCall(BoosterCall(refresh, pack.Name, "setUp"), "RefreshBoosterSelection");
+        yield return refresh;
+
+        var mask = BoosterMethod("WindowController", "createUIMask");
+        var lookup = mask.Body.Instructions.Single(i => Calls(i, "GameObject", "Find") || Calls(i, "OniPlaytest65", "ModalCamera"));
+        InsertBefore(mask, lookup.Next, Instruction.Create(OpCodes.Call, BoosterHelper("BindBoosterMaskCamera")));
+        yield return mask;
+
+        var recharge = BoosterMethod(scene.Name, "buyCredit");
+        recharge.Body.Instructions.Clear();
+        recharge.Body.Variables.Clear();
+        recharge.Body.ExceptionHandlers.Clear();
+        recharge.Body.Instructions.Add(Instruction.Create(OpCodes.Call, BoosterHelper("LocalBoosterRecharge")));
+        recharge.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
+        yield return recharge;
+
+        var details = BoosterMethod(pack.Name, "viewHTML");
+        var originalDetails = details.Body.Instructions[0];
+        InsertBefore(details, originalDetails, Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, objectId),
+            Instruction.Create(OpCodes.Call, BoosterHelper("LocalBoosterDetails")),
+            Instruction.Create(OpCodes.Brfalse, originalDetails), Instruction.Create(OpCodes.Ret));
+        yield return details;
+
+        var button = BoosterMethod("BoosterPack_BuyButton", "setButton");
+        var capacity = BoosterCall(button, "UserStatus", "get_MaxCharacterCount");
+        InsertBefore(button, capacity.Next, Instruction.Create(OpCodes.Ldarg_3),
+            Instruction.Create(OpCodes.Ldarg, button.Parameters.Single(p => p.Name == "useItem")),
+            Instruction.Create(OpCodes.Call, BoosterHelper("NativeBoosterCapacity")));
+        yield return button;
+
+        var worker = types["BoosterPack_Work"];
+        var buy = BoosterMethod(worker.Name, "buyCallBack");
+        InsertBefore(buy, buy.Body.Instructions[0], Instruction.Create(OpCodes.Ldarg_1),
+            Instruction.Create(OpCodes.Call, BoosterHelper("PrepareNativeBoosterReply")),
+            Instruction.Create(OpCodes.Starg, buy.Parameters[0]));
+        yield return buy;
+
+        var list = BoosterMethod(worker.Name, "createItemList");
+        var enumerators = list.Body.Instructions.Where(i => Calls(i, "Hashtable", "GetEnumerator")).ToArray();
+        if (enumerators.Length != 2) throw new InvalidDataException("Unexpected native prize list enumeration");
+        foreach (var call in enumerators) ReplaceBoosterCall(call, "OrderedBoosterPrizes");
+        yield return list;
+
+        var thumbnail = types["BoosterPackResultObj"].Methods.Single(m => m.Name == "setPrize"
+            && m.Body.Instructions.Any(i => Calls(i, "CharacterTableAccessor", "getImageName")));
+        var variant = thumbnail.Body.Instructions.Single(i => i.OpCode == OpCodes.Ldstr && Equals(i.Operand, "_1_01"));
+        InsertBefore(thumbnail, variant.Next, Instruction.Create(OpCodes.Call, BoosterHelper("NativeBoosterThumbnail")));
+        yield return thumbnail;
+
+        var effect = BoosterMethod(worker.Name, "startEffect");
+        var originalEffect = effect.Body.Instructions[0];
+        InsertBefore(effect, originalEffect, Instruction.Create(OpCodes.Ldarg_0),
+            Instruction.Create(OpCodes.Ldfld, worker.Fields.Single(f => f.Name == "itemsList_")),
+            Instruction.Create(OpCodes.Ldarg_0), Instruction.Create(OpCodes.Ldfld, worker.Fields.Single(f => f.Name == "boosterPack_")),
+            Instruction.Create(OpCodes.Call, BoosterHelper("ShowNativeBoosterInbox")),
+            Instruction.Create(OpCodes.Brfalse, originalEffect), Instruction.Create(OpCodes.Ret));
+        yield return effect;
     }
 
     public static string Upgrade(string original, string debugHelper, string paidHelper, string output)
@@ -241,7 +383,7 @@ public static class PatchDebugSurface
                 .Where(m => !replacements.ContainsKey(m.DeclaringType.FullName)).ToArray();
             var unchanged = others.ToDictionary(m => m.FullName, m => Fingerprint(m, false));
             var castlePerk = others.Single(m => m.DeclaringType.Name == "PoliticButton" && m.Name == "gotoBooster");
-            bool changedChat = false;
+            int changed = 1;
             // Keep both helper assemblies open until Cecil has written the imported types.
             using (var debug = AssemblyDefinition.ReadAssembly(debugHelper, options))
             using (var paid = AssemblyDefinition.ReadAssembly(paidHelper, options))
@@ -265,6 +407,16 @@ public static class PatchDebugSurface
                 }
                 HookCastlePerk(castlePerk);
                 unchanged[castlePerk.FullName] = Fingerprint(castlePerk, false);
+                if (types["OniPaidPackCompat"].Methods.Any(m => m.Name == "ReadNativeBooster"))
+                {
+                    var httpCall = BoosterMethod("WebApiClient", "httpCall");
+                    BoosterCall(httpCall, "OniPaidPackCompat", "PrepareMutation");
+                    foreach (var method in HookNativeBooster())
+                    {
+                        unchanged[method.FullName] = Fingerprint(method, false);
+                        changed++;
+                    }
+                }
                 var chat = others.SingleOrDefault(m => m.DeclaringType.Name == "OniWidescreen52" && m.Name == "LateUpdate");
                 if (chat != null)
                 {
@@ -277,7 +429,7 @@ public static class PatchDebugSurface
                             throw new InvalidDataException("Unexpected widescreen chat key");
                         key.Operand = types["OniDebugSurface"].Methods.Single(m => m.Name == "ChatToggleKey");
                         unchanged[chat.FullName] = Fingerprint(chat, false);
-                        changedChat = true;
+                        changed++;
                     }
                 }
                 assembly.Write(output);
@@ -289,8 +441,8 @@ public static class PatchDebugSurface
                     if (!methods.ContainsKey(pair.Key) || Fingerprint(methods[pair.Key], false) != pair.Value)
                         throw new InvalidDataException("Unrelated client method changed: " + pair.Key);
             }
-            return "Upgraded F8/F9 and castle perk entry; preserved " + (unchanged.Count - 1 - (changedChat ? 1 : 0))
-                + " other client methods" + (changedChat ? "; chat reassigned to Shift+F9" : "");
+            return "Upgraded F8/F9; changed " + changed + " original methods and preserved "
+                + (unchanged.Count - changed) + " other client methods";
         }
     }
     public static string Run(string original, string helper, string output, bool paidPack = false, bool replace = false, bool daily = false)
@@ -314,7 +466,8 @@ public static class PatchDebugSurface
             if (!paidPack) throw new InvalidDataException("Replacement requires local compatibility mode");
             var prior = target.Types.Single(t => t.Name == "OniPaidPackCompat");
             var calls = target.Types.SelectMany(All).Where(t => t != prior).SelectMany(t => t.Methods).Where(m => m.HasBody)
-                .SelectMany(m => m.Body.Instructions.Where(i => (i.Operand as MethodReference)?.DeclaringType.FullName == prior.FullName)
+                .SelectMany(m => m.Body.Instructions.Where(i => i.Operand is MethodReference
+                    && ((MethodReference)i.Operand).DeclaringType.FullName == prior.FullName)
                     .Select(i => new { Method = m, Instruction = i })).ToArray();
             var installCalls = calls.Where(c => c.Method.DeclaringType.Name == "ClockTimer" && c.Method.Name == "OnGUI"
                 && ((MethodReference)c.Instruction.Operand).Name == "Install").ToArray();
@@ -332,8 +485,9 @@ public static class PatchDebugSurface
                 foreach(var row in rows) scene.Body.GetILProcessor().Remove(row);
                 var click = target.Types.Single(t=>t.Name=="TitleTransition").Methods.Single(m=>m.Name=="isClick");
                 var titleRows=click.Body.Instructions.Take(8).ToArray();
-                if(titleRows.Length!=8 || titleRows[0].OpCode!=OpCodes.Ldarg_0 || (titleRows[1].Operand as FieldReference)?.Name!="isSkippable_"
-                    || (titleRows[4].Operand as MethodReference)?.Name!="GetKeyDown" || titleRows[7].OpCode!=OpCodes.Ret
+                if(titleRows.Length!=8 || titleRows[0].OpCode!=OpCodes.Ldarg_0 || !(titleRows[1].Operand is FieldReference)
+                    || ((FieldReference)titleRows[1].Operand).Name!="isSkippable_"
+                    || CalledName(titleRows[4])!="GetKeyDown" || titleRows[7].OpCode!=OpCodes.Ret
                     || titleRows[2].Operand!=click.Body.Instructions[8] || titleRows[5].Operand!=click.Body.Instructions[8])
                     throw new InvalidDataException("Unexpected existing keyboard title hook");
                 foreach(var row in titleRows) click.Body.GetILProcessor().Remove(row);

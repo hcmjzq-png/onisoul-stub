@@ -1,9 +1,5 @@
-"""Local paid-pack purchase ledger, explicit test pool, step reset and undo.
-
-Prices/response shapes come from PC tables/callbacks. One purchase per discount
-range and the small test prize pool are local compatibility policy, not recovered
-original probabilities or campaign dates. All original packs are expired.
-"""
+"""Local paid-pack rounds with native PC prices and a scoped prize pool."""
+from collections import Counter
 from copy import deepcopy
 import re
 from secrets import choice
@@ -26,6 +22,11 @@ NAMESPACE = "local_paid_booster_v1"
 STEPS = "creditStepCountV1"
 OPERATIONS = "paidBoosterOperationsV1"
 PACK = "pack10001"
+CLASSIC_PACK = "pack10002"
+CLASSIC_LIMIT = 20
+# These four approved prizes lack both the G1 and costume portrait in the PC snapshot.
+# Keep the wider F9 pool available while the native renderer requires portraits.
+NATIVE_MISSING_ART = frozenset({"item01_0050101", "item01_0055201", "item01_0061501", "item01_0065701"})
 POOL = ("item01_0032401", "item01_0000601")
 
 
@@ -52,10 +53,20 @@ class LocalPaidBooster(ItemDelivery):
             return "range" + "ABCDE"[count] if count < 5 else "default"
         return {"singleRange": name("single"), "giftRange": name("gift")}
 
-    def price(self, player):
-        row = self.table("booster_packs")[PACK]
-        rank = self.ranges(player)["singleRange"]
-        return integer(row["credit"] if rank == "default" else row["creditSingle" + rank[-1]], 1)
+    def price(self, player, pack=PACK, *, gift=False):
+        row = self.table("booster_packs")[pack]
+        kind = "gift" if gift else "single"
+        rank = self.ranges(player)[kind + "Range"]
+        if rank == "default":
+            return integer(row["giftCredit" if gift else "credit"], 1)
+        return integer(row["credit" + kind.title() + rank[-1]], 1)
+
+    @staticmethod
+    def remains(receipt):
+        if not (receipt and receipt.get("active") and receipt.get("classic")):
+            return -1
+        # Pre-native rounds have single-draw operations only.
+        return max(0, CLASSIC_LIMIT - receipt.get("drawn", len(receipt.get("operations", []))))
 
     def classic_pool(self):
         items = load_config()["catalog_sync"]["local_classic_items"]
@@ -64,6 +75,9 @@ class LocalPaidBooster(ItemDelivery):
             if definition["category"] != "character" or definition["parameterId"] != card:
                 raise ValueError("经典 BP 卡面与原表奖品对不上。")
         return tuple(items.values())
+
+    def native_pool(self):
+        return tuple(code for code in self.classic_pool() if code not in NATIVE_MISSING_ART)
 
     def prepare(self, pid, *, classic=False):
         if environment.identity().get("environment") != "local-test":
@@ -76,6 +90,7 @@ class LocalPaidBooster(ItemDelivery):
                 raise ValueError("请先恢复或保留本轮付费卡包。")
             self.table("booster_packs")[PACK]
             if classic:
+                self.table("booster_packs")[CLASSIC_PACK]
                 self.classic_pool()
             elif any(self.category(code) != "character" for code in POOL):
                 raise ValueError("test pool must contain characters")
@@ -85,9 +100,15 @@ class LocalPaidBooster(ItemDelivery):
     def read(self, params, session):
         try:
             pid = self.require(session)
-            player = state.load(pid)
-            result = {"remains": {"busho": "-1", "item": "0"},
-                      "creditStepCount": self.ranges(player), "receivedGiftExtra": {}}
+            key = (NAMESPACE, pid)
+            with state.snapshot(player_ids=(pid,), shared_keys=(key,)) as unit:
+                player, receipt = unit.players[pid], unit.records[key]
+                remains = self.remains(receipt)
+                result = {"remains": {"busho": str(remains), "item": "0"},
+                          "creditStepCount": self.ranges(player), "receivedGiftExtra": {}}
+                if remains >= 0:
+                    result["localBooster"] = {"id": CLASSIC_PACK, "limit": CLASSIC_LIMIT,
+                                              "items": list(self.native_pool())}
         except ValueError as exc:
             return self.service._failure(READ, str(exc))
         return response_shapes.success(READ, result)
@@ -97,7 +118,7 @@ class LocalPaidBooster(ItemDelivery):
         if environment.identity().get("environment") != "local-test":
             raise ValueError("请先连接本地测试服。")
         if opened:
-            self.table("booster_packs")[PACK]
+            self.table("booster_packs")[CLASSIC_PACK]
             self.classic_pool()
         key = (NAMESPACE, pid)
         with state.atomic(player_ids=(pid,), shared_keys=(key,)) as unit:
@@ -120,45 +141,63 @@ class LocalPaidBooster(ItemDelivery):
             operation = params.get("operationId")
             if not isinstance(operation, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", operation):
                 raise ValueError("本地购买需要每次点击的稳定请求编号。")
-            if params.get("boosterPackId") != PACK or integer(params.get("quantity"), 1, 1) != 1:
-                raise ValueError("本地阶次测试仅开放指定卡包的单抽。")
+            pack = params.get("boosterPackId")
+            quantity = integer(params.get("quantity"), 1)
+            native = pack == CLASSIC_PACK
+            if pack != PACK and not native:
+                raise ValueError("本地测试未开放这个卡包。")
+            if quantity != 1 and (not native or quantity != self.table("booster_packs")[pack]["giftQuantity"]):
+                raise ValueError("当前卡包不支持该购买档位。")
+            gift = quantity > 1
             quoted = integer(params.get("cost"), 1)
             key = (NAMESPACE, pid)
             with state.atomic(player_ids=(pid,), shared_keys=(key,)) as unit:
                 player, receipt = unit.players[pid], unit.records[key]
                 old = player.get(OPERATIONS, {}).get(operation)
                 if old:
-                    if old["status"] != "paid" or old["cost"] != quoted:
+                    if (old["status"] != "paid" or old["cost"] != quoted
+                            or old.get("pack", PACK) != pack or old.get("quantity", 1) != quantity):
                         raise ValueError("购买请求已经撤回或内容冲突。")
                     return response_shapes.success(BUY, deepcopy(old["response"]))
                 if not receipt or not receipt.get("active") or receipt.get("pack") != PACK:
                     raise ValueError("请先在本地工具开启付费卡包测试。")
                 CardGrowthServices.require_player(player)
-                price = self.price(player)
-                if quoted != price:
-                    # Native callback refreshes the changed price without buying.
-                    return response_shapes.success(BUY, {"ErrorCode": 1, "remains": -1,
+                classic = receipt.get("classic") is True
+                if native and not classic:
+                    raise ValueError("请先开启经典卡包。")
+                remains = self.remains(receipt)
+                price = self.price(player, pack, gift=gift)
+                if quoted != price or 0 <= remains < quantity:
+                    return response_shapes.success(BUY, {"ErrorCode": 1, "remains": remains,
                         "creditStepCount": self.ranges(player), "receivedGiftExtra": {}})
                 if integer(player["resources"]["credit"]["amount"]) < price:
                     raise ValueError("小判不够。请关闭卡包，按 F8 一键补给后再抽。")
                 before = deepcopy(player)
-                classic = receipt.get("classic") is True
-                code = self.choose(self.classic_pool() if classic else POOL)
+                pool = self.native_pool() if native else self.classic_pool() if classic else POOL
+                codes = [self.choose(pool) for _ in range(quantity)]
                 if classic:
                     to_inbox = grant_or_parcel(
-                        self.service, player, {code: 1}, issuance_id="classic-bp:" + operation,
+                        self.service, player, dict(Counter(codes)), issuance_id="classic-bp:" + operation,
                         authority="classic-bp", reference=CLASSIC_REFERENCE, created_time=time.time(),
                         card_issuance=CardIssuance(CardChannel.PAID_PACK, CLASSIC_REFERENCE))
                 else:
-                    self.grant(player, {code: 1})
+                    self.grant(player, {codes[0]: 1})
                     to_inbox = {}
                 player["resources"]["credit"]["amount"] -= price
                 counts = player.setdefault(STEPS, {"single": 0, "gift": 0})
-                counts["single"] += 1
-                characters = {key: character_payload(value) for key, value in player["characters"].items()
-                              if key not in before["characters"]}
-                result = {"boosterPackId": PACK, "items": {"0": {code: 1}}, "characters": characters,
-                          "extraItems": {}, "toInbox": to_inbox, "remains": -1,
+                kind = "gift" if gift else "single"
+                counts[kind] = counts.get(kind, 0) + 1
+                characters = {key: character_payload(player["characters"][key])
+                              for key in sorted(player["characters"].keys() - before["characters"].keys(), key=int)}
+                if gift and characters:
+                    # The PC result renderer pairs its prize rows with character IDs in ascending order.
+                    code_by_card = {self.definition(code)["parameterId"]: code for code in codes}
+                    codes = [code_by_card[card["baseId"]] for card in characters.values()]
+                if classic:
+                    remains -= quantity
+                    receipt["drawn"] = CLASSIC_LIMIT - remains
+                result = {"boosterPackId": pack, "items": {str(i): {code: 1} for i, code in enumerate(codes)},
+                          "characters": characters, "extraItems": {}, "toInbox": to_inbox, "remains": remains,
                           "credit": deepcopy(player["resources"]["credit"]),
                           "creditStepCount": self.ranges(player), "receivedGiftExtra": {}}
                 from app.business.local_state_debug import differences
@@ -167,7 +206,8 @@ class LocalPaidBooster(ItemDelivery):
                     if tuple(c["path"]) not in RETIRED_PATHS], "created": list(characters)})
                 receipt["operations"].append(operation)
                 player.setdefault(OPERATIONS, {})[operation] = {
-                    "status": "paid", "cost": quoted, "response": deepcopy(result)}
+                    "status": "paid", "cost": quoted, "pack": pack, "quantity": quantity,
+                    "response": deepcopy(result)}
         except (ValueError, state.StateConflictError) as exc:
             return self.service._failure(BUY, str(exc))
         return response_shapes.success(BUY, result)

@@ -15,6 +15,10 @@ import sys
 from app.transport.patrol_assets import presentation_file
 
 
+LAYERS = {"debug-surface": "F8 控制台", "castle-perk": "城下町特典补丁",
+          "booster-scene": "卡包场景补丁", "booster-scene-update": "原生卡包联调补丁"}
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -60,7 +64,7 @@ def served_digest() -> str:
 
 
 def state_path(settings: dict, *, layer: str = "debug-surface") -> Path:
-    if layer not in ("debug-surface", "castle-perk"):
+    if layer not in LAYERS:
         raise ValueError("未知的客户端补丁。")
     return Path(settings["runtime_root"]) / "backups" / layer / "installed.local.json"
 
@@ -71,7 +75,7 @@ def presentation_manifest(target: Path) -> Path:
 
 def status(settings: dict, *, layer: str = "debug-surface") -> dict:
     record = state_path(settings, layer=layer)
-    name = "F8 控制台" if layer == "debug-surface" else "城下町特典补丁"
+    name = LAYERS[layer]
     if not record.exists():
         return {"installed": False, "message": f"尚未安装 {name}"}
     value = json.loads(record.read_text(encoding="utf-8"))
@@ -126,6 +130,8 @@ def install(settings: dict, bundle: Path, *, layer: str = "debug-surface") -> di
     manifest = json.loads(bundle.with_suffix(".manifest.json").read_text(encoding="utf-8"))
     if manifest.get("local_instance") != settings["local_instance"]:
         raise ValueError("补丁对应的本地实例不符。")
+    if bool(manifest.get("native_booster")) != (layer in {"booster-scene", "booster-scene-update"}):
+        raise ValueError("原生卡包客户端和场景资源须一起安装。")
     if digest(bundle) != manifest["sha256"] or digest(target) != manifest["source_sha256"]:
         raise ValueError("构建产物或本地原包摘要已改变，请从当前原包重新构建。")
     if served_digest() != manifest["source_sha256"]:
