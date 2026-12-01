@@ -608,7 +608,8 @@ def effect_rule_status(effect: tuple, mode: int, *, has_match: bool, vs_rewards:
     return "ready" if Combat.supports(effect) else "unsupported_action"
 
 
-def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS, vs_rewards: bool = False) -> tuple[tuple, str]:
+def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS,
+                      vs_rewards: bool = False, vs_kokugi: bool = False) -> tuple[tuple, str]:
     if row.get("type") == "politic":
         return (), "not_battle"
     if not allows_battle_mode(row, mode):
@@ -616,7 +617,9 @@ def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS, vs_rewards: 
     effects, status = compile_vs_effects(row)
     if status != "ready":
         return (), status
-    if not condition_supported(row):
+    condition = row.get("condition1B")
+    if (not condition_supported(row) or isinstance(condition, str) and KOKUGI_ID.fullmatch(condition)
+            and (not vs_kokugi or mode != SkillBattleMode.VS)):
         return (), "unsupported_condition"
     if (row.get("condition1B") in DUEL_FIELDS and mode not in DUEL_MODES
             or row.get("condition1B") == "hpRatio" and mode not in HP_MODES):

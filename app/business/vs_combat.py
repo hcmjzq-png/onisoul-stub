@@ -245,7 +245,8 @@ class VsCombat(Combat):
                     if isinstance(attr, str) and KOKUGI_ID.fullmatch(attr):
                         if not condition_supported(row) or not self.national_condition(row, fighter):
                             continue
-                    effects, status = battle_skill_rule(row, mode=self.mode, vs_rewards=reward_ratios is not None)
+                    effects, status = battle_skill_rule(row, mode=self.mode, vs_rewards=reward_ratios is not None,
+                                                        vs_kokugi=kokugi is not None)
                     if status == "ready":
                         fighter.skills[index] = (dict(row, _effects=effects), level)
                     elif status != "no_effect":

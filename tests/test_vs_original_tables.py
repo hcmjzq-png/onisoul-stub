@@ -5,7 +5,7 @@ from random import Random
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
-from app.business.combat_rules import Fighter, STATS
+from app.business.combat_rules import Fighter, STATS, battle_skill_rule
 from app.business.normal_vs import NormalVs
 from app.business.player_skill_effects import skill_description
 from app.business.vs_combat import VsCombat, VsFormation
@@ -42,6 +42,10 @@ class VsOriginalTablesTest(TestCase):
                         characters={"1": card}, decks={kind: {"0": dict(ids={"0": "1"})}})
 
         attacker, defender = owner("country30", "attack"), owner("country31", "defense")
+        definition = catalog.load("skill")["skill1_15030_01"]
+        row = dict(definition, _description=skill_description(catalog.load("skillMessage.json"), definition))
+        self.assertEqual(battle_skill_rule(row)[1], "unsupported_condition")
+        self.assertEqual(battle_skill_rule(row, vs_kokugi=True)[1], "ready")
         feed = vs.resolve(attacker, defender, 0, Random(3), {"attacker": levels, "defender": {}})
         effects = [event for event in feed["process"].values() if event["event"] == "execCommonEffect"]
         national = [event["value"] for event in effects if event["value"]["id"] == "effect_30004_01"]

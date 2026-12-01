@@ -15,7 +15,7 @@ from app.business.vs_skill_effects import INFERRED_TEXT_REPAIRS, prepare_equipme
 
 
 def rule_status(row: dict) -> str:
-    return battle_skill_rule(prepare_equipment_condition(row), vs_rewards=True)[1].partition(":")[0]
+    return battle_skill_rule(prepare_equipment_condition(row), vs_rewards=True, vs_kokugi=True)[1].partition(":")[0]
 
 
 def reward_sources(catalog: TableCatalog) -> dict:
