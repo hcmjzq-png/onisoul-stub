@@ -465,6 +465,15 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 
 实现及验收见[第三批第三波 A](analysis/playtest-batch3-wave3a-mailbox-20261129.md)。
 
+## 2026-12-02 S09.3 玩家搜索与公开访城
+
+| 字段 / 行为 | 来源 | 证据与限制 |
+| --- | --- | --- |
+| `friend/findFriends` 裸 `playerId → {name,country,level,baseId,grade,status}` | bundle | `FriendListWindow.cs:60–105` 枚举根表，`FriendData.cs:43–55` 读取行内字段。`FriendSearchWindow.cs:126–154` 给出名字、条件和推荐模式。非法请求沿用裸映射 RPC 的 `errorReason`。 |
+| `conditions.match/page/pageSize`、全服目录顺序及等级范围 | 待验证 | 本服策略。默认区分大小写的名字前缀、每页 64 项、最多 100 页。精确模式比对完整名字。原 PC 的每屏 8 项在客户端消费首批结果。 |
+| `getFriendMapData2` 的 `map/buildings/tasks/completecount/acceleratecount`，`visitFriendMap` 的 `navigator.id/colorIndex/isFirst/reward/toInbox` | bundle | `Politic.cs:312–351`、`PoliticMap.cs:216–260`、`UserStatus.cs:358–362`、`PoliticFriendMapRewardMenu.cs:32–54`。陌生人仅投影主城布局及既有建筑渲染字段，任务为空、助产次数为零，首次奖励字段沿用空值。 |
+| 公开资格、`publicVisit`、陌生人与好友的服务端权限 | 待验证 | 本服存档策略。参观资格每次读取时按目标存档判定。助产仅授予双向已接受好友，按现有事务结算。具体证据及验收见 [S09.3 实施记录](analysis/player-search-public-visit-20261202.md)。 |
+
 ## 2026-11-15 新手初始化与开放位一致性
 
 来源：**bundle**。详见 [运行修复与验证](analysis/research-331/review/new-player-fix-20261115.md)。

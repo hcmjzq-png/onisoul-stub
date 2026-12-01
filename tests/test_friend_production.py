@@ -56,6 +56,89 @@ class FriendProductionTest(CompletionCase):
         self.assertEqual(status, 200, result)
         return result
 
+    def set_relationship(self, pending=False):
+        for session, target, status in ((self.actor, self.owner, "send"), (self.owner, self.actor, "receive")):
+            player = self.states.load(session["playerId"])
+            player["friends"] = {}
+            player["socialOffers"] = {target["playerId"]: {"status": status, "createdAt": self.now}} if pending else {}
+            self.states.save(player, session["playerId"])
+
+    def test_public_visit_is_read_only_and_projects_only_the_main_city(self):
+        self.set_relationship()
+        owner_id = self.owner["playerId"]
+        owner = self.states.load(owner_id)
+        for key, map_key in (("2", "none"), ("3", "map002")):
+            owner["buildings"][key] = {**owner["buildings"]["1"], "deployedMapKey": map_key}
+            owner["occupiedGrids"][f"{key},0"] = key
+        owner["buildings"]["1"]["privateMarker"] = "building"
+        owner["navigator"]["privateMarker"] = "navigator"
+        self.states.save(owner, owner_id)
+        before = copy.deepcopy(self.states.rows)
+        for name in ("getFriendMap", "getFriendMapData", "getFriendMapData2"):
+            mapped = self.f(name)
+            self.assertTrue(mapped["succeeded"], mapped)
+            self.assertEqual((mapped["completecount"], mapped["acceleratecount"]), (0, 0))
+            self.assertEqual(set(mapped["buildings"]), {"1"})
+            self.assertEqual(set(mapped["map"]["occupiedGrids"].values()), {"1"})
+            self.assertEqual(mapped["tasks"], {"buildings": {}, "producings": {}})
+            self.assertEqual(mapped["producings"], {})
+            self.assertNotIn("privateMarker", mapped["buildings"]["1"])
+            self.assertTrue({"resources", "items", "decks", "friendProductionV1"}.isdisjoint(mapped))
+        visit = self.f("visitFriendMap")
+        self.assertEqual(visit["navigator"], {"id": "navi8000101", "colorIndex": "color1"})
+        self.assertEqual((visit["reward"], visit["toInbox"]), ({}, {}))
+        self.assertEqual(self.states.rows, before)
+
+    def test_pending_public_visit_never_unlocks_help_or_restarts_owner_production(self):
+        self.set_relationship(pending=True)
+        owner = self.states.load(self.owner["playerId"])
+        owner["produce"] = {}
+        owner["automaticResourceProductionV1"] = {}
+        self.states.save(owner, self.owner["playerId"])
+        before = copy.deepcopy(self.states.rows)
+        self.assertTrue(self.f("getFriendMapData2", mapId=0)["succeeded"])
+        self.assertTrue(self.f("visitFriendMap")["succeeded"])
+        for name in ("building/getFriendProductsByBuilding", "task/completeFriendTasks",
+                     "task/accelerateFriendProduceTask"):
+            self.assertFalse(self.f(name, buildingId="1", id="friend_accel", status="ok")["succeeded"])
+        self.assertEqual(self.states.rows, before)
+
+    def test_public_visit_rechecks_privacy_and_rejects_invalid_targets(self):
+        self.set_relationship()
+        self.assertTrue(self.f("getFriendMapData2", mapId=-1)["succeeded"])
+        owner = self.states.load(self.owner["playerId"])
+        owner["publicVisit"] = False
+        self.states.save(owner, self.owner["playerId"])
+        for name in ("getFriendMap", "getFriendMapData", "getFriendMapData2", "visitFriendMap"):
+            self.assertFalse(self.f(name)["succeeded"])
+        owner["publicVisit"] = True
+        owner["entity"]["username"] = ""
+        self.states.save(owner, self.owner["playerId"])
+        before = copy.deepcopy(self.states.rows)
+        for params in ({}, {"friendPlayerId": "missing"}, {"friendPlayerId": self.actor["playerId"]}, {"mapId": 1}):
+            self.assertFalse(self.f("getFriendMapData2", **params)["succeeded"])
+        status, result = self.registry.dispatch("friend/getFriendMapData2", {"friendPlayerId": self.owner["playerId"]}, None)
+        self.assertEqual(status, 200)
+        self.assertFalse(result["succeeded"])
+        self.assertEqual(self.states.rows, before)
+
+    def test_only_mutual_friends_can_help_private_main_city(self):
+        owner = self.states.load(self.owner["playerId"])
+        owner["publicVisit"] = False
+        owner["buildings"]["1"]["deployedMapKey"] = "map002"
+        self.states.save(owner, self.owner["playerId"])
+        self.assertTrue(self.f("visitFriendMap")["succeeded"])
+        for name in ("task/completeFriendTasks", "task/accelerateFriendProduceTask"):
+            self.assertEqual(self.f(name, mapId=0, buildingId="1", id="friend_accel")["errno"], 2)
+        owner = self.states.load(self.owner["playerId"])
+        owner["buildings"]["1"]["deployedMapKey"] = "map001"
+        self.states.save(owner, self.owner["playerId"])
+        self.now += 7200
+        self.assertIn("producings", self.f("task/completeFriendTasks", mapId=0, buildingId="1"))
+        self.set_relationship()
+        self.assertFalse(self.f("visitFriendMap")["succeeded"])
+        self.assertFalse(self.f("task/completeFriendTasks", mapId=0, buildingId="1")["succeeded"])
+
     def test_visit_projects_owner_map_and_counts_without_exposing_private_inventory(self):
         mapped = self.f("getFriendMapData2", mapId=0)
         self.assertEqual((mapped["completecount"], mapped["acceleratecount"]), (5, 5))
