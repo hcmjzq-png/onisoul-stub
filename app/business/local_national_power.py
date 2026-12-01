@@ -9,13 +9,14 @@ import time
 from app import environment, state
 from app.business import response_shapes
 from app.business.card_growth_services import CardGrowthServices
+from app.business.gigantic_raids import KEY as GIGANTIC_EVENTS
 from app.business.player_services import PlayerServices, integer
 from app.business.rankings_aggregation import building_kokudaka, ranked
 from app.business.rankings_aggregation import gigantic_gain_context
 
 
 def gigantic_country_gain(event_store: dict, country: str, now: int) -> list[dict]:
-    """Read-only national-state integration seam; pending until a base/period is verified."""
+    """Read-only national-state integration with settled giant outcomes."""
     return gigantic_gain_context(event_store, country, now)
 
 ADD = "debug/dedicate"
@@ -93,44 +94,58 @@ class LocalNationalPower(PlayerServices):
             return deepcopy(unit.records[GLOBAL] or {}), deepcopy(unit.records[key] or {})
 
     @staticmethod
-    def projection(ledger, pid):
+    def projection(ledger: dict, pid: str, event_store: dict, now: int) -> dict:
         mine = ledger["rows"][pid]
         people = ranked([{**row, "score": row["rankingScore"]} for row in ledger["rows"].values()])
         nations = {}
         for row in ledger["rows"].values():
-            box = nations.setdefault(row["country"], {**row, "score": 0})
+            box = nations.setdefault(row["country"], {**row, "score": 0, "basePower": 0})
             box["score"] += row["rankingScore"]
+            box["basePower"] += row["point"]
+        for country_id, box in nations.items():
+            gain = next((g for g in gigantic_country_gain(event_store, country_id, now) if g["active"]), None)
+            percent = gain["gainPercent"] if gain else 0
+            box.update(giganticGain=gain, bonus=box["basePower"] * percent // 100)
+            box["score"] += box["score"] * percent // 100
         national = ranked(list(nations.values()), national=True)
         rank = next(row["rank"] for row in people if row["playerId"] == pid)
         country = next(row for row in national if row["countryId"] == mine["country"])
-        power = float(sum(row["point"] for row in ledger["rows"].values() if row["country"] == mine["country"]))
+        aggregate = nations[mine["country"]]
+        power = float(aggregate["basePower"] + aggregate["bonus"])
         return {"dedication": float(mine["point"]), "nationalPower": power, "rank": "",
                 "dedicationRanking": {"current": rank, "prev": -1.0},
                 "nationalPowerRanking": {"current": country["rank"], "prev": -1.0},
                 "battleRanking": {"current": -1.0, "prev": -1.0},
                 "kokudaka": float(ledger["kokudaka"]), "change": power,
                 "siegeResultLogCount": 0.0, "siegeResult": {"enable": False},
-                "myRank": {"rank": rank, "countryRank": country["rank"]}}
+                "myRank": {"rank": rank, "countryRank": country["rank"]}, "countryScore": country["score"],
+                "nationalPowerBase": aggregate["basePower"], "nationalPowerBonus": aggregate["bonus"],
+                "nationalPowerGain": aggregate["giganticGain"]}
 
     def request(self, api, params, session):
         try:
             pid = self.require(session)
             key = (NAMESPACE, pid)
-            with state.atomic(player_ids=(pid,), shared_keys=(GLOBAL, key)) as unit:
-                player, ledger, receipt = unit.players[pid], unit.records[GLOBAL], unit.records[key]
+            read_only = api in (READ, RANK)
+            transaction = state.snapshot if read_only else state.atomic
+            keys = (GLOBAL, GIGANTIC_EVENTS) if read_only else (GLOBAL, key, GIGANTIC_EVENTS)
+            with transaction(player_ids=(pid,), shared_keys=keys) as unit:
+                player, ledger = unit.players[pid], unit.records[GLOBAL]
                 self.gate(ledger, pid, player)
-                if api in (READ, RANK):
-                    result = self.projection(ledger, pid)
+                now = int(self.clock())
+                events = unit.records[GIGANTIC_EVENTS] or {}
+                if read_only:
+                    result = self.projection(ledger, pid, events, now)
                     if api == RANK:
                         if params.get("term") not in (None, "current"):
                             raise ValueError("本地测试没有历史排名覆盖。")
-                        country = player["entity"]["country"]
-                        score = sum(row["rankingScore"] for row in ledger["rows"].values() if row["country"] == country)
                         result = {"brief": {"rank": result["nationalPowerRanking"]["current"],
-                                           "score": float(score), "lastRank": -1.0}}
+                                           "score": result["countryScore"], "lastRank": -1.0}}
                     else:
                         result.pop("myRank")
+                        result.pop("countryScore")
                 else:
+                    receipt = unit.records[key]
                     operation = params.get("operationId")
                     if not isinstance(operation, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", operation):
                         raise ValueError("本地供纳操作需要稳定的每次点击编号。")
@@ -166,7 +181,7 @@ class LocalNationalPower(PlayerServices):
                         mine["point"] = integer(mine["point"] + gain)
                         if ledger["rankingEnabled"]:
                             mine["rankingScore"] = integer(mine["rankingScore"] + gain)
-                    view = self.projection(ledger, pid)
+                    view = self.projection(ledger, pid, events, now)
                     result = {} if api == SWITCH else ({"score": view["dedication"], "nationalPower": view["nationalPower"]}
                         if api in (ADD, RESET) else {"gainPoint": float(gain), "bonus": {},
                             "dedication": {"point": view["dedication"], "limit": float(ledger["kokudaka"] * 10),
