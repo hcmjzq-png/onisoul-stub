@@ -64,6 +64,43 @@ class StoryQuest(PlayerServices):
         return json.loads((Path(__file__).resolve().parents[2] / "config/story-quest-stage21.json").read_text(encoding="utf-8"))
 
     @cached_property
+    def patrol_calibration(self) -> dict:
+        path = Path(__file__).resolve().parents[2] / "config/story-patrol-ch35-enemies.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def run_config(self, quest: int, chapter: int, layout: dict) -> dict:
+        config = deepcopy(self.config)
+        if quest != 1 or chapter not in (3, 4, 5) or config["schemaVersion"] == 1:
+            return config
+        calibration = self.patrol_calibration
+        monster_ids = {event[3] for row in layout["sections"]
+                       for _, event in self.policy.candidates(row) if event[1] in (6, 7)}
+        profiles = {}
+        for monster_id in sorted(monster_ids):
+            profile = calibration["enemies"].get(monster_id)
+            if not isinstance(profile, dict):
+                raise ValueError("story enemy calibration missing")
+            profiles[monster_id] = {stat: integer(profile.get(stat), 1) for stat in ("atk", "def", "int")}
+        config.update(policyVersion=calibration["policyVersion"], calibratedEnemyStats=profiles,
+                      enemyStatsSource=calibration["enemyStatsSource"],
+                      overkillMultiplier=integer(calibration["overkillMultiplier"], 2, 2),
+                      overkillSource=calibration["overkillSource"])
+        return config
+
+    @staticmethod
+    def encounter_config(run: dict, monster_id: str, monster: dict) -> dict:
+        config = dict(deepcopy(run["config"]), monsterId=monster_id)
+        profiles = config.pop("calibratedEnemyStats", None)
+        if profiles is not None:
+            if monster_id not in profiles:
+                raise ValueError("story enemy outside frozen calibration")
+            integer(monster.get("maxHp"), 1)
+            source = config.pop("enemyStatsSource")
+            for stat, value in profiles[monster_id].items():
+                config["enemy"][stat] = dict(value=value, source=source)
+        return config
+
+    @cached_property
     def policy(self) -> StoryPolicy:
         return StoryPolicy(self.service)
 
@@ -445,10 +482,11 @@ class StoryQuest(PlayerServices):
                     raise ValueError("insufficient mission points")
             run_id = token_hex(16)
             sequence = saved.get("nextRunSequence", 1)
-            run = dict(schemaVersion=self.config["schemaVersion"], policyVersion=self.config["policyVersion"], type="story", quest=quest,
+            config = self.run_config(quest, chapter, layout)
+            run = dict(schemaVersion=config["schemaVersion"], policyVersion=config["policyVersion"], type="story", quest=quest,
                 chapter=chapter, area=area, runId=run_id, step=0, paidSteps=[], status="in_progress", winner=None,
                 battleSeed=token_hex(16), rewardSeed=token_hex(16), eventSeed=token_hex(16),
-                config=deepcopy(self.config), configDigest=digest(self.config), sourceDigest=layout["sourceDigest"],
+                config=config, configDigest=digest(config), sourceDigest=layout["sourceDigest"],
                 maxStep=layout["steps"], foundItems=[], createdAt=now, runSequence=sequence)
             if self.full_rewards:
                 run["layout"] = deepcopy(layout)
@@ -479,12 +517,12 @@ class StoryQuest(PlayerServices):
             monster = deepcopy(self.table("monster_story_1").get(monster_id))
             if not monster:
                 raise ValueError("story monster source missing")
+            combat_config = self.encounter_config(run, monster_id, monster)
             run.update(encounterId=encounter, monsterId=monster_id, status="pending_battle", monster=monster, eventEnded=False)
             self.set_status(run, "pending_battle")
             run.pop("battle", None)
             receipt["eventEnded"] = run["schemaVersion"] == 1
             saved["encounters"][str(encounter)] = run["runId"]
-            combat_config = dict(deepcopy(run["config"]), monsterId=monster_id)
             saved["encounterRecords"][str(encounter)] = dict(runId=run["runId"], step=run["step"],
                 event=deepcopy(event), monster=deepcopy(monster), config=combat_config,
                 configDigest=digest(combat_config), seed=token_hex(16),
@@ -568,8 +606,9 @@ class StoryQuest(PlayerServices):
             source = layout["sections"][layout["stepSections"][run["step"]-1]-1]
             event = run.get("event") or self.policy.choose(source, run.get("eventSeed", "legacy"), run["step"],
                                                           terminal=run["step"] in layout["bossSteps"])
+            monster_id = run.get("monsterId", run["config"].get("monsterId"))
             record = dict(runId=run_id, step=run["step"], event=event,
-                monster=run["monster"], config=dict(run["config"], monsterId=run.get("monsterId", run["config"].get("monsterId"))), seed=run["battleSeed"])
+                monster=run["monster"], config=self.encounter_config(run, monster_id, run["monster"]), seed=run["battleSeed"])
             saved["encounterRecords"][encounter] = record
         feed = StoryCombat(self.service).resolve(player, record["monster"], record["config"], record["seed"], int(self.clock()))
         formation = deepcopy({"deck": player["decks"]["quest"]["0"], "characters": {
@@ -587,10 +626,15 @@ class StoryQuest(PlayerServices):
             winner = feed["log"]["winner"] == "attacker"
             # Older encounters may predate frozen reward columns. Finish the
             # owned battle without inventing drops from absent source data.
-            reward_ids = [("payment", source[4] if winner else source[5])] if len(source) >= 7 else []
-            # Damage is measured by the actual combat feed, never the request.
-            if len(source) >= 7 and winner and feed["information"]["attacker"]["totalDamage"] >= record["config"].get("overkillMultiplier", 2) * record["monster"]["maxHp"]:
-                reward_ids.append(("bonus", source[6]))
+            reward_ids = []
+            if len(source) >= 7:
+                reward_ids.append(("payment", source[4] if winner else source[5]))
+                # The PC completes its second HP bar at this inclusive boundary.
+                # Reward eligibility uses only the frozen event and actual combat.
+                if winner and source[6] not in (None, "", "none"):
+                    threshold = record["config"].get("overkillMultiplier", 2) * record["monster"]["maxHp"]
+                    if feed["information"]["attacker"]["totalDamage"] >= threshold:
+                        reward_ids.append(("bonus", source[6]))
             for layer, reward_id in reward_ids:
                 if reward_id in (None, "", "none"):
                     continue
