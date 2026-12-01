@@ -14,6 +14,8 @@ import re
 from secrets import randbelow
 
 from app.business import character_collection
+from app.business.card_issuance import CARD_ISSUANCE, CardIssuance
+from app.business.character_material_rewards import MATERIAL_REWARDS
 from app.business.character_powerup import CharacterPowerUp
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
@@ -108,6 +110,11 @@ class CharacterInheritance(CharacterPowerUp):
         # physical slot. The recipient still needs its usual G2/G4/G6 unlock.
         dedicated = (food_row.get("characterCode") == 60001 and donor_learning == 1
                      and target_learning == 2 * (int(dest_slot) + 1))
+        review = MATERIAL_REWARDS.get(food["baseId"])
+        if review:
+            issuance = CardIssuance.from_record(food.get(CARD_ISSUANCE))
+            if not dedicated or food_grade != 1 or not review.allows(issuance) or selected["id"] not in review.skills:
+                raise ValueError("inheritance material does not match its approved slot or source")
         if target_learning != donor_learning and not dedicated:
             raise ValueError("只能在习得品阶相同的技能槽之间继承。")
         definition = self.row("skill", selected["id"])
