@@ -1,7 +1,7 @@
 """Channel-gated G2/G4/G6 presets and evolution for newly empty slots.
 
 The original refresh tables supply candidate IDs. Issuance uses a uniform,
-filtered subset and separately approved exact-channel slot rules. The paid
+rarity-1 subset and separately approved exact-channel slot rules. The paid
 refresh endpoint keeps the unfiltered original tables and their own weights.
 """
 from __future__ import annotations
@@ -165,7 +165,7 @@ class CharacterSkillPolicy:
                     or definition.get("id") != code):
                 raise ValueError("no stub response: invalid refresh skill reference")
             rarity = definition.get("rarity")
-            if (code in excluded or code in self.reserved_ids or type(rarity) is not int or rarity not in (1, 2)
+            if (code in excluded or code in self.reserved_ids or type(rarity) is not int or rarity != 1
                     or not self.ready(definition, messages, generic=True)):
                 continue
             try:
