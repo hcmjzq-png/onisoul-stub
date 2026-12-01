@@ -48,4 +48,4 @@ monsterMessage.json	message	MessageTableAccessor	original monster names for stor
 reward04_mypage.json	reward04_mypage	RewardTableAccessor	original collection first/repeat reward groups; local weighted settlement documented separately
 raidBossEncount.json	raidBossEncount		original quest-linked raid candidate weights and encounter step bounds
 raidBossLevel.json	raidBossLevel		original raid attribute/payment curves and per-type level increments/decrements
-reward02_battle.json	reward02_battle	RewardTableAccessor	original 403-row battle rewards; ordinary VS row/role/level selection unresolved, not an enabled reward policy
+reward02_battle.json	reward02_battle	RewardTableAccessor	original 403-row battle rewards; ordinary VS uses a documented local row selection, original selector unresolved

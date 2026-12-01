@@ -15,9 +15,14 @@ def experience_required(growth: dict, definition: dict) -> int:
 
 
 def grow_skill(service, selected: dict, gained: int) -> dict:
+    return grow_skill_with_steps(service, selected, gained)[0]
+
+
+def grow_skill_with_steps(service, selected: dict, gained: int) -> tuple[dict, int]:
     code, level, remaining = selected["id"], integer(selected["level"], 1), integer(selected.get("exp", 0))
     remaining += integer(gained, 0)
     seen = set()
+    steps = 0
     for _ in range(1024):
         definition = service.table("skill").get(code)
         if not isinstance(definition, dict):
@@ -41,6 +46,7 @@ def grow_skill(service, selected: dict, gained: int) -> dict:
             break
         remaining -= need
         level += 1
+        steps += 1
     else:
         raise ValueError("skill growth exceeds supported chain")
-    return dict(id=code, level=float(level), exp=float(remaining))
+    return dict(id=code, level=float(level), exp=float(remaining)), steps

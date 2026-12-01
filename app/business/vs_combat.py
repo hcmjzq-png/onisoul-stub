@@ -8,7 +8,7 @@ from random import Random
 import re
 
 from app.business.combat_rules import (
-    Combat, DUEL_MODES, Fighter, MAX_BATTLE_STAT, SkillBattleMode, activation_chance,
+    Combat, DUEL_MODES, Fighter, KOKUGI_ID, MAX_BATTLE_STAT, SkillBattleMode, activation_chance,
     allows_battle_mode, battle_skill_rule, condition_supported, effect_rule_status,
 )
 from app.business.decks import character_id
@@ -153,15 +153,28 @@ class VsFormation(QuestBattleFormation):
         return fighters, cards
 
 
-    def resolve_duel(self, player: dict, other: dict, index: int, rng: Random, now: float) -> dict:
+    def resolve_duel(self, player: dict, other: dict, index: int, rng: Random, now: float,
+                     kokugi: dict[str, dict[str, int]] | None = None,
+                     reward_ratios: dict[str, int] | None = None) -> dict:
         attackers, acards = self.formation(player, "attack", index)
         defenders, dcards = self.formation(other, "defense", 0, "defender")
         attributes = {side: self.definition("country_setting", owner["entity"]["country"])["attribute"]
                       for side, owner in (("attacker", player), ("defender", other))}
-        combat = VsCombat(attackers, defenders, rng, self.table("defines"), attributes)
+        combat = VsCombat(attackers, defenders, rng, self.table("defines"), attributes,
+                          kokugi=kokugi, reward_ratios=reward_ratios)
         initial = {side: combat.total(side) for side in combat.teams}
         combat.add("beginBattle")
-        combat.apply_factions(self.table("commonEffect"))
+        effects = self.table("commonEffect")
+        combat.apply_factions(effects)
+        for side, levels in (kokugi or {}).items():
+            for code, level in levels.items():
+                national = self.definition("kokugi", code)
+                if not national.get("param"):
+                    continue  # This entry unlocks skills without a common effect.
+                effect = self.definition("commonEffect", national["param"])
+                if effect.get("rule") != "kokugi" or effect.get("effect1ValueB") != "refValue":
+                    raise ValueError("invalid VS Kokugi common effect")
+                combat.apply_kokugi(side, dict(effect, effect1ValueB=integer(national.get(f"lv{level}"))))
         combat.phase("battle", attackers, defenders)
         decisions, win_counts = {}, dict(attacker=0, defender=0)
         for order in POSITIONS:
@@ -208,11 +221,14 @@ class VsFormation(QuestBattleFormation):
 
 class VsCombat(Combat):
     def __init__(self, attackers: list[Fighter], defenders: list[Fighter], rng: Random,
-                 defines: dict, attributes: dict[str, str], *, mode: SkillBattleMode = SkillBattleMode.VS):
+                 defines: dict, attributes: dict[str, str], *, mode: SkillBattleMode = SkillBattleMode.VS,
+                 kokugi: dict[str, dict[str, int]] | None = None, reward_ratios: dict[str, int] | None = None):
         if mode not in DUEL_MODES:
             raise ValueError("VS resolver requires a duel battle mode")
         super().__init__(attackers, defenders, rng, mode, attributes=attributes)
         self.defines = defines
+        self.kokugi = kokugi or {}
+        self.reward_ratios = reward_ratios
         self.unsupported: dict[str, str] = {}
         for team in self.teams.values():
             for fighter in team:
@@ -225,11 +241,11 @@ class VsCombat(Combat):
                     defaults = dict(conditionType="normal", condition1A="none", condition1B="none",
                                     condition2A="none", condition2B="none", sign="none")
                     row = dict(defaults, **row)
-                    # National-skill grants are currently absent. Keep pre-existing
-                    # equipped cards usable while the dependent skill stays dormant.
-                    if str(row.get("condition1B", "")).startswith("kokugi_"):
-                        continue
-                    effects, status = battle_skill_rule(row, mode=self.mode)
+                    attr = row["condition1B"]
+                    if isinstance(attr, str) and KOKUGI_ID.fullmatch(attr):
+                        if not condition_supported(row) or not self.national_condition(row, fighter):
+                            continue
+                    effects, status = battle_skill_rule(row, mode=self.mode, vs_rewards=reward_ratios is not None)
                     if status == "ready":
                         fighter.skills[index] = (dict(row, _effects=effects), level)
                     elif status != "no_effect":
@@ -241,6 +257,33 @@ class VsCombat(Combat):
         if self.unsupported:
             ids = "; ".join(key + " (" + value + ")" for key, value in self.unsupported.items())
             raise ValueError("no stub response: unimplemented VS skill rules: " + ids)
+
+    def national_condition(self, row: dict, fighter: Fighter) -> bool:
+        return self.kokugi.get(fighter.side, {}).get(row["condition1B"], 0) >= row["condition2B"]
+
+    def matches(self, row: dict, fighter: Fighter, rival: Fighter) -> bool:
+        attr = row.get("condition1B")
+        if isinstance(attr, str) and KOKUGI_ID.fullmatch(attr):
+            return self.national_condition(row, fighter)
+        return super().matches(row, fighter, rival)
+
+    def supports(self, effect: tuple) -> bool:
+        if effect[1] == "rewardRatio":
+            return (self.reward_ratios is not None and self.mode == SkillBattleMode.VS
+                    and effect[0] == "self" and effect[2] in ("gold", "skillExp") and type(effect[3]) is int)
+        return super().supports(effect)
+
+    def apply_effect(self, card: Fighter, owner: Fighter, rival: Fighter, action: str, a, b) -> None:
+        if action == "rewardRatio":
+            if card.side == "attacker" and self.reward_ratios is not None:
+                self.reward_ratios[a] = self.reward_ratios.get(a, 0) + b
+            return
+        super().apply_effect(card, owner, rival, action, a, b)
+
+    def apply_kokugi(self, side: str, row: dict) -> None:
+        for fighter in self.teams[side]:
+            opponent = self.opponent(fighter, self.teams["defender" if side == "attacker" else "attacker"])
+            self.try_ability(fighter, opponent, row, 1, "battle", "CommonEffect")
 
     def number(self, name: str) -> Fraction:
         row = self.defines.get(name)

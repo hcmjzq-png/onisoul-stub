@@ -3,10 +3,14 @@ from copy import deepcopy
 from pathlib import Path
 from random import Random
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 
 from app.business.combat_rules import Fighter, STATS
+from app.business.normal_vs import NormalVs
 from app.business.player_skill_effects import skill_description
 from app.business.vs_combat import VsCombat, VsFormation
+from app.business.vs_kokugi import active_levels
+from app.business.vs_rewards import apply_vs_rewards
 from types import SimpleNamespace
 from app.tables import TableCatalog
 from tools.audit_vs_rules import audit
@@ -14,6 +18,48 @@ from tools.audit_vs_rules import audit
 
 @skipUnless(os.environ.get("ONI_VS_TABLE_DIR"), "requires installed original combat tables")
 class VsOriginalTablesTest(TestCase):
+    def test_original_kokugi_country_levels_and_table_effects_reach_the_duel(self):
+        catalog = TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
+        vs = NormalVs(SimpleNamespace(catalog=catalog), clock=lambda: 100, local_bots=False)
+        boost, unlock = "kokugi_01010_01", "kokugi_01016_01"
+        snapshot = dict(start=90, end=101, countries={"country30": dict(levelRate=1.25, kokugiPoint={
+            boost: 165, unlock: 69, "kokugi_01017_01": 999, "kokugi_01001_01": 999, "kokugi_01007_01": 999})})
+        levels = active_levels(vs, snapshot, "country30", 100)
+        self.assertEqual(levels, {boost: 2})
+        snapshot["countries"]["country30"]["kokugiPoint"][unlock] = 70
+        levels = active_levels(vs, snapshot, "country30", 100)
+        self.assertEqual(levels, {boost: 2, unlock: 1})
+        self.assertEqual(active_levels(vs, snapshot, "country31", 100), {})
+        self.assertEqual(active_levels(vs, snapshot, "country30", 101), {})
+        item = next(r for r in catalog.load("item01").values()
+                    if r.get("nameId") and r.get("parameterId") in catalog.load("character"))
+
+        def owner(country, kind):
+            card = {"baseId": item["parameterId"], "grade": 1, "level": 1, "atk": 100,
+                    "def": 110, "int": 100, "voice": 1,
+                    "skills": {"0": dict(id="skill1_15030_01", learning=1, level=20)}}
+            return dict(entity=dict(country=country, playerId=country, username=country, level=4, exp=0),
+                        characters={"1": card}, decks={kind: {"0": dict(ids={"0": "1"})}})
+
+        attacker, defender = owner("country30", "attack"), owner("country31", "defense")
+        feed = vs.resolve(attacker, defender, 0, Random(3), {"attacker": levels, "defender": {}})
+        effects = [event for event in feed["process"].values() if event["event"] == "execCommonEffect"]
+        national = [event["value"] for event in effects if event["value"]["id"] == "effect_30004_01"]
+        self.assertEqual(len(national), 1)
+        self.assertEqual(national[0]["owner"], {"attacker": {"0": "1st"}})
+        self.assertEqual(feed["log"]["winner"], "attacker")
+        with patch.object(VsCombat, "chance", return_value=100):
+            feed = vs.resolve(attacker, defender, 0, Random(3), {"attacker": {boost: 2, unlock: 2}})
+        fired = [event for event in feed["process"].values() if event["event"] == "execSkill"]
+        self.assertEqual([e["value"]["id"] for e in fired], ["skill1_15030_01"])
+        fresh = vs.resolve(attacker, defender, 0, Random(3))
+        self.assertFalse(any(event["event"] == "execSkill" for event in fresh["process"].values()))
+
+        attacker["resources"] = {"gold": dict(amount=1000, maxAmount=2000)}
+        apply_vs_rewards(vs, attacker, 0, feed, {"gold": 20, "skillExp": 20})
+        self.assertEqual(feed["result"]["payment"], {
+            "item11_0000101": 276, "item11_0000501": 9, "item11_0000601": 6})
+
     def test_original_equipment_requirement_uses_character_grade_in_both_formations(self):
         catalog=TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"]))
         item=next(r for r in catalog.load("item01").values()
@@ -106,7 +152,7 @@ class VsOriginalTablesTest(TestCase):
         self.assertFalse(a.sealed)
         self.assertEqual(combat.skill_count, 1)
 
-    def test_original_pools_compile_and_missing_reward_bases_are_reported(self):
+    def test_original_pools_compile_and_unknown_original_reward_selector_is_reported(self):
         proof = audit(TableCatalog(Path(os.environ["ONI_VS_TABLE_DIR"])))
         self.assertEqual(proof["reward_sources"]["rows"], 403)
         self.assertEqual(proof["reward_sources"]["rows_with_parameter"], {
@@ -114,8 +160,8 @@ class VsOriginalTablesTest(TestCase):
         self.assertEqual(proof["reward_sources"]["referenced_reward_rows"], {
             "turf_war_battlefield": 9, "raidBoss": 99})
         self.assertIn("unresolved", proof["reward_sources"]["ordinary_vs_selection"])
-        self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 71, "unimplemented_reward_base": 4})
-        self.assertEqual(proof["catalogs"]["skill"]["unimplemented_reward_base"], 1)
+        self.assertEqual(proof["catalogs"]["equipSkill"], {"ready": 75})
+        self.assertNotIn("unimplemented_reward_base", proof["catalogs"]["skill"])
         self.assertEqual(proof["catalogs"]["skill"].get("unsupported_effect", 0), 0)
         self.assertEqual([r["id"] for r in proof["inferred_rules"]], ["skill1_09067_01"])
         self.assertIn("independent confirmation of inferred source-text repairs",proof["unresolved_settlement"])
