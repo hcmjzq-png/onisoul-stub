@@ -4,6 +4,7 @@ from functools import partial
 
 from app import state
 from app.business import response_shapes
+from app.business.local_turf_results import result_member
 from app.business.placeholders import make_handler
 from app.business.player_services import PlayerServices, integer
 from app.business.war_campaigns_commands import player_country
@@ -17,6 +18,10 @@ TZ = timezone(timedelta(hours=8))
 
 
 class LocalTurfHistory(PlayerServices):
+    def __init__(self, campaign) -> None:
+        super().__init__(campaign.service)
+        self.campaign = campaign
+
     def limits(self) -> tuple[int, int]:
         defines = self.table("defines")
         return tuple(integer(defines[key]["value"], 1) for key in ("turf_war_log_max", "turf_war_detail_max"))
@@ -58,8 +63,10 @@ class LocalTurfHistory(PlayerServices):
                 country=row[rival + "CountryId"], isBot=False,
                 decision={order: ("win" if side == force else "lose") if side else ""
                           for order, side in row["decision"].items()})
+        closed = self.campaign.last_closed_record()
+        log_count = int(bool(closed and result_member(closed[0], player_id)))
         return dict(logs=logs, details={str(i): int(battle_id) for i, (battle_id, _) in enumerate(rows[:details])},
-                    turfWarResultLogCount=0)
+                    turfWarResultLogCount=log_count)
 
     def replay_entry(self, player: dict, battle_id: str, details: int) -> dict:
         for force in ("attacker", "defender"):
