@@ -13,6 +13,7 @@ from functools import partial
 import re
 from secrets import randbelow
 
+from app.business import character_collection
 from app.business.character_powerup import CharacterPowerUp
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
@@ -132,6 +133,7 @@ class CharacterInheritance(CharacterPowerUp):
             upgraded["skills"][dest_slot] = replacement
         removed = succeeded or not items
         if removed:
+            character_collection.record(player, (owned[src],))
             del owned[src]
         owned[dest] = upgraded
         player["resources"]["gold"]["amount"] = balance - cost

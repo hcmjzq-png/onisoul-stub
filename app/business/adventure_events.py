@@ -20,7 +20,7 @@ import json
 import time
 from typing import Any
 
-from app.business import decks, response_shapes
+from app.business import character_collection, decks, response_shapes
 from app.business.adventure_obstacle_services import displayed_cost, section_at
 from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.adventure_services import AdventureServices, mapping
@@ -307,6 +307,7 @@ class AdventureEvents(AdventureServices):
                 instance = str(integer(last_id + 1, 1))
                 owned[instance] = self.service._new_character(base, source,
                     issuance=CardIssuance(CardChannel.STORY, reward_id))
+                character_collection.record(player, (owned[instance],))
                 mapping(player.get("counters"))["characterCount"] = len(owned)
                 player[decks.CHARACTER_DEBUG_HIGH_WATER] = int(instance)
                 grants[item] = {"characterId": instance}

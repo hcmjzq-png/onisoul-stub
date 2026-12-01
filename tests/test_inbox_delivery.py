@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 
+from app.business import character_collection
 from app.business.character_skill_policy import AWAKENING_SLOTS
 from app.business.reward_delivery import grant_or_parcel
 from tests.test_character_skill_generation import fixture_tables
@@ -45,6 +46,30 @@ class InboxDeliveryTests(unittest.TestCase):
                 rewards=rewards,created_time=1000)
 
     def claim(self,*ids):return self.fixture.resolve({key:"accept"for key in ids})
+
+    def test_character_collection_updates_only_after_successful_inbox_claim(self):
+        base = "chara1_99998_02"
+        tables = self.h.service.catalog.load("character")
+        source = next(iter(tables.values()))
+        self.tables["character"] = {**tables, base: {**source, "id": base}}
+        self.tables["item01"][self.codes["character"]]["parameterId"] = base
+
+        def album():
+            return self.h.registry.dispatch(character_collection.API, {}, self.h.a)[1]
+
+        key = self.stage({self.codes["character"]: 1})
+        self.assertNotIn("9999802", album())
+        before = self.saved()
+        self.capacity = len(before["characters"])
+        self.assertIn(key, self.claim(key)["failed"])
+        self.assertEqual(self.saved(), before)
+        self.capacity += 1
+        self.assertIn(key, self.claim(key)["successful"])
+        after = self.saved()
+        self.assertEqual(after[character_collection.HISTORY][base], 1)
+        self.assertEqual(album()["9999802"], 1)
+        self.assertEqual(self.claim(key)["successful"][key]["rewards"], {})
+        self.assertEqual(self.saved(), after)
 
     def test_mixed_entities_stacks_tactics_drafts_real_ids_readback_and_replay(self):
         self.tables.update({name: rows for name, rows in fixture_tables().items() if name.startswith("skill")})

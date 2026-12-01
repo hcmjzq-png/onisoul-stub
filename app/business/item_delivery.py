@@ -8,7 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
-from app.business import decks
+from app.business import character_collection, decks
 from app.business.card_issuance import GENERIC_ISSUANCE, CardIssuance
 from app.business.player_services import PlayerServices, integer
 from app.business.production_inventory import RESOURCES, SOULS
@@ -28,9 +28,11 @@ class InventoryFull(ValueError):
 
 
 class ItemDelivery(PlayerServices):
-    def __init__(self, service, *, issuance: CardIssuance = GENERIC_ISSUANCE) -> None:
+    def __init__(self, service, *, issuance: CardIssuance = GENERIC_ISSUANCE,
+                 record_character_history: bool = True) -> None:
         super().__init__(service)
         self.issuance = issuance
+        self.record_character_history = record_character_history
 
     def definition(self, code: str) -> dict:
         if not isinstance(code, str) or not re.fullmatch(r"item\d{2}_\d{7}", code):
@@ -148,6 +150,8 @@ class ItemDelivery(PlayerServices):
                 if any(type(row.get(stat)) not in (int, float) for stat in ("atk", "def", "int")):
                     raise ValueError("character statistics are missing")
                 card = self.service._new_character(base, row, issuance=self.issuance)
+                if self.record_character_history:
+                    character_collection.record(player, (card,))
             elif kind == "equip":
                 from app.business.equip_generation import EquipGeneration
 

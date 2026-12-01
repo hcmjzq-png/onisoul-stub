@@ -86,14 +86,16 @@ class RewardDelivery(ItemDelivery):
 
 def grant_or_parcel(service, player: dict, rewards: dict, *, issuance_id: str,
                     authority: str, reference: str, created_time: float,
-                    card_issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
+                    card_issuance: CardIssuance = GENERIC_ISSUANCE,
+                    record_character_history: bool = True) -> dict:
     """All direct, or one entire parcel; local policy, no silent truncation.
 
     The caller owns the same player transaction and its gameplay receipt. Bad
     items/rules fail before queueing. A capacity error alone may defer rewards.
     """
     already_queued = issuance_id in player.get("socialInboxIssuances", {}).get("grants", {})
-    delivery = RewardDelivery(service, issuance=GENERIC_ISSUANCE if already_queued else card_issuance)
+    delivery = RewardDelivery(service, issuance=GENERIC_ISSUANCE if already_queued else card_issuance,
+                              record_character_history=record_character_history)
     amounts = delivery.validate(rewards)
     if already_queued:
         from app.business.social_inbox_services import SocialInboxServices

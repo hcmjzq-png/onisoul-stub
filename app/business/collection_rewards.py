@@ -154,7 +154,8 @@ class CollectionServices(ItemDelivery):
                 to_inbox = grant_or_parcel(self.service, player, amounts,
                     issuance_id="collection:"+operation, authority="collection",
                     reference=kind+":"+series, created_time=time.time(),
-                    card_issuance=issuance)
+                    # Reversible local claims remain visible through the owned card.
+                    card_issuance=issuance, record_character_history=False)
                 for item in items:
                     legacy = player.get(LEGACY, {}).get(kind, {}).get(series, {})
                     take = min(units, integer(legacy.get(item, 0)))
