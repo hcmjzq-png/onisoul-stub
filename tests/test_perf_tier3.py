@@ -34,7 +34,7 @@ class PerfTier3Tests(unittest.TestCase):
         from tools.build_perf_tier3 import build
         from tools.build_item25_client import offline_output
         with self.assertRaisesRegex(ValueError,'runtime'):
-            offline_output(Path('D:/OniSoul-Local/Client/tier3'))
+            offline_output(Path('OniSoul-Local') / 'Client' / 'tier3')
         with tempfile.TemporaryDirectory() as folder:
             original=Path(folder)/'old.unity3d'; original.write_bytes(b'old client')
             with self.assertRaisesRegex(ValueError,'baseline'):

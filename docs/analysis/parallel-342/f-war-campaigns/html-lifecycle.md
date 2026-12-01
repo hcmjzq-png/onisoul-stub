@@ -2,7 +2,7 @@
 
 ## 原始来源和仍缺的页面
 
-从 `C:\Users\74378\Downloads\OniSoul_Setup_20140712.exe` 用 innoextract 1.9 的 `-I data7` 重新静态解出缓存。
+从 `<user-profile>\Downloads\OniSoul_Setup_20140712.exe` 用 innoextract 1.9 的 `-I data7` 重新静态解出缓存。
 安装包 SHA-256 与本项目基线一致。共 159 条 `.d`，逐条 URL 去查询串后的清单、缓存散列和正文散列见 `web-evidence.json`。
 原文件仅放本工作树忽略目录 `war_campaigns_local/`；不提交缓存、历史 token、网页整包或安装包。
 复现脚本 `war_campaigns_web_audit.py` 会先验证安装包散列，永不导出 URL query/fragment。

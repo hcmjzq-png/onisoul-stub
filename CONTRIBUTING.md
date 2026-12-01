@@ -9,13 +9,15 @@
 - `main`：受保护分支，**不允许直接推送**。
 - `feature/<模块>-<任务>`：新功能 / 新接口，例如 `feature/login-session`。
 - `bugfix/<现象>`：修复，例如 `bugfix/params-form-decode`。
-- 从最新 `main` 切分支，完成后提 Pull Request 合回 `main`。
+- `codex/<任务>`：本机 Codex 独立工作树开发分支。
+- 从最新 `origin/main` 切分支，完成后向 `main` 提 Pull Request。
 
 ## 审批与合并
 
-- 仓库 owner（`hcmjzq-png`）是唯一审批人与合并人；协作成员提交 PR、申请评审，不自行合并。
-- PR 必须：描述改动动机、关联对应任务 / 接口；协议层改动附带或更新单测；CI / 本地测试通过。
-- 评审通过后由 owner 合并；合并后删除特性分支。
+- 免跑跨模型 AI 评审。提交 PR 前完成相关自动测试、`python tools/check_public_config.py` 安检和对应系统台账更新。PR 说明改动动机、关联任务或接口，提交后等待 GitHub CI 全绿。
+- 本地自测和 CI 通过后，联调改动可按本地同步规程装入既有测试服待验。云端正式服须获 owner 明确指令才可操作。
+- 仓库 owner（`hcmjzq-png`）是唯一审批人与合并人。协作成员及 AI 代理严禁自行合并 PR。owner 审阅并完成适用的实机验收后合并，合并后清理特性分支与工作树。
+- 强依赖的前序 PR 尚未合并时，开启后续任务前须显式说明依赖基线并提醒 owner 先审阅、合并前序 PR。禁止在本地测试服暗中混叠多条未合并分支。
 
 ## 提交信息
 

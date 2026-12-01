@@ -92,7 +92,7 @@ costRatio 则有实际调用，102 行不是 1。
 ```powershell
 python -m unittest tests.test_city_production_rules tests.test_city_production_services -v
 python -m unittest discover -s tests -v
-python docs/analysis/parallel-342/a-city-production/city_production_audit.py --source C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115 --tables D:\onisoul\work\quest-contract-20261115\all-tables --container D:\onisoul\work\quest-contract-20261115\tableAssets.bin --output docs/analysis/parallel-342/a-city-production/harvest-evidence.json
+python docs/analysis/parallel-342/a-city-production/city_production_audit.py --source <user-profile>\AppData\Local\Temp\onisoul-static-original-20261115 --tables D:\onisoul\work\quest-contract-20261115\all-tables --container D:\onisoul\work\quest-contract-20261115\tableAssets.bin --output docs/analysis/parallel-342/a-city-production/harvest-evidence.json
 ```
 
 总集成的独占取证优先抓完整原始回包与前后存档：

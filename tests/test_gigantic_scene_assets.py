@@ -52,7 +52,7 @@ class OfflineUnitTests(unittest.TestCase):
                     isolated_output(target, [src])
             isolated_output(root / "new-output", [src])
         with self.assertRaises(ValueError):
-            isolated_output(Path("D:/OniSoul-Local/new-gigantic-media"), [])
+            isolated_output(Path("OniSoul-Local") / "new-gigantic-media", [])
 
     def test_packed_color32_preserves_rgba_while_float_color_is_numeric(self):
         from tools.port_ps3_battle_scene import convert_color32

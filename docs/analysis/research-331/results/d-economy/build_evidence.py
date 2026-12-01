@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import re
 import sys
 
@@ -13,7 +14,7 @@ from tools.extract_tables_from_bundle import extract_assets
 from app.minijson import parse_json_document
 
 OUT = Path(__file__).resolve().parent
-SOURCE = Path('C:/Users/74378/AppData/Local/Temp/onisoul-static-original-20261115')
+SOURCE = Path(gettempdir()) / "onisoul-static-original-20261115"
 CONTAINER = Path('D:/onisoul/work/quest-contract-20261115/tableAssets.bin')
 EXPECTED = '20b987a41c5ec8f0b70dfe65bf0383c7acf25cc755f38f5b4d9dbdaa361dc4f7'
 

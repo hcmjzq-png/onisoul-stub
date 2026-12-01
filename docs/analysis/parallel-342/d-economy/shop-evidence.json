@@ -25,7 +25,7 @@
   ],
   "sources": [
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MightOfNationAchievement.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\MightOfNationAchievement.cs",
       "sha256": "81c8bae71187fc2c21261db172e575df3d37a9237fd462601877ee216f571dd3",
       "anchors": {
         "getPower(key) <= power": [
@@ -34,7 +34,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NationalPowerShopTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\NationalPowerShopTableAccessor.cs",
       "sha256": "dc307574703d979b622a67eddbafdff0ba9918e49863bceb03f4c74d292e593d",
       "anchors": {
         "getCosts(": [
@@ -46,7 +46,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopItemNationalPower.cs",
       "sha256": "f3b44433dbb49b8050f74c1d6828f764e01f0d1076362de8722089831f7f5f81",
       "anchors": {
         "index = -1": [
@@ -65,7 +65,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopUpdateNationalPower.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ShopUpdateNationalPower.cs",
       "sha256": "363891752a8e7d54cba4c9f93880e19d683703db3f0dc72f5ad6dc18714e519d",
       "anchors": {
         "getString(\"state\")": [
@@ -80,7 +80,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageShopBgWindow.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\mypageShopBgWindow.cs",
       "sha256": "89a26e6ec3f75cfcd51d1fe0c959a687c0cbb60a97c93edcf4bb237aaaf13032",
       "anchors": {
         "getBackgroundItems(": [
@@ -95,7 +95,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ItemsTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\ItemsTableAccessor.cs",
       "sha256": "9cc83fb58f0bed02a4c38e9915c7804fc7434483b17d9cb4d14e5c5b8921a605",
       "anchors": {
         "i < 16": [
@@ -107,7 +107,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBgModel.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PoliticBgModel.cs",
       "sha256": "581bd3eccdd8436021bf388e0190cd2c957645e88a2572d2eaac613e4fc7fc4f",
       "anchors": {
         "getParameterId": [
@@ -120,7 +120,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellPostCard.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellPostCard.cs",
       "sha256": "0b5d3d03f6baaee4051eba37b6fd9263fd50fdd96ff66472bdc80004312d9b59",
       "anchors": {
         "TaxCard_.BaseTax": [
@@ -129,7 +129,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionPostToSellBtn.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionPostToSellBtn.cs",
       "sha256": "71aca8a86f44493d368f3fe38d746f8b5f3552866e5942d7629eecee0265b982",
       "anchors": {
         "TaxCard_.BaseTax": [
@@ -138,7 +138,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellResourcePage.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionSellResourcePage.cs",
       "sha256": "9ed7b52d93a5506e686cca12bc554dbc87368e88973bd4a757e4a7cd890bf333",
       "anchors": {
         "TaxResource_.BaseTax": [
@@ -147,7 +147,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionTaxCard.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionTaxCard.cs",
       "sha256": "d0f44a8ddeb30288a47b9247d59f80480490a1ed5cce6f2522f80488aeb22b13",
       "anchors": {
         "public float": [
@@ -158,7 +158,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionTaxResource.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\AuctionTaxResource.cs",
       "sha256": "9212d18384e47c40b7b510278dc6b0875102d21cfc9bbf741edb6deb150ddcb4",
       "anchors": {
         "public float": [
@@ -168,7 +168,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoTrade.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\PluginRunner_DoTrade.cs",
       "sha256": "eaba9be0152182b95aff3cbf0d5d2fcb3a58dd1c8279bfa00d2e6b1cde6f89d5",
       "anchors": {
         "getCostTypes": [
@@ -182,7 +182,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WaterBorneTradeTableAccessor.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\WaterBorneTradeTableAccessor.cs",
       "sha256": "f256d8f97115e33525a60118d7a2aa7c3dcb37018294bd9137a6b7df0216ceb6",
       "anchors": {
         "getResultFileName(": [
@@ -198,7 +198,7 @@
       }
     },
     {
-      "path": "C:\\Users\\74378\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
+      "path": "<user-profile>\\AppData\\Local\\Temp\\onisoul-static-original-20261115\\KokugiScene.cs",
       "sha256": "6ff68e6041dd0cb38c418736950a3d5af5cf2d31764583b3fd24030d9b456363",
       "anchors": {
         "public static int toLevel": [

@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+from tempfile import gettempdir
 import re
 import sys
 
@@ -10,7 +11,7 @@ OUT = Path(__file__).resolve().parent
 ROOT = OUT.parents[3]
 sys.path.insert(0, str(ROOT))
 from app.minijson import parse_json_document
-SOURCE = Path(r"C:\Users\74378\AppData\Local\Temp\onisoul-static-original-20261115")
+SOURCE = Path(gettempdir()) / "onisoul-static-original-20261115"
 TABLES = Path(r"D:\onisoul\work\quest-contract-20261115\all-tables")
 ASSIGNMENT = Path(r"D:\onisoul\work\parallel-review-342-20261115\D-economy.txt")
 

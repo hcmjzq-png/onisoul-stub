@@ -57,7 +57,7 @@ class ShellBuildTests(unittest.TestCase):
     def test_unknown_and_repatch_inputs_rejected(self):
         with self.assertRaisesRegex(ValueError,'SHA256'): shell.patch(b'unknown','borderless1080')
     def test_runtime_output_forbidden(self):
-        with self.assertRaises(ValueError): shell.offline(Path('D:/OniSoul-Local/Client/overwritten.exe'))
+        with self.assertRaises(ValueError): shell.offline(Path('OniSoul-Local') / 'Client' / 'overwritten.exe')
     @unittest.skipUnless(os.environ.get('ONI_QT_ORIGINAL'),'set ONI_QT_ORIGINAL for original PE byte verification')
     def test_three_modes_manifest_geometry_resources_checksum_and_determinism(self):
         original=Path(os.environ['ONI_QT_ORIGINAL']).read_bytes()

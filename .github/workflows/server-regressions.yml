@@ -8,6 +8,7 @@ on:
       - 'config/eventcodes.json'
       - 'config/invitations.json'
       - 'tests/**'
+      - 'tools/check_public_config.py'
       - 'assets/pc/web/client/js/app.js'
       - 'assets/pc/web/client/js/commontool.js'
       - 'assets/pc/web/client/mailbox/**'
@@ -56,3 +57,5 @@ jobs:
           tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
           tests/test_research331_e_i_adapter.py tests/test_reward_codes.py
       - run: node --test tests/mailbox_web.test.cjs
+      - run: python -m unittest tests.test_public_config
+      - run: python tools/check_public_config.py
