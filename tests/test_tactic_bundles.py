@@ -15,7 +15,6 @@ from UnityPy.helpers.TypeTreeHelper import TypeTreeNode
 
 from app.assets.legacy_pc import pack_pc, repack_serialized, unpack
 from app.transport.static import StaticFiles
-from tests.test_card_facelift import index_schema
 from tests.test_perf_tier2_media import texture_bundle
 from tools import build_tactic_bundles as build
 from tools import manage_tactic_bundles as manage
@@ -27,16 +26,55 @@ KEY = "card1_00001"
 KEY2 = "card1_00004"
 
 
+def index_schema() -> list[TypeTreeNode]:
+    nodes: list[TypeTreeNode] = []
+
+    def add(level: int, kind: str, name: str, size: int = -1, flags: int = 0) -> None:
+        nodes.append(TypeTreeNode(m_Level=level, m_Type=kind, m_Name=name, m_ByteSize=size,
+                                  m_Index=len(nodes), m_TypeFlags=0, m_Version=1, m_MetaFlag=flags))
+
+    def string(level: int, name: str) -> None:
+        add(level, "string", name, flags=0x8000)
+        add(level + 1, "Array", "Array")
+        add(level + 2, "int", "size", 4)
+        add(level + 2, "char", "data", 1)
+
+    def pointer(level: int, name: str) -> None:
+        add(level, "PPtr<Object>", name, 8)
+        add(level + 1, "int", "m_FileID", 4)
+        add(level + 1, "int", "m_PathID", 4)
+
+    def info(level: int, name: str) -> None:
+        add(level, "AssetInfo", name)
+        add(level + 1, "int", "preloadIndex", 4)
+        add(level + 1, "int", "preloadSize", 4)
+        pointer(level + 1, "asset")
+
+    def array(kind: str, name: str) -> None:
+        add(1, kind, name)
+        add(2, "Array", "Array")
+        add(3, "int", "size", 4)
+
+    add(0, "AssetBundle", "Base")
+    string(1, "m_Name")
+    array("vector", "m_PreloadTable")
+    pointer(3, "data")
+    array("map", "m_Container")
+    add(3, "pair", "data")
+    string(4, "first")
+    info(4, "second")
+    info(1, "m_MainAsset")
+    for name in ("m_ScriptCompatibility", "m_ClassCompatibility"):
+        array("vector", name)
+        add(3, "int", "data", 4)
+    return nodes
+
+
 @pytest.fixture
 def writer(monkeypatch):
     template = texture_bundle(16, 16, build.DONOR_TEXTURE, texture_format=12)
     tex, = UnityPy.load(template).objects
-    schema = index_schema()[:-4]  # Replace the test's custom field with two v9 arrays.
-    for name in ("m_ScriptCompatibility", "m_ClassCompatibility"):
-        for level, kind, field in [(1, "vector", name), (2, "Array", "Array"),
-                                   (3, "int", "size"), (3, "int", "data")]:
-            schema.append(TypeTreeNode(m_Level=level, m_Type=kind, m_Name=field, m_ByteSize=-1,
-                                        m_Index=len(schema), m_TypeFlags=0, m_Version=1, m_MetaFlag=0))
+    schema = index_schema()
     header, _, _ = unpack(template)
     objects = [(1, 142, 142, schema, encode(build.asset_tree(build.DONOR_TEXTURE), schema))]
     objects.extend((pid, 28, 28, tex.get_typetree_nodes(), tex.get_raw_data()) for pid in (2, 3))
