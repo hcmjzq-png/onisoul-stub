@@ -23,6 +23,9 @@ def enabled() -> bool:
 
 
 class LocalInventoryDebug(ItemDelivery):
+    def __init__(self, service) -> None:
+        super().__init__(service, record_character_history=False)
+
     def targets(self) -> dict[str, str]:
         labels = {code: RESOURCE_NAMES[key] for code, key in RESOURCES.items()}
         labels.update({code: SOUL_NAMES[key] for code, key in SOULS.items()})

@@ -15,7 +15,7 @@ from typing import Any, Callable
 from app.business.decks import KINDS, character_id, character_wire
 from app.business.player_services import PlayerServices, integer
 from app.business.card_growth_transactions import OperationContext, operation_key, settle_once
-from app.business import response_shapes
+from app.business import character_collection, response_shapes
 from app.business.rpc_identity import operation_id
 
 SOUL_COLORS = ("red", "blue", "purple", "yellow", "green", "black", "white")
@@ -214,6 +214,8 @@ class CardGrowthServices(PlayerServices):
         if amount + total > integer(gold["maxAmount"]):
             # Overflow settlement is not proven: reject the entire sale.
             raise ValueError("no stub response: sale gold overflow is unsupported")
+        if kind == "characters":
+            character_collection.record(player, (owned[key] for key in ids))
         for key in ids:
             del owned[key]
         gold["amount"] = amount + total

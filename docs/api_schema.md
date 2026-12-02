@@ -417,7 +417,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 
 | 字段 / 行为 | 来源 | 证据与限制 |
 | --- | --- | --- |
-| `politic/mypage/getCharacterCollection` 裸根 `<压缩武将编号> → 整数品级` | bundle | `mypageLibrary.cs:435–465` 将字典键补至七位再拼武将 ID，将值解析为整数品级。本服无可信历史收藏数据时回 `{}`，当前武将库存无需参与查询。 |
+| `politic/mypage/getCharacterCollection` 裸根 `<压缩武将编号> → 最高整数品级` | bundle | `mypageLibrary.cs:449–495` 将键补至七位再拼武将 ID，将值解析为整数并开放该阶及以下。本服投影同角色持久历史、武将栏及仓库的最高品阶，无记录回 `{}`。 |
 
 ## 2026-11-15 首档成就与原表发布
 

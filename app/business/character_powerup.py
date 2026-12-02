@@ -12,6 +12,7 @@ from functools import partial
 import math
 import struct
 
+from app.business import character_collection
 from app.business.growth_transactions import GrowthTransactions
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
@@ -139,6 +140,7 @@ class CharacterPowerUp(GrowthTransactions):
         # revision-checked single save commit cost, consumption and growth.
         high = max(integer(player.get(CHARACTER_DEBUG_HIGH_WATER, 0)),
                    *(int(character_id(key)) for key in owned.keys() | stored.keys()))
+        character_collection.record(player, (owned[key] for key in materials))
         for key in materials:
             del owned[key]
         owned[base] = upgraded

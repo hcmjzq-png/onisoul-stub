@@ -4,9 +4,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from app.business import ordinary_lottery as lottery
+from app.business import character_collection, ordinary_lottery as lottery
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_payload
 from app.business.gameplay import GameplayService
+
+BASE = "chara1_99999_01"
 
 
 class OrdinaryLotteryTests(unittest.TestCase):
@@ -20,10 +22,10 @@ class OrdinaryLotteryTests(unittest.TestCase):
             "lottery_oni": {"1": {"id": "item01_0000001", "weight": 3, "amount": 1},
                             "2": {"id": "item04_0000001", "weight": 7, "amount": 3},
                             "3": {"id": "item01_0000002", "weight": 100, "amount": 1}},
-            "item01": {"item01_0000001": {"enable": True, "category": "character", "parameterId": "base"},
-                       "item01_0000002": {"enable": False, "category": "character", "parameterId": "base"}},
+            "item01": {"item01_0000001": {"enable": True, "category": "character", "parameterId": BASE},
+                       "item01_0000002": {"enable": False, "category": "character", "parameterId": BASE}},
             "item04": {"item04_0000001": {"enable": True, "category": "draft", "parameterId": "draft1"}},
-            "character": {"base": {"atk": 1, "def": 2, "int": 3}}, "draft": {"draft1": {}},
+            "character": {BASE: {"atk": 1, "def": 2, "int": 3}}, "draft": {"draft1": {}},
         }
         self.limit = 200
         service = SimpleNamespace(catalog=SimpleNamespace(load=self.tables.__getitem__),
@@ -51,6 +53,7 @@ class OrdinaryLotteryTests(unittest.TestCase):
         self.assertEqual([call.args for call in random.call_args_list], [(10,), (10,)])
         self.assertEqual(result["prizes"], {"0": {"item01_0000001": 1}, "1": {"item04_0000001": 3}})
         self.assertEqual(result["characters"]["0"], character_payload(self.player["characters"]["31"]))
+        self.assertEqual(self.player[character_collection.HISTORY], {BASE: 1})
         self.assertEqual(self.player["souls"]["purple"], 49800)
         self.assertEqual(self.player["items"], {"item04_0000001": 3})
         self.assertEqual(self.player[CHARACTER_DEBUG_HIGH_WATER], 31)
@@ -58,9 +61,11 @@ class OrdinaryLotteryTests(unittest.TestCase):
         self.assertEqual(len(self.player["ordinaryLotteryV1"]["last"]["excluded"]), 1)
 
     def test_failure_after_first_prize_is_atomic(self):
-        self.limit = 1
         before = deepcopy(self.player)
-        with patch.object(lottery, "randbelow", side_effect=[9, 0]):
+        # The first draw adds a card and its history to the draft. The second
+        # hits capacity and rolls back both.
+        self.limit = 2
+        with patch.object(lottery, "randbelow", side_effect=[0, 0]):
             result = self.lottery.draw(self.params, self.session)
         self.assertFalse(result["succeeded"])
         self.assertEqual(self.player, before)

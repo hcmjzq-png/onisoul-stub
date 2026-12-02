@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import state
+from app.business import character_collection
 from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.collection_rewards import CLAIMS, LEGACY, NAMESPACE, OPERATIONS, REWARD_APIS, CollectionServices
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
@@ -25,6 +26,7 @@ class CollectionRewardTests(unittest.TestCase):
         self.artifacts = [f"item09_300010{i}" for i in range(1, 4)]
         self.series = "series08_01016"
         self.card, self.potion = "item01_0162501", "item07_0010003"
+        self.base = "chara1_01625_01"
         self.tables = {
             "jewelSeries": {self.series: {"category": 1, "items": self.jewels, "needAmount": 5,
                                            "rewardFirst": "first", "reward": "repeat"}},
@@ -32,8 +34,8 @@ class CollectionRewardTests(unittest.TestCase):
                                                   "rewardFirst": "first", "reward": "repeat"}},
             "reward04_mypage": {"first": reward(self.card), "repeat": reward(self.potion, 2)},
             "reward99_country": {},
-            "item01": {self.card: {"enable": True, "category": "character", "parameterId": "chara"}},
-            "character": {"chara": {"atk": 10, "def": 20, "int": 30, "voice": "voice"}},
+            "item01": {self.card: {"enable": True, "category": "character", "parameterId": self.base}},
+            "character": {self.base: {"atk": 10, "def": 20, "int": 30, "voice": "voice"}},
             "item07": {self.potion: {"enable": True, "category": "consumable", "parameterId": "potion"}},
             "potion": {"potion": {"itemID": self.potion}},
         }
@@ -113,6 +115,7 @@ class CollectionRewardTests(unittest.TestCase):
         self.player[LEGACY] = {"jewel": {self.series: {self.jewels[0]: 2}}}
         before = deepcopy(self.player)
         self.assertTrue(self.claim()["succeeded"])
+        self.assertEqual(character_collection.projection(self.player), {"162501": 1})
         self.assertEqual(self.player["items"][self.jewels[0]], 0)
         self.assertEqual(self.player[LEGACY]["jewel"][self.series][self.jewels[0]], 0)
         self.player["resources"]["gold"]["amount"] += 1
@@ -122,6 +125,7 @@ class CollectionRewardTests(unittest.TestCase):
         expected[CHARACTER_DEBUG_HIGH_WATER] = 1
         expected[OPERATIONS] = deepcopy(self.player[OPERATIONS])
         self.assertEqual(self.player, expected)
+        self.assertEqual(character_collection.projection(self.player), {})
         self.assertTrue(next(iter(self.player[OPERATIONS].values()))["undone"])
         self.assertFalse(self.claim()["succeeded"])
         self.assertFalse(self.record["active"])

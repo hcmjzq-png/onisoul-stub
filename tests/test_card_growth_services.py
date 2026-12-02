@@ -11,6 +11,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 from app import state
+from app.business import character_collection
 from app.business.card_growth_services import CardGrowthServices, SOUL_COLORS
 from app.business.gameplay import GameplayService
 from app.business.decks import character_wire
@@ -89,6 +90,27 @@ class CardGrowthTest(unittest.TestCase):
         before = self.saved()
         assert_failure(self, self.call("deck/sellCharacters", characterIds=[90]))
         self.assertEqual(self.saved(), before)
+
+    def test_character_collection_keeps_old_grade_after_warehouse_transfer_and_sale(self):
+        player = self.saved()
+        player.pop(character_collection.HISTORY)
+        player["characters"]["90"]["grade"] = 7.0
+        player["characters"]["91"]["grade"] = 3.0
+        self.save(player)
+        with patch("app.business.card_growth_services.time.time", return_value=10000):
+            self.assertTrue(self.transfer(into=[90])["succeeded"])
+        before = self.saved()
+        self.assertIn("90", before["storedCharacters"])
+        self.assertNotIn(character_collection.HISTORY, before)
+        self.assertEqual(self.call(character_collection.API)["101"], 7)
+        self.assertEqual(self.saved(), before)
+        with patch("app.business.card_growth_services.time.time", return_value=13601):
+            self.assertTrue(self.transfer(out=[90])["succeeded"])
+        self.assertTrue(self.call("deck/sellCharacters", characterIds=[90])["succeeded"])
+        self.reload()
+        self.assertNotIn("90", self.saved()["characters"])
+        self.assertEqual(self.saved()[character_collection.HISTORY], {"chara1_00001_01": 7})
+        self.assertEqual(self.call(character_collection.API)["101"], 7)
 
     def test_invalid_batch_has_no_partial_sale(self):
         before = self.saved()
