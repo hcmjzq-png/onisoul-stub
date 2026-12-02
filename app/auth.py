@@ -76,9 +76,12 @@ def _count(table: dict[str, int], api: str) -> int:
 def denial_body(api: str, message: str = "authentication required") -> dict[str, Any]:
     """按端点根形态给拒绝响应：裸映射端点只认 errorReason，其余走 envelope。"""
     from app.business import response_shapes
+    from app.business.storage_expansion import NATIVE_EXPANSION_APIS
 
     if response_shapes.shape_for(api) is response_shapes.ResponseShape.BARE_MAP:
         return {"errorReason": message}
+    if api in NATIVE_EXPANSION_APIS:
+        return envelope.error(envelope.ERR_UNAUTHORIZED, message, {"errorReason": message})
     body = envelope.error(envelope.ERR_UNAUTHORIZED, message)
     return body
 

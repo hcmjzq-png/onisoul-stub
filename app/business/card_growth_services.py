@@ -13,7 +13,7 @@ from functools import partial
 from typing import Any, Callable
 
 from app.business.decks import KINDS, character_id, character_wire
-from app.business.player_services import PlayerServices, integer
+from app.business.player_services import MAX_WIRE_INTEGER, PlayerServices, expansion_terms, integer
 from app.business.card_growth_transactions import OperationContext, operation_key, settle_once
 from app.business import character_collection, response_shapes
 from app.business.rpc_identity import operation_id
@@ -246,25 +246,21 @@ class CardGrowthServices(PlayerServices):
             (player.get("protectedCards") or {}).get("characters") or [])
         if blocked.intersection(into) or blocked.intersection(out):
             raise ValueError("cannot transfer a protected or deck/avatar character")
-        info = player.get("characterStore") or {}
+        info = player.get("characterStore", {})
+        now = int(time.time())
+        slots, _ = expansion_terms(info, "store", now)
         interval = self.storage_interval(info)
         if interval == 0:
             raise ValueError("no stub response: warehouse cooldown policy not configured")
-        now = int(time.time())
-        if now - integer(info.get("lastOpenDate", 0), maximum=9007199254740991) <= interval:
+        if now - integer(info.get("lastOpenDate", 0), maximum=MAX_WIRE_INTEGER) <= interval:
             raise ValueError("warehouse is cooling down")
-        row = self.table("defines").get("default_extend_character_store")
-        if not row or "value" not in row:
-            raise ValueError("no stub response: warehouse capacity table row missing")
-        limit = integer(row["value"], 1)
-        extra = integer(info.get("extendSlot", 0))
-        expiry = integer(info.get("extendLimit", 0), maximum=9007199254740991)
-        if bool(extra) != bool(expiry):
-            raise ValueError("no stub response: incomplete saved warehouse extension")
-        if expiry >= now:
-            limit += extra
-        carrying = integer(self.service._possession_limits(player)["character"]["result"])
-        if len(stored) + len(into) - len(out) > limit or len(owned) + len(out) - len(into) > carrying:
+        limit = self.storage_capacity(slots)
+        carrying = integer(self.service._possession_limits(player, now=now)["character"]["result"])
+        net = len(into) - len(out)
+        # A warehouse already over its expired cap can make progress by emptying.
+        # The other side still has to fit the entire net transfer.
+        if (len(stored) + net > limit and net >= 0
+                or len(owned) - net > carrying and net <= 0):
             raise ValueError("transfer exceeds destination capacity")
         for key in into:
             stored[key] = owned.pop(key)
@@ -274,7 +270,7 @@ class CardGrowthServices(PlayerServices):
         # Commit time as lastOpenDate is an explicitly documented compatibility policy.
         player["characterStore"] = {**info, "lastOpenDate": now, "nextOpenLimit": interval}
         player.setdefault("counters", {})["characterCount"] = len(owned)
-        return self.storage_info(player, {})
+        return self.storage_info(player, {}, now=now)
 
     def sell_tactics(self, player: dict, params: dict) -> dict:
         # The compatible PC supplies a new ID per click and reuses it for HTTP retries.

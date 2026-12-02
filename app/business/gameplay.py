@@ -29,7 +29,8 @@ from app.business.mission_chain import (
     DEFAULT_BUTTON_BITS, FRIEND_TUTORIAL, SCREENSHOT_BIT, WIRE_BUTTON_MASK, MissionChain, SYSTEM_MISSION, UNLOCK_BITS,
 )
 from app.business.registry import Registry
-from app.business.player_services import PlayerServices, integer
+from app.business.player_services import PlayerServices, expansion_terms, integer, normalize_storage_expansions
+from app.business.storage_expansion import NATIVE_EXPANSION_APIS, StorageExpansion
 from app.business.read_snapshots import READ_APIS, ReadDict, ReadSnapshots
 from app.business.progression import ProgressionServices, level_cap
 from app.business.city_services import CityServices
@@ -207,6 +208,7 @@ class GameplayService:
             "deck/sellCharacters", "deck/sellEquips", SELL_TACTICS, TRANSFER_CHARACTERS,
             "politic/lottery/getSouls",
         }))
+        StorageExpansion(self).register(registry)
         CharacterPowerUp(self).register(registry)
         CharacterEvolution(self).register(registry)
         EquipEvolution(self).register(registry)
@@ -276,9 +278,9 @@ class GameplayService:
         if api == "auth/createPlayer":
             fatal = True
         elif fatal is None:
-            # The native callbacks apply sale deltas or retain local warehouse
-            # moves on a normal callback. The error filter forces a reload.
-            fatal = (api in {SELL_TACTICS, TRANSFER_CHARACTERS}
+            # Native callbacks apply balance deltas or retain local warehouse
+            # moves on success. The error filter forces a reload on rejection.
+            fatal = (api in {SELL_TACTICS, TRANSFER_CHARACTERS} | NATIVE_EXPANSION_APIS
                      or message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
                      or message.startswith(("stub has no assets:", "session store "))
                      or any(marker in message for marker in (
@@ -404,8 +406,10 @@ class GameplayService:
     def _prepare_save(self, player: dict[str, Any]) -> None:
         validate_travel_locks(player)
         self._refresh_kokudaka(player)
+        now = int(_now())
+        normalize_storage_expansions(player, now)
         if player.get("entity", {}).get("created"):
-            sync_action_point_timers(player, int(_now()))
+            sync_action_point_timers(player, now)
 
     def _refresh_kokudaka(self, player: dict[str, Any]) -> int:
         player["kokudaka"] = main_city_kokudaka(player, self._table("building"))
@@ -884,8 +888,10 @@ class GameplayService:
             f"T{stamp.hour}:{stamp.minute:02d}:{stamp.second:02d}+0000"
         )
 
-    def _possession_limits(self, player: dict[str, Any]) -> dict[str, dict[str, float]]:
+    def _possession_limits(self, player: dict[str, Any], *, now: int | None = None) -> dict[str, dict[str, float]]:
         level = self._level_row(int(player["entity"].get("level") or 1))
+        now = int(_now()) if now is None else now
+        extensions = player.get("possessionExpansions", {})
         result = {}
         for key, field in (
             ("character", "maxCharacter"),
@@ -894,6 +900,13 @@ class GameplayService:
         ):
             cap = float(level.get(field) or 0)
             result[key] = {"base": cap, "creditExpireAt": 0.0, "result": cap}
+            if key != "building" and isinstance(extensions, dict) and key in extensions:
+                try:
+                    slots, expiry = expansion_terms(extensions[key], key, now)
+                except ValueError:
+                    continue
+                if slots:
+                    result[key].update(credit=float(slots), creditExpireAt=float(expiry), result=cap + slots)
         return result
 
     def get_player_params(

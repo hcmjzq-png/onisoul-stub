@@ -11,6 +11,7 @@ import argparse
 
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
+from app.business.storage_expansion import StorageExpansion
 from app.business.local_character_debug import register as register_local_character_debug
 from app.business.local_equip_debug import register as register_local_equip_debug
 from app.business.local_inventory_debug import register as register_local_inventory_debug
@@ -51,6 +52,7 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     registry = Registry()
     gameplay = GameplayService()
     gameplay.register(registry)
+    StorageExpansion(gameplay).register(registry, compat=True)
     RaidBattles(gameplay).register(registry)
     NormalVs(gameplay).register(registry)
     ResourceAuction(gameplay).register(registry)

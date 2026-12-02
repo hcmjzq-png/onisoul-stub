@@ -32,6 +32,8 @@ public class OniPaidPackCompat : MonoBehaviour
             && api != "deck/gradeUpCharacter" && api != "deck/gradeUpEquip"
             && api != "deck/inheritCharacterSkill" && api != "deck/setSkillcoins" && api != "deck/setSkillSlot"
             && api != "deck/sellTactics" && api != "deck/transferStoreCharacters"
+            && api != "deck/enlargeCharacterLimit" && api != "deck/extendCharacterStore"
+            && api != "deck/enlargeEquipLimit" && api != "deck/useStorageExpansionItem"
 #if ONI_NATIVE_BOOSTER
             && api != "politic/boosterPack/buy"
 #endif
