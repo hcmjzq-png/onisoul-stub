@@ -1,7 +1,9 @@
 """Local enrollment is persisted and projected through the PC routes."""
-from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from pathlib import Path
+from threading import Barrier, RLock
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -11,21 +13,32 @@ from app.business import local_turf_campaign as turf
 from app.business.gameplay import GameplayService
 from app.business.local_turf_history import LOGS, REPLAY, REPLAY_ALIAS
 from app.business.local_turf_rankings import BRIEF, DAILY, DAILY_BRIEF, RANKS, TOP
-from app.business.local_turf_results import RESULT_LOG
+from app.business.local_turf_results import RECEIPTS, RECEIVE_REWARD, RED_SOUL, RESULT_LOG, red_soul_award
 from app.business.local_turf_trophies import ACCESS, CATEGORY, CLAIM, PROGRESS
 from app.business.registry import Registry
+from app.business.social_inbox_services import SocialInboxServices
 from app.business.war_campaigns_events import replay_turf_roster, replay_turf_war
 from app.tables import TableCatalog
+
+
+END_REWARD_DEFINES = {key: {"value": value} for key, value in {
+    "turf_war_reward_won_ratio": 2, "turf_war_reward_lost_ratio": 1,
+    "turf_war_reward_adjust_ratio": 2, "turf_war_reward_limit": 40000,
+    "turfwar_total_ranking_bonus_limit": 100, "soul_limit": 60000,
+}.items()}
 
 
 class LocalTurfCampaignTest(unittest.TestCase):
     def setUp(self):
         self.now = 100
         self.records = {}
+        self.transaction_lock = RLock()
         self.players = {name: {"entity": {"created": True, "playerId": name, "country": country}}
                         for name, country in (("local", "country01"), ("other", "country02"))}
         tables = Path(__file__).parent / "fixtures" / "research331" / "f-war"
-        self.gameplay = GameplayService(catalog=TableCatalog(tables))
+        catalog = TableCatalog(tables)
+        load = catalog.load
+        self.gameplay = GameplayService(catalog=catalog)
         self.session = {"playerId": "local"}
         self.registry = self.gameplay.register(Registry())
         self.base = lambda params, session: {"succeeded": True, "strategy": {"status": "closed"}}
@@ -39,6 +52,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             patch.object(state, "snapshot", self.snapshot),
             patch.object(turf.db, "connection", self.connection),
             patch.object(turf, "read_record", lambda _cursor, key: deepcopy(self.records.get(key, {}))),
+            patch.object(catalog, "load", side_effect=lambda name: END_REWARD_DEFINES if name == "defines" else load(name)),
         ):
             modification.start()
             self.addCleanup(modification.stop)
@@ -56,12 +70,13 @@ class LocalTurfCampaignTest(unittest.TestCase):
 
     @contextmanager
     def atomic(self, *, player_ids=(), shared_keys):
-        players = {pid: deepcopy(self.players[pid]) for pid in player_ids}
-        records = {key: deepcopy(self.records.get(key)) for key in shared_keys}
-        draft = SimpleNamespace(players=players, records=records)
-        yield draft
-        self.players.update(draft.players)
-        self.records.update(draft.records)
+        with self.transaction_lock:
+            players = {pid: deepcopy(self.players[pid]) for pid in player_ids}
+            records = {key: deepcopy(self.records.get(key)) for key in shared_keys}
+            draft = SimpleNamespace(players=players, records=records)
+            yield draft
+            self.players.update(draft.players)
+            self.records.update(draft.records)
 
     @contextmanager
     def snapshot(self, *, player_ids=(), shared_keys=()):
@@ -105,8 +120,8 @@ class LocalTurfCampaignTest(unittest.TestCase):
         self.assertEqual(self.call(turf.turf_war.API, session={"playerId": "other"})["selfBelong"],
                          {"team": "none", "battlefield": "none"})
         self.now = 1903
-        self.assertNotIn("turfWar", self.call(turf.STATUS))
-        self.assertEqual(self.call(turf.turf_war.API)["selfBelong"]["team"], "none")
+        self.assertEqual(self.call(turf.STATUS)["turfWar"]["status"], "close")
+        self.assertEqual(self.call(turf.turf_war.API)["selfBelong"], {"team": "east", "battlefield": field})
         self.assertFalse(self.call("turfWar/entryWar")["succeeded"])
 
     def test_stop_preserves_the_old_journal_and_cannot_change_new_event(self):
@@ -135,6 +150,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             self.assertNotIn("turfWar/entryWar", other.known())
             self.assertNotIn(turf.WITHDRAW, other.known())
             self.assertNotIn(TOP, other.known())
+            self.assertNotIn(RECEIVE_REWARD, other.known())
             self.assertFalse(auth.check(turf.WITHDRAW, self.session)["succeeded"])
             self.assertIsNone(self.campaign.active())
             with self.assertRaisesRegex(ValueError, "仅可在本地"):
@@ -237,7 +253,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             "character": {"chara_0001": dict(attribute="human", troopClass="spear", sex="male", characterCode=1)},
             "item01": {"card": dict(parameterId="chara_0001", nameId="name")},
             "item01Message.json": {"name": {"tw": "武将"}},
-            "defines": {"critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5},
+            "defines": {**END_REWARD_DEFINES, "critical_activate_ratio": {"value": 0}, "critical_effect_ratio": {"value": 1.5},
                         "turf_war_log_max": {"value": 50}, "turf_war_detail_max": {"value": 3}},
             "commonEffect": {},
             "battleCost": {"cost": dict(category=2, index=4, range=[21, -1], gold=3, food=2, wood=1, iron=0)},
@@ -315,7 +331,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
                 session = {"playerId": pid}
                 logs = self.call(LOGS, {"type": "turfWar", "force": force}, session)
                 self.assertEqual(logs["details"], {"0": int(bid)})
-                self.assertEqual(logs["turfWarResultLogCount"], 0)
+                self.assertEqual(logs["turfWarResultLogCount"], 1)
                 self.assertEqual(logs["logs"][bid]["field"], field)
                 self.assertEqual(logs["logs"][bid]["battleType"], "TurfWar")
                 self.assertEqual(logs["logs"][bid]["decision"]["1st"], expected)
@@ -326,9 +342,143 @@ class LocalTurfCampaignTest(unittest.TestCase):
             summary = self.call(RESULT_LOG)
             self.assertEqual(summary["global"]["end"], {"score": 1, "rank": 1, "defenseScore": 0})
             self.assertEqual(summary["battlefield"]["end"][field], {"score": 1, "rank": 1})
-            self.assertEqual(summary["gainRedSoul"], 0)
+            self.assertEqual(summary["gainRedSoul"], 9)
             self.assertFalse(self.call(RESULT_LOG, session={"playerId": "outsider"})["succeeded"])
             self.assertEqual((self.players, self.records), (before[0], after_close))
+
+    def reward_campaign(self):
+        plan = self.campaign.start()["plan"]
+        self.now = plan["opensAt"]
+        first, second, third = plan["battlefields"].values()
+        for pid, battlefield in (("local", first), ("other", third)):
+            session = {"playerId": pid}
+            self.assertTrue(self.call("turfWar/entryWar", session=session)["succeeded"])
+            self.assertTrue(self.call("turfWar/entryBattlefield", {"battlefield": battlefield}, session)["succeeded"])
+        self.assertTrue(self.call(turf.MOVE, {"battlefield": second})["succeeded"])
+        record = self.records[(turf.NAMESPACE, plan["eventId"])]
+        # East wins two fields despite West scoring more points overall.
+        wins = [("local", "east", first, "attacker"), ("local", "east", second, "defender")]
+        wins += [("other", "west", third, "attacker")] * 5
+        record["victories"] = {str(i): dict(playerId=pid, username=pid, country=self.players[pid]["entity"]["country"],
+            at=self.now, team=team, battlefield=field, force=force, avatar={})
+            for i, (pid, team, field, force) in enumerate(wins)}
+        return plan
+
+    def test_end_rewards_link_history_last_rank_and_both_sides(self):
+        plan = self.reward_campaign()
+        other = {"playerId": "other"}
+        self.assertFalse(self.call(RECEIVE_REWARD)["succeeded"])
+        self.now = plan["closesAt"]
+        before = deepcopy((self.records, self.players))
+        summary = self.call(RESULT_LOG)
+        self.assertEqual(summary["schedule"], {"open": plan["opensAt"], "close": self.now})
+        self.assertEqual(summary["global"]["end"], {"score": 1, "rank": 2, "defenseScore": 1})
+        self.assertEqual(summary["global"]["daily"]["0"], summary["global"]["end"])
+        self.assertEqual(summary["bonuses"], {"fieldWon": 2, "teamWon": 2})
+        self.assertEqual(summary["gainRedSoul"], 22)
+        self.assertEqual(self.call(RESULT_LOG, session=other)["bonuses"], {"fieldWon": 2})
+        for session, team, score in ((self.session, "east", 1), (other, "west", 5)):
+            slot = "battlefield02" if team == "east" else "battlefield03"
+            last = self.call(RANKS, {"team": team, "battlefield": slot, "term": "last", "startIndex": 0, "endIndex": 0}, session)
+            self.assertEqual(last["myRecord"]["score"], score)
+        self.assertFalse(self.call(RECEIVE_REWARD, {"eventId": plan["eventId"], "playerId": "other"})["succeeded"])
+        self.assertFalse(self.call(RECEIVE_REWARD, session=None)["succeeded"])
+        self.assertFalse(self.call(RECEIVE_REWARD, session={"playerId": "outsider"})["succeeded"])
+        self.assertEqual((self.records, self.players), before)
+        self.assertEqual(self.call(RECEIVE_REWARD, {"token": "opaque"})["gainRedSoul"], 22)
+        self.assertEqual(self.call(RECEIVE_REWARD, session=other)["gainRedSoul"], 45)
+        self.assertEqual(self.players["local"]["souls"]["red"], 22)
+        self.assertEqual(self.players["other"]["souls"]["red"], 45)
+        self.assertNotIn("turfWar", self.call(turf.STATUS))
+        prior = self.records[(turf.NAMESPACE, plan["eventId"])][RECEIPTS]["local"]
+        self.assertEqual({k: summary[k] for k in prior}, prior)
+        self.campaign.start()
+        self.now += 3
+        self.assertEqual(self.call(RECEIVE_REWARD)["gainRedSoul"], 22)
+        self.assertEqual(self.players["local"]["souls"]["red"], 22)
+
+    def test_end_reward_concurrent_full_wallet_is_mailed_and_redeemed_once(self):
+        plan = self.reward_campaign()
+        self.campaign.stop(plan["eventId"])
+        self.players["local"].update(souls={"red": 60000}, resources={})
+        contenders = 8
+        gate = Barrier(contenders)
+
+        def claim(_):
+            gate.wait(timeout=10)
+            return self.call(RECEIVE_REWARD)
+
+        # Simulate multiple worker processes sharing only the transactional store.
+        with patch.object(self.gameplay, "_lock_for", side_effect=lambda _pid: nullcontext()):
+            with ThreadPoolExecutor(max_workers=contenders) as pool:
+                results = list(pool.map(claim, range(contenders)))
+        self.assertTrue(all(result["succeeded"] and result["gainRedSoul"] == 22 for result in results))
+        player = self.players["local"]
+        self.assertEqual(player["souls"]["red"], 60000)
+        inbox = SocialInboxServices(self.gameplay)
+        (parcel_id, parcel), = inbox.parcels(player, {"start": 0, "end": 0})["parcels"].items()
+        self.assertEqual(parcel["rewards"], {RED_SOUL: 22})
+        request = {"responses": {parcel_id: "accept"}}
+        self.assertIn(parcel_id, inbox.resolve(player, request)["failed"])
+        player["souls"]["red"] -= 22
+        self.assertEqual(inbox.resolve(player, request)["successful"][parcel_id]["rewards"], {RED_SOUL: 22})
+        self.assertEqual(inbox.resolve(player, request)["successful"][parcel_id]["rewards"], {})
+        self.assertEqual(self.call(RECEIVE_REWARD)["gainRedSoul"], 22)
+        self.assertEqual(self.players["local"]["souls"]["red"], 60000)
+        self.assertEqual(inbox.parcels(self.players["local"], {"start": 0, "end": 0})["totalCount"], 0)
+
+    def test_end_reward_rollback_and_lost_commit_reply_can_be_retried(self):
+        plan = self.reward_campaign()
+        self.campaign.stop(plan["eventId"])
+
+        @contextmanager
+        def interrupted(*, player_ids, shared_keys):
+            with self.atomic(player_ids=player_ids, shared_keys=shared_keys) as unit:
+                yield unit
+                if not commit:
+                    raise state.StateConflictError("test rollback")
+            raise state.StateConflictError("test lost acknowledgement")
+
+        before = deepcopy((self.players, self.records))
+        with patch.object(state, "atomic", interrupted):
+            commit = False
+            self.assertFalse(self.call(RECEIVE_REWARD)["succeeded"])
+            self.assertEqual((self.players, self.records), before)
+            commit = True
+            self.assertFalse(self.call(RECEIVE_REWARD)["succeeded"])
+        self.assertEqual(self.players["local"]["souls"]["red"], 22)
+        self.assertEqual(self.call(RECEIVE_REWARD)["gainRedSoul"], 22)
+        self.assertEqual(self.players["local"]["souls"]["red"], 22)
+
+    def test_end_reward_rejects_a_request_racing_into_a_new_closed_term(self):
+        first = self.reward_campaign()
+        self.campaign.stop(first["eventId"])
+        second = self.reward_campaign()
+        last_closed = self.campaign.last_closed_record
+
+        def cross_close():
+            old = last_closed()
+            self.now = second["closesAt"]
+            return old
+
+        with patch.object(self.campaign, "last_closed_record", side_effect=cross_close):
+            self.assertIn("结果已切换", self.call(RECEIVE_REWARD)["errorReason"])
+        self.assertNotIn("souls", self.players["local"])
+        self.assertEqual(self.call(RECEIVE_REWARD)["schedule"]["close"], second["closesAt"])
+        self.assertNotIn(RECEIPTS, self.records[(turf.NAMESPACE, first["eventId"])])
+
+    def test_end_reward_cap_rank_boundary_and_no_points(self):
+        member = {"team": "east", "battlefield": "a"}
+        tie = {field: {"advantage": "even"} for field in ("a", "b", "c")}
+        self.assertEqual(red_soul_award(END_REWARD_DEFINES, 1, 100, member, tie, 1), (5, {}))
+        self.assertEqual(red_soul_award(END_REWARD_DEFINES, 1, 101, member, tie, 1), (4, {}))
+        self.assertEqual(red_soul_award(END_REWARD_DEFINES, 30000, 1, member, tie, 1), (40000, {}))
+        plan = self.campaign.start()["plan"]
+        self.now = plan["opensAt"]
+        self.call("turfWar/entryWar")
+        self.now = plan["closesAt"]
+        self.assertEqual(self.call(RECEIVE_REWARD)["gainRedSoul"], 0)
+        self.assertNotIn("souls", self.players["local"])
 
     def test_one_move_is_persisted_and_uses_no_resources(self):
         event = self.campaign.start()
