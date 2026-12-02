@@ -27,6 +27,8 @@ from app.business.player_services import integer
 from app.business.quest_battle_formation import MAX_DURABLE_STAT
 from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,
                                     country_rank, defense_deck_preview, duel_operation)
+from app.business.vs_kokugi import KOKUGI, active_levels
+from app.business.vs_rewards import apply_vs_rewards
 from app.business.trophy_rewards import grant_trophy, trophy_result
 
 EXECUTE = "battle/executeBattle"
@@ -104,7 +106,8 @@ class NormalVs(VsFormation):
                 if lock_for is not None:
                     for pid in selected:
                         locks.enter_context(lock_for(pid))
-                with self.atomic(player_ids=selected, shared_keys=(SEQUENCE,)) as unit:
+                shared = (SEQUENCE, KOKUGI) if action == self.execute else (SEQUENCE,)
+                with self.atomic(player_ids=selected, shared_keys=shared) as unit:
                     player = unit.players[actor]
                     player.update(self.service._prepare_state(player, actor))
                     self.ledger(player)
@@ -403,17 +406,23 @@ class NormalVs(VsFormation):
         self.ledger(other)
         costs = self.costs(player, index)
         check_duel_resources(player, costs)
-        feed = self.resolve(player, other, index, Random(randbits(128)))
+        now = self.clock()
+        snapshot = records.get(KOKUGI)
+        kokugi = {"attacker": active_levels(self, snapshot, player["entity"]["country"], now),
+                  "defender": {} if is_bot else active_levels(self, snapshot, other["entity"]["country"], now)}
+        reward_ratios: dict[str, int] = {}
+        feed = self.resolve(player, other, index, Random(randbits(128)), kokugi, reward_ratios)
         feed["log"]["isBot"] = is_bot
         if is_bot and other["entity"].get("botNameKey"):
             feed["log"]["botNameKey"] = other["entity"]["botNameKey"]
         consume_duel_resources(player, other, costs, feed)
+        apply_vs_rewards(self, player, index, feed, reward_ratios)
         won = feed["log"]["winner"] == "attacker"
         reward_rival = other if won else player
         winner_player = player if won else other
         victory_points = self.base_points(reward_rival, winner_player, side="attacker" if won else "defender") + integer(
             country_rank(self, reward_rival).get("vsBonusPoint", 0))
-        today = str(datetime.fromtimestamp(self.clock(), TZ).date())
+        today = str(datetime.fromtimestamp(now, TZ).date())
         for target, win in ((player, won), (other, not won)):
             ledger = self.ledger(target)
             key = "won" if win else "lost"
@@ -425,7 +434,6 @@ class NormalVs(VsFormation):
                 ledger["days"][today] = integer(ledger["days"].get(today, 0) + victory_points)
         points = {"attacker": victory_points if won else 0, "defender": 0 if won else victory_points}
         feed["result"]["points"] = points
-        # Rewards are the original table's point trophies, not invented drops.
         feed["result"]["record"]["totalWin"] = dict(value=data.get("won", 0), update=won)
         feed["result"]["record"]["consecutiveWin"] = dict(value=data["consecutiveWin"], update=won)
         sequence = records[SEQUENCE] or {"nextId": 1}
@@ -444,8 +452,10 @@ class NormalVs(VsFormation):
         record_progress(player, "daily_mission_21", now=self.clock())
         return feed
 
-    def resolve(self, player: dict, other: dict, index: int, rng: Random) -> dict:
-        return self.resolve_duel(player, other, index, rng, self.clock())
+    def resolve(self, player: dict, other: dict, index: int, rng: Random,
+                kokugi: dict[str, dict[str, int]] | None = None,
+                reward_ratios: dict[str, int] | None = None) -> dict:
+        return self.resolve_duel(player, other, index, rng, self.clock(), kokugi, reward_ratios)
 
     def logs(self, player: dict, params: dict, **_: Any) -> dict:
         force = params.get("force")
