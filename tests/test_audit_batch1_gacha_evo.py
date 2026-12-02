@@ -36,7 +36,7 @@ CODES = ("skill1_02003_01", "skill1_07077_01", "skill1_06388_01")
 def small_catalog() -> SimpleNamespace:
     tables = {"skill": {code: {"id": code, "type": "battle", "inheritClass": ["all"],
                                "inheritGrade": 1, "inheritConditions": [], "desc": "desc",
-                               "inheritFlag": True, "inheritRatio": 65, "rarity": 2,
+                               "inheritFlag": True, "inheritRatio": 65, "rarity": 1,
                                "minActivateRatio": 100, "maxActivateRatio": 100, "changeLevel": 1,
                                "conditionType": "normal", "sign": "none", "condition1B": "none"}
                          for code in CODES},
@@ -100,6 +100,13 @@ class SkillPolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.select(source, 4, set())
 
+    def test_generic_pool_rejects_red_skills_even_when_otherwise_eligible(self):
+        catalog = small_catalog()
+        catalog.tables["skill"][CODES[0]]["rarity"] = 2
+        with patch("app.business.character_skill_policy.choice", side_effect=lambda rows: rows[0]):
+            skill = CharacterSkillPolicy(catalog).select({"troopClass": "blade", "sex": "male"}, 2, set())
+        self.assertEqual(skill["id"], CODES[1])
+
     def test_missing_assets_and_bad_references_never_fabricate_skills(self):
         catalog = small_catalog()
         catalog.tables["skillRefreshG2"]["bad"] = {"id": "bad"}
@@ -156,8 +163,10 @@ class EvolutionClosureTests(unittest.TestCase):
         self.assertEqual(set(result["learningSkills"]), {"2"})
 
     def test_existing_legacy_thresholds_including_g8_are_preserved(self):
+        legacy_red = "skill1_03009_01"
+        self.catalog.samples["skill"][legacy_red] = dict(self.catalog.samples["skill"][CODES[1]], id=legacy_red, rarity=2)
         skills = {"0": {"id": CODES[0], "learning": 1, "level": 3, "exp": 5, "visible": True},
-                  "1": {"id": CODES[1], "learning": 2, "level": 2, "exp": 7, "visible": False},
+                  "1": {"id": legacy_red, "learning": 2, "level": 2, "exp": 7, "visible": False},
                   "2": {"id": CODES[2], "learning": 8, "level": 1, "exp": 0, "visible": True}}
         player = player_for(self.catalog, skills)
         self.assertEqual(evolve_once(self.engine, player, 1)["learningSkills"], {"1": skills["1"]})
@@ -291,7 +300,7 @@ class ProductionTableTests(unittest.TestCase):
             self.assertNotIn(row["id"], policy.reserved_ids)
             definition = self.catalog.load("skill")[row["id"]]
             self.assertEqual(issuance_rule_status(definition, self.catalog.load("skillMessage.json")), "ready")
-            self.assertIn(definition["rarity"], (1, 2))
+            self.assertEqual(definition["rarity"], 1)
             self.assertGreater(CharacterInheritance.odds(definition, source, threshold), 0)
 
     def test_original_pool_counts_ids_and_absence_of_innate_mapping(self):
@@ -303,30 +312,43 @@ class ProductionTableTests(unittest.TestCase):
         self.assertEqual(len(self.catalog.load("character")), 3814)
         self.assertFalse(any("skill" in key.lower() for row in self.catalog.load("character").values() for key in row))
 
-    def test_all_character_prizes_in_five_open_pools_deliver_real_locked_skills_and_native_wire(self):
+    def test_all_ordinary_pool_character_prizes_deliver_real_locked_skills_and_native_wire(self):
         engine = lottery.OrdinaryLottery(self.service)
-        opened = [pool for pool, switch in lottery.POOLS.items()
-                  if self.catalog.load("onoff_table")[switch]["enable1"]]
-        self.assertEqual(set(opened), {"oni", "turf_war", "green", "yellow", "black"})
-        for pool in opened:
-            color, cost, _, rows, excluded = engine.configuration(pool, 1)
+        switches = self.catalog.load("onoff_table")
+        opened = {pool for pool, switch in lottery.POOLS.items() if switches[switch]["enable1"]}
+        self.assertEqual(opened, {"oni", "turf_war", "green", "yellow", "black"})
+        for pool in lottery.POOLS:
+            if pool in opened:
+                self.assert_pool_character_prizes(engine, pool)
+                continue
+            with self.assertRaisesRegex(ValueError, "未开放"):
+                engine.configuration(pool, 1)
+            simulated = {**switches, lottery.POOLS[pool]: {"enable1": True}}
+            with patch.object(engine, "table", side_effect=lambda name: simulated if name == "onoff_table"
+                              else self.catalog.load(name)):
+                self.assert_pool_character_prizes(engine, pool, require_all=False)
+
+    def assert_pool_character_prizes(self, engine: lottery.OrdinaryLottery, pool: str, *, require_all: bool = True) -> None:
+        color, cost, _, rows, excluded = engine.configuration(pool, 1)
+        if require_all:
             self.assertEqual(excluded, [])
-            offset = 0
-            for code, weight, _, category in rows:
-                if category == "character":
-                    with self.subTest(pool=pool, prize=code):
-                        player = {"entity": {"created": True}, "souls": {color: cost}}
-                        with patch.object(lottery, "randbelow", return_value=offset):
-                            payload = engine.settle_request(player, {"lotteryId": pool, "times": 1,
-                                                                    "operationId": "a" * 32})
-                        card = payload["characters"]["0"]
-                        self.assert_legal_skills(card)
-                        saved = next(iter(player["characters"].values()))
-                        self.assertEqual(saved[CARD_ISSUANCE], CardIssuance(CardChannel.SOUL, pool).record())
-                        self.assertEqual(character_payload(saved), card)
-                        native = NativeMsgpackResponse(payload).native_payload()
-                        self.assertEqual(unpack(pack(native))["characters"][0]["skills"], card["skills"])
-                offset += weight
+        self.assertTrue(any(category == "character" for _, _, _, category in rows), pool)
+        offset = 0
+        for code, weight, _, category in rows:
+            if category == "character":
+                with self.subTest(pool=pool, prize=code):
+                    player = {"entity": {"created": True}, "souls": {color: cost}}
+                    with patch.object(lottery, "randbelow", return_value=offset):
+                        payload = engine.settle_request(player, {"lotteryId": pool, "times": 1,
+                                                                "operationId": "a" * 32})
+                    card = payload["characters"]["0"]
+                    self.assert_legal_skills(card)
+                    saved = next(iter(player["characters"].values()))
+                    self.assertEqual(saved[CARD_ISSUANCE], CardIssuance(CardChannel.SOUL, pool).record())
+                    self.assertEqual(character_payload(saved), card)
+                    native = NativeMsgpackResponse(payload).native_payload()
+                    self.assertEqual(unpack(pack(native))["characters"][0]["skills"], card["skills"])
+            offset += weight
 
     def test_production_new_and_legacy_cards_awaken_g2_g4_g6_without_duplicates(self):
         engine = CharacterEvolution(self.service)

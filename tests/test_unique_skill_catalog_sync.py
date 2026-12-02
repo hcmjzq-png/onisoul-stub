@@ -223,7 +223,7 @@ def test_normal_channels_cannot_borrow_classic_scope_and_legacy_evolution_remain
             for skill in skills.values():
                 row = tables["skill"][skill["id"]]
                 assert skill["id"] not in policy.reserved_ids
-                assert row["rarity"] in (1, 2) and row["inheritFlag"] is True
+                assert row["rarity"] == 1 and row["inheritFlag"] is True
         legacy = {"baseId": CARD, "skills": {}, CARD_ISSUANCE: {"channel": "paid-pack", "reference": CLASSIC_REFERENCE}}
         policy.fill_crossed_slots(legacy, card, 3, 4)
         assert legacy["skills"]["1"]["id"] != G4
