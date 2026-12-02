@@ -13,25 +13,56 @@ from typing import Any, Callable, TYPE_CHECKING
 from app.business.card_issuance import CardChannel, CardIssuance
 from app.business.collection_rewards import CollectionServices
 from app.business.gigantic_reward_tables import fixed_reward, freeze_tables, gain_percent
+from app.business.gigantic_schedule import event_order
+from app.business.rankings_aggregation import ranked
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
 
 KEY = ("gigantic_raids_v1", "events")
 LEDGER = "giganticRaidsV1"
+POWER_GAIN_SECONDS = 24 * 60 * 60
 
 if TYPE_CHECKING:
     from app.business.gigantic_raids import GiganticRaids
 
 
-def country_gains(store: dict, country: str, now: int) -> list[dict]:
-    """Read model for national power: truthful entitlement, no fake activation.
+def power_country_ranks(countries: dict) -> list[dict]:
+    """A final-stage kill leaves HP at zero; earlier ones advance the stage."""
+    rows = []
+    for country, boss in countries.items():
+        kills = boss["phase"] - 1 + int(boss["hp"] == 0)
+        if kills > 0:
+            rows.append(dict(country=country, score=kills))
+    return ranked(rows, national=True)
 
-    The gold-only national-power model has no verified base/duration/stacking
-    rule. Entitlements persist without expiry until integration is defined;
-    they do not multiply donations, contribution points, or rewards.
-    """
-    return [deepcopy(e["settlement"]["nationalPowerGains"][country])
-            for e in sorted(store.get("events", {}).values(), key=lambda e: (e["start"], e.get("sequence", 0)))
-            if country in e.get("settlement", {}).get("nationalPowerGains", {})]
+
+def power_records(event: dict, rows: list[dict]) -> dict:
+    close = event["close"]
+    return {row["countryId"]: dict(eventId=event["id"], countryId=row["countryId"],
+        rank=int(row["rank"]), gainPercent=gain_percent(event, int(row["rank"])),
+        eligibleFrom=close, validFrom=close, validUntil=close + POWER_GAIN_SECONDS)
+        for row in rows}
+
+
+def country_gains(store: dict, country: str, now: int) -> list[dict]:
+    """One percentage applies per country. Reproject legacy frozen outcomes on read."""
+    output = []
+    for event in sorted(store.get("events", {}).values(), key=event_order):
+        frozen = event.get("settlement")
+        if frozen is None:
+            continue
+        records = frozen["nationalPowerGains"] if "powerCountryRanks" in frozen else power_records(
+            event, power_country_ranks(frozen["countries"]))
+        record = records.get(country)
+        if record is not None:
+            output.append({**record, "active": False, "status": (
+                "scheduled" if now < record["validFrom"] else
+                "expired" if now >= record["validUntil"] else "superseded")})
+
+    winner = max((r for r in reversed(output) if r["status"] == "superseded"), default=None,
+                 key=lambda r: (r["gainPercent"], r["validFrom"]))
+    if winner is not None:
+        winner.update(active=True, status="active")
+    return output
 
 
 class GiganticSettlement:
@@ -53,7 +84,7 @@ class GiganticSettlement:
         for row in tables["rewards"].values():
             delivery.validate(fixed_reward(row))
         frozen = dict(at=now, countries=deepcopy(event["countries"]), users={},
-                      ranks={}, nationalPowerGains={}, rewardVersion=tables["sha256"])
+                      ranks={}, rewardVersion=tables["sha256"])
         frozen["targets"] = [dict(rule=deepcopy(rule), definition=deepcopy(
             self.raids.definition("reward06_trophy", rule["clearReward"])))
             for rule in self.raids.trophy_rules()]
@@ -62,12 +93,8 @@ class GiganticSettlement:
             frozen["ranks"][country] = {field: self.raids.ranked(frozen, field, country=country)
                 for field in ("contribution", "maxDamage")}
         frozen["countryRanks"] = self.raids.ranked(frozen, "contribution", True)
-        for row in frozen["countryRanks"]:
-            country = row["country"]
-            frozen["nationalPowerGains"][country] = dict(eventId=event["id"], countryId=country,
-                rank=row["rank"], gainPercent=gain_percent(event, row["rank"]),
-                eligibleFrom=event["close"], validFrom=None, validUntil=None, active=False,
-                status="pendingIntegration", reason="national-power base, validity and stacking unverified")
+        frozen["powerCountryRanks"] = power_country_ranks(frozen["countries"])
+        frozen["nationalPowerGains"] = power_records(event, frozen["powerCountryRanks"])
         event["settlement"] = frozen
         return frozen
 

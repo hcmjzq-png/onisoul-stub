@@ -28,7 +28,18 @@
 
 接入及验收范围见[第三波 B 记录](analysis/playtest-batch3-wave3b-reward-codes-20261129.md)。
 
-## 2026-11-27 巨恶第二步-B（工作分支，未部署）
+## 2026-12-02 巨恶退场与国家加成
+
+| 接口和字段 | 来源 | 范围 |
+| --- | --- | --- |
+| `giganticRaidBoss/entryGiganticRaidBoss`、`getGiganticRaidBossInformation` 拒绝时 `succeeded=false/recoverable/errorCode/message/sceneExit=politic` | 待验证（本服兼容信封） | 仅认证后可恢复业务拒绝。移除成功战况占位。原生场景离线守卫消费转场指示。 |
+| `giganticRaidBoss/getGiganticRaidBossEventResult.countryRank/gainRatio` | bundle（原 PC `GiganticRaidBossResultRenderer.cs:30–37`、47 行原表） | 取冻结击破榜和表内百分比。未冻结或无击破回 `-1/0`。 |
+| 战果、国力摘要 `nationalPowerGain.{eventId,countryId,rank,gainPercent,eligibleFrom,validFrom,validUntil,active,status}` | 待验证（本服权益投影） | 战果可为 `unsettled/noRank/scheduled/active/superseded/expired`。摘要只附在有效期内选中的权益，没有则回 `null`。 |
+| `common/getBriefOfNationalPower.nationalPowerBase/nationalPowerBonus`，原有 `nationalPower` 和 `ranking/getBriefOfNationalPower.brief.score` | 待验证（本服基数、取整与择高规则），bundle（既有国力、排名字段） | 本地 `gold-only` 期以国家累计账本为基数，取最高有效比例，向下取整。国力摘要与排行使用同源场次。 |
+
+考据、适用范围与客户端批验见[巨恶安全退场与国家加成](analysis/gigantic-exit-and-power-20261202.md)。
+
+## 2026-11-27 巨恶第二步-B（历史记录）
 
 | 接口／字段或行为 | 来源 | 范围及限制 |
 | --- | --- | --- |
@@ -41,7 +52,7 @@
 | `result.payment/toInbox` 中原reward15_01 A组黑魂；未决非A槽 | bundle（原行／数量／权重）；待验证（本服分组算法、独立概率／随机池） | 简单100、普通300／200权重1:4、困难1000；三种非A引用全部保留pending，不伪造随机池或独立槽概率。 |
 | 状态／排行／结果等GET只读；资格仅报名命令提交 | 待验证（本服存储／准入时点） | snapshot只读一致性事务，无角色准备、计时同步、空记录插入或暗中发奖；仍按真实主城权限校验报名。 |
 
-来源、事务规则及未恢复部分见[第二步-B记录](analysis/gigantic-step2b-settlement-20261127.md)。下方早期记录保留当时状态，本节为本分支现行覆盖。
+来源、事务规则及当时未恢复部分见[第二步-B记录](analysis/gigantic-step2b-settlement-20261127.md)。
 
 ## 2026-11-27 巨恶第一步（工作分支，未部署）
 
