@@ -1,5 +1,11 @@
 {
   "message": {
+    "SKILL_MSG_1_01141_01_NAME": {"id":"SKILL_MSG_1_01141_01_NAME","tw":"突击【壹】"},
+    "SKILL_MSG_1_01141_01_DESC": {"id":"SKILL_MSG_1_01141_01_DESC","tw":"发动率：{0}\n自身的攻击上升1000。\n自身的防御上升1000。"},
+    "SKILL_MSG_1_04051_01_NAME": {"id":"SKILL_MSG_1_04051_01_NAME","tw":"车盾【壹】"},
+    "SKILL_MSG_1_04051_01_DESC": {"id":"SKILL_MSG_1_04051_01_DESC","tw":"发动率：{0}\n自身的防御上升1000。\n自身的防御上升10%。"},
+    "SKILL_MSG_1_08001_01_NAME": {"id":"SKILL_MSG_1_08001_01_NAME","tw":"封技【壹】"},
+    "SKILL_MSG_1_08001_01_DESC": {"id":"SKILL_MSG_1_08001_01_DESC","tw":"发动率：{0}(不可重复发动)\n※自身的智略比对方高时发动。\n对方部队的技能发动率减少10%。"},
     "SKILL_MSG_1_07085_01_NAME": {"id":"SKILL_MSG_1_07085_01_NAME","tw":"明察智谋"},
     "SKILL_MSG_1_07085_01_DESC": {"id":"SKILL_MSG_1_07085_01_DESC","tw":"发动率：{0}(不可重复发动)\n※部队当中「鬼阵营」的武将有4人以上时发动。\n部队的智略上升50%。\n自身智略的20%追加至攻击。"},
     "SKILL_MSG_1_03127_01_NAME": {"id":"SKILL_MSG_1_03127_01_NAME","tw":"LION HEART"},
