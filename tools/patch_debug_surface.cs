@@ -149,7 +149,7 @@ public static class PatchDebugSurface
         return called == null ? null : called.Name;
     }
 
-    private static string Fingerprint(MethodDefinition method, bool stripOwnershipWrappers)
+    internal static string Fingerprint(MethodDefinition method, bool stripOwnershipWrappers)
     {
         if (!method.HasBody) return "no body";
         var body = method.Body;

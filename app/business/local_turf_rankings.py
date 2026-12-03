@@ -92,21 +92,28 @@ class LocalTurfRankings:
             return service._failure(api, str(exc))
 
     def query(self, api: str, player_id: str, params: dict) -> dict:
-        record = self.campaign.active_record() or {}
-        event = record.get("event")
         now = self.campaign.clock()
+        term = params.get("term")
+        closed_term = api == RANKS and term == "last"
+        if closed_term:
+            closed = self.campaign.last_closed_record(now)
+            record = closed[0] if closed else {}
+        else:
+            record = self.campaign.active_record() or {}
+        event = record.get("event")
         battlefield, team = params.get("battlefield"), params.get("team")
         if team not in ("all", "east", "west") or not isinstance(battlefield, str):
             raise ValueError("invalid turfWar ranking team or battlefield")
         if api == TOP and (not event or turf_war_phase(event, now) != "open" or team == "all"
                            or battlefield not in event["plan"]["battlefields"].values()):
             raise ValueError("invalid top-rankers scope for the open battlefield")
+        requested_field = battlefield
         if event:
             fields = event["plan"]["battlefields"]
             battlefield = fields.get(battlefield, battlefield)
             if battlefield != "global" and battlefield not in fields.values():
                 raise ValueError("invalid turfWar ranking battlefield")
-            if turf_war_phase(event, now) != "open":
+            if not closed_term and turf_war_phase(event, now) != "open":
                 record = {}
         daily = api in (DAILY, DAILY_BRIEF)
         today = day_at(now) if daily else None
@@ -118,19 +125,17 @@ class LocalTurfRankings:
             if daily:
                 prior = rankers(record, battlefield, team, today - timedelta(days=1))
             else:
-                closed = self.campaign.last_closed_record()
-                prior = rankers(closed[0], battlefield, team, None) if closed else []
+                closed = self.campaign.last_closed_record(now)
+                prior = []
+                if closed:
+                    fields = closed[0]["event"]["plan"]["battlefields"]
+                    prior = rankers(closed[0], fields.get(requested_field, requested_field), team, None)
             prior_rank = my_rank(prior, player_id)["rank"]
             return {"brief": {"score": mine["score"], "rank": mine["rank"], "lastRank": prior_rank}}
-        term = params.get("term")
         if term not in ("current", "last"):
             raise ValueError("term must be current or last")
-        if term == "last":
-            if daily:
-                today -= timedelta(days=1)
-            else:
-                closed = self.campaign.last_closed_record()
-                record = closed[0] if closed else {}
+        if term == "last" and daily:
+            today -= timedelta(days=1)
         ranked = rankers(record, battlefield, team, today)
         start = integer(params.get("startIndex"), 0)
         end = integer(params.get("endIndex"), start)

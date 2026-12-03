@@ -5,14 +5,18 @@ client, runtime file or cloud service is started or changed.
 """
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from fractions import Fraction
 import json
 import os
 from pathlib import Path
+from statistics import median
 from types import SimpleNamespace
 import unittest
 from unittest import skipUnless
 from unittest.mock import patch
 
+from app.business.combat_rules import Fighter
+from app.business.story_combat import StoryCombat
 from app.business.story_completion_facts import story_quest_clear_times
 from app.business.story_quest import KEY, QUEST, StoryQuest
 from app.business.story_policy import StoryPolicy
@@ -322,6 +326,117 @@ class StoryStage31Patrol35Tests(StoryHarness):
                     self.assertTrue(StoryRewards(self.service).source(layout["sections"][0][field]))
         for mid, proof in pack["monsters"].items():
             self.assertEqual(self.catalog.load("monster_story_1")[mid], proof["row"])
+
+    def test_late_enemies_resolve_with_calibrated_stats_and_original_presentation(self):
+        stats = ("atk", "def", "int")
+        recommended = ("preAtk", "preDef", "preInt")
+        anchor = self.catalog.load(QUEST)["2_10_1"]
+        original = self.catalog.load("monster_story_1")
+        profiles, points = {}, {}
+        for chapter in (3, 4, 5):
+            for area in range(1, 11):
+                layout = self.story.policy.layout(chapter, area)
+                run = {"config": self.story.run_config(1, chapter, layout)}
+                events = {event[3]: event for row in layout["sections"]
+                          for _, event in self.story.policy.candidates(row) if event[1] in (6, 7)}
+                self.assertEqual(set(events), set(run["config"]["calibratedEnemyStats"]))
+                for mid in events:
+                    points.setdefault(mid, []).append(layout["sections"][0])
+                    profiles[mid] = self.story.encounter_config(run, mid, original[mid])
+
+        self.assertEqual(set(profiles), set(self.story.patrol_calibration["enemies"]))
+        self.assertEqual((sum(mid.startswith("q_boss_") for mid in profiles), len(profiles)), (30, 48))
+        combat = StoryCombat(self.service)
+        player = self.saved()
+        for mid, config in profiles.items():
+            with self.subTest(monster=mid):
+                expected = {stat: int(Fraction(base, anchor[key]) * Fraction(median(row[key] for row in points[mid]))
+                                      + Fraction(1, 2))
+                            for stat, key, base in zip(stats, recommended, (240, 180, 120))}
+                monster = deepcopy(original[mid])
+                feed = combat.resolve(player, monster, config, mid, self.now)
+                defender = feed["information"]["defender"]
+                card = defender["characters"]["monster"]
+                self.assertEqual(defender["defaultTotal"], expected)
+                self.assertEqual((card["maxHp"], card["name"], card["images"], card["voice"]),
+                                 (monster["maxHp"], combat.message("monsterMessage", monster["name"]),
+                                  monster["images"], monster["voice"]))
+                self.assertEqual(monster, original[mid])
+        self.assertEqual(self.story.run_config(1, 2, {}), self.story.config)
+        self.assertEqual(self.story.run_config(2, 3, {}), self.story.config)
+
+    def test_late_step_rejects_bad_calibration_and_replays_legacy_pending_encounter(self):
+        self.predecessors(3)
+        before = self.saved()
+        calibration = self.story.patrol_calibration
+        for key, update in (("missing", lambda row: row["enemies"].pop("q_boss_0001_21")),
+                            ("invalid stats", lambda row: row["enemies"]["q_boss_0001_21"].update(atk=True)),
+                            ("invalid multiplier", lambda row: row.update(overkillMultiplier=1))):
+            with self.subTest(key=key):
+                invalid = deepcopy(calibration)
+                update(invalid)
+                with patch.object(self.story, "patrol_calibration", invalid):
+                    failure_message(self, self.execute(3, 1))
+                self.assertEqual(self.saved(), before)
+
+        with patch.object(self.story, "run_config", return_value=deepcopy(self.story.config)), \
+                patch.object(self.story.policy, "choose", return_value=self.original_road_event(3, 1)):
+            self.okay(self.execute(3, 1))
+        feed = self.okay(self.battle())
+        self.assertEqual(feed["information"]["defender"]["defaultTotal"], {"atk": 240, "def": 180, "int": 120})
+        self.assertEqual(self.battle(), feed)
+
+    def original_road_event(self, chapter: int, area: int) -> dict:
+        row = self.story.policy.layout(chapter, area)["sections"][0]
+        slot, raw = next((slot, raw) for slot, raw in self.story.policy.candidates(row) if raw[1] == 6)
+        return dict(slot=slot, source=deepcopy(raw), sourceDigest=digest(row))
+
+    def test_late_road_and_boss_overkill_is_inclusive_and_issues_once(self):
+        start = self.saved()
+        for chapter, area, kind in ((3, 1, 6), (5, 10, 7)):
+            self.states.save(start, self.pid)
+            self.predecessors(chapter, area)
+            if kind == 6:
+                with patch.object(self.story.policy, "choose", return_value=self.original_road_event(chapter, area)):
+                    self.okay(self.execute(chapter, area))
+            else:
+                for _ in range(14):
+                    response = self.okay(self.execute(chapter, area))
+                    if response["eventInfo"]["eventType"] == 6:
+                        self.okay(self.battle())
+                self.okay(self.execute(chapter, area))
+            pending = self.saved()
+            enc = StoryQuest.current(pending)["encounterId"]
+            event = pending[KEY]["encounterRecords"][str(enc)]
+            hp, source = event["monster"]["maxHp"], event["event"]["source"]
+            self.assertEqual(source[1], kind)
+            self.assertEqual(event["config"]["overkillMultiplier"], 2)
+            rewards = StoryRewards(self.service)
+            for damage in (hp-1, hp, 2*hp-1, 2*hp, 2*hp+1):
+                with self.subTest(chapter=chapter, damage=damage):
+                    self.states.save(pending, self.pid)
+                    landed = iter((hp - 1, damage - (hp - 1)))
+
+                    def hit(fighter, _rival, _rng):
+                        if fighter.side == "attacker":
+                            return next(landed, 0), False
+                        return (10**8 if damage < hp else 0), False
+
+                    with patch.object(Fighter, "hit", hit):
+                        feed = self.okay(self.battle(totalDamage=10**9))
+                    won = damage >= hp
+                    bonus_id = f"battle:{enc}:bonus"
+                    self.assertEqual(feed["log"]["winner"], "attacker" if won else "defender")
+                    self.assertEqual(feed["information"]["attacker"]["totalDamage"], damage)
+                    payment_id = source[4 if won else 5]
+                    expected_payment = {} if payment_id == "none" else rewards.select(payment_id, event["seed"], "country01")["reward"]
+                    self.assertEqual(feed["result"]["payment"], expected_payment)
+                    expected_bonus = rewards.select(source[6], event["seed"], "country01")["reward"] if damage >= hp*2 else {}
+                    self.assertEqual(feed["result"]["bonus"], expected_bonus)
+                    after = self.saved()
+                    self.assertEqual(bonus_id in after.get(LEDGER, {}), bool(expected_bonus))
+                    self.assertEqual(self.battle(enc), feed)
+                    self.assertEqual(self.saved(), after)
 
     def test_thirty_road_battles_credit_real_purple_and_experience_once(self):
         for chapter in (3, 4, 5):

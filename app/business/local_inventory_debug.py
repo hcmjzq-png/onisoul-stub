@@ -9,6 +9,7 @@ from app.business.card_growth_services import CardGrowthServices
 from app.business.item_delivery import ItemDelivery, RETIRED_PATHS
 from app.business.player_services import integer
 from app.business.production_inventory import RESOURCES, SOULS
+from app.business.storage_expansion import EXPANSION_TICKETS
 
 
 API = "debug/addItems"
@@ -23,9 +24,13 @@ def enabled() -> bool:
 
 
 class LocalInventoryDebug(ItemDelivery):
+    def __init__(self, service) -> None:
+        super().__init__(service, record_character_history=False)
+
     def targets(self) -> dict[str, str]:
         labels = {code: RESOURCE_NAMES[key] for code, key in RESOURCES.items()}
         labels.update({code: SOUL_NAMES[key] for code, key in SOULS.items()})
+        labels.update({code: code for code in EXPANSION_TICKETS})
         for number in range(1, 17):
             name = f"item{number:02d}"
             try:

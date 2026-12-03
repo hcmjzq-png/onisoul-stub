@@ -5,10 +5,11 @@ import unittest
 from unittest.mock import patch
 
 from app import auth
-from app.business import contract, placeholders, response_shapes
+from app.business import character_collection, contract, placeholders, response_shapes
 from app.business.registry import Registry
 from app.business.admin_debug_services import DISABLED_ENDPOINTS
 from app.main import build_registry
+from tools.gameplay_smoke import MemoryState
 
 
 class ResponseShapeTest(unittest.TestCase):
@@ -55,10 +56,29 @@ class ResponseShapeTest(unittest.TestCase):
                 self.assertEqual(body, {})
 
     def test_character_collection_is_an_authenticated_bare_map(self):
-        api = "politic/mypage/getCharacterCollection"
-        session = {"player_id": "test-player"}
-        self.assertEqual(build_registry().dispatch(api, {}, session), (200, {}))
-        self.assertEqual(response_shapes.success(api, {"12301": 2}), {"12301": 2})
+        api = character_collection.API
+        states = MemoryState()
+        player = {
+            character_collection.HISTORY: {"chara1_00123_01": 5, "chara1_00124_01": 7},
+            "characters": {"1": {"baseId": "chara1_00123_01", "grade": 2.0},
+                           "2": {"baseId": "chara1_00123_02", "grade": 3.0},
+                           "3": {"baseId": "chara1_00125_01", "grade": True},
+                           "4": {"baseId": "chara1_00126_01", "grade": 3.5}},
+            "storedCharacters": {"5": {"baseId": "chara1_00123_01", "grade": 10.0},
+                                 "6": {"baseId": "chara1_00127_01", "grade": 4.0}},
+        }
+        states.save(player, "test-player")
+        session = {"playerId": "test-player"}
+        with (patch("app.business.gameplay.state.load", states.load),
+              patch("app.business.gameplay.state.read_version", return_value=None)):
+            registry = build_registry()
+            self.assertEqual(registry.dispatch(api, {"playerId": "other"}, session),
+                             (200, {"12301": 10, "12302": 3, "12401": 7, "12701": 4}))
+            self.assertEqual(registry.dispatch(api, {"playerId": "test-player"}, {"playerId": "other"}),
+                             (200, {}))
+            self.assertEqual(registry.dispatch(api, {}, None),
+                             (200, {"errorReason": "authentication required"}))
+        self.assertEqual(states.load("test-player"), player)
         with patch.dict("os.environ", {"AUTH_MODE": "strict"}):
             self.assertEqual(auth.check(api, None), {"errorReason": "authentication required"})
             self.assertIsNone(auth.check(api, session, has_token=True))

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; base-uri 'none'">
+<title>攻城战对阵</title>
+<link rel="stylesheet" href="../raid/raid.css">
+</head>
+<body><main class="window">
+<div class="heading"><button id="close" class="close">返回游戏</button><h1>攻城战对阵</h1></div>
+<p id="status" class="status" role="status">正在读取对阵…</p>
+<div class="scroll"><table><thead><tr><th>守方</th><th>攻方</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script src="../raid/bridge.js"></script>
+<script>
+(function () {
+    "use strict";
+    var ui = RaidUI, target = "__HTMLSiegeMediatorObject__";
+    var rows = document.getElementById("rows"), status = document.getElementById("status");
+    var timer = setTimeout(function () { status.textContent = "对阵读取超时，请返回后重试。"; }, 12000);
+    document.getElementById("close").onclick = function () { ui.close(target); };
+    ui.listen(function (data) {
+        if (data.func !== "siegePairings" || typeof data.size !== "number") { return; }
+        clearTimeout(timer);
+        ui.clear(rows);
+        for (var i = 0; i < Math.min(data.size, 100); i++) {
+            var pair = data[String(i)];
+            if (!pair) { continue; }
+            var row = ui.node("tr", null, pair.isMe ? "mine-row" : "");
+            row.appendChild(ui.node("td", pair.def0));
+            row.appendChild(ui.node("td", pair.atk0 + (pair.atk1 ? "、" + pair.atk1 : "")));
+            rows.appendChild(row);
+        }
+        status.textContent = rows.childNodes.length ? "已安排 " + rows.childNodes.length + " 组对阵" : "暂无对阵";
+    });
+    ui.send(target, "request", "siegePairings");
+}());
+</script>
+</body></html>

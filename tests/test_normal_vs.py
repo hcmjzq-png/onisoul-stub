@@ -6,11 +6,17 @@ from random import Random
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
-from threading import Event, RLock, Thread
+from threading import Barrier, Event, RLock, Thread
 
 from app.business.combat_rules import Fighter, POSITIONS
 from app.business.normal_vs import EXECUTE, SEQUENCE, TZ, NormalVs
 from app.business.registry import Registry
+from app.business.vs_kokugi import KOKUGI
+
+
+def payment_row(*slots):
+    return {f"{prefix}{slot}{suffix}": value for slot, item, amount in slots
+            for prefix, suffix, value in (("itemId", "", item), ("count", "min", amount), ("count", "max", amount))}
 
 
 def player(pid, strength=100):
@@ -41,7 +47,7 @@ class NormalVsTests(TestCase):
     def setUp(self):
         self.rows = {"actor": player("actor", 200), "rival": player("rival"), "outsider": player("outsider")}
         self.rows["rival"]["entity"]["country"] = "country31"
-        self.records = {SEQUENCE: None}
+        self.records = {SEQUENCE: None, KOKUGI: None}
         self.now = datetime(2026, 11, 24, 12, tzinfo=TZ).timestamp()
         # Replay assertions compare whole responses; bind envelope time to the
         # same fixture clock as combat instead of racing a real second boundary.
@@ -67,6 +73,10 @@ class NormalVsTests(TestCase):
                                 "vsBattlePoint_002": dict(id="vsBattlePoint_002", clearAmount=10, clearReward="reward")},
             "reward06_trophy": {"reward": dict(group1="none", itemId1="item11_0001201", ratio1min=100,
                                                ratio1max=100, count1min=7, count1max=7)},
+            "reward02_battle": {
+                "reward02_01_00004": payment_row((7, "item11_0000601", 5), (8, "item11_0000501", 9)),
+                "reward02_02_00001_01": payment_row((9, "item11_0000101", 230), (10, "item11_0000101", 250)),
+            },
         }
         self.service = SimpleNamespace(_player_id=lambda s: (s or {}).get("playerId"),
             _prepare_state=lambda p, pid: deepcopy(p), _failure=lambda api, msg: {"errorReason": msg},
@@ -152,24 +162,151 @@ class NormalVsTests(TestCase):
         a, b = self.rows["actor"], self.rows["rival"]
         self.assertEqual(a["dailyMissionsV1"]["counts"], {"daily_mission_21": 1})
         self.assertNotIn("dailyMissionsV1", b)
-        self.assertEqual(a["resources"]["gold"]["amount"], 9500)
+        self.assertEqual(feed["result"]["payment"], {"item11_0000101": 230, "item11_0000501": 9, "item11_0000601": 5})
+        self.assertEqual(a["resources"]["gold"]["amount"], 9730)
+        self.assertEqual(a["entity"]["exp"], 9)
+        self.assertNotIn("exp", b["entity"])
         self.assertEqual(a["resources"]["food"]["amount"], 9950)
-        self.assertEqual(feed["information"]["attacker"]["resources"], a["resources"])
+        self.assertEqual(feed["information"]["attacker"]["resources"]["gold"]["amount"], 9500)
         self.assertEqual(self.vs.record(a), dict(won=1, lost=0, dailyPoint=3, weeklyPoint=3))
         self.assertEqual(self.vs.record(b)["lost"], 1)
         log = self.call(self.vs.logs, {"force": "attacker"})
         bid = feed["log"]["battleId"]
         self.assertEqual(log["details"], {"0": int(bid)})
         self.assertEqual(log["logs"][bid]["rivalId"], "rival")
-        self.assertEqual(self.call(self.vs.replay, {"battleId": int(bid)})["process"], feed["process"])
+        replay = self.call(self.vs.replay, {"battleId": int(bid)})
+        self.assertEqual(replay["process"], feed["process"])
+        self.assertEqual(replay["result"], feed["result"])
         before = deepcopy((self.rows, self.records))
-        self.assertEqual(self.call(self.vs.execute, self.request())["process"], feed["process"])
+        self.assertEqual(self.call(self.vs.execute, self.request()), feed)
         self.assertEqual((self.rows, self.records), before)
         self.assertIn("errorReason", self.call(self.vs.replay, {"battleId": int(bid)}, "outsider"))
 
+    def setup_skill_growth(self):
+        self.tables["skill"] = {"skill_a": dict(changeLevel=2, changeId="skill_b", levelUpType="fast"),
+                                "skill_b": dict(changeLevel=3, changeId="none", levelUpType="fast")}
+        self.tables["skillLevel"] = {"2": {"fast": 10}}
+        self.rows["actor"]["characters"]["3"]["skills"] = {
+            "0": dict(id="skill_a", learning=1, level=1, exp=8),
+            "1": dict(id="skill_a", learning=1, level=1, exp=2),
+            "2": dict(id="skill_a", learning=2, level=1, exp=0),
+        }
+
+    def test_loss_grows_learned_skills_without_victory_payment(self):
+        self.setup_skill_growth()
+        for card in self.rows["rival"]["characters"].values():
+            card["def"] = 300
+        feed = self.call(self.vs.execute, self.request())
+        result = feed["result"]
+        self.assertEqual(result["points"], dict(attacker=0, defender=5))
+        self.assertEqual(result["record"]["consecutiveWin"]["value"], 0)
+        self.assertEqual(result["payment"], {})
+        self.assertEqual(list(result["skill"]), list(POSITIONS))
+        self.assertEqual(result["skill"]["3rd"], {
+            "1": dict(prevRatio=80, afterRatio=30, levelUpCount=1, changeId="skill_b"),
+            "2": dict(prevRatio=20, afterRatio=70, levelUpCount=0, changeId="none"),
+        })
+        actor = self.rows["actor"]
+        self.assertEqual(actor["resources"]["gold"]["amount"], 9500)
+        self.assertNotIn("exp", actor["entity"])
+        self.assertEqual(actor["characters"]["3"]["skills"]["0"], dict(id="skill_b", learning=1, level=1, exp=3))
+        self.assertEqual(actor["characters"]["3"]["skills"]["2"]["exp"], 0)
+
+    def test_concurrent_replay_and_new_operation_award_the_match_only_once(self):
+        self.setup_skill_growth()
+        locks = {pid: RLock() for pid in self.rows}
+        self.service._lock_for = locks.__getitem__
+        barrier = Barrier(3)
+        responses = {}
+
+        def execute(number, operation):
+            barrier.wait(timeout=3)
+            responses[number] = self.call(self.vs.execute, self.request(operation))
+
+        operations = ["operation_00000001", "operation_00000001", "operation_00000002"]
+        threads = [Thread(target=execute, args=(n, operation)) for n, operation in enumerate(operations)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(4)
+            self.assertFalse(thread.is_alive())
+        self.assertEqual(len(responses), 3)
+        self.assertEqual(responses[0], responses[1])
+        accepted = [feed for feed in responses.values() if "log" in feed]
+        self.assertTrue(accepted)
+        self.assertEqual({feed["log"]["battleId"] for feed in accepted}, {"1"})
+        self.assertEqual(sum(feed.get("recoverable", False) for feed in responses.values()), 3 - len(accepted))
+        actor = self.rows["actor"]
+        self.assertEqual(actor["resources"]["gold"]["amount"], 9730)
+        self.assertEqual(actor["entity"]["exp"], 9)
+        self.assertEqual(actor["characters"]["3"]["skills"]["0"]["exp"], 3)
+        self.assertEqual(self.vs.record(actor)["won"], 1)
+
+    def test_bad_skill_growth_rolls_back_debit_and_reward_and_can_retry(self):
+        self.setup_skill_growth()
+        growth = self.tables["skillLevel"].pop("2")
+        before = deepcopy((self.rows, self.records))
+        self.assertIn("errorReason", self.call(self.vs.execute, self.request()))
+        self.assertEqual((self.rows, self.records), before)
+        self.tables["skillLevel"]["2"] = growth
+        self.assertIn("log", self.call(self.vs.execute, self.request()))
+
+    def test_settlement_reads_country_kokugi_and_replay_keeps_the_used_effects(self):
+        code, effect = "kokugi_01010_01", "effect_30004_01"
+        self.tables["kokugi"] = {code: dict(type="battle", battleType=[1, 2], valid="TRUE",
+            param=effect, levelUpType="normal", maxLevel=1, lv1=10)}
+        self.tables["kokugiLevel"] = {"1": {"normal": 60}}
+        self.tables["commonEffect"][effect] = dict(id=effect, rule="kokugi", activateRatio=100, timing="battle",
+            category="both", multiple=True, conditionType="normal", sign="none", effect1Target="self",
+            effect1Action="paramUpRatio", effect1ValueA="attack", effect1ValueB="refValue")
+        self.records[KOKUGI] = dict(start=int(self.now) - 1, end=int(self.now) + 1, countries={
+            "country31": dict(levelRate=1, kokugiPoint={code: 60})})
+        request = self.request(kokugiPoint={code: 1000}, levelRate=0.01)
+        feed = self.call(self.vs.execute, request)
+        owners = [event["value"]["owner"] for event in feed["process"].values()
+                  if event["event"] == "execCommonEffect"]
+        self.assertEqual(owners, [{"defender": {"0": order}} for order in POSITIONS])
+        self.assertEqual(feed["information"]["defender"]["characters"]["1st"]["work"]["atk"], 110)
+        self.now += 2
+        before = deepcopy((self.rows, self.records))
+        self.assertEqual(self.call(self.vs.execute, request)["result"], feed["result"])
+        self.assertEqual(self.call(self.vs.execute, request)["process"], feed["process"])
+        self.assertEqual((self.rows, self.records), before)
+
+    def test_legacy_receipt_is_replayed_without_backfilling_rewards(self):
+        feed = self.call(self.vs.execute, self.request())
+        ledger = self.rows["actor"]["localVsV1"]
+        saved = ledger["receipts"]["operation_00000001"]["feed"]
+        saved["result"].update(payment={}, skill={})
+        self.tables.pop("reward02_battle")
+        before = deepcopy((self.rows, self.records))
+        replay = self.call(self.vs.execute, self.request())
+        self.assertEqual(replay["log"], feed["log"])
+        self.assertEqual(replay["result"]["payment"], {})
+        self.assertEqual((self.rows, self.records), before)
+
+    def test_activated_reward_effects_apply_only_to_initiator_and_gold_respects_capacity(self):
+        self.setup_skill_growth()
+        self.rows["actor"]["resources"]["gold"]["maxAmount"] = 9800
+        formation = self.vs.formation
+
+        def equipped(*args, **kwargs):
+            fighters, cards = formation(*args, **kwargs)
+            fighters[0].skills = [(dict(id="reward_skill", type="battle", battleType=[1], timing="battle",
+                ratio=100, minActivateRatio=100, maxActivateRatio=100,
+                _description="报酬所获得的「技能经验值」增加50%。\n报酬所获得的「金钱」增加100%。"), 1)]
+            return fighters, cards
+
+        with patch.object(self.vs, "formation", side_effect=equipped), patch(
+                "app.business.vs_combat.VsCombat.chance", return_value=100):
+            feed = self.call(self.vs.execute, self.request())
+        self.assertEqual(feed["result"]["payment"], {"item11_0000101": 300, "item11_0000501": 9, "item11_0000601": 7})
+        self.assertEqual(self.rows["actor"]["resources"]["gold"]["amount"], 9800)
+        self.assertEqual(self.rows["actor"]["characters"]["3"]["skills"]["0"]["exp"], 5)
+
     def test_unimplemented_skill_rejects_before_debit_receipt_or_matching_consumption(self):
         formation = self.vs.formation
-        for text in ("不存在的效果。", "报酬所获得的「技能经验值」增加50%。",
+        for text in ("不存在的效果。",
                      "※尚未支持的条件时发动。\n自身的攻击上升10%。"):
             with self.subTest(text=text):
                 def equipped(*args, **kwargs):
@@ -285,8 +422,8 @@ class NormalVsTests(TestCase):
 
     def test_failure_after_mutation_rolls_back_both_players_and_sequence(self):
         original = self.vs.resolve
-        def fail(player, other, index, rng):
-            original(player, other, index, rng)
+        def fail(player, other, *args):
+            original(player, other, *args)
             player["resources"]["gold"]["amount"] = 1
             other["localVsV1"]["won"] = 999
             raise ValueError("injected failure")
@@ -437,7 +574,7 @@ class NormalVsTests(TestCase):
         feed = self.call(self.vs.execute, args)
         self.assertTrue(feed["log"]["isBot"])
         self.assertEqual(feed["log"]["winner"], "attacker")
-        self.assertEqual(self.rows["actor"]["resources"]["gold"]["amount"], 9500)
+        self.assertEqual(self.rows["actor"]["resources"]["gold"]["amount"], 9730)
         self.assertEqual(set(self.rows), original_ids)
         self.assertEqual(self.rows["rival"], other)
         before = deepcopy((self.rows, self.records))
@@ -474,7 +611,7 @@ class NormalVsTests(TestCase):
 
     def test_robot_failure_after_mutation_rolls_back_actor_and_sequence(self):
         bot = next(iter(self.enable_bots()))
-        def fail(player, other, index, rng):
+        def fail(player, other, *args):
             player["resources"]["gold"]["amount"] = 0
             raise ValueError("injected robot failure")
         self.vs.resolve = fail

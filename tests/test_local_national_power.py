@@ -7,6 +7,7 @@ from unittest.mock import patch
 from app import state
 from app.business import local_national_power as nation
 from app.business.gameplay import GameplayService
+from app.business.gigantic_settlement import POWER_GAIN_SECONDS, power_country_ranks, power_records
 
 
 class NationalPowerTest(unittest.TestCase):
@@ -21,7 +22,7 @@ class NationalPowerTest(unittest.TestCase):
         self.records = {}
         self.key = (nation.NAMESPACE,"local")
         self.serial = 0
-        for mocked in (patch.object(state,"atomic",self.atomic),
+        for mocked in (patch.object(state,"atomic",self.atomic), patch.object(state,"snapshot",self.snapshot),
                        patch("app.environment.identity",return_value={"environment":"local-test"})):
             mocked.start();self.addCleanup(mocked.stop)
 
@@ -31,6 +32,11 @@ class NationalPowerTest(unittest.TestCase):
                              records={key:deepcopy(self.records.get(key)) for key in shared_keys})
         yield unit
         self.player=unit.players["local"];self.records.update(unit.records)
+
+    @contextmanager
+    def snapshot(self, *, player_ids, shared_keys):
+        yield SimpleNamespace(players={"local": deepcopy(self.player)},
+                              records={key: deepcopy(self.records.get(key)) for key in shared_keys})
 
     def request(self,api,params=None,operation=None,session=True):
         self.serial+=1
@@ -144,3 +150,29 @@ class NationalPowerTest(unittest.TestCase):
     def test_history_is_not_fabricated_from_current_period(self):
         self.service.prepare("local")
         self.assertFalse(self.request(nation.RANK,{"term":"last"})["succeeded"])
+
+    def test_gigantic_bonus_uses_real_national_base_and_expires_without_mutation(self):
+        self.service.prepare("local")
+        self.request(nation.ADD, {"score": 10})
+        event = dict(id="raid", start=100, close=self.now + 1)
+        ranks = power_country_ranks({"country30": {"phase": 2, "hp": 1}})
+        event["settlement"] = dict(powerCountryRanks=ranks, nationalPowerGains=power_records(event, ranks))
+        self.records[nation.GIGANTIC_EVENTS] = {"events": {"raid": event}}
+        self.assertEqual(self.request(nation.READ)["nationalPower"], 10)
+
+        self.now += 1
+        before = deepcopy((self.player, self.records))
+        view = self.request(nation.READ, {"country": "country31", "gainPercent": 200})
+        self.assertEqual((view["nationalPowerBase"], view["nationalPowerBonus"], view["nationalPower"]), (10, 3, 13))
+        self.assertEqual((view["kokudaka"], view["dedication"], view["nationalPowerGain"]["countryId"]), (10, 10, "country30"))
+        self.assertEqual(self.request(nation.RANK)["brief"]["score"], 13)
+        self.assertEqual((self.player, self.records), before)
+
+        result = self.donate()
+        self.assertEqual((result["gainPoint"], result["dedication"]["point"], result["nationalPower"]), (1, 11, 14))
+        self.assertEqual(self.player["resources"]["gold"]["amount"], 4000)
+        self.assertEqual(self.records[nation.GIGANTIC_EVENTS], before[1][nation.GIGANTIC_EVENTS])
+        self.now += POWER_GAIN_SECONDS
+        self.records[nation.GLOBAL]["end"] = self.now + 1
+        view = self.request(nation.READ)
+        self.assertEqual((view["nationalPower"], view["nationalPowerGain"]), (11, None))
