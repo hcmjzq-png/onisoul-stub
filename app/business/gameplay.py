@@ -22,7 +22,9 @@ from app.business.automatic_production import AutomaticProduction
 from app.business.production_task_actions import ProductionTaskActions
 from app.business.building_evolution import BuildingEvolution
 from app.business.action_points import recover_action_points, sync_action_point_timers
-from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks, restore_castle_shop_unlocks
+from app.business.shop_availability import (
+    remember_compatibility_shop_unlocks, remember_shop_unlocks, restore_building_shop_unlocks,
+)
 from app import db, environment, paths, sessions, state
 from app.business import character_collection, decks, mission_validation, placeholders, response_shapes
 from app.business.mission_chain import (
@@ -409,6 +411,7 @@ class GameplayService:
         now = int(_now())
         normalize_storage_expansions(player, now)
         if player.get("entity", {}).get("created"):
+            remember_compatibility_shop_unlocks(player, self.missions.rows())
             sync_action_point_timers(player, now)
 
     def _refresh_kokudaka(self, player: dict[str, Any]) -> int:
@@ -519,10 +522,8 @@ class GameplayService:
         if result["entity"].get("created"):
             definitions = self._table("building")
             if definitions:
-                if isinstance(result.get(SHOP_UNLOCKS), list):
-                    restore_castle_shop_unlocks(result, definitions)
-                else:
-                    remember_shop_unlocks(result, definitions, result["buildings"].values())
+                restore_building_shop_unlocks(result, definitions)
+            remember_compatibility_shop_unlocks(result, self.missions.rows())
         result["counters"]["buildingCount"] = len(result["buildings"])
         result["counters"]["characterCount"] = len(result["characters"])
         self._apply_limits(result)
