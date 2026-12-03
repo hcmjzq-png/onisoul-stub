@@ -171,7 +171,9 @@ class Patrol35OfflineTests(unittest.TestCase):
     def test_missing_requested_reference_is_disclosed_without_fabricated_schema(self) -> None:
         provenance = self.pack["provenance"]
         self.assertEqual(provenance["requested_reference_status"], "absent_at_baseline")
-        self.assertEqual(provenance["schema_reference_sha256"], hashlib.sha256(REFERENCE.read_bytes()).hexdigest())
+        # The archived digest used CRLF. Reconstruct those bytes on either checkout.
+        reference_bytes = REFERENCE.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        self.assertEqual(provenance["schema_reference_sha256"], hashlib.sha256(reference_bytes).hexdigest())
         # If a later main introduces the requested file, compare it explicitly.
         named = ROOT / provenance["requested_reference"]
         if named.is_file():
