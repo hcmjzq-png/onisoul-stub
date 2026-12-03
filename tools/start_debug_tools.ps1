@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Config = (Join-Path $env:LOCALAPPDATA 'OniSoul\environments\profiles.local.json')
 )
 $ErrorActionPreference = 'Stop'
