@@ -1,6 +1,7 @@
 """Verify the unapplied registry integration patch without editing shared files."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 import types
@@ -17,7 +18,7 @@ class IntegrationPatchTest(unittest.TestCase):
         patch_text = patch_path.read_text("utf-8")
         base = subprocess.check_output([
             "git", "show", "8023c3fee8e525040d101fee8bf843b48b3256d3:app/business/registry.py"
-        ], cwd=root).decode("utf-8")
+        ], cwd=root, env=os.environ.copy()).decode("utf-8")
         # Reconstruct this single hunk in memory; no shared working-tree mutation.
         hunk = patch_text.split("@@", 2)[2].splitlines(keepends=True)[1:]
         before = "".join(line[1:] for line in hunk if line.startswith((" ", "-")))

@@ -15,6 +15,7 @@
 ## 审批与合并
 
 - 免跑跨模型 AI 评审。提交 PR 前完成相关自动测试、`python tools/check_public_config.py` 安检和对应系统台账更新。PR 说明改动动机、关联任务或接口，提交后等待 GitHub CI 全绿。
+- `Repository checks` 为 PR 和 main 推送提供两项固定检查。`public-config` 扫描当前跟踪文件，`full-regression` 执行 Python 与网页回归。owner 在 main 保护规则中选择这两个检查名称。
 - 本地自测和 CI 通过后，联调改动可按本地同步规程装入既有测试服待验。云端正式服须获 owner 明确指令才可操作。
 - 仓库 owner（`hcmjzq-png`）是唯一审批人与合并人。协作成员及 AI 代理严禁自行合并 PR。owner 审阅并完成适用的实机验收后合并，合并后清理特性分支与工作树。
 - 强依赖的前序 PR 尚未合并时，开启后续任务前须显式说明依赖基线并提醒 owner 先审阅、合并前序 PR。禁止在本地测试服暗中混叠多条未合并分支。

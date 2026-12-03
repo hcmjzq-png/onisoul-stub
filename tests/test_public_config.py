@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,10 +11,13 @@ from tools import check_public_config as check
 
 
 class PublicConfigTest(unittest.TestCase):
+    def git(self, folder, *args):
+        subprocess.run(['git', *args], cwd=folder, check=True, env=os.environ.copy())
+
     def stage(self, folder, name, content):
         path = folder / name
         path.write_text(content, encoding='utf-8')
-        subprocess.run(['git', 'add', '--', name], cwd=folder, check=True, capture_output=True)
+        self.git(folder, 'add', '--', name)
 
     def run_check(self, folder):
         out = io.StringIO()
@@ -25,7 +29,7 @@ class PublicConfigTest(unittest.TestCase):
         address = '.'.join(['8'] * 4)
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            subprocess.run(['git', 'init', '-q'], cwd=folder, check=True)
+            self.git(folder, 'init', '-q')
             self.stage(folder, 'config.txt', 'host=' + address)
             (folder / 'config.txt').write_text('host=<server>', encoding='utf-8')
             code, output = self.run_check(folder)
@@ -38,7 +42,7 @@ class PublicConfigTest(unittest.TestCase):
         key_header = '-----BEGIN ' + 'OPENSSH PRIVATE KEY-----'
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            subprocess.run(['git', 'init', '-q'], cwd=folder, check=True)
+            self.git(folder, 'init', '-q')
             self.stage(folder, 'connection.local.json', '{}')
             self.stage(folder, 'notes.txt', credential + '\n' + key_header)
             code, output = self.run_check(folder)
@@ -52,14 +56,14 @@ class PublicConfigTest(unittest.TestCase):
     def test_forced_project_manager_files_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            subprocess.run(['git', 'init', '-q'], cwd=folder, check=True)
+            self.git(folder, 'init', '-q')
             (folder / '.gitignore').write_text('GEMINI.md\n.pm/\n', encoding='utf-8')
             names = ['GEMINI.md', 'nested/GEMINI.md', '.pm/log.txt', 'nested/.pm/log.txt']
             for name in names:
                 path = folder / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'\xff\xfe\x00')
-            subprocess.run(['git', 'add', '-f', '--', *names], cwd=folder, check=True, capture_output=True)
+            self.git(folder, 'add', '-f', '--', *names)
             code, output = self.run_check(folder)
             self.assertEqual(code, 1)
             for name in names:
@@ -78,7 +82,7 @@ class PublicConfigTest(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            subprocess.run(['git', 'init', '-q'], cwd=folder, check=True)
+            self.git(folder, 'init', '-q')
             self.stage(folder, 'paths.txt', '\n'.join(value for value, _ in examples))
             code, output = self.run_check(folder)
             self.assertEqual(code, 1)

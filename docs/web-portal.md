@@ -14,7 +14,7 @@
 在项目根目录执行：
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements-portal-test.txt
+& .\.venv\Scripts\python.exe -m pip install -r requirements-portal.txt
 cd portal/web
 pnpm install
 pnpm run build
@@ -142,7 +142,8 @@ HTTPS 入口参考 `deploy/portal-Caddyfile.example`，关闭 HTTP 重定向及 
 ## 验证
 
 ```powershell
-.venv\Scripts\python.exe -m unittest tests.test_portal -v
+& .\.venv\Scripts\python.exe -m pip install -r requirements-portal-test.txt
+& .\.venv\Scripts\python.exe -m unittest tests.test_portal -v
 cd portal/web
 pnpm run build
 ```

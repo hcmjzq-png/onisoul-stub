@@ -1,62 +1,43 @@
-name: Story, rewards and production
+name: Repository checks
 
 on:
   pull_request:
-    paths:
-      - 'app/**'
-      - 'config/story-*.json'
-      - 'config/eventcodes.json'
-      - 'config/invitations.json'
-      - 'tests/**'
-      - 'tools/check_public_config.py'
-      - 'assets/pc/web/client/js/app.js'
-      - 'assets/pc/web/client/js/commontool.js'
-      - 'assets/pc/web/client/mailbox/**'
-      - 'tools/proxy80.py'
-      - 'tools/launch_wave6.py'
-      - 'tools/local_character_panel.py'
-      - 'tools/local_player_panel.py'
-      - 'tools/local_equip_panel.py'
-      - 'tools/local_raid_debug.py'
-      - 'tools/sync_unique_skill_catalog.py'
-      - 'docs/analysis/character_unique_skills_wiki_catalog.json'
-      - 'docs/analysis/unique-skills-pending-owner-review.md'
-      - 'requirements.txt'
-      - '.github/workflows/server-regressions.yml'
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  story-rewards-production:
+  public-config:
+    name: public-config
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest tests.test_public_config
+      - run: python tools/check_public_config.py
+
+  full-regression:
+    name: full-regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt pytest
-      - name: Install C# compiler for the player tools test
+      - run: python -m pip install -r requirements-analysis.txt -r requirements-media.txt -r requirements-portal-test.txt pytest
+      - name: Install the C# compiler used by client fixtures
         run: sudo apt-get update && sudo apt-get install -y mono-mcs
-      - run: >-
-          python -m pytest -q tests/test_story_stage32_engine.py tests/test_story_tutorial.py
-          tests/test_gameplay.py tests/test_tier1_reads.py
-          tests/test_character_skill_generation.py tests/test_unique_skill_catalog_sync.py
-          tests/test_battle_skill_modes.py tests/test_vs_combat.py tests/test_normal_vs.py tests/test_local_siege.py
-          tests/test_raid_combat.py tests/test_story_battle_replay.py tests/test_growth_core.py
-          tests/test_inbox_delivery.py tests/test_travel_trade.py
-          tests/test_tutorial_production.py tests/test_production_batch.py tests/test_player_services.py
-          tests/test_story_playtest_b_presentation.py
-          tests/test_audit_batch1_gacha_evo.py tests/test_ordinary_lottery.py tests/test_local_lottery.py
-          tests/test_local_paid_booster.py tests/test_local_player_tools.py tests/test_player_debug_client.py tests/test_debug_surface.py
-          tests/test_launch_wave6.py tests/test_local_character_panel.py tests/test_local_character_debug.py tests/test_local_equip_debug.py
-          tests/test_character_evolution.py tests/test_character_inheritance.py
-          tests/test_collection_rewards.py tests/test_story_quest_mvp.py tests/test_raid_settlement.py
-          tests/test_mailbox.py tests/test_social_services.py tests/test_portal_proxy.py
-          tests/test_research331_e_i_adapter.py tests/test_reward_codes.py
+      - run: python -m pytest -q tests/ -ra
       - run: node --test tests/mailbox_web.test.cjs
-      - run: python -m unittest tests.test_public_config
-      - run: python tools/check_public_config.py

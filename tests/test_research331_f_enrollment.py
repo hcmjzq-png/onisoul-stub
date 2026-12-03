@@ -297,6 +297,7 @@ class EnrollmentTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         patch = root / "docs/analysis/research-331/results/f-war/integration.patch"
         baseline = "8023c3fee8e525040d101fee8bf843b48b3256d3"
+        git_env = os.environ.copy()
         with tempfile.TemporaryDirectory() as temp:
             sandbox = Path(temp)
             # Windows core.autocrlf may convert a checked-out .patch to CRLF.
@@ -306,14 +307,14 @@ class EnrollmentTests(unittest.TestCase):
                                         encoding="utf-8", newline="\n")
             for name in ("app/business/turf_war.py", "docs/api_schema.md"):
                 original = subprocess.run(["git", "show", baseline + ":" + name], cwd=root,
-                                          check=True, capture_output=True).stdout
+                                          check=True, capture_output=True, env=git_env).stdout
                 target = sandbox / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(original)
             subprocess.run(["git", "apply", "--check", str(normalized_patch)], cwd=sandbox,
-                           check=True, capture_output=True)
+                           check=True, capture_output=True, env=git_env)
             subprocess.run(["git", "apply", str(normalized_patch)], cwd=sandbox,
-                           check=True, capture_output=True)
+                           check=True, capture_output=True, env=git_env)
             namespace = {"__name__": "isolated_candidate_turf_war"}
             exec(compile((sandbox / "app/business/turf_war.py").read_text(encoding="utf-8"),
                          "candidate_turf_war.py", "exec"), namespace)

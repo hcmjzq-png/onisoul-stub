@@ -1,5 +1,6 @@
 """Generate baseline-scoped shared-file handoff; never edit shared files."""
 import difflib
+import os
 from pathlib import Path
 import subprocess
 
@@ -40,8 +41,9 @@ def replacements():
 
 def build():
     texts, chunks = {}, []
+    git_env = os.environ.copy()
     for path, edits in replacements().items():
-        before = subprocess.check_output(["git", "show", BASE + ":" + path], cwd=ROOT).decode("utf-8")
+        before = subprocess.check_output(["git", "show", BASE + ":" + path], cwd=ROOT, env=git_env).decode("utf-8")
         after = before
         for old, new in edits:
             assert after.count(old) == 1, path + ": expected one replacement"
