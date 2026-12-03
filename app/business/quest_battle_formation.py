@@ -113,17 +113,39 @@ class QuestBattleFormation(PlayerServices):
             definition = self.definition("equip", owned["baseId"])
             if fighter.grade < integer(definition.get("equipGrade"), 1, 10):
                 continue
-            grade = integer(owned["grade"], 1, 10)
-            for stat in STATS.values():
-                fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
-            for _, skill in sorted(owned.get("skills", {}).items(), key=lambda item: int(item[0])):
-                if skill.get("id") in (None, "", "none", "empty") or skill.get("learning", 0) > grade:
-                    continue
-                row = self.definition("equipSkill", skill["id"])
-                if row.get("type") == "battle":
-                    row = prepare_equipment_condition(dict(row, _equipment=True,
-                        _description=skill_description(self.table("equipSkillMessage.json"), row)))
-                    fighter.skills.append((row, integer(skill["level"], 1)))
+            self.attach_equipment(fighter, owned)
             # Equipment has no separate PC replay card: totals include it and
             # execSkill carries its native eskill ID (RoundSkill.cs:123).
             cards[fighter.position].update(fighter.stats)
+
+    def attach_equipment(self, fighter: Fighter, owned: dict) -> None:
+        grade = integer(owned["grade"], 1, 10)
+        for stat in STATS.values():
+            fighter.stats[stat] += integer(owned[stat], 0, MAX_DURABLE_STAT)
+        skills = owned.get("skills", {})
+        if not isinstance(skills, dict):
+            return
+        # Slot 0 occurs in existing saves. Native lots use slots 1..6.
+        for slot in ("0", "1", "2", "3", "4", "5", "6"):
+            skill = skills.get(slot)
+            if not isinstance(skill, dict):
+                continue
+            code = skill.get("id")
+            if not isinstance(code, str) or code in ("", "none", "empty"):
+                continue
+            try:
+                learning = integer(skill.get("learning"), 1, 10)
+                level = integer(skill.get("level"), 1)
+            except ValueError:
+                continue
+            if learning > grade:
+                continue
+            row = self.table("equipSkill").get(code)
+            if not isinstance(row, dict) or row.get("type") != "battle":
+                continue
+            messages = self.table("equipSkillMessage.json")
+            label = messages.get(row.get("name"), {})
+            row = prepare_equipment_condition(dict(row, _equipment=True,
+                _description=skill_description(messages, row),
+                _name=label.get("tw") or label.get("jp")))
+            fighter.skills.append((row, level))

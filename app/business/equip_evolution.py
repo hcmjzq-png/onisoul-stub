@@ -1,10 +1,9 @@
-"""bundle: DeckEquip_Evo.cs:200-273 and EquipStatus.cs:86-123.
+"""bundle: DeckEquip_Evo.cs:233-305 and EquipStatus.cs:86-123.
 
 All returned result/usedId/usedResources/grade/learningSkills/equipData fields
 are native callback reads. images is the equip-table-derived asset name.
 SERVER POLICY (待验证): retain rolled totals and additives, reset level/EXP,
-clear the old strengthening anchor; additional skills use EquipGeneration's
-documented legal pool. No original server stat-reset formula is claimed.
+clear the old strengthening anchor. Slot candidates come from equipSkillLot.
 """
 from __future__ import annotations
 

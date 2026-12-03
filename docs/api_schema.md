@@ -400,7 +400,8 @@ quest 扁平字段并非完整协议，后续实现以该复核记录为依据�
 | `debug/debugCreateRaidBossWork.succeeded/now` | 待验证 | `WebApiClient.debugCreateRaidBoss` 证实请求参数 `monsterId` 和 `options.rescue=false`，原服回包待验证。本地沿用通用响应信封，恶鬼状态和结果由正常战斗接口提供。 |
 | `debug/forceProgressQuest.succeeded/now` | 待验证 | `QuestStoryAreaSelector.OnGUI` 与 `QuestStorySelector.OnGUI` 证实请求为 `questType,questId,chapter,area,token`。回调重读章节与完成标记。本地沿用通用响应信封。 |
 | `debug/debugCreateEquip.succeeded/now` | 待验证 | `DebugMakeEquipMenu.OnGUI` 使用 `baseId`、`status`、`skills`，回调只恢复按钮。本地沿用通用响应信封。 |
-| `common/getEquips.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/skills` | bundle / 待验证 | `EquipStatus` 读取数字属性和技能槽映射，技能内含 `id/learning/level/exp/visible`。等级上限与经验来自 `equipGrade` 和 `equipLevel`。默认三维下限、追加值零、技能等级 1 与显示状态为本地生成策略。 |
+| `common/getEquips.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/skills` | bundle / 待验证 | `EquipStatus` 读取数字属性和技能槽映射，技能内含 `id/learning/level/exp/visible`。新发武具的槽位、候选权重和开眼门槛来自 `equipSkillLot`，查询返回已存技能。发放时预抽、初始技能 Lv.1 和三围区间均匀取值是本服策略，原服抽取时点待验证。 |
+| `deck/gradeUpEquip.result/usedId/usedResources/grade/learningSkills/equipData` | bundle / 待验证 | `DeckEquip_Evo.cs:233–305` 消费这些原字段。升阶成功返回本次开眼的原槽号与技能，结算后的完整实例仍使用 `EquipStatus` 结构。旧空槽补位及保留原三围为本服兼容规则。见[武具核验](analysis/equip-skill-lot-wireup-20261202.md)。 |
 | `debug/debugCreateCharacter.succeeded/now` | 待验证 | `DebugMakeCharacterMenu.addCharacter` 回调恢复操作状态。本地沿用通用响应信封。菜单传 `baseId`、`status` 与 1/2/3 槽的 `id/learning`，写档前转换到 0/1/2。 |
 | `debug/debugCreateCharacter.preview.character/count/limit/versions` | 待验证／本地工具扩展 | 桌面请求加 `preview: true` 返回正常武将投影、武将栏当前数量、容量上限，以及按玩家和调试收据排列的两个版本号。预览只读，确认请求带 `versions` 并重新鉴权，在原子事务内检查版本和容量。原菜单继续直接提交。 |
 | `common/getCharacters.<实例 ID>.baseId/grade/level/atk/def/int/atkAdd/defAdd/intAdd/exp/combinedPoint/voice/purchasedVoiceId/skills` | bundle / 待验证 | `CharacterStatus` 读取武将档案和各技能的 `id/learning/level/exp/visible`。本地生成沿用正常武将初始化，品阶和经验使用原等级表。默认 G1 Lv.1、额外属性为零，手选技能从 Lv.1 开始，属于本地生成策略。 |
