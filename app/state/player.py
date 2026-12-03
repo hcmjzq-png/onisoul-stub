@@ -15,6 +15,7 @@ from typing import Any
 from app import db
 
 DEFAULT_PLAYER_ID = "1"
+COUNTRY_ID_PATTERN = r"country[0-9]{2}"
 
 
 class StateConflictError(RuntimeError):
@@ -107,6 +108,43 @@ def player_ids_by_name(names: tuple[str, ...]) -> dict[str, str]:
     with db.connection() as con, con.cursor() as cur:
         cur.execute("SELECT username_key, player_id FROM players WHERE username_key IN (" + markers + ")", parameters)
         return {bytes(row["username_key"]).decode("utf-8"): row["player_id"] for row in cur.fetchall()}
+
+
+def search_player_rows(actor: str, *, name: str | None, exact: bool, country: str,
+                       levels: tuple[int, int], habit: str, limit: int, offset: int) -> list[dict]:
+    """Read one directory page from the player store, in binary display-name order."""
+    created = "JSON_EXTRACT(state_json, '$.entity.created')"
+    saved_country = "JSON_UNQUOTE(JSON_EXTRACT(state_json, '$.entity.country'))"
+    level = "JSON_EXTRACT(state_json, '$.entity.level')"
+    clauses = ["player_id <> %s", "TRIM(player_id) <> ''", "username_key IS NOT NULL",
+               f"JSON_TYPE({created}) = 'BOOLEAN'",
+               f"JSON_UNQUOTE({created}) = 'true'",
+               "REGEXP_LIKE(CONVERT(username_key USING utf8mb4), '[^[:space:][:cntrl:]]')",
+               "JSON_TYPE(JSON_EXTRACT(state_json, '$.entity.username')) = 'STRING'",
+               f"REGEXP_LIKE({saved_country}, %s, 'c')",
+               f"JSON_TYPE({level}) IN ('INTEGER', 'DOUBLE', 'DECIMAL')",
+               f"CAST(JSON_UNQUOTE({level}) AS DECIMAL(20,4)) BETWEEN %s AND %s"]
+    values: list[str | int] = [actor, f"^{COUNTRY_ID_PATTERN}$", *levels]
+    if name is not None:
+        prefix = name.encode("utf-8")
+        if exact:
+            clauses.append("username_key = UNHEX(%s)")
+            values.append(prefix.hex())
+        else:
+            # Valid UTF-8 cannot contain 0xff. The indexed range matches a
+            # literal prefix, including names that contain SQL wildcards.
+            clauses.append("username_key >= UNHEX(%s) AND username_key < UNHEX(%s)")
+            values.extend((prefix.hex(), (prefix + b"\xff").hex()))
+    if country:
+        clauses.append(f"CAST({saved_country} AS BINARY) = %s")
+        values.append(country)
+    if habit:
+        clauses.append("JSON_SEARCH(JSON_EXTRACT(state_json, '$.selfIntroduction.habits'), 'one', %s) IS NOT NULL")
+        values.append(habit)
+    with db.connection() as con, con.cursor() as cur:
+        cur.execute("SELECT player_id, state_json FROM players WHERE " + " AND ".join(clauses)
+                    + " ORDER BY username_key, player_id LIMIT %s OFFSET %s", (*values, limit, offset))
+        return [decode_state(row["state_json"], row["player_id"]) for row in cur.fetchall()]
 
 
 def save(state: dict[str, Any], player_id: str = DEFAULT_PLAYER_ID) -> None:

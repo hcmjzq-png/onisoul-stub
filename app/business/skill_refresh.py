@@ -17,6 +17,7 @@ from copy import deepcopy
 from functools import partial
 from secrets import randbelow
 
+from app.business import character_collection
 from app.business.character_powerup import CharacterPowerUp
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
 from app.business.player_services import integer
@@ -60,6 +61,7 @@ class SkillRefresh(CharacterPowerUp):
         balance = integer(integer(player.get("skillCoins", 0)) + gained)
         high = max(integer(player.get(CHARACTER_DEBUG_HIGH_WATER, 0)),
                    *(int(character_id(key)) for key in owned.keys() | stored.keys()))
+        character_collection.record(player, (owned[key] for key in ids))
         for key in ids:
             del owned[key]
         player["skillCoins"], player[CHARACTER_DEBUG_HIGH_WATER] = balance, high

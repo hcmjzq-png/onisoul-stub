@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 from app.business.card_issuance import CARD_ISSUANCE
+from app.business.character_material_rewards import MATERIAL_REWARDS
 
 KINDS = ("attack", "defense", "politic", "quest", "strategy", "siege")
 CHARACTER_DEBUG_HIGH_WATER = "localCharacterDebugHighWater"
@@ -171,6 +172,7 @@ def validate(value: Any, player: dict, level: dict) -> dict:
             clean = empty_deck()
             for field, inventory in (("ids", "characters"), ("equip", "equips"), ("tactics", "tactics")):
                 slots = deck[field]
+                owned = player.get(inventory) or {}
                 if not isinstance(slots, dict) or any(k not in {str(i) for i in range(5)} for k in slots):
                     raise ValueError(f"invalid {field} slots")
                 if kind == "defense" and field == "tactics" and any(
@@ -182,8 +184,10 @@ def validate(value: Any, player: dict, level: dict) -> dict:
                         clean[field][slot] = "empty"
                         continue
                     key = character_id(raw) if field in ("ids", "equip") else str(raw)
-                    if key not in (player.get(inventory) or {}):
+                    if key not in owned:
                         raise ValueError(f"{field} contains an unowned card")
+                    if field == "ids" and isinstance(owned[key], dict) and owned[key].get("baseId") in MATERIAL_REWARDS:
+                        raise ValueError("inheritance material cannot join a deck")
                     if field in ("ids", "equip") and key in seen:
                         raise ValueError(f"duplicate {field} within a deck")
                     seen.add(key)

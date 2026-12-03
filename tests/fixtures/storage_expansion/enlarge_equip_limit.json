@@ -1,0 +1,6 @@
+{
+  "enlarge_equip_limit": {
+    "enlarge_0001": {"id": "enlarge_0001", "category": "equip", "enlarge": 500, "expiration": 864000, "credit": 200, "enable": true},
+    "enlarge_0002": {"id": "enlarge_0002", "category": "equip", "enlarge": 500, "expiration": 2592000, "credit": 500, "enable": true}
+  }
+}

@@ -14,7 +14,7 @@ import math
 from functools import partial
 from typing import Any
 
-from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardIssuance
+from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardChannel, CardIssuance
 from app.business.player_services import PlayerServices, integer
 from app.business.production_inventory import RESOURCES
 from app.business.reward_delivery import RewardDelivery
@@ -44,7 +44,10 @@ class SocialInboxServices(PlayerServices):
                 or any(not isinstance(source[k], str) or not source[k].strip()
                        or len(source[k]) > 500 for k in ("authority", "reference"))):
             raise ValueError("trusted issuer provenance required")
-        parcel = self.parcel({"createdTime": created_time, "rewards": rewards})
+        if card_issuance.channel == CardChannel.MATERIAL_REVIEW and source["kind"] != "administrator":
+            raise ValueError("material review requires an administrator")
+        parcel = self.parcel({"createdTime": created_time, "rewards": rewards,
+                              CARD_ISSUANCE: card_issuance.record()})
         if any(item.startswith("item01_") for item in parcel["rewards"]):
             parcel[CARD_ISSUANCE] = card_issuance.record()
         pid = player["entity"].get("playerId")
@@ -66,7 +69,8 @@ class SocialInboxServices(PlayerServices):
                     or previous["rewards"] != parcel["rewards"]
                     or CARD_ISSUANCE in previous and previous[CARD_ISSUANCE] != parcel.get(CARD_ISSUANCE)):
                 raise ValueError("issuance ID already bound to different contents")
-            stored = self.parcel({k: previous[k] for k in ("createdTime", "rewards")})
+            stored = self.parcel({k: previous[k] for k in ("createdTime", "rewards", CARD_ISSUANCE)
+                                  if k in previous})
             if parcel_id in ledger["pending"]:
                 pending = ledger["pending"][parcel_id]
                 if (self.parcel(pending) != stored
@@ -123,7 +127,8 @@ class SocialInboxServices(PlayerServices):
         rewards = row["rewards"]
         if not isinstance(rewards, dict) or not rewards:
             raise ValueError("no stub response: materialized parcel rewards required")
-        validated = RewardDelivery(self.service).validate(rewards)
+        issuance = CardIssuance.from_record(row.get(CARD_ISSUANCE))
+        validated = RewardDelivery(self.service, issuance=issuance).validate(rewards)
         return {"createdTime": float(stamp),
                 "rewards": {item: float(amount) for item, amount in validated.items()}}
 

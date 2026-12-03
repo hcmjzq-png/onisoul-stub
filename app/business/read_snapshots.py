@@ -21,6 +21,7 @@ READ_APIS = frozenset({
     "politic/mission/getStatesFromAllMissions", "politic/mission/getMissionsInProgress",
     "politic/map/getMapData", "politic/building/getBuildCounts", "politic/building/getDrafts",
     "politic/mypage/getPlayerProfile", "politic/mypage/getLessonStates",
+    "politic/mypage/getCharacterCollection",
     "politic/support_item/getPotions", "politic/shop/getShopItems",
     "politic/errantry/getStatus3", "quest/getQuestProgress", "quest/getChapterData",
     "quest/getQuestCompleteFlags", "quest/getQuestRewardOpenFlags",

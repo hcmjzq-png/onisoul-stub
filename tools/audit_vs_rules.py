@@ -15,7 +15,7 @@ from app.business.vs_skill_effects import INFERRED_TEXT_REPAIRS, prepare_equipme
 
 
 def rule_status(row: dict) -> str:
-    return battle_skill_rule(prepare_equipment_condition(row))[1].partition(":")[0]
+    return battle_skill_rule(prepare_equipment_condition(row), vs_rewards=True, vs_kokugi=True)[1].partition(":")[0]
 
 
 def reward_sources(catalog: TableCatalog) -> dict:
@@ -71,7 +71,7 @@ def audit(catalog: TableCatalog) -> dict:
                     source="group 9066 evolution peers explicitly reduce intelligence; direction inferred, 待验证"))
             if source in ("skill", "equipSkill") and status not in ("ready", "no_effect"):
                 unresolved.append(dict(table=source, id=row["id"], status=status,
-                    category={"missing_description": "规则描述缺失", "unimplemented_reward_base": "服务端收益未实现"}
+                    category={"missing_description": "规则描述缺失"}
                     .get(status, "代码未实现或原文不完整")))
         catalogs[source] = dict(sorted(counts.items()))
     counts = Counter()
@@ -92,8 +92,8 @@ def audit(catalog: TableCatalog) -> dict:
                 reward_sources=reward_proof,
                 source_sha256={name: hashlib.sha256((catalog.table_dir / name).read_bytes()).hexdigest() for name in files},
                 unresolved_settlement=["original hierarchy threshold combination and equality boundaries", "ordinary VS reward row/outcome/role/level selection",
-                    "battle skill experience base awards",
-                    "battle gold base awards", "national skill grant production", "original equipment ordering and cross-source priority",
+                    "original battle skill experience and gold base awards",
+                    "national skill grant production", "original equipment ordering and cross-source priority",
                     "original random-range and alternative-selection probability distribution",
                     *(["independent confirmation of inferred source-text repairs"] if inferred else [])])
 

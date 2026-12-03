@@ -10,6 +10,7 @@ from copy import deepcopy
 from functools import partial
 from secrets import randbelow
 
+from app.business import character_collection
 from app.business.character_powerup import CharacterPowerUp
 from app.business.character_skill_policy import skill_policy
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_id, character_wire
@@ -110,8 +111,10 @@ class CharacterEvolution(CharacterPowerUp):
         if succeeded:
             learning = self.awaken(upgraded, grade, next_grade)
             upgraded.update(grade=float(next_grade), level=1.0, exp=0.0)
+            character_collection.record(player, (upgraded,))
         else:
             learning = {}
+        character_collection.record(player, (owned[material],))
         del owned[material]
         owned[base] = upgraded
         player["resources"]["gold"]["amount"] = balance - cost

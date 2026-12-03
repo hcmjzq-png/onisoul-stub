@@ -11,10 +11,11 @@
 | `battle/getSelfRecord`（`matchingType=turfWar`）→ `costs.<编队>.{gold,food,wood,iron}`、`verificationCode`、`record.{won,lost,average,dailyAttackPoint,dailyDefensePoint,totalAttackPoint,totalDefensePoint}`、`bonus.{endTime,team,battlefield}`、`turfWarBattlePoint.{level,status}` | bundle，`decisiveBattleSituation.cs:116`、`PlayerDeck.cs:234`、`BattleCost.cs:75`、`NormRewardWindow.cs:179`。消费预览来自原 `battleCost` 类别 2 | 胜负来自当前本地场次，胜率按本地整数百分比，积分按攻守分别读取真实胜场。空验证码及无援军是本地占位。 |
 | `battle/getRivals2`（`matchingType=turfWar`）→ `updateTime`、`rivals.<角色ID>.{username,country,level,countryRank,deck,record,gainPoint}` | bundle，`vsSettingCache.cs:94` 和 `AdversaryData.cs:58`。`deck` 是五个 `{baseId,grade}` 槽，`record` 提供 `dailyPoint`，`gainPoint` 提供 `base`、`countryRankBonus`、`hierarchy` | 同场敌方、最多八人、即时刷新、基础 1 分、无额外官位分及 `near` 是本地规则，原服匹配、刷新和计分待验证。 |
 | `battle/executeBattle`（`VS_BATTLE`，`isTurfWar=true`）→ `log`、`information`、`process`、`result` | bundle，`WebApiClient.cs:1393–1407`、`BattleLogManager.cs:5469–5489,5563–5584`、`vsSetting.cs:785–815`。双方身份、编队、逐位置战斗过程、四资源扣费后 `amount/maxAmount`、胜负、`record.totalWin/consecutiveWin/skillCount/maxAttack`、`result.points.attacker/defender` 沿用 [VS 战报字段](analysis/normal-vs.md#字段来源) | `operationId`、数值战报编号、扣费收据和场内胜负属于本服兼容。沿用现有 VS 引擎，本地胜方 1 分且无单场掉落。原服战斗及计分待验证。失败沿用原客户端识别的 `errorReason`。 |
-| `battle/getVsBattleLogs`（`type=turfWar`）→ `logs.<战报编号>.{battleType,type,date,winner,rival,rivalId,country,isBot,field,decision}`、`details`、`turfWarResultLogCount` | bundle，`mypageBattleLogUpdateTurfWar.cs:55–93`、`mypageBattleLog.cs:47–73`。上限来自原表 `defines.turf_war_log_max/turf_war_detail_max` | 本地攻守各取最新 50 条、各开放最新 3 条重放。期末结果页未接，旧期数量回零。履历只读，关闭场次保留。 |
+| `battle/getVsBattleLogs`（`type=turfWar`）→ `logs.<战报编号>.{battleType,type,date,winner,rival,rivalId,country,isBot,field,decision}`、`details`、`turfWarResultLogCount` | bundle，`mypageBattleLogUpdateTurfWar.cs:20,55–93`、`mypageBattleLog.cs:47–73`。上限来自原表 `defines.turf_war_log_max/turf_war_detail_max` | 本地攻守各取最新 50 条、各开放最新 3 条重放。本人有最近闭场结果时 `turfWarResultLogCount` 为 1，客户端据此启用上次结果按钮。履历只读，关闭场次保留。 |
 | `battle/getVsReplayData`（`type=turfWar`）、`battle/getTurfWarReplayData` → 原战报四段 | bundle，普通重放按钮经 `mypageBattleLogItem.cs:96–111` 进入 `BattleLogManager.cs:5426–5448` 的共用接口。独立端点在 `WebApiClient.cs:1619–1626` 仅见包装器 | 两入口读取同一份存档，仅交战双方可取自己的可重放战报。本地通过守方索引查找原收据，读取不触发结算。 |
 | `trophy/getTrophyProgress`、`trophy/completeTrophy`（`access=turfWarBattle`）→ `turfWarBattlePoint.{level,status}`、`progress`、`rewards`、`toInbox` | bundle，`NormRewardWindow.cs:66–98,131–153,179`，档位与奖品来自 `turfWarBattle_trophy`、`reward06_trophy`。`operationId` 与 `inventoryStatus` 沿用共用兼容字段 | 本地以当前场次进攻胜场积分依序领取，每档一次，库存满转收件箱。同编号重放无需重复发奖。 |
-| `turfWar/getTurfWarResultLog` → `schedule.{open,close}`、`gainRedSoul`、`rank`、`score`、`defenseScore`、`global.{end,daily}`、`battlefield.{end,daily}`、`bonuses` | bundle，`TurfWarResultRenderer.cs:61–195` | 读取最近闭场的本人总榜、战场榜和日榜结果。期末红魂为零、加成空表。期末奖励公式与原结果 HTML 待恢复，原 PC 期末入口暂关闭。 |
+| `turfWar/getTurfWarResultLog`、`turfWar/receiveTurfWarReward` → `schedule.{open,close}`、`gainRedSoul`、`rank`、`score`、`defenseScore`、`global.{end,daily}`、`battlefield.{end,daily}`、`bonuses.{fieldWon?,teamWon?}` | bundle，`WebApiClient.cs:2834–2847`、`TurfWarResultRenderer.cs:61–195,197–234` | 两接口返回最近闭场的本人总榜、战场榜、日榜、赤魂与适用的胜利倍率。全局 `score` 为进攻分，`defenseScore` 为守备分，名次沿用攻守总分。`getTurfWarResultLog` 只读，`receiveTurfWarReward` 原子发奖或转投并记收据。排名增量、战场倍率计算与原结果 HTML 待验证。 |
+| `common/getEventStatuses.turfWar.{status,closeWarTime,endWarTime,resultCloseTime,updateTime}`、`turfWar/getWarSituation.selfBelong` | bundle，`TurfWarBriefCache.cs:349–374,452–478`、`PoliticEventTurfWarButton.cs:119–157` | `close` 期对选场待领角色显示领奖入口，同期提供闭场阵营和战场。30 分钟图标窗口及最近一期范围为本服设计，原服时限待验证。 |
 
 ## Item 66 第三波 B 好友特典码与活动序列号
 
@@ -28,7 +29,18 @@
 
 接入及验收范围见[第三波 B 记录](analysis/playtest-batch3-wave3b-reward-codes-20261129.md)。
 
-## 2026-11-27 巨恶第二步-B（工作分支，未部署）
+## 2026-12-02 巨恶退场与国家加成
+
+| 接口和字段 | 来源 | 范围 |
+| --- | --- | --- |
+| `giganticRaidBoss/entryGiganticRaidBoss`、`getGiganticRaidBossInformation` 拒绝时 `succeeded=false/recoverable/errorCode/message/sceneExit=politic` | 待验证（本服兼容信封） | 仅认证后可恢复业务拒绝。移除成功战况占位。原生场景离线守卫消费转场指示。 |
+| `giganticRaidBoss/getGiganticRaidBossEventResult.countryRank/gainRatio` | bundle（原 PC `GiganticRaidBossResultRenderer.cs:30–37`、47 行原表） | 取冻结击破榜和表内百分比。未冻结或无击破回 `-1/0`。 |
+| 战果、国力摘要 `nationalPowerGain.{eventId,countryId,rank,gainPercent,eligibleFrom,validFrom,validUntil,active,status}` | 待验证（本服权益投影） | 战果可为 `unsettled/noRank/scheduled/active/superseded/expired`。摘要只附在有效期内选中的权益，没有则回 `null`。 |
+| `common/getBriefOfNationalPower.nationalPowerBase/nationalPowerBonus`，原有 `nationalPower` 和 `ranking/getBriefOfNationalPower.brief.score` | 待验证（本服基数、取整与择高规则），bundle（既有国力、排名字段） | 本地 `gold-only` 期以国家累计账本为基数，取最高有效比例，向下取整。国力摘要与排行使用同源场次。 |
+
+考据、适用范围与客户端批验见[巨恶安全退场与国家加成](analysis/gigantic-exit-and-power-20261202.md)。
+
+## 2026-11-27 巨恶第二步-B（历史记录）
 
 | 接口／字段或行为 | 来源 | 范围及限制 |
 | --- | --- | --- |
@@ -41,7 +53,7 @@
 | `result.payment/toInbox` 中原reward15_01 A组黑魂；未决非A槽 | bundle（原行／数量／权重）；待验证（本服分组算法、独立概率／随机池） | 简单100、普通300／200权重1:4、困难1000；三种非A引用全部保留pending，不伪造随机池或独立槽概率。 |
 | 状态／排行／结果等GET只读；资格仅报名命令提交 | 待验证（本服存储／准入时点） | snapshot只读一致性事务，无角色准备、计时同步、空记录插入或暗中发奖；仍按真实主城权限校验报名。 |
 
-来源、事务规则及未恢复部分见[第二步-B记录](analysis/gigantic-step2b-settlement-20261127.md)。下方早期记录保留当时状态，本节为本分支现行覆盖。
+来源、事务规则及当时未恢复部分见[第二步-B记录](analysis/gigantic-step2b-settlement-20261127.md)。
 
 ## 2026-11-27 巨恶第一步（工作分支，未部署）
 
@@ -140,6 +152,8 @@
 2026-11-24 普通合战追加：仅允许原 `country_setting.neighboringCountries` 中的对手，列表与结算双重校验；同国玩家竞争本国日／周胜场榜，国家榜以合战累计胜率显示。排行字段及原桥接类别依据见[规则和字段证据](analysis/normal-vs.md#排行类别及邻国规则核对)。个人榜使用既有日期积分按本服固定每胜5点换算胜场；国家上期快照未恢复，明确返回空榜。
 
 2026-11-24 普通合战：`VS_BATTLE`、对手／费用／战绩、逐位置战斗过程、`result.points`、战报／重放和 `vsBattlePoint` 目标领奖字段为 **bundle**；空位置必须显式 `baseId=empty`，四资源 `amount/maxAmount` 可回传实际扣费余额。逐字段消费者见[普通合战](analysis/normal-vs.md)。逐位置攻防智合计、同值守胜、胜方5点、UTC+8周一换周、匹配范围／有效期为**本服兼容策略／原服规则待验证**；官位无加成、`hierarchy=near` 为**待验证占位**。请求 `operationId`、调试 `id/week`、收据和回退墓碑为本服扩展。原PC已完成胜败结算、正常领奖、入库读回、重试和回退；不扩称天下割据战或原服全部战斗细则恢复。
+
+2026-12-02 普通合战 `battle/executeBattle` 奖励字段见[结算考据](analysis/vs-battle-rewards-20261202.md#客户端兼容补丁)。`result.payment` 的金钱／玩家经验／技能经验参数、`result.skill` 位置下 1–3 槽的 `prevRatio/afterRatio/levelUpCount/changeId` 和国技 `execCommonEffect` 均为 **bundle**。固定槽位选行和胜败分配为本服设计，原服映射**待验证**。四资源余额保留扣费后、发奖前数值，客户端随后应用 `payment`，存档一次入账。
 
 2026-11-24普通恶鬼罗刹：列表/详情/战报、救援裸表、战斗播放、raidBossPoint的level/status、领奖progress/rewards/toInbox及排名字段来自**bundle**；逐字段消费点见[字段与验收](analysis/raid-gameplay.md)。物语遭遇eventInfo.eventType=8/eventScript及encountInfo.monsterId/monsterLevel/entry.owner/index来自**bundle**：QuestScriptCommand.onEventRaidBoss。遭遇与物语步进收据同次保存。无本人首领时getRaidBossEntries.player返回空映射（**bundle**：RaidBossList.createBossList按hash.Count判断）；查询及结束确认不生成新目标。参战者lastDate为最后攻击的Unix时间，原PC加8小时后按短时间格式显示。原始raidBossLevel曲线及up/down参数已接入；曲线向min/max区间归一化、遇敌率插值、周切换及珍宝兼容池为明确的**待验证／本服策略**。operationId为本服客户端扩展。levels/search、收据及排名事件为内部存储，不冒称原版回包字段。
 
@@ -291,6 +305,10 @@ totalBuildingCount 接受服务端明确剩余点击数为 0 的待确认建筑�
 | `deck/getProtectedCharacterIds/getProtectedEquipIds`、`setCharacterProtect/setEquipProtect` | bundle | `WebApiClient.cs:1249-1288`、`DeckScene.cs:179-202` 和对应 CharacterConflatePreview 的 protectOrRelease。参数 characterIds/equipIds 与布尔 enable；读取是索引到 ID 的裸映射，设置成功为空表。只修改已拥有卡（含已入仓武将）的保护状态；整批验证后保存。 |
 | `deck/getCharactersInStore` | bundle | `DeckConflateCards_StrageCharacter.cs:21-26` 把根表传给 createStatus，故纠正为裸映射。旧契约把另一个响应 StorageInfoHash.extendSlot 误挂到本端点。 |
 | `deck/getCharacterStoreInfo`、`deck/transferStoreCharacters` 的 `characterCount/extendSlot/extendLimit/lastOpenDate/nextOpenLimit/now` | bundle / 待验证 | `DeckScene.cs:66–72,141–146`、`DeckStorage.cs:118,147–182`。计数取仓库武将数量，时间戳取 epoch 秒。无扩仓／开仓记录时回 0。缺省冷却取原表 `character_storage_open_interval`，成功后以结算秒记录 `lastOpenDate`，两项属本服策略，原服写入规则待验证。 |
+| `deck/enlargeCharacterLimit` 的 `possessionLimits.character.base/credit/creditExpireAt/result` | bundle | `DeckAddMaxCharacter.cs:143–154` 与 `UserStatus.cs:366–414`。依次为基础位、加成位、到期 epoch 秒、总位数。原 PC 按原表自行扣减显示的小判，余额以 `common/getPlayerParams.resources.credit` 为准。 |
+| `deck/extendCharacterStore` 的仓库信息与 `possessionLimits` | bundle / 待验证 | `DeckAddMaxCharacter.cs:161–172` 将整个回包交给 `DeckScene.StorageInfoHash`。仓库信息同读取接口。附带的 `possessionLimits` 沿用 [契约索引](analysis/api_contract.tsv) 中的兼容形状，原服务端实际回包待验证。 |
+| `deck/enlargeEquipLimit` 的 `possessionLimits/credit`、`deck/useStorageExpansionItem` 的 `possessionLimits/itemId/amount` 及待命室信息 | 待验证 | 本服沿用已有容量、余额、仓库投影。武具购买返回剩余小判资源行。券使用返回券 ID 及剩余数量，待命室券另外返回仓库信息。同一容量数据也由状态／编队接口读回。 |
+| 四条扩仓写路由的 `succeeded/now/error/message/errorReason` | bundle / 待验证 | 沿用普通信封。两条原 PC 购买接口在拒绝时带 `errorReason`，由原端阻止扣减显示余额。本服错误文案与请求必传的 `operationId` 待验证。 |
 | `deck/sellTactics` 的 `sellPrice/tactics.<baseId>` | bundle | `DeckSale_Tactics.cs:337–361` 对库存扣已售数量、对金币加售价，两项均为数值增量。 |
 | `deck/sellTactics`、`deck/transferStoreCharacters` 的请求 `operationId`，拒绝回包 `errorReason/message` | bundle / 待验证 | `errorReason` 由 `GameRestarter.cs:70–95` 过滤。`operationId` 与拒绝提示 `message` 为本服兼容扩展，出售必传，仓库可选。重试失败进入原 PC 的重新加载流程，动态行为待批次回归。 |
 | `deck/getDeckBonus.deck.<kind>.<slot>.id/bonus` | bundle | `DeckScene.cs:214-238`、`vsSetting.cs:87-107`。读取实际编队中的 ID；当前未启用排行/限时加成，bonus 为空，不因存在 limitedTimeBonus 表就激活旧活动。不代表完整加成玩法实现。 |
@@ -300,7 +318,7 @@ totalBuildingCount 接受服务端明确剩余点击数为 0 的待确认建筑�
 | `politic/mypage/getLessonStates.states` | bundle | `LessonMissionSimpleStatusManager.cs:66-127`、`LessonMissionSimpleStatus.cs:20-33`，索引数字字符串对应 L/C。枚举 lesson 表，按 lessonsDone 返回；未读不标完成。2026-11-15 从原表包找到 reward14_lesson（24 行）；takeLesson 已实现的限定范围见下文成长流程复核。 |
 | `politic/support_item/getPotions.potions.<id>.amount` | bundle | `PoliticItemInventory.setup/putInItemList`、`PotionTableAccessor.getItemId`，potion.itemID 映射已有 items。全自动用药条目在无库存时明确回零，其余按实际库存返回。 |
 | `politic/support_item/usePotions.result.<pointKind>.point` | bundle / 本服兼容规则 | `WebApiClient.cs:2129–2137` 发送 potionId、quantity、token。`PoliticItemInventory.cs:107–138` 和 `SimpleInventoryDialog.cs:250–267` 消费 `politicPoint`、`missionPoint` 或 `battlePoint` 下的 double 绝对余额。`potion`、`item07Message` 证实 `potion0000101` 至 `potion0000108` 的效果；PC 背包一次用一瓶。半回复取上限的一半并向下取整，全回复补到上限。只在至少一项增加时扣药，保留已有超上限余额。奇数取整、满点用药和溢出采用本服规则，原服行为待验证。点数及库存同一次 revision 写入。 |
-| `politic/shop/getShopItems.shopItems/recommendedItems` | bundle / 本机规则 | `ShopUpdate.cs:57-110,204-210` 读取 state/isNewBuyable/discount；`ShopItemBuild.cs:37-42` 对 state=lock 禁用购买。验证价格和交付后，按任务 8 商店解锁、isInitialSale 或建筑里程碑返回 open/lock。无明确解锁条件的商品保持锁定。 |
+| `politic/shop/getShopItems.shopItems/recommendedItems` | bundle / 本机规则 | `ShopUpdate.cs:57-110,204-210` 读取 state/isNewBuyable/discount，`ShopItemBuild.cs:43` 对 state=lock 禁用购买。任务 8 开店后，按 isInitialSale 或已记录的上架里程碑返回 open/lock。加工设施和部分装饰另有[本服门槛](analysis/shop-blueprints-unlock-20261202.md#逐项表证与上架决定)，原服对应条件待验证。 |
 | `politic/shop/buyShopItem.resources/result` | bundle | `WebApiClient.cs:1036-1046` 请求 shopItemId/index/quantity/storetable；`ShopItemBuild/Support.saleWindowResult` 读取 resources，`DailyMissionScene.cs:440-450` 读取 result 中购买后物品余额。普通 shop_item 表按 isSet/itemIds/quantities 交付。整套接受客户端的 -1 及旧本地调用的 0；逐件使用非负下标。countryshop 通过 shop_item_country 映射本国物品。 |
 | 商店费用 | bundle | `ShopUpdate.cs:114-146`、`ShopItem.sortResource`：credit 类型使用行内 credit 替换 costAmounts，不能相加；其他资源按表值。缺余额/未知商品/非整数或非正数量/错误下标/未知促销表均失败，整笔不扣款、不发物品。写入沿用玩家锁与数据库 revision 校验。 |
 
@@ -417,7 +435,7 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 
 | 字段 / 行为 | 来源 | 证据与限制 |
 | --- | --- | --- |
-| `politic/mypage/getCharacterCollection` 裸根 `<压缩武将编号> → 整数品级` | bundle | `mypageLibrary.cs:435–465` 将字典键补至七位再拼武将 ID，将值解析为整数品级。本服无可信历史收藏数据时回 `{}`，当前武将库存无需参与查询。 |
+| `politic/mypage/getCharacterCollection` 裸根 `<压缩武将编号> → 最高整数品级` | bundle | `mypageLibrary.cs:449–495` 将键补至七位再拼武将 ID，将值解析为整数并开放该阶及以下。本服投影同角色持久历史、武将栏及仓库的最高品阶，无记录回 `{}`。 |
 
 ## 2026-11-15 首档成就与原表发布
 
@@ -464,6 +482,15 @@ A 的生产费用/预览/耐久 helper 和 G 的数值精度检查没有新增�
 | `deleteMails` 普通信封 | bundle | 原 `HTMLMailCore.deleteMails` 返回网页回调名，之后重查列表。批量仅隐藏当前角色的一侧，归属校验与更新同笔提交。 |
 
 实现及验收见[第三批第三波 A](analysis/playtest-batch3-wave3a-mailbox-20261129.md)。
+
+## 2026-12-02 S09.3 玩家搜索与公开访城
+
+| 字段 / 行为 | 来源 | 证据与限制 |
+| --- | --- | --- |
+| `friend/findFriends` 裸 `playerId → {name,country,level,baseId,grade,status}` | bundle | `FriendListWindow.cs:60–105` 枚举根表，`FriendData.cs:43–55` 读取行内字段。`FriendSearchWindow.cs:126–154` 给出名字、条件和推荐模式。非法请求沿用裸映射 RPC 的 `errorReason`。 |
+| `conditions.match/page/pageSize`、全服目录顺序及等级范围 | 待验证 | 本服策略。默认区分大小写的名字前缀、每页 64 项、最多 100 页。精确模式比对完整名字。原 PC 的每屏 8 项在客户端消费首批结果。 |
+| `getFriendMapData2` 的 `map/buildings/tasks/completecount/acceleratecount`，`visitFriendMap` 的 `navigator.id/colorIndex/isFirst/reward/toInbox` | bundle | `Politic.cs:312–351`、`PoliticMap.cs:216–260`、`UserStatus.cs:358–362`、`PoliticFriendMapRewardMenu.cs:32–54`。陌生人仅投影主城布局及既有建筑渲染字段，任务为空、助产次数为零，首次奖励字段沿用空值。 |
+| 公开资格、`publicVisit`、陌生人与好友的服务端权限 | 待验证 | 本服存档策略。参观资格每次读取时按目标存档判定。助产仅授予双向已接受好友，按现有事务结算。具体证据及验收见 [S09.3 实施记录](analysis/player-search-public-visit-20261202.md)。 |
 
 ## 2026-11-15 新手初始化与开放位一致性
 
@@ -704,3 +731,10 @@ v2或已识别legacy教学存档分流，token型progress/encount/auto查询允�
 | `debug/localPlayerTools` 的 `succeeded`、`now`、`message` | 待验证，本地工具自定义接口 | 在 `local-test` 注册。按当前真实会话执行；中文 `message` 说明结果和刷新步骤。重开或清除要求 `confirmed=true` |
 | `requestId` | 待验证，本地工具自定义字段 | 原样回传合规的请求编号，用来辨认 F8 当前操作的回复 |
 | `packName`、`price` | 待验证，本地工具自定义字段 | F9 显示已开启的奖池名和当前单抽价；价格取既有卡包表和角色购买档位 |
+
+## 攻城战 S10（本地测试）
+
+- **bundle**，`common/getEventStatuses.siege` 的 `status/isEntry/advantage/closeTime/endTime/resultCloseTime` 来自 `SiegeBriefDataCache.setup/getTime`。 `deck/getDecks.isEntrySiege` 来自 `DeckMake.setDeckCard`。第一处枚举见 `siegeBriefMenuDesc.setup`，`siege/getBrief` 的 `day/stage/isEntry/role/winner.day0..2/attacker/defender`，国家容器是数字键。 `siege/enter` 只依赖成功回调。
+- **bundle**，`siege/getPairings.pairings.<n>.attacker/defender` 来自 `HTMLSiegeMediator.request`。 `siege/getSiegeStatus` 的 `selfDeck/costs/rival/situation/charge/record/dischargeLogs/siegeBattlePoint` 和 `siege/discharge.gainBlackSoul` 来自 `vsSetting_Siege`，`siege/openingBet` 也读 `charge`。场景读 `selfDeck` 数字槽及 `equip/tactics`、`costs.0`、`rival.playerId/username/baseId/grade/level/rank/atk/def/int`。 `situation` 读 `day/stage/now/todayEndTime/lastDayEndTime/spots`，每城包含 `attackerScore/defenderScore/attacker/defender/advantage`。 `charge` 读 `spot/power/nextPower/level/consecutiveWinCount`；`record` 读 `won/lost/dailyScores/globalTotalScore`。放出日志读取 `role/stage/spot/score/username`。
+- **bundle**，`battle/executeBattle` 的 `battleInformation.battleType=SIEGE_BATTLE` 和 `rivalId` 来自 `WebApiClient.executeBattleSiege`。普通战报结构复用共享客户端解析，`result.siege.consecutiveWin/prevPower/afterPower/bonus` 来自 `BattleLogManager.Result.Siege.setup`。 `getSiegeResultLog/lookSiegeResult` 复用 `SiegeResultRenderer` 的 `schedule.open/close/record.rank/globalTotalScore/role/winner/attacker/defender`。排行请求的 `term=current/last` 和 `role` 来自 `HTMLRankingMediator_Siege`，名次与成绩使用现有排行投影。
+- **bundle**，`trophy/getTrophyProgress` 和 `trophy/completeTrophy` 以 `access=siegeBattle` 路由，`category=siegeBattlePoint` 领取。原窗口读 `level/status/rewards/toInbox/progress.siegeBattlePoint`。 `siegeTicket` 和领取 `operationId` 为本地兼容字段，保存分组、次数、场次和重试规则见攻城接入记录。原版取值与规则无直接证据处标为**待验证**。
