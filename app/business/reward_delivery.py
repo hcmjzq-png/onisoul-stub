@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from app.business.card_issuance import GENERIC_ISSUANCE, CardIssuance
+from app.business.character_material_rewards import MATERIAL_REWARDS, MATERIAL_REWARD_ITEMS
 from app.business.character_skill_policy import skill_policy
 from app.business.item_delivery import ItemDelivery, InventoryFull
 from app.business.player_services import integer
@@ -31,6 +32,14 @@ class RewardDelivery(ItemDelivery):
         return {**support, **rows}
 
     def definition(self, code: str) -> dict:
+        if code in MATERIAL_REWARD_ITEMS:
+            base = MATERIAL_REWARD_ITEMS[code]
+            if not MATERIAL_REWARDS[base].allows(self.issuance):
+                raise ValueError("item is disabled outside its approved inheritance reward source")
+            row = self.table("item01").get(code, {})
+            if row.get("enable") is not False or row.get("category") != "character" or row.get("parameterId") != base:
+                raise ValueError("no stub response: reviewed inheritance material item changed")
+            return row
         # Four original ranking prizes are retired in BOTH original/installed
         # item01. Reward-only allowlist, never enable them in shops or alter raw
         # table values; inbox redemption must follow the same route.
@@ -94,8 +103,9 @@ def grant_or_parcel(service, player: dict, rewards: dict, *, issuance_id: str,
     items/rules fail before queueing. A capacity error alone may defer rewards.
     """
     already_queued = issuance_id in player.get("socialInboxIssuances", {}).get("grants", {})
-    delivery = RewardDelivery(service, issuance=GENERIC_ISSUANCE if already_queued else card_issuance,
-                              record_character_history=record_character_history)
+    needs_material_source = isinstance(rewards, dict) and bool(rewards.keys() & MATERIAL_REWARD_ITEMS.keys())
+    issuance = card_issuance if not already_queued or needs_material_source else GENERIC_ISSUANCE
+    delivery = RewardDelivery(service, issuance=issuance, record_character_history=record_character_history)
     amounts = delivery.validate(rewards)
     if already_queued:
         from app.business.social_inbox_services import SocialInboxServices

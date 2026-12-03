@@ -25,6 +25,7 @@ class CardChannel(StrEnum):
     EVENT = "event"
     PERK = "perk"
     STEP_BONUS = "step-bonus"
+    MATERIAL_REVIEW = "material-review"
 
 
 GUARANTEED_CHANNELS = frozenset({CardChannel.PERK, CardChannel.STEP_BONUS})

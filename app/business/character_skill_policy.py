@@ -13,6 +13,7 @@ from typing import Any
 
 from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardIssuance
 from app.business.character_inheritance import CharacterInheritance
+from app.business.character_material_rewards import MATERIAL_REWARDS
 from app.business.character_skill_eligibility import issuance_rule_status
 from app.business.character_unique_skills import SLOT_NAMES, approvals, load_config
 from app.tables import TableError, UnknownTableError
@@ -80,8 +81,8 @@ class CharacterSkillPolicy:
 
     def validate_issuance(self, base: str, source: dict, issuance: CardIssuance) -> None:
         # Validate a matching approval before a full-inventory parcel can bind it.
-        if self.material(source):
-            self.donor_preset(dict(source, id=base))
+        if base in MATERIAL_REWARDS or self.material(source):
+            self.donor_preset(dict(source, id=base), issuance)
             return
         scope = (issuance.channel, issuance.reference, base)
         rules = [self.approved[(*scope, slot)] for slot in SLOT_NAMES.values() if (*scope, slot) in self.approved]
@@ -90,24 +91,38 @@ class CharacterSkillPolicy:
             for rule in rules:
                 self.validate_rule(rule, definitions, messages)
 
-    def donor_preset(self, source: dict) -> dict[str, list[str]]:
-        entry = self.donors.get(source.get("id"))
-        if not entry or not entry["preset"]:
+    def donor_preset(self, source: dict, issuance: CardIssuance) -> dict[str, list[str]]:
+        base = source.get("id")
+        entry = self.donors.get(base)
+        review = MATERIAL_REWARDS.get(base)
+        if review and not review.allows(issuance):
+            raise ValueError("inheritance material requires an approved reward source")
+        if not review and (not entry or not entry["preset"]):
             return {}
-        items = self.catalog.load("item01")
+        if review and (not entry or entry["preset"] or entry["item_id"] != review.item_id
+                       or entry["candidates"].keys() != set(review.skills)
+                       or any(set(slots) != set(SLOT_NAMES.values()) for slots in entry["candidates"].values())):
+            raise ValueError("no stub response: invalid reviewed material preset")
+        try:
+            items = self.catalog.load("item01")
+        except (TableError, KeyError) as exc:
+            raise ValueError("stub has no assets: required inheritance material item table") from exc
         item = items.get(entry["item_id"], {})
         if (source.get("characterCode") != 60001 or item.get("category") != "character"
                 or item.get("parameterId") != source["id"]):
             raise ValueError("no stub response: inheritance material identity mismatch")
-        if item.get("enable") is not True:
+        if review and item.get("enable") is not False:
+            raise ValueError("no stub response: reviewed inheritance material item changed")
+        if not review and item.get("enable") is not True:
             return {}
         definitions, messages = self.skill_tables()
         pool = {}
-        for code, (slot,) in entry["candidates"].items():
+        for code, slots in entry["candidates"].items():
             definition = definitions.get(code, {})
             if definition.get("id") != code or definition.get("inheritFlag") is not True or not self.ready(definition, messages):
                 raise ValueError("no stub response: invalid inheritance material skill")
-            pool.setdefault(slot, []).append(code)
+            for slot in slots:
+                pool.setdefault(slot, []).append(code)
         return pool
 
     def unique(self, source: dict, threshold: int, excluded: set[str], definitions: dict,
@@ -177,8 +192,10 @@ class CharacterSkillPolicy:
         return candidates
 
     def initial(self, source: dict, *, issuance: CardIssuance = GENERIC_ISSUANCE) -> dict:
-        if self.material(source):
-            preset = self.donor_preset(source)
+        if source.get("id") in MATERIAL_REWARDS or self.material(source):
+            preset = self.donor_preset(source, issuance)
+            # The reviewed Ohama draw chooses a candidate per physical slot.
+            # Equal weights are a compatibility policy. Repeated IDs are valid.
             return {slot: self.record(choice(preset[name]), 1)
                     for slot, threshold in AWAKENING_SLOTS.items()
                     if (name := SLOT_NAMES[threshold]) in preset}
