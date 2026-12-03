@@ -122,7 +122,7 @@ def positions(stage, previous):
     return result
 
 
-def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
+def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15, *, journey_step=None):
     episode, area = chapter["episode"], chapter["chapter"]
     name = chapter.get("script_name", f"stq1_patrol{episode:02}{area:02}_01")
     root = ET.Element("root"); seq = ET.SubElement(root, name); messages = {}
@@ -135,7 +135,8 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 branch("eq", var("recovery"), string(name.rsplit("_", 1)[0]+"_completed"), "finished"),
                 branch("eq", var("recovery"), string(name), "post"),
                 branch("ge", call("quest_localCurrentStep"), integer(max_step), "resume"),
-                branch("gt", call("quest_localCurrentStep"), integer(0), "explore_init")])
+                branch("gl" if journey_step is not None else "gt",
+                       call("quest_localCurrentStep"), integer(0), "explore_init")])
     parts = chapter.get("pages", chapter.get("sequence"))
     if "pages" in chapter:
         fights = [i for i, row in enumerate(parts) if row["render_mode"] == "battle_annotation"]
@@ -269,7 +270,10 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
         return state, bg
 
     emitter = emit_pages if "pages" in chapter else emit
-    pre_state, pre_bg = emitter(parts[:fight], "pre")
+    if journey_step is None:
+        pre_state, pre_bg = emitter(parts[:fight], "pre")
+    else:
+        pre_state, pre_bg = emitter([p for p in parts[:fight] if p["phase"] == "opening"], "pre")
     # These handles belong to exploration, never to an intentional-black story page.
     seq.extend([ET.Element("label", id="explore_init"),
                 assign("exploreBG", call("loadObject", string("layer3"), call("quest_getNextBGImageName"))),
@@ -284,12 +288,20 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 call("quest_setValidButtons", boolean(False)),
                 assign("nextBG", call("loadObject", string("layer3"), call("quest_getNextBGImageName"))),
                 call("waitLoad"), call("quest_stepNext", var("exploreBG"), var("nextBG")),
-                call("removeObject", var("exploreBG")), assign("exploreBG", var("nextBG")),
+                call("removeObject", var("exploreBG")), assign("exploreBG", var("nextBG"))])
+    if journey_step is not None:
+        seq.extend([branch("ne", call("quest_localCurrentStep"), integer(journey_step), "step_event"),
+                    call("setVisible", var("exploreAvatar"), boolean(False))])
+        emitter([p for p in parts[:fight] if p["phase"] == "progression"], "journey")
+        seq.extend([call("setVisible", var("exploreAvatar"), boolean(True)),
+                    ET.Element("label", id="step_event")])
+    seq.extend([
                 # stepNext updates target/eventId but does not execute the
                 # yielded original script inside Script.Interpreter's call.
                 branch("eq", call("quest_getLastEventId"), integer(3), "gained"),
                 branch("eq", call("quest_getLastEventId"), integer(6), "mob"),
-                branch("eq", call("quest_getLastEventId"), integer(7), "battle"),
+                branch("eq", call("quest_getLastEventId"), integer(7),
+                       "boss_intro" if journey_step is not None else "battle"),
                 branch("eq", call("quest_getLastEventId"), integer(8), "raid_found"),
                 call("quest_playItemGainDemo"), jump("explore"),
                 # The shortage coroutine waits only for its dialog, not a new
@@ -332,7 +344,12 @@ def compile_chapter(chapter, actor_images, available, initial_bg, max_step=15):
                 branch("ne", var("raidChoice"), integer(0), "explore"), call("quest_transitionRaidBossList"),
                 jump("explore"),
                 ET.Element("label", id="resume"),
-                branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post"),
+                branch("ne", call("quest_getTargetCharacterName"), string(""), "battle"), jump("post")])
+    if journey_step is not None:
+        seq.extend([ET.Element("label", id="boss_intro"),
+                    call("setVisible", var("exploreAvatar"), boolean(False))])
+        emitter([p for p in parts[:fight] if p["phase"] == "before_battle"], "boss")
+    seq.extend([
                 ET.Element("label", id="battle"), assign("autoStopped", call("quest_localStopAuto")),
                 ET.Element("label", id="battle_launch"), call("quest_transitionBattle"),
                 ET.Element("label", id="post")])

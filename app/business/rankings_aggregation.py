@@ -312,7 +312,7 @@ def national_context_data(ledger: dict, country: str, now: int) -> tuple[str, in
 
 
 def gigantic_gain_context(event_store: dict, country: str, now: int) -> list[dict]:
-    """Separate giant-country entitlements; gold-only power is NOT multiplied."""
+    """Return effective and historical giant entitlements for an authoritative country."""
     from app.business.gigantic_settlement import country_gains
     return country_gains(event_store, country, now)
 

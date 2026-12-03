@@ -29,6 +29,7 @@ SLOTS = re.compile(r"deck_(self|rival)_([1-5]+)")
 RELATIVE_SLOTS = re.compile(r"relative_(self|rival)_\(?(-?[0-4](?:,-?[0-4])*)\)?")
 RATIO_EFFECTS = {*(stat + "Ratio" for stat in STATS), "criticalRatio", "criticalEffect", "skillRatio"}
 DUEL_FIELDS = {"winCount": "won", "loseCount": "lost", "prevDecision": "previous"}
+KOKUGI_ID = re.compile(r"kokugi_\d{5}_\d{2}")
 MAX_BATTLE_STAT = 2**53 - 1  # PC replay deserializes JSON numbers as doubles.
 
 
@@ -118,6 +119,9 @@ def condition_supported(row: dict) -> bool:
     reference, value = row.get("condition2A"), row.get("condition2B")
     if kind not in ("normal", *MATCH_TEAMS):
         return False
+    if isinstance(attr, str) and KOKUGI_ID.fullmatch(attr):
+        return (kind == "normal" and source == "self" and reference == "value" and sign == "higherEqual"
+                and type(value) is int and 1 <= value <= 5)
     if attr == "activeEffect":
         return kind == "normal" and source in ("self", "rival") and sign == "none" and (
             reference in RATIO_EFFECTS and value in ("up", "down")
@@ -586,12 +590,12 @@ class Combat:
         self.add("updateTotalParam", type=donor.side, param=self.total(donor.side))
 
 
-def effect_rule_status(effect: tuple, mode: int, *, has_match: bool) -> str:
+def effect_rule_status(effect: tuple, mode: int, *, has_match: bool, vs_rewards: bool = False) -> str:
     target, action, a, _ = effect
     if target == "conditionTarget" and not has_match:
         return "unsupported_target"
     if action == "rewardRatio":
-        return "unimplemented_reward_base"
+        return "ready" if vs_rewards and mode == SkillBattleMode.VS else "unimplemented_reward_base"
     if action == "healRatio" and mode not in HP_MODES:
         return "unsupported_mode_effect"
     if action == "giganticChain" and mode != SkillBattleMode.GIGANTIC_RAID_BOSS:
@@ -604,7 +608,8 @@ def effect_rule_status(effect: tuple, mode: int, *, has_match: bool) -> str:
     return "ready" if Combat.supports(effect) else "unsupported_action"
 
 
-def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS) -> tuple[tuple, str]:
+def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS,
+                      vs_rewards: bool = False, vs_kokugi: bool = False) -> tuple[tuple, str]:
     if row.get("type") == "politic":
         return (), "not_battle"
     if not allows_battle_mode(row, mode):
@@ -612,13 +617,15 @@ def battle_skill_rule(row: dict, *, mode: int = SkillBattleMode.VS) -> tuple[tup
     effects, status = compile_vs_effects(row)
     if status != "ready":
         return (), status
-    if not condition_supported(row):
+    condition = row.get("condition1B")
+    if (not condition_supported(row) or isinstance(condition, str) and KOKUGI_ID.fullmatch(condition)
+            and (not vs_kokugi or mode != SkillBattleMode.VS)):
         return (), "unsupported_condition"
     if (row.get("condition1B") in DUEL_FIELDS and mode not in DUEL_MODES
             or row.get("condition1B") == "hpRatio" and mode not in HP_MODES):
         return (), "unsupported_mode_condition"
     for effect in effects:
-        status = effect_rule_status(effect, mode, has_match=row["conditionType"] in MATCH_TEAMS)
+        status = effect_rule_status(effect, mode, has_match=row["conditionType"] in MATCH_TEAMS, vs_rewards=vs_rewards)
         if status != "ready":
             return (), status
     if all(effect[1] == "requiresSkill" for effect in effects):

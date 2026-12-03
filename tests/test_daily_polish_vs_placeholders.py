@@ -144,8 +144,7 @@ class VsRecoveryAdmissionTests(unittest.TestCase):
 class UnsafePlaceholderTests(unittest.TestCase):
     def test_unsupported_compatibility_writes_are_nonfatal_honest_refusals(self):
         expected = {"politic/map/switchMap", "politic/boosterPack/buy", "politic/boosterPack/buyWithItem",
-                    "politic/mypage/playNineGridGacha", "politic/mypage/claimReward",
-                    "deck/extendCharacterStore"}
+                    "politic/mypage/playNineGridGacha", "politic/mypage/claimReward"}
         self.assertEqual(set(placeholders.RECOVERABLE_WRITES), expected)
         registry = Registry().register_contract_defaults()
         for api in expected:
@@ -195,5 +194,6 @@ class UnsafePlaceholderTests(unittest.TestCase):
         for api in placeholders.RECOVERABLE_WRITES:
             self.assertEqual(registry._handlers[api].__module__, "app.business.placeholders")
         for api in ("politic/shop/buyShopItem", "politic/building/putInBuildings", "trophy/completeTrophy",
-                    "deck/sellTactics", "deck/transferStoreCharacters"):
+                    "deck/sellTactics", "deck/transferStoreCharacters", "deck/enlargeCharacterLimit",
+                    "deck/extendCharacterStore"):
             self.assertNotEqual(registry._handlers[api].__module__, "app.business.placeholders")

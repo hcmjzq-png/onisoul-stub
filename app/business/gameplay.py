@@ -22,14 +22,17 @@ from app.business.automatic_production import AutomaticProduction
 from app.business.production_task_actions import ProductionTaskActions
 from app.business.building_evolution import BuildingEvolution
 from app.business.action_points import recover_action_points, sync_action_point_timers
-from app.business.shop_availability import SHOP_UNLOCKS, remember_shop_unlocks, restore_castle_shop_unlocks
+from app.business.shop_availability import (
+    remember_compatibility_shop_unlocks, remember_shop_unlocks, restore_building_shop_unlocks,
+)
 from app import db, environment, paths, sessions, state
-from app.business import decks, mission_validation, placeholders, response_shapes
+from app.business import character_collection, decks, mission_validation, placeholders, response_shapes
 from app.business.mission_chain import (
     DEFAULT_BUTTON_BITS, FRIEND_TUTORIAL, SCREENSHOT_BIT, WIRE_BUTTON_MASK, MissionChain, SYSTEM_MISSION, UNLOCK_BITS,
 )
 from app.business.registry import Registry
-from app.business.player_services import PlayerServices, integer
+from app.business.player_services import PlayerServices, expansion_terms, integer, normalize_storage_expansions
+from app.business.storage_expansion import NATIVE_EXPANSION_APIS, StorageExpansion
 from app.business.read_snapshots import READ_APIS, ReadDict, ReadSnapshots
 from app.business.progression import ProgressionServices, level_cap
 from app.business.city_services import CityServices
@@ -175,6 +178,7 @@ class GameplayService:
             "politic/map/getMapData": self.get_map_data,
             "politic/building/getBuildCounts": self.get_build_counts,
             "politic/building/getDrafts": self.get_drafts,
+            character_collection.API: self.get_character_collection,
             "politic/mission/changeState": self.change_mission_state,
             "politic/mission/getMissionsInProgress": self.get_missions_in_progress,
             "politic/mission/getStatesFromAllMissions": self.get_mission_states,
@@ -206,6 +210,7 @@ class GameplayService:
             "deck/sellCharacters", "deck/sellEquips", SELL_TACTICS, TRANSFER_CHARACTERS,
             "politic/lottery/getSouls",
         }))
+        StorageExpansion(self).register(registry)
         CharacterPowerUp(self).register(registry)
         CharacterEvolution(self).register(registry)
         EquipEvolution(self).register(registry)
@@ -275,9 +280,9 @@ class GameplayService:
         if api == "auth/createPlayer":
             fatal = True
         elif fatal is None:
-            # The native callbacks apply sale deltas or retain local warehouse
-            # moves on a normal callback. The error filter forces a reload.
-            fatal = (api in {SELL_TACTICS, TRANSFER_CHARACTERS}
+            # Native callbacks apply balance deltas or retain local warehouse
+            # moves on success. The error filter forces a reload on rejection.
+            fatal = (api in {SELL_TACTICS, TRANSFER_CHARACTERS} | NATIVE_EXPANSION_APIS
                      or message in {"invalid token", "authentication required", "debug login key mismatch", "debug login disabled"}
                      or message.startswith(("stub has no assets:", "session store "))
                      or any(marker in message for marker in (
@@ -403,8 +408,11 @@ class GameplayService:
     def _prepare_save(self, player: dict[str, Any]) -> None:
         validate_travel_locks(player)
         self._refresh_kokudaka(player)
+        now = int(_now())
+        normalize_storage_expansions(player, now)
         if player.get("entity", {}).get("created"):
-            sync_action_point_timers(player, int(_now()))
+            remember_compatibility_shop_unlocks(player, self.missions.rows())
+            sync_action_point_timers(player, now)
 
     def _refresh_kokudaka(self, player: dict[str, Any]) -> int:
         player["kokudaka"] = main_city_kokudaka(player, self._table("building"))
@@ -514,10 +522,8 @@ class GameplayService:
         if result["entity"].get("created"):
             definitions = self._table("building")
             if definitions:
-                if isinstance(result.get(SHOP_UNLOCKS), list):
-                    restore_castle_shop_unlocks(result, definitions)
-                else:
-                    remember_shop_unlocks(result, definitions, result["buildings"].values())
+                restore_building_shop_unlocks(result, definitions)
+            remember_compatibility_shop_unlocks(result, self.missions.rows())
         result["counters"]["buildingCount"] = len(result["buildings"])
         result["counters"]["characterCount"] = len(result["characters"])
         self._apply_limits(result)
@@ -644,6 +650,7 @@ class GameplayService:
         for resource in ("gold", "food", "wood", "iron", "credit"):
             player["resources"][resource]["amount"] = integer(common.get(resource, 0))
         player["characters"] = self._initial_characters(country)
+        character_collection.record(player, player["characters"].values())
         player["counters"]["characterCount"] = len(player["characters"])
         return self._prepare_state(player, player_id)
 
@@ -882,8 +889,10 @@ class GameplayService:
             f"T{stamp.hour}:{stamp.minute:02d}:{stamp.second:02d}+0000"
         )
 
-    def _possession_limits(self, player: dict[str, Any]) -> dict[str, dict[str, float]]:
+    def _possession_limits(self, player: dict[str, Any], *, now: int | None = None) -> dict[str, dict[str, float]]:
         level = self._level_row(int(player["entity"].get("level") or 1))
+        now = int(_now()) if now is None else now
+        extensions = player.get("possessionExpansions", {})
         result = {}
         for key, field in (
             ("character", "maxCharacter"),
@@ -892,6 +901,13 @@ class GameplayService:
         ):
             cap = float(level.get(field) or 0)
             result[key] = {"base": cap, "creditExpireAt": 0.0, "result": cap}
+            if key != "building" and isinstance(extensions, dict) and key in extensions:
+                try:
+                    slots, expiry = expansion_terms(extensions[key], key, now)
+                except ValueError:
+                    continue
+                if slots:
+                    result[key].update(credit=float(slots), creditExpireAt=float(expiry), result=cap + slots)
         return result
 
     def get_player_params(
@@ -949,6 +965,13 @@ class GameplayService:
             if record is not None:
                 result[key] = decks.character_wire(record)
         return response_shapes.success("deck/getAvatarCharacters", result)
+
+    def get_character_collection(self, params: dict, session: dict | None) -> dict:
+        player_id = self._player_id(session)
+        if not player_id:
+            return self._failure(character_collection.API, "authentication required")
+        player, _ = self._read_state(player_id, prepare=False)
+        return response_shapes.success(character_collection.API, character_collection.projection(player))
 
     def get_characters(self, params: dict[str, Any], session: dict[str, Any] | None) -> dict[str, Any]:
         found = self._session_player("common/getCharacters", session, read_only=True)
@@ -1314,6 +1337,7 @@ class GameplayService:
             granted[decks.character_id(last_id + offset)] = self._new_character(
                 base, source, issuance=CardIssuance(CardChannel.MISSION, item_id))
         owned.update(granted)
+        character_collection.record(player, granted.values())
         player[decks.CHARACTER_DEBUG_HIGH_WATER] = last_id + len(granted)
         player["counters"]["characterCount"] = len(owned)
 

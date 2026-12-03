@@ -14,7 +14,7 @@ from app import db, environment, state
 from app.business import response_shapes, turf_war
 from app.business.local_turf_history import BATTLE_RECEIPTS, LocalTurfHistory
 from app.business.local_turf_rankings import LocalTurfRankings, record_points, team_situation
-from app.business.local_turf_results import RESULT_LOG, LocalTurfResults
+from app.business.local_turf_results import RECEIPTS, LocalTurfResults, result_member
 from app.business.local_turf_trophies import LocalTurfTrophies
 from app.business.player_services import integer
 from app.business.placeholders import make_handler
@@ -51,7 +51,7 @@ class LocalTurfCampaign(VsFormation):
     def __init__(self, gameplay, *, clock=time) -> None:
         super().__init__(gameplay)
         self.clock = clock
-        self.history = LocalTurfHistory(gameplay)
+        self.history = LocalTurfHistory(self)
         self.trophies = LocalTurfTrophies(self, ACTIVE)
 
     def active_record(self) -> dict | None:
@@ -69,18 +69,49 @@ class LocalTurfCampaign(VsFormation):
         record = self.active_record()
         return record["event"] if record else None
 
-    def last_closed_record(self) -> tuple[dict, float] | None:
+    @staticmethod
+    def closed_term(pointer: dict, now: float) -> tuple[str, float] | None:
+        event_id, closed_at = pointer.get("eventId"), pointer.get("closesAt")
+        if event_id and closed_at is not None and now >= closed_at:
+            return event_id, closed_at
+        event_id, closed_at = pointer.get("previousEventId"), pointer.get("previousClosedAt")
+        if event_id and closed_at is not None and now >= closed_at:
+            return event_id, closed_at
+        return None
+
+    def last_closed_record(self, now: float | None = None) -> tuple[dict, float] | None:
+        if not enabled():
+            return None
         with db.connection() as con, con.cursor() as cursor:
-            pointer = read_record(cursor, ACTIVE)
-            closed_at = pointer.get("closesAt")
-            event_id = pointer.get("eventId")
-            if not event_id or self.clock() < closed_at:
-                event_id, closed_at = pointer.get("previousEventId"), pointer.get("previousClosedAt")
-            if not event_id:
+            term = self.closed_term(read_record(cursor, ACTIVE), self.clock() if now is None else now)
+            if term is None:
                 return None
+            event_id, closed_at = term
             record = read_record(cursor, (NAMESPACE, event_id))
             self.event(record, event_id)
             return record, closed_at
+
+    @contextmanager
+    def atomic_closed_result(self, event_id: str, player_id: str, closed_at: float):
+        key = (NAMESPACE, event_id)
+        with state.atomic(player_ids=(player_id,), shared_keys=(ACTIVE, key)) as unit:
+            if self.closed_term(unit.records[ACTIVE] or {}, self.clock()) != (event_id, closed_at):
+                raise ValueError("天下割据战结果已切换，请刷新后重试。")
+            record = unit.records[key]
+            self.event(record, event_id)
+            yield record, unit.players[player_id]
+
+    def visible_result(self, player_id: str, now: float) -> tuple[float, dict] | None:
+        closed = self.last_closed_record(now)
+        if not closed:
+            return None
+        record, closed_at = closed
+        if now >= closed_at + WINDOW_SECONDS or player_id in record.get(RECEIPTS, {}):
+            return None
+        member = result_member(record, player_id)
+        if member and member["battlefield"] != turf_war.NONE:
+            return closed_at, {key: member[key] for key in ("team", "battlefield")}
+        return None
 
     @staticmethod
     def event(record: dict, event_id: str) -> dict:
@@ -149,19 +180,20 @@ class LocalTurfCampaign(VsFormation):
         if not player_id or base.get("succeeded") is False:
             return base
         event = self.active()
-        if not event:
-            return base
-        roster = replay_turf_roster(event)
-        if turf_war_phase(event, self.clock(), roster=roster) != "open":
-            return base
-        if player_id in roster.withdrawn:
-            # StatusView calls entryWar automatically on open + team=none.
-            return {key: value for key, value in base.items() if key != "turfWar"}
-        plan = event["plan"]
-        # The local enrollment window has a single end boundary and no result phase.
-        return {**base, "turfWar": {"status": "open", "closeWarTime": plan["closesAt"],
-                                   "endWarTime": plan["closesAt"], "resultCloseTime": plan["closesAt"],
-                                   "updateTime": plan["closesAt"]}}
+        now = self.clock()
+        roster = replay_turf_roster(event) if event else None
+        if event and turf_war_phase(event, now, roster=roster) == "open":
+            if player_id in roster.withdrawn:
+                # StatusView calls entryWar automatically on open + team=none.
+                return {key: value for key, value in base.items() if key != "turfWar"}
+            status, closes = "open", event["plan"]["closesAt"]
+        else:
+            result = self.visible_result(player_id, now)
+            if result is None:
+                return base
+            status, closes = "close", result[0]
+        return {**base, "turfWar": {"status": status, "closeWarTime": closes, "endWarTime": closes,
+                                   "resultCloseTime": closes + WINDOW_SECONDS, "updateTime": closes}}
 
     def situation(self, params, session) -> dict:
         player_id = self.service._player_id(session)
@@ -169,6 +201,10 @@ class LocalTurfCampaign(VsFormation):
         event = record["event"] if record else None
         now = self.clock()
         if not event or turf_war_phase(event, now) != "open":
+            result = self.visible_result(player_id, now) if player_id else None
+            if result:
+                _, belong = result
+                return response_shapes.success(turf_war.API, {**turf_war.body(), **belong, "selfBelong": belong})
             return turf_war.handler(params, session)
         plan = event["plan"]
         fields = plan["battlefields"]
@@ -456,7 +492,7 @@ def register(registry, gameplay) -> None:
     campaign.history.register(registry)
     campaign.trophies.register(registry)
     LocalTurfRankings(campaign).register(registry)
-    registry.register(RESULT_LOG, LocalTurfResults(campaign).read)
+    LocalTurfResults(campaign).register(registry)
     registry.register(STATUS, partial(campaign.statuses, registry._handlers[STATUS]))
     registry.register(turf_war.API, campaign.situation)
     registry.register(WITHDRAW, campaign.withdraw)

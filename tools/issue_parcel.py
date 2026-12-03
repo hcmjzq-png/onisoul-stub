@@ -59,6 +59,8 @@ def parse_items(items, aliases):
 
 def send_or_preview(args, service):
     from app import db, state
+    from app.business.card_issuance import CARD_ISSUANCE, GENERIC_ISSUANCE, CardChannel, CardIssuance
+    from app.business.character_material_rewards import MATERIAL_REWARD_ITEMS
     from app.business.production_inventory import PLAYER_EXP
 
     aliases = {alias: item for item, alias in service.RESOURCES.items()}
@@ -67,7 +69,12 @@ def send_or_preview(args, service):
         aliases.update({potion: item for item, potion in service.potion_items().items()})
     rewards = parse_items(args.item, aliases)
     now = time.time()
-    service.parcel({"createdTime": now, "rewards": rewards})
+    issuance = GENERIC_ISSUANCE
+    if args.material_review:
+        if len(rewards) != 1 or not rewards.keys() <= MATERIAL_REWARD_ITEMS.keys():
+            raise ValueError("材料卡验收发放每次只能指定一种已核验材料卡")
+        issuance = CardIssuance(CardChannel.MATERIAL_REVIEW, next(iter(rewards)))
+    service.parcel({"createdTime": now, "rewards": rewards, CARD_ISSUANCE: issuance.record()})
 
     if args.player is not None:
         with db.connection() as con, con.cursor() as cur:
@@ -88,6 +95,7 @@ def send_or_preview(args, service):
                 player, issuance_id=args.issuance_id, rewards=rewards, created_time=now,
                 source={"kind": "administrator", "authority": getpass.getuser(),
                         "reference": args.reason},
+                card_issuance=issuance,
             )
             status = "已领取" if parcel in service.ledger(player)["resolved"] else "待领取"
         return {"status": status, "player": name, "playerId": player_id,
@@ -116,11 +124,12 @@ def main(argv=None):
     parser.add_argument("--item", action="append", default=[], metavar="ID=数量",
                         help="添加一项奖励。可指定多次，例如 --item gold=100 --item exp=10")
     parser.add_argument("--send", action="store_true", help="提交发放，省略时预览")
+    parser.add_argument("--material-review", action="store_true", help="使用已核验材料卡验收白名单")
     parser.add_argument("--issuance-id", help="本次发行编号。重试使用同一个编号")
     parser.add_argument("--reason", default="本地收件箱人工发放", help="发行记录中的原因")
     args = parser.parse_args(argv)
     if args.list_rewards:
-        if args.player is not None or args.player_id is not None or args.item or args.send:
+        if args.player is not None or args.player_id is not None or args.item or args.send or args.material_review:
             parser.error("--list-rewards 请单独使用")
     elif not (args.player or args.player_id) or not args.item:
         parser.error("请填写 --player 或 --player-id，以及至少一个 --item")

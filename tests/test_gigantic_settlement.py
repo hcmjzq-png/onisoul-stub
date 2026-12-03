@@ -16,7 +16,7 @@ from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.gigantic_raids import KEY, LEDGER, ENTRY, EVENT_RESULT, EXECUTE
 from app.business.gigantic_reward_tables import DATA, fixed_reward, freeze_tables, original_table
 from app.business.gigantic_schedule import GiganticSchedule
-from app.business.gigantic_settlement import GiganticSettlement, country_gains
+from app.business.gigantic_settlement import POWER_GAIN_SECONDS, GiganticSettlement, country_gains
 from app.business.item_delivery import ItemDelivery
 from app.business.local_gigantic_schedule import LocalGiganticSchedule
 from app.business.mission_chain import UNLOCK_BITS
@@ -296,13 +296,15 @@ class SettlementTests(TestCase):
         self.assertEqual(self.writes, writes)
         self.assertEqual(self.reads, 300)
 
-    def test_47_country_gains_precise_country_id_and_honest_pending_activation(self):
+    def test_47_country_gains_follow_kills_and_original_percentages(self):
         template = deepcopy(self.rows["alice"])
         for index in range(1, 48):
             pid, country = f"n{index:02}", f"country{index:02}"
             self.rows[pid] = deepcopy(template)
             self.rows[pid]["entity"].update(playerId=pid, username=pid, country=country)
-            self.score(pid, 100-index, 100-index)
+            self.score(pid, index, index)
+            boss = self.current()["countries"][country]
+            boss.update(phase=47 if index == 1 else 48-index+1, hp=0 if index == 1 else 100)
         self.close()
         self.settlement.run()
         for rank in range(1, 48):
@@ -312,13 +314,64 @@ class SettlementTests(TestCase):
             self.assertEqual((result["countryRank"], result["gainRatio"]), (rank, expected))
             record = country_gains(self.records[KEY], f"country{rank:02}", self.now)[0]
             self.assertEqual(record["gainPercent"], expected)
-            self.assertFalse(record["active"])
-            self.assertIsNone(record["validUntil"])
-            self.assertEqual(record["status"], "pendingIntegration")
+            self.assertTrue(record["active"])
+            self.assertEqual(record["validUntil"], 2010 + POWER_GAIN_SECONDS)
+            self.assertEqual(result["nationalPowerGain"], record)
         result = self.call(partial(self.raids.ranking, api="ranking/getRankersOfCountriesInGiganticRaidBoss"), params={"endIndex": 46})
         self.assertEqual(result["entries"], 47)
         for row in result["rankers"].values():
             self.assertEqual(row["countryId"], row["country"])
+        self.assertEqual(result["rankers"]["0"]["countryId"], "country47")
+
+    def test_country_gain_lifecycle_legacy_snapshot_and_overlap_without_writes(self):
+        self.score("alice", 100, 10)
+        self.score("eve", 1000, 10)
+        self.current()["countries"]["country01"].update(phase=2, hp=0)
+        self.current()["countries"]["country02"].update(phase=3, hp=100)
+        self.close()
+        self.assertEqual(self.call(self.raids.event_result)["nationalPowerGain"]["status"], "unsettled")
+        self.settlement.run()
+        frozen = self.records[KEY]["events"]["1000"]["settlement"]
+        del frozen["powerCountryRanks"]
+        frozen["nationalPowerGains"]["country01"].update(rank=2, gainPercent=25, status="pendingIntegration")
+        self.now = 10001
+        self.score("alice", 1000, 10)
+        self.score("eve", 100, 10)
+        self.current()["countries"]["country01"].update(phase=2, hp=100)
+        self.current()["countries"]["country02"].update(phase=3, hp=100)
+        self.now = 11010
+        self.settlement.run("10000")
+        store = self.records[KEY]
+        before = deepcopy(store)
+        for now, statuses in ((2009, ["scheduled", "scheduled"]), (2010, ["active", "scheduled"]),
+                              (11010, ["active", "superseded"]), (2010 + POWER_GAIN_SECONDS, ["expired", "active"]),
+                              (11010 + POWER_GAIN_SECONDS, ["expired", "expired"])):
+            rows = country_gains(store, "country01", now)
+            self.assertEqual([row["status"] for row in rows], statuses)
+            self.assertEqual([(row["rank"], row["gainPercent"]) for row in rows], [(1, 30), (2, 25)])
+        self.assertEqual(store, before)
+
+    def test_native_scene_refusal_omits_success_fields_and_preserves_history(self):
+        from app.business.gigantic_raids import READ
+
+        expected = deepcopy((self.rows, self.records))
+        refused = self.call(self.raids.information, api=READ)
+        self.assertEqual((refused["succeeded"], refused["recoverable"], refused["sceneExit"]), (False, True, "politic"))
+        self.assertIn("enrollment required", refused["message"])
+        for key in ("monsterId", "hp", "phase", "errorReason"):
+            self.assertNotIn(key, refused)
+        self.assertEqual((self.rows, self.records), expected)
+
+        event_id = self.enter()
+        self.now = 1990
+        expected = deepcopy((self.rows, self.records))
+        for action, api in ((self.raids.enter, ENTRY), (self.raids.information, READ)):
+            self.assertEqual(self.call(action, api=api)["sceneExit"], "politic")
+        self.assertNotIn("sceneExit", self.raids.call_giant(READ, self.raids.information, {}, None))
+        self.assertEqual((self.rows, self.records), expected)
+        self.now = 2010
+        self.assertEqual(self.call(self.raids.information, api=READ)["sceneExit"], "politic")
+        self.assertTrue(self.call(self.raids.information, params={"eventId": event_id}, api=READ)["succeeded"])
 
     def test_current_next_versions_fixed_per_event_and_legacy_freeze(self):
         self.score("alice", 100, 10)

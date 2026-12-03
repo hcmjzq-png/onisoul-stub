@@ -22,6 +22,7 @@ from app.business.character_skill_eligibility import issuance_rule_status
 from app.business.character_skill_policy import AWAKENING_SLOTS, CharacterSkillPolicy
 from app.business.character_unique_skills import load_config, validate_config
 from app.business.combat_rules import Fighter, SkillBattleMode, battle_skill_rule
+from app.business.daily_missions import DailyMissions, record_progress
 from app.business.gameplay import GameplayService
 from app.business.item_delivery import ItemDelivery
 from app.business.player_skill_effects import skill_description
@@ -70,6 +71,10 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         self.assertEqual(len({skill["id"] for skill in card["skills"].values()}), 3)
         self.assertTrue(all(skill["visible"] is True and skill["level"] == 1 and skill["exp"] == 0
                             for skill in card["skills"].values()))
+        for skill in card["skills"].values():
+            definition = self.tables["skill"][skill["id"]]
+            self.assertEqual(definition["rarity"], 1)
+            self.assertIs(definition["inheritFlag"], True)
 
     def test_config_covers_41_real_versions_all_factions_and_four_pools_yellow_is_material_only(self):
         configured = self.config["characters"]
@@ -118,7 +123,7 @@ class CharacterSkillGenerationTests(unittest.TestCase):
             self.assertFalse(policy.reserved_ids.intersection(candidates))
             for code in candidates:
                 row = self.tables["skill"][code]
-                self.assertIn(row["rarity"], (1, 2))
+                self.assertEqual(row["rarity"], 1)
                 self.assertIs(row["inheritFlag"], True)
             return rng.choice(candidates)
 
@@ -202,6 +207,21 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         after = deepcopy(player)
         self.assertTrue(rewards.issue(player, source, "first:1:1:1", "seed", 1001)["replay"])
         self.assertEqual(player, after)
+
+    def test_daily_character_reward_uses_gray_presets_and_replays_without_a_second_card(self):
+        self.tables["item01"] = {ITEM: dict(enable=True, category="character", parameterId=FIRST)}
+        player = {"characters": {}, "counters": {}}
+        with patch("app.business.daily_missions.REWARDS", ((ITEM, 1, 10),)), patch(
+                "app.business.daily_missions.time.time", return_value=1000):
+            record_progress(player, "daily_mission_9")
+            daily = DailyMissions(self.service)
+            self.assertEqual(daily.reward(player, {"rewardIndex": 0}), {"Result": 0})
+            issued = player["characters"]["1"]
+            self.assert_presets(issued)
+            self.assertEqual(issued[CARD_ISSUANCE], CardIssuance(CardChannel.MISSION, "daily:rewardClaims:0").record())
+            after = deepcopy(player)
+            self.assertEqual(daily.reward(player, {"rewardIndex": 0}), {"Result": 0})
+            self.assertEqual(player, after)
 
     def test_active_debug_lottery_generates_presets_and_replays_without_reroll(self):
         from tests.test_local_lottery import LocalLotteryTests
@@ -381,7 +401,7 @@ class CharacterSkillGenerationTests(unittest.TestCase):
 
     def test_broken_or_vs_only_or_politic_skills_cannot_enter_default_pool(self):
         pool = self.tables["skillRefreshG2"]
-        original = self.tables["skill"][next(iter(pool))]
+        original = next(self.tables["skill"][code] for code in pool if self.tables["skill"][code]["rarity"] == 1)
         for code, changes in (("missing-description", {"desc": "missing"}),
                               ("unsupported", {"desc": "broken"}),
                               ("vs-only", {"battleType": [1]}), ("politic", {"type": "politic"})):
@@ -428,7 +448,8 @@ class CharacterSkillGenerationTests(unittest.TestCase):
         self.tables["skillRefreshG2"][reserved] = {"id": reserved}
         # Make the injected skill otherwise legal so only the global reservation
         # prevents it from entering the generic pool.
-        self.tables["skill"][reserved].update(inheritClass=["all"], inheritGrade=1, inheritConditions=[])
+        self.tables["skill"][reserved].update(rarity=1, inheritFlag=True, inheritClass=["all"], inheritGrade=1,
+                                              inheritConditions=[], inheritRatio=100)
         owner = self.tables["character"][FIRST]
         other = dict(owner, id=FIRST[:-2] + "99")
         with patch("app.business.character_skill_policy.randbelow", side_effect=[0, 0]):
@@ -505,21 +526,26 @@ class HardSkillGrowthTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("ONI_AUDIT_TABLE_DIR"), "set ONI_AUDIT_TABLE_DIR for full read-only source comparison")
 class InstalledSkillSourceTests(unittest.TestCase):
-    def test_all_installed_combat_cards_have_a_distinct_legal_choice_per_slot(self):
+    def test_all_installed_combat_cards_across_six_classes_have_distinct_gray_choices(self):
         catalog = TableCatalog(os.environ["ONI_AUDIT_TABLE_DIR"])
         policy = CharacterSkillPolicy(catalog)
         definitions, messages = policy.skill_tables()
         pools = {threshold: catalog.load(f"skillRefreshG{threshold}") for threshold in AWAKENING_SLOTS.values()}
-        classes = set()
-        for card in catalog.load("character").values():
-            if policy.material(card):
-                continue
-            classes.add(card["troopClass"])
-            for threshold, pool in pools.items():
-                # Three legal IDs withstand two earlier slots already using two of them.
-                self.assertGreaterEqual(len(policy.generic_candidates(card, threshold, set(), pool, definitions, messages)),
-                                        3, (card["id"], card["troopClass"], card["sex"], threshold))
+        cards = [card for card in catalog.load("character").values() if not policy.material(card)]
+        self.assertEqual(len(cards), 3579)
+        classes = {card["troopClass"] for card in cards}
         self.assertEqual(classes, {"blade", "bow", "gun", "navy", "spear", "troop"})
+        selected = set()
+        for card in cards:
+            for troop_class in sorted(classes):
+                source = dict(card, troopClass=troop_class)
+                for threshold, pool in pools.items():
+                    choices = policy.generic_candidates(source, threshold, set(), pool, definitions, messages)
+                    # Three choices suffice even when the previous two slots use IDs from this pool.
+                    self.assertGreaterEqual(len(choices), 3, (card["id"], troop_class, card["sex"], threshold))
+                    selected.update(choices)
+        self.assertEqual({definitions[code]["rarity"] for code in selected}, {1})
+        self.assertTrue(all(definitions[code]["inheritFlag"] is True for code in selected))
 
     def test_excerpts_and_config_ids_match_installed_original_tables(self):
         catalog = TableCatalog(os.environ["ONI_AUDIT_TABLE_DIR"])

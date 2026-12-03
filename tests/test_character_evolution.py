@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from app import state
+from app.business import character_collection
 from app.business.character_evolution import API
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
 from app.business.gameplay import GameplayService
@@ -80,6 +81,7 @@ class CharacterEvolutionTests(unittest.TestCase):
         self.assertEqual(result["grade"], 2.0)
         self.assertEqual(result["learningSkills"], {})
         after = self.saved()
+        self.assertEqual(after[character_collection.HISTORY][BASE], 2)
         self.assertEqual(after["resources"]["gold"]["amount"], 90000)
         self.assertNotIn("90", after["characters"])
         self.assertEqual(after["counters"]["characterCount"], len(after["characters"]))
@@ -93,6 +95,8 @@ class CharacterEvolutionTests(unittest.TestCase):
         self.session, _ = self.service._issue_login("evolution")
         _, cards = self.registry.dispatch("common/getCharacters", {}, self.session)
         self.assertEqual(cards["80"], result["characterData"])
+        _, album = self.registry.dispatch(character_collection.API, {}, self.session)
+        self.assertEqual(album["101"], 2)
         self.reject()
 
     def test_75_percent_success_boundary_74_succeeds_75_fails(self):
@@ -110,9 +114,11 @@ class CharacterEvolutionTests(unittest.TestCase):
             if expected == "failed":
                 self.assertEqual(result["characterData"], character_wire(before["characters"]["80"]))
                 self.assertEqual(result["grade"], 2.0)
+                self.assertLess(self.saved()[character_collection.HISTORY][BASE], 3)
             else:
                 self.assertEqual(result["grade"], 3.0)
                 self.assertEqual(result["characterData"]["level"], 1.0)
+                self.assertEqual(self.saved()[character_collection.HISTORY][BASE], 3)
 
     def test_failed_outcome_cannot_be_rerolled_after_restart(self):
         self.grade_two()

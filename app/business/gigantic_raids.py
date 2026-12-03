@@ -24,7 +24,7 @@ from app.business.combat_rules import Fighter, SkillBattleMode
 from app.business.collection_rewards import CollectionServices
 from app.business.gigantic_schedule import GiganticSchedule, Window, event_window, event_order
 from app.business import gigantic_eligibility
-from app.business.gigantic_reward_tables import freeze_tables, gain_percent, original_table
+from app.business.gigantic_reward_tables import freeze_tables, original_table
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.placeholders import make_handler
 from app.business.card_issuance import CardChannel, CardIssuance
@@ -119,7 +119,12 @@ class GiganticRaids(RaidBattles, VsFormation):
                     sync_action_point_timers(player, now=now)
             return response_shapes.success(api,result)
         except (ValueError,state.StateConflictError) as exc:
-            return self.service._failure(api,str(exc))
+            failure = self.service._failure(api, str(exc))
+            if api in (ENTRY, READ) and failure.get("recoverable") is True:
+                # Refused scene replies must not look like a playable boss.
+                return response_shapes.success(api, dict(succeeded=False, recoverable=True,
+                    errorCode=failure["errorCode"], message=failure["message"], sceneExit="politic"))
+            return failure
 
     def current_window(self, store: dict, now: int) -> Window | None:
         return self.schedule.current_window(store, now)
@@ -194,6 +199,8 @@ class GiganticRaids(RaidBattles, VsFormation):
 
     def information(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
         w,event,boss,member,mine = self.context(player,params,store,now,historical=True)
+        if not params.get("eventId") and now >= w.end - 10:
+            raise ValueError("gigantic battle period closed")
         if params.get("buildingTypeId") not in (None,"","none"):
             raise ValueError("no stub response: gigantic cannon rules not implemented")
         remaining = max(0,boss["chainUntil"]-now)
@@ -586,6 +593,8 @@ class GiganticRaids(RaidBattles, VsFormation):
         return dict(entries=len(rows),myRecord=mine,rankers={str(i):r for i,r in enumerate(rows[start:end+1])})
 
     def event_result(self, player: dict, params: dict, *, store: dict, now: int) -> dict:
+        from app.business.gigantic_settlement import country_gains
+
         term = params.get("term","current")
         if term not in ("current","last"):
             raise ValueError("term must be current or last")
@@ -609,8 +618,6 @@ class GiganticRaids(RaidBattles, VsFormation):
             convert=lambda r:dict(rank=r.get("rank",-1),name=r.get("username",""),value=r.get("score",0))
             return dict(top=convert(rows[0]) if rows else convert({}),
                 self=convert(next((r for r in rows if r["playerId"]==player["entity"]["playerId"]),{})))
-        country_rows=self.ranked(event,"contribution",True)
-        country_rank=next((r["rank"] for r in country_rows if r["country"]==mine["country"]),-1)
         lucky = event.get("settlement", event)["countries"][mine["country"]]["lucky"]
         # PC requires numeric chain keys and string names. Repeated counts keep
         # every winner, phase-labelled; structured records preserve exact order.
@@ -619,11 +626,11 @@ class GiganticRaids(RaidBattles, VsFormation):
             same = [r for r in lucky if r["count"] == row["count"]]
             lucky_map[str(row["count"])] = row["username"] if len(same)==1 else " / ".join(
                 ("phase " + str(r["phase"]) + ": " if "phase" in r else "") + r["username"] for r in same)
-        gain = event.get("settlement", {}).get("nationalPowerGains", {}).get(mine["country"])
+        gain = next((g for g in country_gains(store, mine["country"], now) if g["eventId"] == w.id), None)
         return dict(schedule=dict(open=float(w.start),end=float(w.end)),country=mine["country"],
-            punishPoint=mine["points"],countryRank=country_rank,
-            gainRatio=gain_percent(event,country_rank),damage=summary("maxDamage"),contribute=summary("contribution"),
+            punishPoint=mine["points"],countryRank=gain["rank"] if gain else -1,
+            gainRatio=gain["gainPercent"] if gain else 0,damage=summary("maxDamage"),contribute=summary("contribution"),
             luckyCountList=lucky_map,luckyRecords=deepcopy(lucky),
-            nationalPowerGain=deepcopy(gain) if gain else dict(
+            nationalPowerGain=gain if gain else dict(
                 status="noRank" if "settlement" in event else "unsettled",active=False),
             settlement=deepcopy(mine.get("settlementReceipts", {})))

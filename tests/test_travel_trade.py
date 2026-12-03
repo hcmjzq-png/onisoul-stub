@@ -268,7 +268,7 @@ class TravelTradeTests(unittest.TestCase):
         self.assertEqual(card[CARD_ISSUANCE], CardIssuance(CardChannel.TRAVEL, start["journeyId"]).record())
         skills = card["skills"]
         self.assertEqual({slot: row["learning"] for slot, row in skills.items()}, AWAKENING_SLOTS)
-        self.assertTrue(all(row["id"] in self.tables["skill"] for row in skills.values()))
+        self.assertTrue(all(self.tables["skill"][row["id"]]["rarity"] == 1 for row in skills.values()))
         self.assertEqual({key: after[key] for key in before["characters"]}, before["characters"])
 
     def test_receipt_limit_reserves_claim_and_corrupt_rewards_never_reset(self):
