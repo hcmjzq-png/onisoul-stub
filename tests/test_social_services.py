@@ -14,6 +14,7 @@ from app.business.gameplay import GameplayService
 from app.business.registry import Registry
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
+from app.state.player import search_player_rows
 from app.tables import TableCatalog, MissingTableError
 from tools.gameplay_smoke import MemoryState, MemorySessions
 
@@ -66,10 +67,28 @@ class SocialServicesTest(unittest.TestCase):
         self.service = GameplayService(catalog=TableCatalog(path, path / "table_list.tsv"),
             load_state=self.states.load, save_state=self.states.save, session_store=self.sessions)
         self.social = SocialServices(self.service, atomic_players=self.states.transaction if atomic else None,
-                                     clock=lambda: self.now)
+                                     clock=lambda: self.now, search_rows=self.directory_rows)
         self.social.table = lambda name: self.tables[name]
         self.registry = self.service.register(Registry()).register_contract_defaults()
         self.social.register(self.registry)
+
+    def directory_rows(self, actor, *, name, exact, country, levels, habit, limit, offset):
+        matches = []
+        for pid, player in self.states.rows.items():
+            entity = player["entity"]
+            if pid == actor or entity["created"] is not True or not entity["username"].strip():
+                continue
+            if name is not None and not (entity["username"] == name if exact else entity["username"].startswith(name)):
+                continue
+            if country and entity["country"] != country:
+                continue
+            if not levels[0] <= entity["level"] <= levels[1]:
+                continue
+            if habit and habit not in player.get("selfIntroduction", {}).get("habits", {}).values():
+                continue
+            matches.append(player)
+        matches.sort(key=lambda player: player["entity"]["username"])
+        return matches[offset:offset + limit]
 
     def call(self, name, actor=None, target=None, **params):
         if target is not None:
@@ -84,6 +103,80 @@ class SocialServicesTest(unittest.TestCase):
     def accept(self):
         self.send()
         self.assertTrue(self.call("feedbackFriendOffer", self.b, self.a, reply="ok")["result"])
+
+    def test_search_native_rows_support_application_and_read_only_relationship_status(self):
+        target = self.b["playerId"]
+        query = {"type": "name", "conditions": {"playerName": "social-b"}}
+        result = self.call("findFriends", self.a, **query)
+        self.assertEqual(set(result), {target})
+        self.assertEqual(set(result[target]), {"name", "country", "level", "baseId", "grade", "status"})
+        self.assertEqual(result[target]["status"], "")
+        self.assertTrue(self.call("sendFriendOffer", self.a, {"playerId": next(iter(result))})["result"])
+        self.assertEqual(self.call("findFriends", self.a, **query)[target]["status"], "send")
+        self.assertTrue(self.call("feedbackFriendOffer", self.b, self.a, reply="ok")["result"])
+        before = copy.deepcopy(self.states.rows)
+        self.assertEqual(self.call("findFriends", self.a, **query)[target]["status"], "ok")
+        self.assertEqual(self.states.rows, before)
+
+    def test_search_pages_country_and_exact_literal_unicode(self):
+        other = self.states.load(self.c["playerId"])
+        other["entity"].update(username="social-b城_", country="country02", level=7)
+        other["selfIntroduction"] = {"habits": {"0": "habit0100101"}}
+        self.states.save(other, self.c["playerId"])
+        for pid, created, username in (("uncreated", False, "social-b-account"), ("blank", True, "　"),
+                                       ("", True, "invalid-id")):
+            empty = copy.deepcopy(other)
+            empty["entity"].update(playerId=pid, created=created, username=username)
+            self.states.rows[pid] = empty
+        expected = [self.b["playerId"], self.c["playerId"]]
+        for page, keys in ((1, expected[:1]), (2, expected[1:]), (3, [])):
+            result = self.call("findFriends", self.a, type="name",
+                               conditions={"playerName": "social-b", "page": page, "pageSize": 1})
+            self.assertEqual(list(result), keys)
+        cases = (("name", {"playerName": "social-b", "match": "exact"}, expected[:1]),
+                 ("name", {"playerName": "social-b城", "match": "exact"}, []),
+                 ("name", {"playerName": "social-b城_"}, expected[1:]),
+                 ("name", {"playerName": "Social-b"}, []),
+                 ("condition", {"country": "country02", "level": "higher", "habit": "habit0100101"}, expected[1:]),
+                 ("condition", {"country": "country02", "level": "near", "habit": "habit0000101"}, []),
+                 ("condition", {"country": "country01", "level": "near", "habit": "habit0000101"}, expected[:1]),
+                 ("recommend", {}, expected))
+        for mode, conditions, keys in cases:
+            with self.subTest(conditions=conditions):
+                self.assertEqual(list(self.call("findFriends", self.a, type=mode, conditions=conditions)), keys)
+
+    def test_search_rejects_bad_filters_bounds_and_uncreated_sessions_before_query(self):
+        uncreated, _ = self.service._issue_login("search-uncreated")
+        with patch.object(self.social, "search_rows") as query:
+            self.assertEqual(self.call("findFriends", self.a, type="name", conditions={"playerName": "　"}), {})
+            for conditions in ({"playerName": "🎍" * 6}, {"playerName": "\ud800"},
+                               {"playerName": "a", "page": 101}, {"playerName": "a", "pageSize": 65},
+                               {"playerName": "a", "page": False}, {"playerName": "a", "country": "all'"},
+                               {"playerName": "a", "match": []}, []):
+                self.assertIn("errorReason", self.call("findFriends", self.a, type="name", conditions=conditions))
+            for actor in (None, uncreated):
+                self.assertIn("errorReason", self.call("findFriends", actor, type="recommend", conditions={}))
+            query.assert_not_called()
+
+    def test_search_storage_binds_literal_binary_ranges_and_paginates_persisted_rows(self):
+        with patch("app.db.connection") as connection:
+            cursor = connection.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+            cursor.fetchall.return_value = [{"player_id": "beta", "state_json": '{"entity": {}}'}]
+            name = "城%_'!"
+            prefix = name.encode()
+            common = dict(name=name, country="country02", levels=(1, 7), habit="habit0100101", limit=8, offset=128)
+            for exact, clause, name_parameters in (
+                (False, "username_key >= UNHEX(%s) AND username_key < UNHEX(%s)", (prefix.hex(), (prefix + b"\xff").hex())),
+                (True, "username_key = UNHEX(%s)", (prefix.hex(),)),
+            ):
+                rows = search_player_rows("alpha", exact=exact, **common)
+                self.assertEqual(rows[0]["entity"]["playerId"], "beta")
+                sql, args = cursor.execute.call_args.args
+                self.assertIn(clause, sql)
+                self.assertIn("JSON_TYPE(JSON_EXTRACT(state_json, '$.entity.created')) = 'BOOLEAN'", sql)
+                self.assertIn("ORDER BY username_key, player_id LIMIT %s OFFSET %s", sql)
+                self.assertNotIn(name, sql)
+                self.assertEqual(args, ("alpha", "^country[0-9]{2}$", 1, 7, *name_parameters, "country02", "habit0100101", 8, 128))
 
     def test_lifecycle_lists_counts_profile_reload_and_dissolution(self):
         self.send()

@@ -11,15 +11,33 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from functools import partial
-from typing import Any, Callable, ContextManager, Protocol
+from typing import Any, Callable, ContextManager, Iterator, Protocol
 
 from app import state
 from app.business import response_shapes
 from app.business.decks import character_id
 from app.business.player_services import PlayerServices, integer
+from app.state.player import COUNTRY_ID_PATTERN, search_player_rows
+
+SEARCH_PAGE_SIZE = 64
+SEARCH_MAX_PAGE = 100
+MAX_PLAYER_LEVEL = 2147483647
+
+
+def directory_entity(player: dict) -> dict:
+    entity = player.get("entity") or {}
+    pid, name, country = entity.get("playerId"), entity.get("username"), entity.get("country")
+    if (entity.get("created") is not True or not isinstance(pid, str) or not pid or pid != pid.strip()
+            or not isinstance(name, str) or not name
+            or name != name.strip() or any(ord(char) < 32 or 127 <= ord(char) < 160 for char in name)
+            or not isinstance(country, str) or not re.fullmatch(COUNTRY_ID_PATTERN, country)):
+        raise ValueError("valid created player required")
+    integer(entity.get("level"), 1)
+    return entity
 
 
 class AtomicPlayers(Protocol):
@@ -36,12 +54,15 @@ class SocialServices(PlayerServices):
     MUTATIONS = ("sendFriendOffer", "feedbackFriendOffer", "cancelFriendOffer", "dissolutionFriend")
 
     def __init__(self, service: Any, *, atomic_players: AtomicPlayers | None = None,
-                 clock: Callable[[], float] = time.time) -> None:
+                 clock: Callable[[], float] = time.time,
+                 search_rows: Callable[..., list[dict]] = search_player_rows) -> None:
         super().__init__(service)
         self.atomic_players = atomic_players
         self.clock = clock
+        self.search_rows = search_rows
 
     def register(self, registry: Any) -> None:
+        registry.register("friend/findFriends", self.search)
         for name in ("getFriends", "updateFriendData", "getFriendProfile"):
             # Reads may expire a pair: never enter a single actor lock first.
             registry.register("friend/" + name, partial(self.read, name))
@@ -145,6 +166,16 @@ class SocialServices(PlayerServices):
                     expired.update(((actor, target), (target, actor)))
         return expired
 
+    @contextmanager
+    def locked_players(self, ids: set[str]) -> Iterator[dict[str, dict]]:
+        if self.atomic_players is None:
+            raise ValueError("no stub response: atomic player storage adapter required")
+        ordered = tuple(sorted(ids))
+        with ExitStack() as stack:
+            for key in ordered:
+                stack.enter_context(self.service._lock_for(key))
+            yield stack.enter_context(self.atomic_players(ordered))
+
     def transact(self, seeds: tuple[str, ...], action: Callable[..., dict]) -> dict:
         if self.atomic_players is None:
             raise ValueError("no stub response: atomic player storage adapter required")
@@ -154,10 +185,7 @@ class SocialServices(PlayerServices):
             for key in seeds:
                 ids.update(self.related_ids(self.service.load_state(key)))
             try:
-                with ExitStack() as stack:
-                    for key in sorted(ids):
-                        stack.enter_context(self.service._lock_for(key))
-                    rows = stack.enter_context(self.atomic_players(tuple(sorted(ids))))
+                with self.locked_players(ids) as rows:
                     for key in seeds:
                         if not self.related_ids(rows[key]) <= ids:
                             raise _ChangedScope()
@@ -168,6 +196,68 @@ class SocialServices(PlayerServices):
             except _ChangedScope:
                 continue
         raise state.StateConflictError("social lock scope changed; retry")
+
+    def search(self, params: dict, session: dict | None) -> dict:
+        api = "friend/findFriends"
+        actor = self.service._player_id(session)
+        try:
+            if not actor:
+                raise ValueError("authentication required")
+            player = self.service.load_state(actor)
+            level = int(directory_entity(player)["level"])
+            mode, conditions = params.get("type"), params.get("conditions")
+            if mode not in ("name", "condition", "recommend") or not isinstance(conditions, dict):
+                raise ValueError("unsupported friend search")
+            page = integer(conditions.get("page", 1), 1, SEARCH_MAX_PAGE)
+            limit = integer(conditions.get("pageSize", SEARCH_PAGE_SIZE), 1, SEARCH_PAGE_SIZE)
+            name, exact, country, habit = None, False, "", ""
+            low, high = 1, MAX_PLAYER_LEVEL
+            if mode == "name":
+                name = conditions.get("playerName")
+                if not isinstance(name, str) or len(name.encode("utf-16-le")) > 20:
+                    raise ValueError("playerName must contain 1 to 10 UTF-16 units")
+                if not name.strip():
+                    return response_shapes.success(api)
+                match = conditions.get("match", "prefix")
+                if match not in ("exact", "prefix"):
+                    raise ValueError("unsupported name match")
+                exact = match == "exact"
+            if mode in ("name", "condition"):
+                country = conditions.get("country", "")
+                if not isinstance(country, str) or (country and not re.fullmatch(COUNTRY_ID_PATTERN, country)):
+                    raise ValueError("invalid country")
+            if mode == "condition":
+                band, habit = conditions.get("level", ""), conditions.get("habit", "")
+                if band not in ("", "near", "higher", "lower"):
+                    raise ValueError("unsupported level band")
+                if not isinstance(habit, str) or (habit and not re.fullmatch(r"habit[0-9]{7}", habit)):
+                    raise ValueError("invalid habit")
+                if habit == "habit0000101":
+                    habit = ""
+                if band == "near":
+                    low, high = max(1, level - 5), min(MAX_PLAYER_LEVEL, level + 5)
+                elif band == "higher":
+                    low = level + 1
+                elif band == "lower":
+                    high = level - 1
+            result = {}
+            for other in self.search_rows(actor, name=name, exact=exact, country=country,
+                                          levels=(low, high), habit=habit, limit=limit, offset=(page - 1) * limit):
+                try:
+                    target = directory_entity(other)["playerId"]
+                    status = self.pair_status(actor, target, player, other)
+                    if status in ("send", "receive"):
+                        expiry = integer(self.table("defines")["friendoffer_expire_time"]["value"], 1)
+                        if self.clock() - player["socialOffers"][target]["createdAt"] >= expiry:
+                            status = ""
+                    result[target] = self.summary(other, status)
+                except (AttributeError, KeyError, ValueError, TypeError):
+                    # A damaged legacy row or a concurrent relationship update
+                    # must not spoil the entire search page.
+                    continue
+            return response_shapes.success(api, result)
+        except ValueError as exc:
+            return self.service._failure(api, str(exc))
 
     def read(self, name: str, params: dict, session: dict | None) -> dict:
         api = "friend/" + name
