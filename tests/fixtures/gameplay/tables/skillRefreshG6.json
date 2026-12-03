@@ -1,5 +1,6 @@
 {
   "skillRefreshG6": {
+    "skill1_08001_01": {"id":"skill1_08001_01","rate":30,"rate_credit":20},
     "skill1_03794_01": {"id":"skill1_03794_01","rate":1,"rate_credit":1},
     "skill1_03746_01": {"id":"skill1_03746_01","rate":1,"rate_credit":1},
     "skill1_03748_01": {"id":"skill1_03748_01","rate":1,"rate_credit":1},
