@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self'; base-uri 'none'">
+<title>攻城战战果</title>
+<link rel="stylesheet" href="../raid/raid.css">
+</head>
+<body><main class="window">
+<div class="heading"><button id="close" class="close">返回游戏</button><h1>攻城战战果</h1><p id="schedule"></p></div>
+<p id="status" class="status" role="status">正在读取战果…</p>
+<div class="scroll"><table><tbody>
+<tr><th>攻方</th><td id="attacker"></td></tr><tr><th>守方</th><td id="defender"></td></tr>
+<tr><th>胜方</th><td id="winner"></td></tr><tr><th>积分</th><td id="score"></td></tr><tr><th>个人名次</th><td id="rank"></td></tr>
+</tbody></table></div>
+</main>
+<script>
+(function () {
+    "use strict";
+    var proxy = window.parent !== window && window.parent.unityProxy;
+    var status = document.getElementById("status");
+    var timer = setTimeout(function () { status.textContent = "战果读取超时，请返回后重试。"; }, 12000);
+    function show(id, value) {
+        document.getElementById(id).textContent = value == null || value === "" ? "—" : String(value);
+    }
+    document.getElementById("close").onclick = function () { if (proxy) { proxy.close(); } };
+    if (!proxy) { status.textContent = "请从游戏内打开。"; return; }
+    proxy.send("load", {}, function (data) {
+        clearTimeout(timer);
+        if (!data || !data.record) { status.textContent = "暂无战果记录。"; return; }
+        var winner = (data.winner || [])[0];
+        show("schedule", data.schedule);
+        show("attacker", data.attacker);
+        show("defender", data.defender);
+        show("winner", winner === "attacker" ? "攻方" : winner === "defender" ? "守方" : "无");
+        show("rank", String(data.record.rank || "").replace(/<[^>]*>/g, ""));
+        show("score", data.record.globalTotalScore);
+        status.textContent = "个人战果";
+    });
+}());
+</script>
+</body></html>

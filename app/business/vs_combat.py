@@ -152,16 +152,17 @@ class VsFormation(QuestBattleFormation):
             raise ValueError("VS equipment requires a character in the same slot")
         return fighters, cards
 
-
     def resolve_duel(self, player: dict, other: dict, index: int, rng: Random, now: float,
                      kokugi: dict[str, dict[str, int]] | None = None,
-                     reward_ratios: dict[str, int] | None = None) -> dict:
-        attackers, acards = self.formation(player, "attack", index)
-        defenders, dcards = self.formation(other, "defense", 0, "defender")
+                     reward_ratios: dict[str, int] | None = None, *,
+                     attack_kind: str = "attack", defense_kind: str = "defense",
+                     mode: SkillBattleMode = SkillBattleMode.VS) -> dict:
+        attackers, acards = self.formation(player, attack_kind, index)
+        defenders, dcards = self.formation(other, defense_kind, 0, "defender")
         attributes = {side: self.definition("country_setting", owner["entity"]["country"])["attribute"]
                       for side, owner in (("attacker", player), ("defender", other))}
         combat = VsCombat(attackers, defenders, rng, self.table("defines"), attributes,
-                          kokugi=kokugi, reward_ratios=reward_ratios)
+                          mode=mode, kokugi=kokugi, reward_ratios=reward_ratios)
         initial = {side: combat.total(side) for side in combat.teams}
         combat.add("beginBattle")
         effects = self.table("commonEffect")

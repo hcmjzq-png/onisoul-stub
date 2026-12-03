@@ -722,3 +722,10 @@ v2或已识别legacy教学存档分流，token型progress/encount/auto查询允�
 | `debug/localPlayerTools` 的 `succeeded`、`now`、`message` | 待验证，本地工具自定义接口 | 在 `local-test` 注册。按当前真实会话执行；中文 `message` 说明结果和刷新步骤。重开或清除要求 `confirmed=true` |
 | `requestId` | 待验证，本地工具自定义字段 | 原样回传合规的请求编号，用来辨认 F8 当前操作的回复 |
 | `packName`、`price` | 待验证，本地工具自定义字段 | F9 显示已开启的奖池名和当前单抽价；价格取既有卡包表和角色购买档位 |
+
+## 攻城战 S10（本地测试）
+
+- **bundle**，`common/getEventStatuses.siege` 的 `status/isEntry/advantage/closeTime/endTime/resultCloseTime` 来自 `SiegeBriefDataCache.setup/getTime`。 `deck/getDecks.isEntrySiege` 来自 `DeckMake.setDeckCard`。第一处枚举见 `siegeBriefMenuDesc.setup`，`siege/getBrief` 的 `day/stage/isEntry/role/winner.day0..2/attacker/defender`，国家容器是数字键。 `siege/enter` 只依赖成功回调。
+- **bundle**，`siege/getPairings.pairings.<n>.attacker/defender` 来自 `HTMLSiegeMediator.request`。 `siege/getSiegeStatus` 的 `selfDeck/costs/rival/situation/charge/record/dischargeLogs/siegeBattlePoint` 和 `siege/discharge.gainBlackSoul` 来自 `vsSetting_Siege`，`siege/openingBet` 也读 `charge`。场景读 `selfDeck` 数字槽及 `equip/tactics`、`costs.0`、`rival.playerId/username/baseId/grade/level/rank/atk/def/int`。 `situation` 读 `day/stage/now/todayEndTime/lastDayEndTime/spots`，每城包含 `attackerScore/defenderScore/attacker/defender/advantage`。 `charge` 读 `spot/power/nextPower/level/consecutiveWinCount`；`record` 读 `won/lost/dailyScores/globalTotalScore`。放出日志读取 `role/stage/spot/score/username`。
+- **bundle**，`battle/executeBattle` 的 `battleInformation.battleType=SIEGE_BATTLE` 和 `rivalId` 来自 `WebApiClient.executeBattleSiege`。普通战报结构复用共享客户端解析，`result.siege.consecutiveWin/prevPower/afterPower/bonus` 来自 `BattleLogManager.Result.Siege.setup`。 `getSiegeResultLog/lookSiegeResult` 复用 `SiegeResultRenderer` 的 `schedule.open/close/record.rank/globalTotalScore/role/winner/attacker/defender`。排行请求的 `term=current/last` 和 `role` 来自 `HTMLRankingMediator_Siege`，名次与成绩使用现有排行投影。
+- **bundle**，`trophy/getTrophyProgress` 和 `trophy/completeTrophy` 以 `access=siegeBattle` 路由，`category=siegeBattlePoint` 领取。原窗口读 `level/status/rewards/toInbox/progress.siegeBattlePoint`。 `siegeTicket` 和领取 `operationId` 为本地兼容字段，保存分组、次数、场次和重试规则见攻城接入记录。原版取值与规则无直接证据处标为**待验证**。

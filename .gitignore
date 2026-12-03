@@ -41,6 +41,14 @@ assets/pc/web/client/raid/*
 assets/pc/web/client/giganticRaidBossResult/*
 !assets/pc/web/client/giganticRaidBossResult/giganticRaidBossResult.html
 
+# Authored Siege mediator and result pages.
+!assets/pc/web/client/siege/
+assets/pc/web/client/siege/*
+!assets/pc/web/client/siege/siege.html
+!assets/pc/web/client/siegeResult/
+assets/pc/web/client/siegeResult/*
+!assets/pc/web/client/siegeResult/siegeResult.html
+
 # Python
 __pycache__/
 *.py[cod]
