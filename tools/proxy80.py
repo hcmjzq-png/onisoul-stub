@@ -85,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
         return
 
     def _forward(self) -> None:
+        started = time.monotonic()
         self.close_connection = True
         if self.headers.get("Transfer-Encoding"):
             self.send_error(501, "Transfer-Encoding is unsupported")
@@ -120,10 +121,13 @@ class Handler(BaseHTTPRequestHandler):
         headers = {k: v for k, v in self.headers.items() if k.lower() not in blocked | {"content-length"}}
         headers["Connection"] = "close"
         headers["Content-Length"] = str(length)
-        started = time.monotonic()
         conn = http.client.HTTPConnection(self.upstream_host, self.upstream_port, timeout=15)
-        status, size, captured, ctype = 502, 0, bytearray(), ""
-        sent_headers = False
+        status, captured, ctype = 502, bytearray(), ""
+        upstream_read_bytes = downstream_written_bytes = 0
+        declared_length = None
+        outcome = "ok"
+        failure_stage = failure_reason = None
+        stage = "upstream_request"
         binary = path.lower().endswith(BINARY_EXT)
         decoded_path = unquote(path)
         api = decoded_path[5:].strip("/") if decoded_path.startswith("/api/") else ""
@@ -132,9 +136,19 @@ class Handler(BaseHTTPRequestHandler):
             privacy = "<private reward code>"
         try:
             conn.request(self.command, upstream_path, body=body, headers=headers)
+            stage = "upstream_headers"
             resp = conn.getresponse()
             status = resp.status
             ctype = resp.getheader("Content-Type", "")
+            declared = resp.getheader("Content-Length", "")
+            if declared.isascii() and declared.isdecimal():
+                try:
+                    declared_length = int(declared)
+                except ValueError:
+                    pass
+            has_body = self.command != "HEAD" and not (100 <= status < 200 or status in (204, 205, 304))
+            expected_length = resp.length if has_body and not resp.chunked else None
+            stage = "downstream_headers"
             self.send_response_only(status, resp.reason)
             response_blocked = HOP_HEADERS | {v.strip().lower() for v in resp.getheader("Connection", "").split(",")}
             for k, v in resp.getheaders():
@@ -142,17 +156,46 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header(k, v)
             self.send_header("Connection", "close")
             self.end_headers()
-            sent_headers = True
-            if self.command != "HEAD" and status not in (204, 304):
-                while chunk := resp.read(64 * 1024):
-                    size += len(chunk)
+            if has_body:
+                while True:
+                    stage = "upstream_body"
+                    chunk = resp.read(64 * 1024)
+                    if not chunk:
+                        if expected_length is not None and upstream_read_bytes < expected_length:
+                            outcome, failure_stage, failure_reason = "failed", stage, "unexpected_eof"
+                        break
+                    upstream_read_bytes += len(chunk)
                     if not binary and not privacy and len(captured) <= MAX_BODY_LOG:
                         captured.extend(chunk)
-                    self.wfile.write(chunk)
-        except (OSError, http.client.HTTPException):
-            if not sent_headers:
-                self.send_error(502, "Upstream unavailable")
+                    stage = "downstream_body"
+                    written = self.wfile.write(chunk)
+                    downstream_written_bytes += written
+                    if written != len(chunk):
+                        outcome, failure_stage, failure_reason = "failed", stage, "short_write"
+                        break
+        except (OSError, http.client.HTTPException) as exc:
+            outcome, failure_stage = "failed", stage
+            if stage.startswith("downstream_") and isinstance(
+                exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+            ):
+                outcome, failure_reason = "client_cancelled", "client_disconnected"
+            elif isinstance(exc, TimeoutError):
+                failure_reason = "timeout"
+            elif isinstance(exc, http.client.IncompleteRead):
+                upstream_read_bytes += len(exc.partial)
+                failure_reason = "unexpected_eof"
+            elif isinstance(exc, http.client.RemoteDisconnected):
+                failure_reason = "upstream_disconnected"
+            else:
+                failure_reason = type(exc).__name__
+            if stage in ("upstream_request", "upstream_headers"):
+                status = 502
+                try:
+                    self.send_error(status, "Upstream unavailable")
+                except OSError:
+                    pass
         finally:
+            elapsed_ms = round((time.monotonic() - started) * 1000)
             conn.close()
             login = path.startswith("/index.php/gwz/client/login")
             if privacy:
@@ -162,15 +205,17 @@ class Handler(BaseHTTPRequestHandler):
                              else capture_body(target.query.encode(), "application/x-www-form-urlencoded", request=True))
                 request_log = ("<redacted login>" if login
                                else capture_body(body, self.headers.get("Content-Type", ""), request=True))
-                response_log = (f"<binary {size}B>" if binary else "<omitted response>"
+                response_log = (f"<binary {upstream_read_bytes}B>" if binary else "<omitted response>"
                                 if login or len(captured) > MAX_BODY_LOG else capture_body(bytes(captured), ctype))
             write_rec({
                 "ts": datetime.now().isoformat(timespec="seconds"),
                 "method": self.command, "path": path,
                 "api": path[5:].strip("/") if path.startswith("/api/") else "",
-                "status": status, "ms": round((time.monotonic() - started) * 1000),
+                "status": status, "ms": elapsed_ms,
                 "req_query": query_log, "req_body": request_log, "resp_body": response_log,
-                "resp_size": size,
+                "resp_size": upstream_read_bytes, "declared_length": declared_length,
+                "upstream_read_bytes": upstream_read_bytes, "downstream_written_bytes": downstream_written_bytes,
+                "outcome": outcome, "failure_stage": failure_stage, "failure_reason": failure_reason,
             })
 
     do_GET = _forward

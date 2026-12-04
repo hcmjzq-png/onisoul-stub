@@ -8,6 +8,11 @@
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
 
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
@@ -92,6 +97,36 @@ def build_registry(*, library_overlay: LibraryOverlay | None = None) -> Registry
     return registry
 
 
+def _startup_source_version(source: str, related_sources: tuple[str | None, ...]) -> tuple[str, str]:
+    """Describe the checkout containing the running modules, independent of the profile."""
+    try:
+        entry = Path(source).resolve(strict=True)
+        root = entry.parents[1]
+        if any(path is None for path in related_sources):
+            return "unknown", "source-unavailable"
+        files = [entry, *(Path(path).resolve(strict=True) for path in related_sources if path)]
+        if any(not path.is_relative_to(root) for path in files):
+            return "unknown", "mixed-source"
+        git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+        def git(*args: str) -> str:
+            return subprocess.run(
+                ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *args],
+                capture_output=True, text=True, check=True, timeout=2, env=git_env,
+            ).stdout.strip()
+
+        top, sha = git("rev-parse", "--show-toplevel", "HEAD").splitlines()
+        if Path(top).resolve() != root or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", sha):
+            return "unknown", "git-unavailable"
+        git("ls-files", "--error-unmatch", "--", *(path.relative_to(root).as_posix() for path in files))
+        dirty = bool(git("status", "--porcelain"))
+        if git("rev-parse", "HEAD") != sha:
+            return "unknown", "checkout-changed"
+        return sha, "dirty" if dirty else "clean"
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return "unknown", "git-unavailable"
+
+
 def main(argv: list[str] | None = None, *, library_overlay: LibraryOverlay | None = None,
          local_patrol_assets: bool = False) -> int:
     parser = argparse.ArgumentParser(description="OniSoul Stub server")
@@ -101,7 +136,7 @@ def main(argv: list[str] | None = None, *, library_overlay: LibraryOverlay | Non
     args = parser.parse_args(argv)
 
     cfg = config.load_config()
-    environment.identity()  # Refuse an incomplete/mislabelled operator profile.
+    identity = environment.identity()  # Refuse an incomplete/mislabelled operator profile.
     if library_overlay is not None or local_patrol_assets:
         from app.transport.local_library_assets import require_local
         require_local()
@@ -116,7 +151,17 @@ def main(argv: list[str] | None = None, *, library_overlay: LibraryOverlay | Non
         static_files = StaticFiles(library_overlay=library_overlay, local_patrol_assets=local_patrol_assets)
     registry = build_registry(library_overlay=library_overlay)
     httpd = http_server.serve(host, port, registry, static_files=static_files)
-    print(f"[stub] 监听 {host}:{port}")
+    source_files = [http_server.__file__]
+    if library_overlay is not None:
+        source_files.append(getattr(sys.modules.get(type(library_overlay).__module__), "__file__", None))
+    if library_overlay is not None or local_patrol_assets:
+        source_files.append(getattr(sys.modules.get("__main__"), "__file__", None))
+    source_sha, source_state = _startup_source_version(__file__, tuple(source_files))
+    print(
+        f"[stub] 监听 {host}:{port} source_git_sha={source_sha} source_git_state={source_state} "
+        f"profile_build_id={identity.get('build_id', 'unset')!r}",
+        flush=True,
+    )
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
