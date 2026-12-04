@@ -76,13 +76,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/install_cloud_client.p
 
 ## 本机开发
 
-从最新 main 创建独立工作树，保留其他聊天的未提交改动。在本机安装 requirements：
-
-```powershell
-python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-analysis.txt -r requirements-media.txt
-& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+从最新 main 创建独立工作树，保留其他聊天的未提交改动。按[依赖入口和全量回归](development.md#依赖与配置)安装本地测试服、分析或媒体所需依赖，使用同一页面的全量命令复现 CI。
 
 完整 SQL 回归使用本机 MySQL 可执行文件，不安装系统服务、不使用玩家库：
 

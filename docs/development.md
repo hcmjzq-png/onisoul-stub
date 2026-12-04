@@ -8,16 +8,23 @@
 
 ## 依赖与配置
 
-Python 3.12+；服务端外部依赖见 [requirements.txt](../requirements.txt)，当前为 PyMySQL。
-本机 MySQL 8 首次 RSA 认证使用 [requirements-local.txt](../requirements-local.txt)。
-逆向分析和媒体转换分别使用 [requirements-analysis.txt](../requirements-analysis.txt)、
-[requirements-media.txt](../requirements-media.txt)，按相应工具要求安装在独立环境中。
+使用 Python 3.12+。从仓库根目录用目标虚拟环境的 `python -m pip install -r <文件>` 安装。
+
+| 用途 | 安装入口 |
+| --- | --- |
+| 正式 Stub | [requirements.txt](../requirements.txt)，PyMySQL |
+| 本地测试服 | [requirements-local.txt](../requirements-local.txt)，继承基础及卡面依赖，包含本地 MySQL 首次 RSA 认证 |
+| 卡面共用依赖 | [requirements-character-assets.txt](../requirements-character-assets.txt)，由本地测试及离线媒体入口继承 |
+| 离线媒体 | [requirements-media.txt](../requirements-media.txt)，按工具说明另备 FFmpeg |
+| IL 逆向 | [requirements-analysis.txt](../requirements-analysis.txt) |
+| Portal 运行 | [requirements-portal.txt](../requirements-portal.txt)，继承基础依赖 |
+| Portal 测试 | [requirements-portal-test.txt](../requirements-portal-test.txt)，继承 Portal 运行依赖并加入 HTTP 测试客户端 |
 
 在仓库根目录建立虚拟环境，例如 Windows PowerShell：
 
 ```powershell
 python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
 ```
 
 服务端只读取进程环境变量。`.env.example` 是变量说明，复制成 `.env` 不会自动生效；
@@ -61,16 +68,15 @@ MySQL DDL 的提交边界与普通业务事务不同，已有数据库应使用�
 
 第二条只写本地输出文件，不连接数据库；核对后再更新 `docs/project-status` 的正式清单。
 
-自动回归：
+与 GitHub 全量回归使用同一套安装入口。在 Windows 使用本机 .NET C# 编译器，Linux CI 使用 `mono-mcs`。历史补丁用例需能读取固定 Git 基线提交。
 
 ```powershell
-& .\.venv\Scripts\python.exe -m unittest discover -s tests
+& .\.venv\Scripts\python.exe -m pip install -r requirements-analysis.txt -r requirements-media.txt -r requirements-portal-test.txt pytest
+& .\.venv\Scripts\python.exe -m pytest -q tests/ -ra
+node --test tests/mailbox_web.test.cjs
 ```
 
-部分测试需要显式开启的隔离 MySQL 或可选分析依赖。报告通过、跳过和失败数量；
-跳过不算通过。真实数据库测试使用独立测试库，不能把生产存档当普通测试样本。
-背景图集检查需要 Pillow；未安装时这组媒体检查会明确跳过。复现本次完整回归时，
-除本机/分析依赖外安装 `Pillow==13.0.0`；完整离线媒体工具另按 requirements-media 安装。
+原表、原客户端资产、字体和实库用例按各自前置条件启用，报告通过、跳过和失败数量。隔离 MySQL 仅在明确要求实库回归时启用，使用独立测试库。
 
 具备真实表目录时，可以运行内存玩法检查：
 

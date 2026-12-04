@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -64,12 +65,15 @@ def main() -> int:
     args = parser.parse_args()
     command = (["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]
                if args.staged else ["git", "ls-files", "-z"])
-    names = subprocess.check_output(command, cwd=ROOT).decode("utf-8").split("\0")
+    # Windows environment restoration can remove empty values from the
+    # native environment. Pass Python's complete environment to Git.
+    git_env = os.environ.copy()
+    names = subprocess.check_output(command, cwd=ROOT, env=git_env).decode("utf-8").split("\0")
     failures = 0
     checked = 0
     for name in filter(None, names):
         if args.staged:
-            raw = subprocess.check_output(["git", "show", ":" + name], cwd=ROOT)
+            raw = subprocess.check_output(["git", "show", ":" + name], cwd=ROOT, env=git_env)
         else:
             path = ROOT / name
             if not path.is_file():

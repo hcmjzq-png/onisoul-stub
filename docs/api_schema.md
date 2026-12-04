@@ -238,7 +238,7 @@ ILSpy 8.2.0.7535 的本次输出。指纹链见 `analysis/static-review-20261115
 
 | 接口 / 字段 | 来源 | 客户端证据与服务端行为 |
 | --- | --- | --- |
-| `common/getEventStatuses` 的四种活动根键 | bundle | `StatusView.cs:480,555` 通过键是否存在判断活动开放。当前没有活动排期，因此省略 `turfWar/strategy/siege/giganticRaidBoss`，只返回正常信封。没有实现这些活动玩法。 |
+| `common/getEventStatuses` 的四种活动根键 | bundle | `StatusView.cs:480,555` 通过键是否存在判断活动开放。各活动按启用环境和排期投影根键。攻城见[本地测试字段](#攻城战-s10本地测试)，接入和验收范围见[战争台账](project-status/README.md#s10-战争与领地)。 |
 | `common/getShopsale` 的 `openTime/storetable/endTime` | bundle | `PoliticShopSaleManager.onGetShopSaleData`：存在前两键才进入特卖分支。当前无特卖，省略全部特卖字段，使用普通商店分支。 |
 | `common/getCharacters`、`common/getSelectCharacters` 的 `<instanceId> -> character` | bundle | `WebApiClient.cs:1098,1106`、`DeckConflateCards.createStatus`、`QuestDataCache.calcDeckParameter`；裸映射，仅返回当前玩家存档中的武将。选取接口参数是 `ids` 数组。沿用已有武将记录字段，没有发明新武将属性。 |
 | `deck/getDecks` 的 `avatar.id/grade` | bundle | `DeckScene.cs:309` 读取 avatar.id；`WebApiClient.cs:1131` 写入 id/grade；`DeckMake.cs:896` 明确发送显示 grade=1。只允许选择已拥有武将。 |

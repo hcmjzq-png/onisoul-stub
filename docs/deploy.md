@@ -28,7 +28,7 @@
 这部分只适用于空环境；**已有正式库不要重新初始化、清空或导入演示存档**。
 
 1. 创建普通运行账号及上述目录，在 server 目录放已审核的服务代码。
-2. 安装 Python venv 和 MySQL，创建虚拟环境，安装 requirements.txt。云端不需要运行完整逆向/媒体工具。
+2. 安装 Python venv 和 MySQL，创建虚拟环境。在仓库根目录用服务虚拟环境的 Python 执行 `-m pip install -r requirements.txt`。各入口见[依赖与配置](development.md#依赖与配置)。
 3. 创建独立正式数据库与专用账号，权限限于本库；密码在主机本地随机生成，不放命令行或 Git。
 4. 从 `.env.example` 的变量清单准备 root 私有 server.env，填入正式库、资源和日志路径。
 5. 空库使用 db/schema.sql 并核对登录 users 表；已有库必须按实际版本执行 db/migrations，不靠初始化自动升级。

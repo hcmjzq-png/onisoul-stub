@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt -r requirements-portal-test.txt pytest
+      - run: python -m pip install -r requirements-portal-test.txt pytest
       - run: >-
           python -m pytest -q tests/test_gigantic_raids.py tests/test_gigantic_schedule.py
           tests/test_local_gigantic_schedule.py tests/test_gigantic_settlement.py
