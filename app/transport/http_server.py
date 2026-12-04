@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import json
 import hashlib
+import logging
 import os
 import sys
+from time import monotonic
 from datetime import timezone
 from email.utils import formatdate, parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +28,8 @@ from app.protocol import envelope
 from app.protocol.legacy_msgpack import NativeMsgpackResponse, pack as pack_msgpack
 from app.transport.static import StaticFiles, StaticPathError, StaticResource
 from app.transport import login_page
+
+LOGGER = logging.getLogger(__name__)
 
 
 def _json_response(
@@ -122,30 +126,34 @@ def _static_response(
     *,
     head_only: bool = False,
 ) -> bool:
+    started = monotonic()
     source = None
     length = resource.length
     last_modified = resource.last_modified
     etag = None
-    if resource.path is not None:
-        try:
-            source = open(resource.path, "rb")
-            stat = os.fstat(source.fileno())
-        except OSError:
-            if source is not None:
-                source.close()
-            return False
-        length = stat.st_size
-        last_modified = stat.st_mtime
-        etag = '"' + hashlib.sha256(repr((resource.cache_key, stat.st_mtime_ns,
-            stat.st_ctime_ns, stat.st_ino, length)).encode()).hexdigest()[:32] + '"'
-
+    stage = "source_open"
+    response_length = None
+    written = 0
+    status = 500
     try:
+        if resource.path is not None:
+            try:
+                source = open(resource.path, "rb")
+            except (FileNotFoundError, NotADirectoryError):
+                return False
+            stat = os.fstat(source.fileno())
+            length = stat.st_size
+            last_modified = stat.st_mtime
+            etag = '"' + hashlib.sha256(repr((resource.cache_key, stat.st_mtime_ns,
+                stat.st_ctime_ns, stat.st_ino, length)).encode()).hexdigest()[:32] + '"'
+
         match = handler.headers.get("If-None-Match")
         unchanged = (etag is not None and any(tag.strip().removeprefix("W/") in (etag, "*")
                      for tag in match.split(","))) if match is not None else _not_modified(
                          handler.headers.get("If-Modified-Since", ""), last_modified)
         if unchanged:
-            handler.send_response(304)
+            stage, status = "downstream_headers", 304
+            handler.send_response(status)
             handler.send_header("Cache-Control", resource.cache_control)
             if etag is not None:
                 handler.send_header("ETag", etag)
@@ -160,7 +168,8 @@ def _static_response(
         try:
             requested = _byte_range(handler.headers.get("Range", ""), length)
         except ValueError:
-            handler.send_response(416)
+            stage, status = "downstream_headers", 416
+            handler.send_response(status)
             handler.send_header("Content-Range", f"bytes */{length}")
             handler.send_header("Connection", "close")
             handler.end_headers()
@@ -170,6 +179,10 @@ def _static_response(
             status = 206
 
         response_length = end - start + 1 if length else 0
+        if source is not None and not head_only and response_length:
+            stage = "source_seek"
+            source.seek(start)
+        stage = "downstream_headers"
         handler.send_response(status)
         handler.send_header("Content-Type", resource.content_type)
         handler.send_header("Content-Length", str(response_length))
@@ -188,19 +201,37 @@ def _static_response(
         if head_only or response_length == 0:
             return True
 
-        if source is not None:
-            source.seek(start)
-            remaining = response_length
-            while remaining:
-                chunk = source.read(min(64 * 1024, remaining))
-                if not chunk:
-                    break
-                handler.wfile.write(chunk)
-                remaining -= len(chunk)
-        else:
-            handler.wfile.write((resource.body or b"")[start : start + response_length])
-    except (BrokenPipeError, ConnectionResetError):
-        return True
+        while written < response_length:
+            stage = "source_body"
+            offset = start + written
+            chunk = (source.read(min(64 * 1024, response_length - written)) if source is not None
+                     else (resource.body or b"")[offset : start + response_length])
+            if not chunk:
+                raise EOFError
+            stage = "downstream_body"
+            count = handler.wfile.write(chunk)
+            written += count
+            if count != len(chunk):
+                raise OSError("short write")
+    except (EOFError, OSError) as exc:
+        handler.close_connection = True
+        if stage.startswith("downstream_") and isinstance(
+            exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+        ):
+            return True
+        if stage in ("source_open", "source_seek"):
+            status = 500
+            try:
+                handler.send_error(status, "Static asset unavailable")
+            except OSError:
+                pass
+        reason = ("unexpected_eof" if isinstance(exc, EOFError) else
+                  "timeout" if isinstance(exc, TimeoutError) else type(exc).__name__)
+        LOGGER.warning(
+            "static_response_failed stage=%s reason=%s status=%s declared_length=%s "
+            "downstream_written_bytes=%s ms=%s",
+            stage, reason, status, response_length, written, round((monotonic() - started) * 1000),
+        )
     finally:
         if source is not None:
             source.close()

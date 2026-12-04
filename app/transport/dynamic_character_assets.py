@@ -123,8 +123,13 @@ class DynamicCharacterAssets:
             if signature != self._table_stamp:
                 try:
                     self._index = _reverse_index(table)
-                except Exception:
-                    LOGGER.warning("Unable to index the active character table", exc_info=True)
+                except Exception as exc:
+                    stage = "read" if isinstance(exc, OSError) else "decode_or_parse"
+                    LOGGER.warning(
+                        "character_index_unavailable stage=%s reason=%s table=%s; "
+                        "character requests cannot be resolved until the table stamp changes",
+                        stage, type(exc).__name__, table.name,
+                    )
                     self._index = {}
                 self._table_stamp = signature
             return self._index.get((kind, filename))
