@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 def quest_panel(parent: tk.Widget, backend: RaidDebug, current_id: Callable) -> Callable:
-    from app.business.local_quest_debug import DEBUG_FRONT, FORCE_PROGRESS, PATROL_STATE, QUEST_FLAGS, QUEST_OPEN, revoke_front
+    from app.business.local_compat.local_quest_debug import DEBUG_FRONT, FORCE_PROGRESS, PATROL_STATE, QUEST_FLAGS, QUEST_OPEN, revoke_front
 
     panel = tk.Frame(parent, background="#111b28", padx=20, pady=14)
     panel.pack(fill="both", expand=True)

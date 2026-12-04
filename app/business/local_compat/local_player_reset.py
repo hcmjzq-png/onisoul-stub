@@ -126,7 +126,7 @@ class LocalPlayerReset:
         return new
 
     def request(self,params,session):
-        from app.business.local_state_debug import differences
+        from app.business.local_compat.local_state_debug import differences
         try:
             pid=(session or {}).get("playerId")
             if not enabled() or not pid:raise ValueError("authenticated local role required")
@@ -176,7 +176,7 @@ class LocalPlayerReset:
             return {"active":bool(receipt.get("active")),"players":len(receipt.get("players",{})),"shared":len(receipt.get("shared",[]))}
 
     def restore(self,pid):
-        from app.business.local_state_debug import apply_inverse
+        from app.business.local_compat.local_state_debug import apply_inverse
         if not enabled():raise ValueError("local-test required")
         with transaction() as unit:
             receipt=unit.records.get((NAMESPACE,pid))

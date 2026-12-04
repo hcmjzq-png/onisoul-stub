@@ -14,7 +14,7 @@ from app import state
 from app.business.adventure_events import AdventureEvents, StepIntent
 from app.business.adventure_battles import AdventureBattles
 from app.business.gameplay import GameplayService
-from app.business.local_player_reset import LocalPlayerReset
+from app.business.local_compat.local_player_reset import LocalPlayerReset
 from app.business.story_completion_facts import KEY as FACTS, episode_facts, record_tutorial
 from app.business.story_quest import KEY as ORDINARY, StoryQuest
 from app.business.story_rewards import LEDGER

@@ -11,7 +11,7 @@ else:
     from local_player_panel import choices_with_names, friendly_error
 
 if TYPE_CHECKING:
-    from app.business.local_card_debug import LocalCardDebug
+    from app.business.local_compat.local_card_debug import LocalCardDebug
     from tools.local_raid_debug import RaidDebug
 
 

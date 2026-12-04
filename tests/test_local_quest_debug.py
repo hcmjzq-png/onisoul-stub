@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import auth
-from app.business.local_quest_debug import (
+from app.business.local_compat.local_quest_debug import (
     DEBUG_FRONT, FORCE_PROGRESS, NORMAL_CHAPTER, NORMAL_FLAGS, NORMAL_OPEN,
     PATROL_STATE, QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP,
     advance_patrol_step, force_progress, project_front, register, revoke_front,
@@ -47,11 +47,11 @@ class LocalQuestDebugTest(unittest.TestCase):
         registry = Registry()
         registry.register(SET_QUEST_STEP, lambda params, session: advance_patrol_step(self.player, params))
         for enabled, session in ((False, {"playerId": "test"}), (True, None), (True, {})):
-            with patch("app.business.local_quest_debug.enabled", return_value=enabled):
+            with patch("app.business.local_compat.local_quest_debug.enabled", return_value=enabled):
                 self.assertFalse(auth.check(SET_QUEST_STEP, session)["succeeded"])
                 self.assertFalse(registry.dispatch(SET_QUEST_STEP, self.params, session)[1]["succeeded"])
         self.assertEqual(self.area["step"], 0)
-        with patch("app.business.local_quest_debug.enabled", return_value=True):
+        with patch("app.business.local_compat.local_quest_debug.enabled", return_value=True):
             session = {"playerId": "test"}
             self.assertIsNone(auth.check(SET_QUEST_STEP, session))
             self.assertFalse(auth.check("debug/resetQuest", session)["succeeded"])
@@ -64,8 +64,8 @@ class LocalQuestDebugTest(unittest.TestCase):
         flags = {"quest_1_0001": {"chapter1": 0.0, "chapter2": 0.0}}
         self.player[DEBUG_FRONT] = {"chapter": 2, "area": 3}
         registry.register(NORMAL_FLAGS, lambda forwarded, owner: flags if (forwarded, owner) == (params, session) else {})
-        with patch("app.business.local_quest_debug.enabled", return_value=True), patch(
-                "app.business.local_quest_debug.state.load", return_value=self.player), patch.object(
+        with patch("app.business.local_compat.local_quest_debug.enabled", return_value=True), patch(
+                "app.business.local_compat.local_quest_debug.state.load", return_value=self.player), patch.object(
                 self, "_guard", create=True, side_effect=lambda api, handler: handler):
             register(registry, self)
             self.assertEqual(registry.dispatch(NORMAL_FLAGS, params, session), (200, flags))
@@ -85,7 +85,7 @@ class LocalQuestDebugTest(unittest.TestCase):
             return response
 
         registry.register(NORMAL_OPEN, open_quest)
-        with patch("app.business.local_quest_debug.enabled", return_value=True), patch.object(
+        with patch("app.business.local_compat.local_quest_debug.enabled", return_value=True), patch.object(
                 self, "_guard", create=True, side_effect=lambda api, handler: handler):
             register(registry, self)
             self.assertIsNone(auth.check(QUEST_OPEN, session))
@@ -106,8 +106,8 @@ class LocalQuestDebugTest(unittest.TestCase):
 
         valid = {"questType": "story", "questId": 1, "chapter": 2, "area": 3}
         session = {"playerId": "test"}
-        with patch("app.business.local_quest_debug.enabled", return_value=True), patch(
-                "app.business.local_quest_debug.state.atomic", atomic):
+        with patch("app.business.local_compat.local_quest_debug.enabled", return_value=True), patch(
+                "app.business.local_compat.local_quest_debug.state.atomic", atomic):
             self.assertIsNone(auth.check(FORCE_PROGRESS, session))
             self.assertFalse(auth.check(FORCE_PROGRESS, None)["succeeded"])
             for bad in ({"questType": "event"}, {"questId": True}, {"chapter": 3}, {"area": 11}):

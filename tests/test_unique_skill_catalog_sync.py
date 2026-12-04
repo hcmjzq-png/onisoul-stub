@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.business import local_paid_booster as paid
+from app.business.local_compat import local_paid_booster as paid
 from app.business.card_issuance import CARD_ISSUANCE, CardChannel, CardIssuance
 from app.business.character_inheritance import CharacterInheritance
 from app.business.character_skill_policy import CharacterSkillPolicy

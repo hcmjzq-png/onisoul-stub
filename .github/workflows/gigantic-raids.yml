@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'app/business/gigantic_*.py'
-      - 'app/business/local_gigantic_schedule.py'
+      - 'app/business/local_compat/local_gigantic_schedule.py'
       - 'tests/test_gigantic*.py'
       - 'tests/test_local_gigantic_schedule.py'
       - 'tests/test_audit_batch3_gigantic.py'

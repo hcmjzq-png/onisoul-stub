@@ -35,18 +35,18 @@ def denial(api: str, session: dict[str, Any] | None = None) -> dict[str, Any] | 
     """Allow each implemented local tool only under its own gate and a resolved session."""
     if api not in DISABLED_ENDPOINTS:
         return None
-    from app.business.local_quest_debug import FORCE_PROGRESS, QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP, enabled
-    from app.business.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
-    from app.business.local_equip_debug import API as CREATE_EQUIP, enabled as equip_enabled
-    from app.business.local_character_debug import API as CREATE_CHARACTER, enabled as character_enabled
-    from app.business.local_production_debug import API as ACCELERATE_PRODUCTION, enabled as production_enabled
-    from app.business.local_raid_debug import API as CREATE_RAID, enabled as raid_enabled
-    from app.business.local_state_debug import enabled as state_debug_enabled
-    from app.business.local_turf_campaign import WITHDRAW, enabled as turf_enabled
-    from app.business.local_national_power import DEBUG_APIS as NATIONAL_DEBUG, enabled as national_enabled
-    from app.business.local_gigantic import DEBUG_APIS as GIANT_DEBUG, enabled as giant_enabled
-    from app.business.local_cog_login import API as COG_LOGIN, enabled as cog_enabled
-    from app.business.local_player_reset import API as PLAYER_RESET, enabled as reset_enabled
+    from app.business.local_compat.local_quest_debug import FORCE_PROGRESS, QUEST_FLAGS, QUEST_OPEN, SET_QUEST_STEP, enabled
+    from app.business.local_compat.local_inventory_debug import API as ADD_ITEMS, enabled as inventory_enabled
+    from app.business.local_compat.local_equip_debug import API as CREATE_EQUIP, enabled as equip_enabled
+    from app.business.local_compat.local_character_debug import API as CREATE_CHARACTER, enabled as character_enabled
+    from app.business.local_compat.local_production_debug import API as ACCELERATE_PRODUCTION, enabled as production_enabled
+    from app.business.local_compat.local_raid_debug import API as CREATE_RAID, enabled as raid_enabled
+    from app.business.local_compat.local_state_debug import enabled as state_debug_enabled
+    from app.business.local_compat.local_turf_campaign import WITHDRAW, enabled as turf_enabled
+    from app.business.local_compat.local_national_power import DEBUG_APIS as NATIONAL_DEBUG, enabled as national_enabled
+    from app.business.local_compat.local_gigantic import DEBUG_APIS as GIANT_DEBUG, enabled as giant_enabled
+    from app.business.local_compat.local_cog_login import API as COG_LOGIN, enabled as cog_enabled
+    from app.business.local_compat.local_player_reset import API as PLAYER_RESET, enabled as reset_enabled
 
     if api in {SET_QUEST_STEP, QUEST_FLAGS, QUEST_OPEN, FORCE_PROGRESS} and session and session.get("playerId") and enabled():
         return None

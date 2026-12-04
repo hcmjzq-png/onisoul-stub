@@ -7,7 +7,7 @@ def restore(checkpoint: dict, *, atomic: Callable[..., Any] | None=None) -> dict
     from app import state, environment
     from app.business.gigantic_raids import KEY, LEDGER
     from app.business.item_delivery import RETIRED_PATHS
-    from app.business.local_state_debug import differences, apply_inverse
+    from app.business.local_compat.local_state_debug import differences, apply_inverse
 
     if atomic is None and environment.identity().get("environment")!="local-test":
         raise ValueError("gigantic rollback requires local-test")

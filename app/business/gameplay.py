@@ -52,7 +52,7 @@ from app.business.ordinary_lottery import OrdinaryLottery
 from app.business.travel_trade import TravelTrade, TradeLockError, validate_travel_locks
 from app.business.daily_missions import DailyMissions
 from app.business.account_daily_policy import login_stamps
-from app.business.local_card_skills import ENABLE_FILE, LocalCardSkills
+from app.business.local_compat.local_card_skills import ENABLE_FILE, LocalCardSkills
 from app.business.account_progress_services import AccountProgressServices
 from app.tables import TableCatalog, TableError, default_catalog
 

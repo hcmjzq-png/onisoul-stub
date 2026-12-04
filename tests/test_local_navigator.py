@@ -5,9 +5,9 @@ import unittest
 from unittest.mock import patch
 
 from app import state
-from app.business import local_navigator as nav
+from app.business.local_compat import local_navigator as nav
 from app.business.gameplay import GameplayService
-from app.business.local_state_debug import LocalStateDebug, NAMESPACE as DEBUG_NAMESPACE
+from app.business.local_compat.local_state_debug import LocalStateDebug, NAMESPACE as DEBUG_NAMESPACE
 from app.business.registry import Registry
 
 

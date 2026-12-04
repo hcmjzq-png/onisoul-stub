@@ -224,6 +224,6 @@ class PatrolStory(PlayerServices):
 
 def register(registry, gameplay) -> None:
     # The existing local PC patrol adapter is deliberately not a cloud story implementation.
-    from app.business.local_quest_debug import enabled
+    from app.business.local_compat.local_quest_debug import enabled
     if enabled():
         PatrolStory(gameplay).register(registry)

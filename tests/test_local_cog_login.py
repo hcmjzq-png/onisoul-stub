@@ -3,7 +3,7 @@ from copy import deepcopy
 import unittest
 from unittest.mock import patch
 from app import auth
-from app.business import local_cog_login as cog
+from app.business.local_compat import local_cog_login as cog
 
 
 class CogLoginTest(unittest.TestCase):

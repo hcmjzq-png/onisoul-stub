@@ -8,7 +8,7 @@ from unittest.mock import patch
 from app import state
 from app.auth import check
 from app.business.gameplay import GameplayService
-from app.business.local_production_debug import API, LocalProductionDebug, NAMESPACE, register
+from app.business.local_compat.local_production_debug import API, LocalProductionDebug, NAMESPACE, register
 from app.business.registry import Registry
 
 
@@ -36,7 +36,7 @@ class LocalProductionDebugTest(unittest.TestCase):
         self.game = SimpleNamespace(_production_for=lambda player, key: self.engine,
                                     catalog=SimpleNamespace(load=lambda _: {}))
         self.production = LocalProductionDebug(self.game)
-        tx = patch("app.business.local_production_debug.state.atomic", self.atomic)
+        tx = patch("app.business.local_compat.local_production_debug.state.atomic", self.atomic)
         tx.start()
         self.addCleanup(tx.stop)
 
@@ -57,7 +57,7 @@ class LocalProductionDebugTest(unittest.TestCase):
             self.assertEqual(player_id, "local")
             return deepcopy(self.player), False
 
-        with (patch("app.business.local_production_debug.environment.identity", return_value={"environment": "local-test"}),
+        with (patch("app.business.local_compat.local_production_debug.environment.identity", return_value={"environment": "local-test"}),
               patch.object(game, "_load", side_effect=load),
               patch.object(game, "_save", side_effect=AssertionError("map read must not write")),
               patch.object(game, "_production_for", side_effect=self.game._production_for),
@@ -103,7 +103,7 @@ class LocalProductionDebugTest(unittest.TestCase):
         with self.routes() as registry:
             _, denied = registry.dispatch(API, {}, None)
             self.assertIs(denied["succeeded"], False)
-            with patch("app.business.local_production_debug.environment.identity", return_value={"environment": "cloud"}):
+            with patch("app.business.local_compat.local_production_debug.environment.identity", return_value={"environment": "cloud"}):
                 _, denied = registry.dispatch(API, {}, {"playerId": "local"})
                 self.assertIs(denied["succeeded"], False)
         self.assertEqual(self.player, original)
@@ -118,7 +118,7 @@ class LocalProductionDebugTest(unittest.TestCase):
                 yield unit
                 raise state.StateConflictError("concurrent save")
 
-        with self.routes() as registry, patch("app.business.local_production_debug.state.atomic", conflict):
+        with self.routes() as registry, patch("app.business.local_compat.local_production_debug.state.atomic", conflict):
             status, body = registry.dispatch(API, {}, {"playerId": "local"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
@@ -199,8 +199,8 @@ class LocalProductionDebugTest(unittest.TestCase):
         self.assertFalse(self.record["active"])
 
     def test_authentication_and_local_environment_are_required(self):
-        with patch("app.business.local_production_debug.enabled", return_value=True):
+        with patch("app.business.local_compat.local_production_debug.enabled", return_value=True):
             self.assertIsNone(check(API, {"playerId": "local"}))
             self.assertFalse(check(API, None)["succeeded"])
-        with patch("app.business.local_production_debug.enabled", return_value=False):
+        with patch("app.business.local_compat.local_production_debug.enabled", return_value=False):
             self.assertFalse(check(API, {"playerId": "local"})["succeeded"])

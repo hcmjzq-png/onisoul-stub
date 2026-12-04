@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
-from app.business.local_quest_menu import LocalQuestMenu, register_closed_mode_open_quest
+from app.business.local_compat.local_quest_menu import LocalQuestMenu, register_closed_mode_open_quest
 from app.business.registry import Registry
 from app.main import build_registry
 from tests import test_research331_b_story as story_fixture
@@ -127,7 +127,7 @@ class ClosedModeMenuRegistryTest(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, dict(ONI_ENVIRONMENT=role, ONI_INSTANCE_ID="menu-fixture",
                                                       ONI_BUILD_ID="test")))
         with patch("app.main.GameplayService", return_value=self.service), patch(
-                "app.business.local_quest_debug.enabled", return_value=False):
+                "app.business.local_compat.local_quest_debug.enabled", return_value=False):
             return build_registry()
 
     def snapshot(self):

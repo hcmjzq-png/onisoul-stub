@@ -9,7 +9,7 @@ from app import state
 from app.auth import check
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_wire
 from app.business.gameplay import GameplayService
-from app.business.local_character_debug import API, NAMESPACE, LocalCharacterDebug, register
+from app.business.local_compat.local_character_debug import API, NAMESPACE, LocalCharacterDebug, register
 from app.business.registry import Registry
 
 
@@ -34,7 +34,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
         self.params = {"baseId": self.base, "status": {"grade": "4", "level": "2", "atk": "888", "atkAdd": "40"},
                        "skills": {str(slot): {"id": code, "learning": str(slot * 2)}
                                   for slot, code in enumerate(catalogue["skill"], 1)}}
-        transaction = patch("app.business.local_card_debug.state.atomic", self.atomic)
+        transaction = patch("app.business.local_compat.local_card_debug.state.atomic", self.atomic)
         transaction.start()
         self.addCleanup(transaction.stop)
 
@@ -67,7 +67,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
             self.assertEqual(player_id, "test")
             return deepcopy(self.player), False
 
-        with (patch("app.business.local_card_debug.environment.identity", return_value={"environment": "local-test"}),
+        with (patch("app.business.local_compat.local_card_debug.environment.identity", return_value={"environment": "local-test"}),
               patch.object(game, "_load", side_effect=load),
               patch.object(game, "_save", side_effect=AssertionError("inventory read must not write")),
               patch.object(game, "_possession_limits", side_effect=self.game._possession_limits)):
@@ -109,7 +109,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
         with self.routes() as registry:
             _, denied = registry.dispatch(API, self.params, None)
             self.assertIs(denied["succeeded"], False)
-            with patch("app.business.local_card_debug.environment.identity", return_value={"environment": "cloud"}):
+            with patch("app.business.local_compat.local_card_debug.environment.identity", return_value={"environment": "cloud"}):
                 _, denied = registry.dispatch(API, self.params, {"playerId": "test"})
                 self.assertIs(denied["succeeded"], False)
         self.assertEqual(self.player, original)
@@ -124,7 +124,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
                 yield unit
                 raise state.StateConflictError("concurrent save")
 
-        with self.routes() as registry, patch("app.business.local_card_debug.state.atomic", conflict):
+        with self.routes() as registry, patch("app.business.local_compat.local_card_debug.state.atomic", conflict):
             status, body = registry.dispatch(API, self.params, {"playerId": "test"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
@@ -185,7 +185,7 @@ class LocalCharacterDebugTest(unittest.TestCase):
         self.player["_revision"] = 10
         self.receipt = {"_revision": 5, "active": False, "lastId": 10}
         original = deepcopy((self.player, self.receipt))
-        with self.routes() as registry, patch("app.business.local_character_debug.state.snapshot", self.snapshot):
+        with self.routes() as registry, patch("app.business.local_compat.local_character_debug.state.snapshot", self.snapshot):
             request = {**self.params, "preview": True}
             self.assertFalse(registry.dispatch(API, request, None)[1]["succeeded"])
             preview = registry.dispatch(API, request, session)[1]["preview"]
@@ -245,8 +245,8 @@ class LocalCharacterDebugTest(unittest.TestCase):
         self.assertEqual(self.receipt["lastId"], 13)
 
     def test_requires_local_environment_and_resolved_session(self):
-        with patch("app.business.local_character_debug.enabled", return_value=True):
+        with patch("app.business.local_compat.local_character_debug.enabled", return_value=True):
             self.assertIsNone(check(API, {"playerId": "test"}))
             self.assertFalse(check(API, None)["succeeded"])
-        with patch("app.business.local_character_debug.enabled", return_value=False):
+        with patch("app.business.local_compat.local_character_debug.enabled", return_value=False):
             self.assertFalse(check(API, {"playerId": "test"})["succeeded"])

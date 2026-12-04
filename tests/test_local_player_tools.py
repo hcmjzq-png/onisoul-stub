@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 
 from app import environment, state
-from app.business import local_gigantic as giant, local_paid_booster as paid, local_quest_debug as quest
+from app.business.local_compat import local_gigantic as giant, local_paid_booster as paid, local_quest_debug as quest
 from app.business.action_points import ACTION_POINT_KEYS
 from app.business.gameplay import GameplayService
-from app.business.local_player_tools import API, TEST_CREDIT_TARGET, register
+from app.business.local_compat.local_player_tools import API, TEST_CREDIT_TARGET, register
 from app.business.production_inventory import RESOURCES, SOULS
 from app.business.registry import Registry
 from tools.local_player_panel import card_choice, named_results, skill_cards, skill_targets

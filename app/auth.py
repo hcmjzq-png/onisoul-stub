@@ -61,7 +61,7 @@ def mode() -> str:
 
 def is_pre_auth(api: str) -> bool:
     if api == "debug/debugLoginCog":
-        from app.business.local_cog_login import enabled
+        from app.business.local_compat.local_cog_login import enabled
 
         return enabled()
     return api in PRE_AUTH_APIS

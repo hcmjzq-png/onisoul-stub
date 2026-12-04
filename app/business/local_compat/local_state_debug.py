@@ -6,15 +6,17 @@ from functools import partial
 import re
 
 from app import environment, state
-from app.business import decks, local_quest_debug, response_shapes
+from app.business import decks
+from app.business.local_compat import local_quest_debug
+from app.business import response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.city_services import CityServices
 from app.business.player_services import integer
 from app.business.progression import ProgressionServices
 from app.business.shop_availability import remember_shop_unlocks
-from app.business.local_migration import CLEAR as CLEAR_MIGRATION, LocalMigration
-from app.business.local_navigator import NEAR as NAVIGATOR_NEAR, LocalNavigator
-from app.business.local_paid_booster import RESET as RESET_CREDIT_STEP, LocalPaidBooster
+from app.business.local_compat.local_migration import CLEAR as CLEAR_MIGRATION, LocalMigration
+from app.business.local_compat.local_navigator import NEAR as NAVIGATOR_NEAR, LocalNavigator
+from app.business.local_compat.local_paid_booster import RESET as RESET_CREDIT_STEP, LocalPaidBooster
 
 NAMESPACE = "local_state_debug_v1"
 ADD_EXP = "debug/debugAddBuildingExp"
@@ -385,15 +387,15 @@ def register(registry, gameplay, social) -> None:
         LocalNavigator(gameplay).register(registry)
     if enabled(RESET_CREDIT_STEP):
         LocalPaidBooster(gameplay).register(registry)
-    from app.business.local_national_power import LocalNationalPower
+    from app.business.local_compat.local_national_power import LocalNationalPower
 
     LocalNationalPower(gameplay).register(registry)
-    from app.business.local_gigantic import LocalGigantic
+    from app.business.local_compat.local_gigantic import LocalGigantic
 
     LocalGigantic(gameplay).register(registry)
-    from app.business.local_cog_login import LocalCogLogin
+    from app.business.local_compat.local_cog_login import LocalCogLogin
 
     LocalCogLogin().register(registry)
-    from app.business.local_player_reset import LocalPlayerReset
+    from app.business.local_compat.local_player_reset import LocalPlayerReset
 
     LocalPlayerReset(gameplay).register(registry)

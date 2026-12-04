@@ -5,7 +5,7 @@ from app import state
 from app.business import response_shapes
 from app.business.card_growth_services import CardGrowthServices
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, character_wire
-from app.business.local_card_debug import ATTRIBUTES, LocalCardDebug, enabled, value
+from app.business.local_compat.local_card_debug import ATTRIBUTES, LocalCardDebug, enabled, value
 from app.state.player import revision
 
 

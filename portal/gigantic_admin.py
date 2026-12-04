@@ -12,7 +12,7 @@ class LocalGiganticAdmin:
         validate_local_target(manager)
         from app.business.gameplay import GameplayService
         from app.business.gigantic_raids import GiganticRaids
-        from app.business.local_gigantic_schedule import LocalGiganticSchedule
+        from app.business.local_compat.local_gigantic_schedule import LocalGiganticSchedule
 
         admin = cls(manager, LocalGiganticSchedule(GiganticRaids(GameplayService()),
                                                  instance=manager.settings["local_instance"]))

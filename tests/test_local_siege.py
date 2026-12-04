@@ -7,7 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app.business.gameplay import GameplayService
-from app.business.local_siege import BLACK_SOUL, CATEGORY, EXECUTE, GET_STATUS, LocalSiege, UNLOCK
+from app.business.local_compat.local_siege import BLACK_SOUL, CATEGORY, EXECUTE, GET_STATUS, LocalSiege, UNLOCK
 from app.business.registry import Registry
 from app.protocol import envelope
 
@@ -153,7 +153,7 @@ class SiegeTests(TestCase):
         self.assertEqual(self.players["a"]["resources"]["gold"]["amount"], 1900)
         saved = self.request(GET_STATUS)
         self.players["a"]["souls"]["black"] = 60000
-        with patch("app.business.local_siege.grant_or_parcel", side_effect=ValueError("forced failure")):
+        with patch("app.business.local_compat.local_siege.grant_or_parcel", side_effect=ValueError("forced failure")):
             self.request("siege/discharge", {"siegeTicket": saved["siegeTicket"]}, succeeds=False)
         self.assertEqual(self.request(GET_STATUS)["charge"], saved["charge"])
         body = self.request("siege/discharge", {"siegeTicket": saved["siegeTicket"]})

@@ -16,7 +16,7 @@ from unittest.mock import patch
 from app import state
 from app.business.combat_rules import SkillBattleMode
 from app.business.gameplay import GameplayService
-from app.business.local_raid_debug import NAMESPACE, RaidScenario
+from app.business.local_compat.local_raid_debug import NAMESPACE, RaidScenario
 from app.business.patrol_story import PatrolStory
 from app.business.raid_battles import EXECUTE, LOG_LIMIT, RANK_KEY, STARTER
 from app.business.raid_encounters import RaidEncounters

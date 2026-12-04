@@ -187,7 +187,7 @@ class LocalNationalPower(PlayerServices):
                             "dedication": {"point": view["dedication"], "limit": float(ledger["kokudaka"] * 10),
                                            "rank": view["myRank"]["rank"]},
                             "nationalPower": view["nationalPower"], "myRank": view["myRank"]})
-                    from app.business.local_state_debug import differences
+                    from app.business.local_compat.local_state_debug import differences
 
                     receipt["batches"].append({"player": list(differences(before_player, player)),
                         "before": before_ledger, "after": deepcopy(ledger), "operation": operation})
@@ -198,7 +198,7 @@ class LocalNationalPower(PlayerServices):
         return response_shapes.success(api, result)
 
     def undo(self, pid):
-        from app.business.local_state_debug import apply_inverse
+        from app.business.local_compat.local_state_debug import apply_inverse
 
         key = (NAMESPACE, pid)
         with state.atomic(player_ids=(pid,), shared_keys=(GLOBAL, key)) as unit:

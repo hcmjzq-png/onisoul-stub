@@ -184,7 +184,7 @@
 | S10.3 胜负、奖励与跨期 | 天下割据战可领原表进攻阶段目标奖励，#224 已合入最近闭场红魂结算、总榜／战场／阵营加成、幂等领取、满魂转投和历史结果。本地攻城 #213 接入目标奖、黑魂与期末战果。大合战既有击破／目标／幸运／参与奖，第二步-B接本国贡献11档、最大伤害5档期末奖、未领九档与历史pending收口、关／切场幂等结算及原表离线接入 | 天下割据战原结果页缺资源，原服排行加成数值待验证。reward15_01仅原A组黑魂安全接入，随机引用和独立概率槽保留pending。其他战争期末奖励仍缺 | [本期红魂结算](../analysis/turf-war-end-rewards-20261202.md#验收)服务端定向单测通过，待部署，原 PC 待批次回归。[阶段奖回放](../analysis/turf-war-batch-20261130.md)首档一次到账。[大合战第二步-B](../analysis/gigantic-step2b-settlement-20261127.md)满仓／并列／跨国／重试／并发／只读定向验证，客户端待批次回归 |
 | S10.4 国战、攻城与公会战范围 | 普通大合战接入幸运／阶段参与额外奖。恶鬼／大合战保持击破即停，无物语过量追击。#213 已合入本地攻城训练场的模式 3 战报、主将费用、战场计分、排行、黑魂结算及原表目标领奖 | 大炮、独立排行／期末奖、国战权威结算仍缺。攻城原服同国真人协作、缴交才计分、三日胜负、国力与历史排位奖未恢复。公会战独立模式待证 | 攻城服务端定向回归通过，待部署。原 PC 的场景、操作和奖励读回待批次回归。[攻城原版与本服差异](../analysis/siege-gameplay-20261130.md#联网考据与分支对照) · [攻城实机验收](../analysis/siege-gameplay-20261130.md#实机验收待批次回归) |
 
-来源：[本地报名](../../app/business/local_turf_campaign.py) · [普通大合战验收](../analysis/gigantic-gameplay-20261126.md) · [本服规则](../gigantic-gameplay.md) · [旧阶段调试场](../analysis/local-gigantic-progress-20261124.md) · [战争候选](../../app/business/war_campaigns_services.py)。
+来源：[本地报名](../../app/business/local_compat/local_turf_campaign.py) · [普通大合战验收](../analysis/gigantic-gameplay-20261126.md) · [本服规则](../gigantic-gameplay.md) · [旧阶段调试场](../analysis/local-gigantic-progress-20261124.md) · [战争候选](../../app/business/war_campaigns_services.py)。
 
 ### S11 排行与活动
 

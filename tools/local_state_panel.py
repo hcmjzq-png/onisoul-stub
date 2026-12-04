@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 
 
 def state_panel(root, backend, current_id):
-    from app.business import local_state_debug as routes
+    from app.business.local_compat import local_state_debug as routes
 
     actions = {
         "城下町 · 增加建筑经验": (routes.ADD_EXP, "为未满级建筑增加经验。实际升级仍在客户端完成。"),
@@ -337,7 +337,7 @@ def paid_pack_panel(root, backend, current_id):
 
 def player_reset_panel(root, backend, current_id):
     from uuid import uuid4
-    from app.business.local_player_reset import API
+    from app.business.local_compat.local_player_reset import API
     status,feedback=tk.StringVar(),tk.StringVar()
     ttk.Label(root,text="把当前角色恢复到新手状态，保留账号、名字和国家。先结束正在进行的测试。重置或撤回后，先重新载入游戏，再打开建筑或编成。",wraplength=480).pack(anchor="w",pady=10)
     ttk.Label(root,textvariable=status,wraplength=480).pack(anchor="w",pady=10)
@@ -389,7 +389,7 @@ def cog_panel(root, backend, current_id):
 
 def gigantic_panel(root, backend, current_id):
     from uuid import uuid4
-    from app.business.local_gigantic import PHASE, CHAIN
+    from app.business.local_compat.local_gigantic import PHASE, CHAIN
 
     status, feedback = tk.StringVar(), tk.StringVar()
     ttk.Label(root, text="开启30分钟本地阶段测试场。原PC按F11，通过正常API报名和读回；此处推进阶段/连锁，逐次撤回后结束。不产生战斗、伤害和结算奖励。", wraplength=480).pack(anchor="w", pady=(0, 10))
@@ -429,7 +429,7 @@ def gigantic_panel(root, backend, current_id):
 
 def national_power_panel(root, backend, current_id):
     from uuid import uuid4
-    from app.business.local_national_power import ADD, RESET, SWITCH, READ, RANK
+    from app.business.local_compat.local_national_power import ADD, RESET, SWITCH, READ, RANK
 
     status, feedback = tk.StringVar(), tk.StringVar()
     ttk.Label(root, text="开启30分钟本地金钱供纳测试期；原PC按F10，正常供纳1000金钱。原国政资源用兼容面板替代，无战争和历史排名。加分、清零、开关与正常供纳共用账本，最后逐次撤回再结束。",
@@ -518,7 +518,7 @@ def collection_reward_panel(root, backend, current_id):
 
 
 def turf_panel(root, backend, current_id):
-    from app.business.local_turf_campaign import WITHDRAW
+    from app.business.local_compat.local_turf_campaign import WITHDRAW
     from app.business.war_campaigns_events import replay_turf_roster, turf_war_phase
 
     campaign = backend.turf_campaign
