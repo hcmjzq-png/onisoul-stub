@@ -35,22 +35,22 @@ class RaidDebug:
 
         from app import db
         from app.business.gameplay import GameplayService
-        from app.business.local_character_debug import LocalCharacterDebug
-        from app.business.local_equip_debug import LocalEquipDebug, NAMESPACE as equipment_namespace
-        from app.business.local_inventory_debug import LocalInventoryDebug, NAMESPACE as inventory_namespace
-        from app.business.local_lottery import LocalLottery, NAMESPACE as lottery_namespace
-        from app.business.local_production_debug import LocalProductionDebug, NAMESPACE as production_namespace
-        from app.business.local_raid_debug import NAMESPACE, RaidScenario
-        from app.business.local_state_debug import LocalStateDebug, NAMESPACE as state_namespace
+        from app.business.local_compat.local_character_debug import LocalCharacterDebug
+        from app.business.local_compat.local_equip_debug import LocalEquipDebug, NAMESPACE as equipment_namespace
+        from app.business.local_compat.local_inventory_debug import LocalInventoryDebug, NAMESPACE as inventory_namespace
+        from app.business.local_compat.local_lottery import LocalLottery, NAMESPACE as lottery_namespace
+        from app.business.local_compat.local_production_debug import LocalProductionDebug, NAMESPACE as production_namespace
+        from app.business.local_compat.local_raid_debug import NAMESPACE, RaidScenario
+        from app.business.local_compat.local_state_debug import LocalStateDebug, NAMESPACE as state_namespace
         from app.business.collection_rewards import CollectionServices, NAMESPACE as collection_reward_namespace
-        from app.business.local_migration import LocalMigration, NAMESPACE as migration_namespace
-        from app.business.local_navigator import LocalNavigator, NAMESPACE as navigator_namespace
-        from app.business.local_paid_booster import LocalPaidBooster, NAMESPACE as paid_namespace
-        from app.business.local_national_power import LocalNationalPower, NAMESPACE as national_namespace
-        from app.business.local_gigantic import LocalGigantic
-        from app.business.local_cog_login import LocalCogLogin
-        from app.business.local_player_reset import LocalPlayerReset
-        from app.business.local_turf_campaign import LocalTurfCampaign
+        from app.business.local_compat.local_migration import LocalMigration, NAMESPACE as migration_namespace
+        from app.business.local_compat.local_navigator import LocalNavigator, NAMESPACE as navigator_namespace
+        from app.business.local_compat.local_paid_booster import LocalPaidBooster, NAMESPACE as paid_namespace
+        from app.business.local_compat.local_national_power import LocalNationalPower, NAMESPACE as national_namespace
+        from app.business.local_compat.local_gigantic import LocalGigantic
+        from app.business.local_compat.local_cog_login import LocalCogLogin
+        from app.business.local_compat.local_player_reset import LocalPlayerReset
+        from app.business.local_compat.local_turf_campaign import LocalTurfCampaign
         from app.business.social_services import SocialServices
         from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles
 
@@ -152,7 +152,7 @@ class RaidDebug:
         return body
 
     def prepare(self, player_id: str) -> None:
-        from app.business.local_raid_debug import API
+        from app.business.local_compat.local_raid_debug import API
 
         body = self.local_request(API, player_id, {"monsterId": self.scenario.boss, "options": {"rescue": False}})
         if body.get("succeeded") is not True:
@@ -167,7 +167,7 @@ def raid_panel(root: tk.Widget, backend: RaidDebug, current_id: Callable) -> Cal
     import tkinter as tk
     from tkinter import messagebox, ttk
 
-    from app.business.local_raid_debug import points
+    from app.business.local_compat.local_raid_debug import points
 
     scenario = backend.scenario
     panel = tk.Frame(root, background="#111b28", padx=22, pady=18)

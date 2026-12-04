@@ -5,9 +5,9 @@ import unittest
 from unittest.mock import patch
 
 from app import state
-from app.business import local_migration as migration
+from app.business.local_compat import local_migration as migration
 from app.business.gameplay import GameplayService
-from app.business.local_state_debug import LocalStateDebug
+from app.business.local_compat.local_state_debug import LocalStateDebug
 from app.business.registry import Registry
 
 

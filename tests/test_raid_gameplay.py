@@ -274,7 +274,7 @@ class RaidGameplayTests(TestCase):
                              {"item11_0001101": 1, "item11_0001501": 2})
 
     def test_debug_prepare_battle_restore_includes_week_participants_and_ranking(self):
-        from app.business.local_raid_debug import RaidScenario, NAMESPACE
+        from app.business.local_compat.local_raid_debug import RaidScenario, NAMESPACE
         self.records[NAMESPACE, "owner"] = None
         before = deepcopy(self.rows["owner"])
         scenario = RaidScenario(self.raid, STARTER, "item11_0001101")

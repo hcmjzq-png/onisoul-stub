@@ -122,7 +122,7 @@ class LocalNavigator(PlayerServices):
                 if row["usageType"] == "rental":
                     lease["fallback"] = deepcopy(player["navigator"])
                 player["navigator"] = selected
-            from app.business.local_state_debug import differences
+            from app.business.local_compat.local_state_debug import differences
 
             if not receipt.get("active"):
                 receipt = {"_revision": receipt.get("_revision", 0), "active": True,
@@ -143,7 +143,7 @@ class LocalNavigator(PlayerServices):
         return {}, f"当前租用军师将在 {NEAR_SECONDS} 秒后到期"
 
     def normalize(self, player_id, *, notify=False):
-        from app.business.local_state_debug import NAMESPACE as DEBUG_NAMESPACE, apply_inverse, differences
+        from app.business.local_compat.local_state_debug import NAMESPACE as DEBUG_NAMESPACE, apply_inverse, differences
 
         # Default-only players retain their existing read path and save shape.
         if not state.load(player_id).get(LEASES):
@@ -199,7 +199,7 @@ class LocalNavigator(PlayerServices):
             if not receipt or not receipt.get("active"):
                 raise ValueError("当前没有活动租约回退记录。")
             if restore:
-                from app.business.local_state_debug import apply_inverse
+                from app.business.local_compat.local_state_debug import apply_inverse
 
                 for batch in reversed(receipt["batches"]):
                     apply_inverse(player, batch)

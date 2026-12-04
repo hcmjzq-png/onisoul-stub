@@ -15,7 +15,7 @@ from typing import Callable
 
 def restore(checkpoint: dict, *, atomic: Callable | None = None) -> dict:
     from app import state
-    from app.business.local_state_debug import differences, apply_inverse
+    from app.business.local_compat.local_state_debug import differences, apply_inverse
     from app.business.normal_vs import UNDONE
 
     if atomic is None:

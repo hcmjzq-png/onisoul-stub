@@ -4,7 +4,7 @@ from functools import partial
 
 from app import state
 from app.business import response_shapes
-from app.business.local_turf_rankings import record_points
+from app.business.local_compat.local_turf_rankings import record_points
 from app.business.placeholders import make_handler
 from app.business.player_services import PlayerServices
 from app.business.trophy_rewards import grant_trophy, trophy_result

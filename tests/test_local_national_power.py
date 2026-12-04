@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import state
-from app.business import local_national_power as nation
+from app.business.local_compat import local_national_power as nation
 from app.business.gameplay import GameplayService
 from app.business.gigantic_settlement import POWER_GAIN_SECONDS, power_country_ranks, power_records
 

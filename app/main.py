@@ -12,17 +12,17 @@ import argparse
 from app import config, db, state, environment
 from app.business.gameplay import GameplayService
 from app.business.storage_expansion import StorageExpansion
-from app.business.local_character_debug import register as register_local_character_debug
-from app.business.local_equip_debug import register as register_local_equip_debug
-from app.business.local_inventory_debug import register as register_local_inventory_debug
-from app.business.local_lottery import register as register_local_lottery
-from app.business.local_player_tools import register as register_local_player_tools
-from app.business.local_production_debug import register as register_local_production_debug
-from app.business.local_quest_menu import register_closed_mode_open_quest
-from app.business.local_raid_debug import register as register_local_raid_debug
-from app.business.local_siege import register as register_local_siege
-from app.business.local_state_debug import register as register_local_state_debug
-from app.business.local_turf_campaign import register as register_local_turf_campaign
+from app.business.local_compat.local_character_debug import register as register_local_character_debug
+from app.business.local_compat.local_equip_debug import register as register_local_equip_debug
+from app.business.local_compat.local_inventory_debug import register as register_local_inventory_debug
+from app.business.local_compat.local_lottery import register as register_local_lottery
+from app.business.local_compat.local_player_tools import register as register_local_player_tools
+from app.business.local_compat.local_production_debug import register as register_local_production_debug
+from app.business.local_compat.local_quest_menu import register_closed_mode_open_quest
+from app.business.local_compat.local_raid_debug import register as register_local_raid_debug
+from app.business.local_compat.local_siege import register as register_local_siege
+from app.business.local_compat.local_state_debug import register as register_local_state_debug
+from app.business.local_compat.local_turf_campaign import register as register_local_turf_campaign
 from app.business.social_services import SocialServices
 from app.business.social_inbox_services import SocialInboxServices
 from app.business.invitations import Invitations
@@ -39,7 +39,7 @@ from app.business.gigantic_raids import GiganticRaids
 from app.business.story_quest import StoryQuest
 from app.business.story_tutorial import StoryTutorial
 from app.business.random_quest import RandomQuestService
-from app.business.local_quest_debug import register as register_local_quest_debug
+from app.business.local_compat.local_quest_debug import register as register_local_quest_debug
 from app.transport import http_server
 from app.transport.local_library_assets import LibraryOverlay
 from app.transport.static import StaticFiles

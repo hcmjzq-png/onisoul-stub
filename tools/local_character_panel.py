@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.business.character_skill_policy import AWAKENING_SLOTS
-from app.business.local_card_debug import ATTRIBUTES, value
+from app.business.local_compat.local_card_debug import ATTRIBUTES, value
 from app.business.player_skill_effects import skill_description
 
 if __package__:

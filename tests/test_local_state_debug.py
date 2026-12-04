@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import auth, environment, state
-from app.business import local_state_debug as debug
+from app.business.local_compat import local_state_debug as debug
 from app.business.gameplay import GameplayService
 from app.business.registry import Registry
 from app.business.social_services import SocialServices

@@ -126,7 +126,7 @@ def home_panel(root, backend, current_id, open_story, open_character):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
-    from app.business.local_player_tools import API
+    from app.business.local_compat.local_player_tools import API
 
     frame = ttk.Frame(root, padding=(18, 12))
     frame.pack(fill="both", expand=True)

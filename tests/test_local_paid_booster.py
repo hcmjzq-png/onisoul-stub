@@ -5,10 +5,10 @@ import unittest
 from unittest.mock import patch
 
 from app import state
-from app.business import local_paid_booster as paid
+from app.business.local_compat import local_paid_booster as paid
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
 from app.business.gameplay import GameplayService
-from app.business.local_state_debug import LocalStateDebug, NAMESPACE as DEBUG_NAMESPACE
+from app.business.local_compat.local_state_debug import LocalStateDebug, NAMESPACE as DEBUG_NAMESPACE
 
 
 class PaidBoosterTest(unittest.TestCase):

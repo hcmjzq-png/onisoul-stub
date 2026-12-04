@@ -18,7 +18,7 @@ from app.business.gigantic_reward_tables import DATA, fixed_reward, freeze_table
 from app.business.gigantic_schedule import GiganticSchedule
 from app.business.gigantic_settlement import POWER_GAIN_SECONDS, GiganticSettlement, country_gains
 from app.business.item_delivery import ItemDelivery
-from app.business.local_gigantic_schedule import LocalGiganticSchedule
+from app.business.local_compat.local_gigantic_schedule import LocalGiganticSchedule
 from app.business.mission_chain import UNLOCK_BITS
 from app.business.reward_delivery import RewardDelivery, grant_or_parcel
 from app.business.social_inbox_services import SocialInboxServices

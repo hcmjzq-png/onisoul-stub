@@ -209,7 +209,7 @@ def lotus_panel(root, backend, current_id):
 
 
 def turf_check_panel(root, backend, current_id):
-    from app.business.local_turf_campaign import WITHDRAW
+    from app.business.local_compat.local_turf_campaign import WITHDRAW
     from app.business.war_campaigns_commands import enroll_turf_war
     from app.business.war_campaigns_events import replay_turf_roster, turf_war_phase
 

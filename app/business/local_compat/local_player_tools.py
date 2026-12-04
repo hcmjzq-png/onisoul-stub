@@ -4,12 +4,13 @@ from __future__ import annotations
 import re
 
 from app import environment, state
-from app.business import local_quest_debug, local_state_debug, response_shapes
+from app.business.local_compat import local_quest_debug, local_state_debug
+from app.business import response_shapes
 from app.business.action_points import ACTION_POINT_KEYS
 from app.business.card_growth_services import CardGrowthServices
-from app.business.local_gigantic import LocalGigantic
-from app.business.local_paid_booster import LocalPaidBooster, NAMESPACE as PACK_NAMESPACE
-from app.business.local_raid_debug import RaidScenario
+from app.business.local_compat.local_gigantic import LocalGigantic
+from app.business.local_compat.local_paid_booster import LocalPaidBooster, NAMESPACE as PACK_NAMESPACE
+from app.business.local_compat.local_raid_debug import RaidScenario
 from app.business.player_services import integer
 from app.business.production_inventory import RESOURCES, SOULS
 from app.business.raid_battles import PURPLE_SOUL, STARTER, RaidBattles

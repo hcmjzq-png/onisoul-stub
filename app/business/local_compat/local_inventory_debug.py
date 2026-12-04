@@ -72,7 +72,7 @@ class LocalInventoryDebug(ItemDelivery):
             self.grant(player, quantities)
             for item, change in changes.items():
                 change["after"] = self.amount(player, item)
-            from app.business.local_state_debug import differences
+            from app.business.local_compat.local_state_debug import differences
 
             unit.records[key] = {"_revision": record.get("_revision", 0), "active": True,
                                  "version": 2, "quantities": quantities, "changes": changes,
@@ -88,7 +88,7 @@ class LocalInventoryDebug(ItemDelivery):
             if not record or not record.get("active"):
                 raise ValueError("当前没有可撤回的补发。")
             if record.get("version") == 2:
-                from app.business.local_state_debug import apply_inverse
+                from app.business.local_compat.local_state_debug import apply_inverse
 
                 for kind, ids in record["created"].items():
                     protected = (CardGrowthServices.references(player, kind)

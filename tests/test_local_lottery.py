@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from app.business import local_lottery
+from app.business.local_compat import local_lottery
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER
 
 

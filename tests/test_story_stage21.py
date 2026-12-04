@@ -6,8 +6,8 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.business.local_quest_debug import DEBUG_FRONT
-from app.business.local_state_debug import LocalStateDebug
+from app.business.local_compat.local_quest_debug import DEBUG_FRONT
+from app.business.local_compat.local_state_debug import LocalStateDebug
 from app.business.story_quest import KEY, QUEST, StoryQuest
 from app.business.story_rewards import digest
 from app.main import build_registry

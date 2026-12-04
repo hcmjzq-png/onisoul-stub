@@ -5,7 +5,7 @@ import hashlib
 import json
 import random
 
-from app.business.local_card_debug import LocalCardDebug, enabled
+from app.business.local_compat.local_card_debug import LocalCardDebug, enabled
 from app.business.item_delivery import EQUIP_HIGH_WATER
 from app.business.equip_generation import EquipGeneration
 

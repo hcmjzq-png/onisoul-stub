@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app import state
-from app.business import local_gigantic as giant
+from app.business.local_compat import local_gigantic as giant
 from app.business.gameplay import GameplayService
 
 

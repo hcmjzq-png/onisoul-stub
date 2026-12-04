@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from app.business.gigantic_eligibility import REQUIRED, POLICY
 from app.business.gigantic_raids import ENTRY, EXECUTE, EVENT_RESULT, KEY, LEDGER
-from app.business.local_gigantic_schedule import LocalGiganticSchedule
+from app.business.local_compat.local_gigantic_schedule import LocalGiganticSchedule
 from app.business.mission_chain import MissionChain, UNLOCK_BITS
 from app.business.registry import Registry
 from tests import test_gigantic_raids as fixture

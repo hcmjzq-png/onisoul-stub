@@ -21,7 +21,7 @@ def main():
         for key, value in manager.local_env().items():
             os.environ[key] = value
         from app.business.gameplay import GameplayService
-        from app.business.local_siege import LocalSiege
+        from app.business.local_compat.local_siege import LocalSiege
 
         event = LocalSiege(GameplayService()).start(args.hours * 3600)
     print("Siege open until", datetime.fromtimestamp(event["end"]).astimezone().isoformat())

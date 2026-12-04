@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.business.adventure_services import FLAGS
-from app.business.local_quest_menu import LocalQuestMenu
+from app.business.local_compat.local_quest_menu import LocalQuestMenu
 from app.business.player_services import integer
 
 

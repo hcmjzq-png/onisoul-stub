@@ -151,7 +151,7 @@ def main():
 
         NativeStoryPreview(service).register(registry)
     else:
-        from app.business.local_quest_menu import LocalQuestMenu
+        from app.business.local_compat.local_quest_menu import LocalQuestMenu
 
         LocalQuestMenu(service).register(registry)
         register_step(registry, service, 5 if args.battle_messages else 4)

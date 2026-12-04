@@ -12,10 +12,10 @@ from uuid import uuid4
 
 from app import db, environment, state
 from app.business import response_shapes, turf_war
-from app.business.local_turf_history import BATTLE_RECEIPTS, LocalTurfHistory
-from app.business.local_turf_rankings import LocalTurfRankings, record_points, team_situation
-from app.business.local_turf_results import RECEIPTS, LocalTurfResults, result_member
-from app.business.local_turf_trophies import LocalTurfTrophies
+from app.business.local_compat.local_turf_history import BATTLE_RECEIPTS, LocalTurfHistory
+from app.business.local_compat.local_turf_rankings import LocalTurfRankings, record_points, team_situation
+from app.business.local_compat.local_turf_results import RECEIPTS, LocalTurfResults, result_member
+from app.business.local_compat.local_turf_trophies import LocalTurfTrophies
 from app.business.player_services import integer
 from app.business.placeholders import make_handler
 from app.business.vs_combat import (VsFormation, battle_deck_costs, check_duel_resources, consume_duel_resources,

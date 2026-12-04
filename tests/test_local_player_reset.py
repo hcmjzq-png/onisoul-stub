@@ -3,7 +3,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock,patch
-from app.business import local_player_reset as reset
+from app.business.local_compat import local_player_reset as reset
 
 
 class PlayerResetTest(unittest.TestCase):

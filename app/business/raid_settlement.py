@@ -16,7 +16,7 @@ from typing import Any
 
 from app import db
 from app.business.card_issuance import CardChannel, CardIssuance
-from app.business.local_turf_campaign import read_record
+from app.business.local_compat.local_turf_campaign import read_record
 from app.business.player_services import integer
 from app.business.reward_delivery import grant_or_parcel
 

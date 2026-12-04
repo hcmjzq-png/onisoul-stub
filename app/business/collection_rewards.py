@@ -169,7 +169,7 @@ class CollectionServices(ItemDelivery):
                 remaining = self.projection(player, kind, series)
                 payload = {"series": {series: {"payable": remaining["payableCount"], "receive": float(received)}},
                            "reward": {item: float(amount) for item, amount in amounts.items()}, "toInbox": to_inbox}
-                from app.business.local_state_debug import differences
+                from app.business.local_compat.local_state_debug import differences
 
                 receipt = unit.records[key] or {"_revision": 0, "active": False}
                 if not receipt.get("active"):
@@ -197,7 +197,7 @@ class CollectionServices(ItemDelivery):
                     blocked |= player.get("storedCharacters", {}).keys()
                 if blocked.intersection(ids):
                     raise ValueError("收藏奖品已保护、编队或转移，已保留当前存档。")
-            from app.business.local_state_debug import apply_inverse
+            from app.business.local_compat.local_state_debug import apply_inverse
 
             for batch in reversed(receipt["batches"]):
                 apply_inverse(player, batch)

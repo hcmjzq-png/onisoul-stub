@@ -9,7 +9,7 @@ from unittest.mock import patch
 from app import state
 from app.auth import check
 from app.business.gameplay import GameplayService
-from app.business.local_inventory_debug import API, NAMESPACE, LocalInventoryDebug, register
+from app.business.local_compat.local_inventory_debug import API, NAMESPACE, LocalInventoryDebug, register
 from app.business.player_services import PlayerServices
 from app.business.registry import Registry
 
@@ -28,7 +28,7 @@ class InventoryDebugTests(unittest.TestCase):
         self.tables = tables
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__))
         self.service = LocalInventoryDebug(self.game)
-        tx = patch("app.business.local_inventory_debug.state.atomic", self.atomic)
+        tx = patch("app.business.local_compat.local_inventory_debug.state.atomic", self.atomic)
         tx.start()
         self.addCleanup(tx.stop)
 
@@ -51,7 +51,7 @@ class InventoryDebugTests(unittest.TestCase):
             self.assertEqual(player_id, self.player_id)
             return deepcopy(self.player), False
 
-        with (patch("app.business.local_inventory_debug.environment.identity", return_value={"environment": "local-test"}),
+        with (patch("app.business.local_compat.local_inventory_debug.environment.identity", return_value={"environment": "local-test"}),
               patch.object(game, "_load", side_effect=load),
               patch.object(game, "_save", side_effect=AssertionError("inventory read must not write"))):
             registry = Registry()
@@ -88,7 +88,7 @@ class InventoryDebugTests(unittest.TestCase):
         with self.routes() as registry:
             _, denied = registry.dispatch(API, {"ids": {self.item: 1}}, None)
             self.assertIs(denied["succeeded"], False)
-            with patch("app.business.local_inventory_debug.environment.identity", return_value={"environment": "cloud"}):
+            with patch("app.business.local_compat.local_inventory_debug.environment.identity", return_value={"environment": "cloud"}):
                 _, denied = registry.dispatch(API, {"ids": {self.item: 1}}, {"playerId": self.player_id})
                 self.assertIs(denied["succeeded"], False)
         self.assertEqual(self.player, original)
@@ -103,7 +103,7 @@ class InventoryDebugTests(unittest.TestCase):
                 yield unit
                 raise state.StateConflictError("concurrent save")
 
-        with self.routes() as registry, patch("app.business.local_inventory_debug.state.atomic", conflict):
+        with self.routes() as registry, patch("app.business.local_compat.local_inventory_debug.state.atomic", conflict):
             status, body = registry.dispatch(API, {"ids": {self.item: 1}}, {"playerId": self.player_id})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from app.business.adventure_events import AdventureEvents
 from app.business.gameplay import GameplayService
 from app.business.card_issuance import CARD_ISSUANCE
-from app.business.local_card_skills import COMMON_POOL, ENABLE_FILE, LEGACY_MARKER, LocalCardSkills
+from app.business.local_compat.local_card_skills import COMMON_POOL, ENABLE_FILE, LEGACY_MARKER, LocalCardSkills
 from app.business.registry import Registry
 from app import paths
 from app.tables import TableCatalog
@@ -95,7 +95,7 @@ class LocalCardSkillsTest(TestCase):
         self.assertIn(migrated["storedCharacters"]["100"]["skills"]["1"]["id"], COMMON_POOL)
         self.assertEqual(migrated["storedCharacters"]["100"]["skills"]["1"]["learning"], 2)
         self.assertTrue(migrated[LEGACY_MARKER])
-        with patch("app.business.local_card_skills.choice", side_effect=AssertionError("rolled again")):
+        with patch("app.business.local_compat.local_card_skills.choice", side_effect=AssertionError("rolled again")):
             self.assertEqual(self.read_cards(self.service().register(Registry())), cards)
 
     def test_new_tutorial_rewards_use_shared_presets_instead_of_legacy_marker_pool(self):
@@ -106,16 +106,16 @@ class LocalCardSkillsTest(TestCase):
         player = service._create_player(self.player_id)
         limited = COMMON_POOL[0]
         source = ("tutorial-reward", REWARD_ID, REWARD_ITEM)
-        with patch.dict("app.business.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
-            "app.business.local_card_skills.choice", side_effect=AssertionError("legacy pool used for new card")
+        with patch.dict("app.business.local_compat.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
+            "app.business.local_compat.local_card_skills.choice", side_effect=AssertionError("legacy pool used for new card")
         ):
             grants = events.grant_direct(player, {REWARD_ITEM: 1}, reward_id=REWARD_ID)
             reward_card = player["characters"][grants[REWARD_ITEM]["characterId"]]
             self.assertEqual({slot: row["learning"] for slot, row in reward_card["skills"].items()},
                              {"0": 2, "1": 4, "2": 6})
             self.assertNotIn(limited, {row["id"] for row in reward_card["skills"].values()})
-        with patch.dict("app.business.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
-            "app.business.local_card_skills.choice", side_effect=lambda candidates: candidates[-1]
+        with patch.dict("app.business.local_compat.local_card_skills.LIMITED_POOLS", {source: (limited,)}), patch(
+            "app.business.local_compat.local_card_skills.choice", side_effect=lambda candidates: candidates[-1]
         ) as choose:
             policy = LocalCardSkills(dict.fromkeys(COMMON_POOL))
             self.assertEqual(policy.roll(source)["1"]["id"], limited)

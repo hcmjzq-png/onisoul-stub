@@ -8,7 +8,7 @@ from unittest.mock import patch
 from app.auth import check
 from app import state
 from app.business.gameplay import GameplayService
-from app.business.local_equip_debug import API, NAMESPACE, LocalEquipDebug, register
+from app.business.local_compat.local_equip_debug import API, NAMESPACE, LocalEquipDebug, register
 from app.business.player_services import PlayerServices
 from app.business.registry import Registry
 
@@ -37,7 +37,7 @@ class LocalEquipDebugTest(unittest.TestCase):
         self.game = SimpleNamespace(catalog=SimpleNamespace(load=tables.__getitem__),
                                     _possession_limits=lambda player: {"equip": {"result": 2}})
         self.equipment = LocalEquipDebug(self.game)
-        transaction = patch("app.business.local_card_debug.state.atomic", self.atomic)
+        transaction = patch("app.business.local_compat.local_card_debug.state.atomic", self.atomic)
         transaction.start()
         self.addCleanup(transaction.stop)
 
@@ -58,7 +58,7 @@ class LocalEquipDebugTest(unittest.TestCase):
             self.assertEqual(player_id, "test")
             return deepcopy(self.player), False
 
-        with (patch("app.business.local_card_debug.environment.identity", return_value={"environment": "local-test"}),
+        with (patch("app.business.local_compat.local_card_debug.environment.identity", return_value={"environment": "local-test"}),
               patch.object(game, "_load", side_effect=load),
               patch.object(game, "_save", side_effect=AssertionError("inventory read must not write")),
               patch.object(game, "_possession_limits", side_effect=self.game._possession_limits)):
@@ -96,7 +96,7 @@ class LocalEquipDebugTest(unittest.TestCase):
         with self.routes() as registry:
             _, denied = registry.dispatch(API, self.params, None)
             self.assertIs(denied["succeeded"], False)
-            with patch("app.business.local_card_debug.environment.identity", return_value={"environment": "cloud"}):
+            with patch("app.business.local_compat.local_card_debug.environment.identity", return_value={"environment": "cloud"}):
                 _, denied = registry.dispatch(API, self.params, {"playerId": "test"})
                 self.assertIs(denied["succeeded"], False)
         self.assertEqual(self.player, original)
@@ -111,7 +111,7 @@ class LocalEquipDebugTest(unittest.TestCase):
                 yield unit
                 raise state.StateConflictError("concurrent save")
 
-        with self.routes() as registry, patch("app.business.local_card_debug.state.atomic", conflict):
+        with self.routes() as registry, patch("app.business.local_compat.local_card_debug.state.atomic", conflict):
             status, body = registry.dispatch(API, self.params, {"playerId": "test"})
         self.assertEqual(status, 200)
         self.assertIs(body["succeeded"], False)
@@ -193,8 +193,8 @@ class LocalEquipDebugTest(unittest.TestCase):
             self.equipment.finish("test", remove=True)
 
     def test_gates_the_native_wrapper_to_local_sessions(self):
-        with patch("app.business.local_equip_debug.enabled", return_value=True):
+        with patch("app.business.local_compat.local_equip_debug.enabled", return_value=True):
             self.assertIsNone(check(API, {"playerId": "test"}))
             self.assertFalse(check(API, None)["succeeded"])
-        with patch("app.business.local_equip_debug.enabled", return_value=False):
+        with patch("app.business.local_compat.local_equip_debug.enabled", return_value=False):
             self.assertFalse(check(API, {"playerId": "test"})["succeeded"])

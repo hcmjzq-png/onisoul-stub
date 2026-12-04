@@ -200,7 +200,7 @@ class LocalPaidBooster(ItemDelivery):
                           "characters": characters, "extraItems": {}, "toInbox": to_inbox, "remains": remains,
                           "credit": deepcopy(player["resources"]["credit"]),
                           "creditStepCount": self.ranges(player), "receivedGiftExtra": {}}
-                from app.business.local_state_debug import differences
+                from app.business.local_compat.local_state_debug import differences
 
                 receipt["batches"].append({"changes": [c for c in differences(before, player)
                     if tuple(c["path"]) not in RETIRED_PATHS], "created": list(characters)})
@@ -226,7 +226,7 @@ class LocalPaidBooster(ItemDelivery):
             if not receipt or not receipt.get("active"):
                 raise ValueError("当前没有本轮付费卡包记录。")
             if restore:
-                from app.business.local_state_debug import apply_inverse
+                from app.business.local_compat.local_state_debug import apply_inverse
 
                 reserved = CardGrowthServices.references(player, "characters")
                 reserved |= set(player.get("protectedCards", {}).get("characters", ()))

@@ -4,7 +4,7 @@ from functools import partial
 
 from app import state
 from app.business import response_shapes
-from app.business.local_turf_results import result_member
+from app.business.local_compat.local_turf_results import result_member
 from app.business.placeholders import make_handler
 from app.business.player_services import PlayerServices, integer
 from app.business.war_campaigns_commands import player_country

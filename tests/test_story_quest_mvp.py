@@ -16,8 +16,8 @@ from unittest.mock import patch
 
 from app import state
 from app.business.gameplay import GameplayService
-from app.business.local_quest_debug import DEBUG_FRONT, advance_patrol_step
-from app.business.local_state_debug import LocalStateDebug
+from app.business.local_compat.local_quest_debug import DEBUG_FRONT, advance_patrol_step
+from app.business.local_compat.local_state_debug import LocalStateDebug
 from app.business.patrol_story import PatrolStory
 from app.business.registry import Registry
 from app.business.story_combat import StoryCombat
@@ -789,7 +789,7 @@ class StoryMvpTests(StoryHarness):
     def test_main_registry_isolates_all_legacy_areas_and_debug_front(self):
         self.update(lambda p: (LocalStateDebug.complete_quest(p, {}), p.update({DEBUG_FRONT: dict(chapter=2, area=10)})))
         with patch("app.main.GameplayService", return_value=self.service), patch("app.main.StoryQuest", return_value=self.story), patch(
-                "app.business.local_quest_debug.enabled", return_value=True), patch("app.state.load", side_effect=self.states.load):
+                "app.business.local_compat.local_quest_debug.enabled", return_value=True), patch("app.state.load", side_effect=self.states.load):
             self.registry = build_registry()
             before = self.saved()
             self.assertFalse(any(self.query("getQuestCompleteFlags")[QUEST].values()))

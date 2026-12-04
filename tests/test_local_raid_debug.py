@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from app.auth import check
-from app.business.local_raid_debug import API, NAMESPACE, POINTS, RAIDS, RANK_KEY, RaidScenario, points, snapshot
+from app.business.local_compat.local_raid_debug import API, NAMESPACE, POINTS, RAIDS, RANK_KEY, RaidScenario, points, snapshot
 
 
 class RaidFixture:
@@ -125,7 +125,7 @@ class RaidDebugRestoreTests(unittest.TestCase):
         original = snapshot(self.player)
         params = {"monsterId": "boss", "options": {"rescue": False}}
         session = {"playerId": self.player_id}
-        with patch("app.business.local_raid_debug.enabled", return_value=True):
+        with patch("app.business.local_compat.local_raid_debug.enabled", return_value=True):
             self.assertIsNone(check(API, session))
             self.assertFalse(check(API, None)["succeeded"])
             for invalid in ({"monsterId": "other"}, {"options": {"rescue": 0}}):

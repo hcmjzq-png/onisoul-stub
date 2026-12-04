@@ -9,12 +9,12 @@ import unittest
 from unittest.mock import patch
 
 from app import auth, environment, state
-from app.business import local_turf_campaign as turf
+from app.business.local_compat import local_turf_campaign as turf
 from app.business.gameplay import GameplayService
-from app.business.local_turf_history import LOGS, REPLAY, REPLAY_ALIAS
-from app.business.local_turf_rankings import BRIEF, DAILY, DAILY_BRIEF, RANKS, TOP
-from app.business.local_turf_results import RECEIPTS, RECEIVE_REWARD, RED_SOUL, RESULT_LOG, red_soul_award
-from app.business.local_turf_trophies import ACCESS, CATEGORY, CLAIM, PROGRESS
+from app.business.local_compat.local_turf_history import LOGS, REPLAY, REPLAY_ALIAS
+from app.business.local_compat.local_turf_rankings import BRIEF, DAILY, DAILY_BRIEF, RANKS, TOP
+from app.business.local_compat.local_turf_results import RECEIPTS, RECEIVE_REWARD, RED_SOUL, RESULT_LOG, red_soul_award
+from app.business.local_compat.local_turf_trophies import ACCESS, CATEGORY, CLAIM, PROGRESS
 from app.business.registry import Registry
 from app.business.social_inbox_services import SocialInboxServices
 from app.business.war_campaigns_events import replay_turf_roster, replay_turf_war
@@ -514,7 +514,7 @@ class LocalTurfCampaignTest(unittest.TestCase):
             return {"rewards": {"item": 7}}
 
         with (patch.object(self.campaign.trophies, "table", return_value={"tier1": row}),
-              patch("app.business.local_turf_trophies.grant_trophy", side_effect=grant) as grant_mock):
+              patch("app.business.local_compat.local_turf_trophies.grant_trophy", side_effect=grant) as grant_mock):
             params = {"access": ACCESS, "category": CATEGORY, "operationId": "trophy_operation_01"}
             self.assertFalse(self.call(CLAIM, params)["succeeded"])
             win = dict(playerId="local", force="attacker", team="east", at=self.now,

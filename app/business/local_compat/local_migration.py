@@ -133,7 +133,7 @@ class LocalMigration(PlayerServices):
             player["entity"]["country"] = args["countryId"]
             player["navigator"] = {"id": args["navigatorId"], "colorIndex": args["colorIndex"]}
             player[LEDGER] = {"lastMigrateAt": integer(int(self.clock()), 1), "plan": args["migratePlan"]}
-            from app.business.local_state_debug import differences
+            from app.business.local_compat.local_state_debug import differences
 
             unit.records[key] = {"_revision": record.get("_revision", 0), "active": True, "args": args,
                                  "fingerprint": fingerprint, "changes": list(differences(before, player))}
@@ -153,7 +153,7 @@ class LocalMigration(PlayerServices):
             if not record or not record.get("active"):
                 raise ValueError("当前没有活动移籍回退记录。")
             if restore:
-                from app.business.local_state_debug import apply_inverse
+                from app.business.local_compat.local_state_debug import apply_inverse
 
                 apply_inverse(player, record["changes"])
                 player.setdefault(RETIRED, []).append(record["fingerprint"])

@@ -11,7 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = (
     "app/business/story_quest.py", "app/business/story_rewards.py", "app/business/skill_growth.py",
-    "app/business/local_player_reset.py", "app/tables.py", "app/transport/static.py",
+    "app/business/local_compat/local_player_reset.py", "app/tables.py", "app/transport/static.py",
     "app/transport/reward_icon_fallback.py", "config/story-quest-stage21.json",
     "config/story-reward-icon-fallback.json", "config/story-reward-icons-stage22.json",
     "docs/analysis/server_tables.tsv",

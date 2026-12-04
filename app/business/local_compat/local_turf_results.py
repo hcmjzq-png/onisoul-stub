@@ -5,7 +5,7 @@ from functools import partial
 
 from app import state
 from app.business import response_shapes, turf_war
-from app.business.local_turf_rankings import day_at, my_rank, rankers, record_points, team_situation
+from app.business.local_compat.local_turf_rankings import day_at, my_rank, rankers, record_points, team_situation
 from app.business.player_services import integer
 from app.business.reward_delivery import grant_or_parcel
 from app.business.war_campaigns_commands import player_country
