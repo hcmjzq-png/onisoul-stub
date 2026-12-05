@@ -39,12 +39,14 @@ class Tier1StaticTest(unittest.TestCase):
         self.assertEqual(resource.cache_control, OVERLAY_CACHE)
         first = Handler(); _static_response(first, resource)
         self.assertEqual(first.status, 200)
+        self.assertEqual(first.response_headers["Cache-Control"], "public, max-age=30, must-revalidate")
         self.assertIn("Last-Modified", first.response_headers)
         etag = first.response_headers["ETag"]
         second = Handler({"If-None-Match": etag})
         _static_response(second, self.files.resolve(self.url + "?r=25"))
         self.assertEqual(second.status, 304)
         self.assertEqual(second.wfile.getvalue(), b"")
+        self.assertEqual(second.response_headers["Cache-Control"], first.response_headers["Cache-Control"])
         # Revision has its own validator even when file content is unchanged.
         revised = Handler({"If-None-Match": etag})
         _static_response(revised, self.files.resolve(self.url + "?r=26"))
@@ -59,7 +61,11 @@ class Tier1StaticTest(unittest.TestCase):
         self.assertNotEqual(changed.response_headers["ETag"], etag)
 
     def test_unversioned_bundle_and_launcher_remain_no_store(self):
-        self.assertEqual(self.files.resolve(self.url).cache_control, NO_STORE)
+        for query in ("", "?r=", "?r=+", "?rootRevision=latest", "?r=25&r=25", "?r=25&rootRevision=25"):
+            with self.subTest(query=query):
+                response = Handler()
+                _static_response(response, self.files.resolve(self.url + query))
+                self.assertEqual(response.response_headers["Cache-Control"], NO_STORE)
         self.assertTrue(self.files.resolve("/client/app.unity3d?r=25").cache_control.startswith("no-store"))
         for name in ("app.html", "app.css", "app.js"):
             path = self.root / "web/client" / name

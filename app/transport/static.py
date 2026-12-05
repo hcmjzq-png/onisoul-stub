@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import mimetypes
 import os
+import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -23,8 +24,16 @@ CROSSDOMAIN_XML = (
 
 NO_STORE = "no-store, no-cache, must-revalidate"
 ASSET_CACHE = "public, max-age=600"
-OVERLAY_CACHE = "public, max-age=0, must-revalidate"
-# Cache bytes, revalidate each use: same-release repairs become visible at once.
+OVERLAY_CACHE = "public, max-age=30, must-revalidate"
+_OVERLAY_REVISION = re.compile(r"[0-9]{1,12}(?:\.[0-9]{1,6})?")
+
+
+def _overlay_cache_control(query: str) -> str:
+    params = parse_qs(query, keep_blank_values=True)
+    revisions = params.get("r", []) + params.get("rootRevision", [])
+    if len(revisions) == 1 and _OVERLAY_REVISION.fullmatch(revisions[0]):
+        return OVERLAY_CACHE
+    return NO_STORE
 
 
 class StaticPathError(ValueError):
@@ -184,8 +193,7 @@ class StaticFiles:
         parsed = urlsplit(target)
         path = parsed.path
         parts = _safe_parts(path)
-        versioned = any(parse_qs(parsed.query).get(key, [""])[0] for key in ("r", "rootRevision"))
-        overlay_cache = OVERLAY_CACHE if versioned else NO_STORE
+        overlay_cache = _overlay_cache_control(parsed.query)
         character_bundle = is_character_bundle(parts)
         published, resource = self._library_bundle(parts, overlay_cache)
         if resource is not None:
