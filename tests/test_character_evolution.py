@@ -196,10 +196,61 @@ class CharacterEvolutionTests(unittest.TestCase):
         self.reject()
 
     def test_max_grade_is_not_silently_turned_into_reincarnation(self):
+        with patch("app.business.character_evolution.randbelow") as rng:
+            for grade in (7, 8, 9, 10):
+                with self.subTest(grade=grade):
+                    player = self.saved()
+                    player["characters"]["80"].update(grade=float(grade), level=100.0)
+                    self.save(player)
+                    result = self.call()
+                    assert_failure(self, result)
+                    self.assertIn("最高开放至 G7", result["message"])
+                    self.assertEqual(self.saved(), player)
+            rng.assert_not_called()
+
+    def test_g4_through_g7_charges_original_costs_and_records_album_history(self):
         player = self.saved()
-        player["characters"]["80"].update(grade=10.0, level=100.0)
+        player["resources"]["gold"]["amount"] = 1_300_000
         self.save(player)
-        self.reject()
+        transitions = ((4, 80, 300_000), (5, 90, 400_000), (6, 100, 600_000))
+        remaining = 1_300_000
+        for grade, cap, cost in transitions:
+            with self.subTest(grade=grade):
+                player = self.saved()
+                player["characters"]["80"].update(grade=float(grade), level=float(cap))
+                player["characters"]["90"] = self.service._new_character(BASE, self.catalog.load("character")[BASE])
+                self.save(player)
+                # Same-variant G1 material uses the original fixed odds of 35%, 20%, 10%.
+                with patch("app.business.character_evolution.randbelow", return_value={4: 34, 5: 19, 6: 9}[grade]):
+                    result = self.call()
+                self.assertEqual(result["result"], "succeeded")
+                self.assertEqual(result["usedResources"], {"gold": float(cost)})
+                self.assertEqual((result["grade"], result["characterData"]["level"]), (grade + 1, 1))
+                remaining -= cost
+                saved = self.saved()
+                self.assertEqual(saved["resources"]["gold"]["amount"], remaining)
+                self.assertNotIn("90", saved["characters"])
+                _, album = self.registry.dispatch(character_collection.API, {}, self.session)
+                self.assertEqual(album["101"], grade + 1)
+
+        self.reload()
+        self.session, _ = self.service._issue_login("evolution")
+        _, cards = self.registry.dispatch("common/getCharacters", {}, self.session)
+        _, album = self.registry.dispatch(character_collection.API, {}, self.session)
+        self.assertEqual((cards["80"]["grade"], album["101"]), (7, 7))
+
+    def test_g6_original_odds_boundary_still_charges_and_cannot_raise_album(self):
+        player = self.saved()
+        player["characters"]["80"].update(grade=6.0, level=100.0)
+        player["resources"]["gold"]["amount"] = 600_000
+        self.save(player)
+        with patch("app.business.character_evolution.randbelow", return_value=10):
+            result = self.call()
+        self.assertEqual((result["result"], result["grade"]), ("failed", 6))
+        self.assertEqual(result["usedResources"], {"gold": 600_000.0})
+        self.assertNotIn("90", self.saved()["characters"])
+        _, album = self.registry.dispatch(character_collection.API, {}, self.session)
+        self.assertEqual(album["101"], 6)
 
     def test_protection_avatar_and_all_deck_pages_block_material_only(self):
         original = self.saved()

@@ -18,6 +18,7 @@ from app.business.player_services import integer
 from app.business.growth_rules import auxiliary
 
 API = "deck/gradeUpCharacter"
+MAX_EVOLUTION_GRADE = 7
 
 
 class CharacterEvolution(CharacterPowerUp):
@@ -73,10 +74,10 @@ class CharacterEvolution(CharacterPowerUp):
         code = integer(source.get("characterCode"))
         if code in (60000, 60001) or 65536 - code < 10:
             raise ValueError("素材专用卡不能作为普通进化主卡。")
+        if grade >= MAX_EVOLUTION_GRADE:
+            raise ValueError(f"普通进化最高开放至 G{MAX_EVOLUTION_GRADE}。")
         if level != cap:
             raise ValueError("主卡须达到当前品阶的最高等级才能进化。")
-        if grade >= 10:
-            raise ValueError("普通进化已到最高品阶，转生尚未接入。")
         next_grade = grade + 1
         self.row("characterGrade", str(next_grade))
         self.row("characterLevel", f"{next_grade}_1")
