@@ -11,7 +11,9 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.assets import legacy_pc
-from app.business.character_evolution import MAX_EVOLUTION_GRADE
+from app.business.character_evolution import (
+    EVOLUTION_COST_EVENT_COEFFICIENT, MAX_EVOLUTION_GRADE, evolution_gold_cost,
+)
 from app.minijson import parse_json_document
 from tools.build_country_fix import pack_app, replace_entry
 from tools.build_item25_client import ASSEMBLY, compare, offline_output, unpack
@@ -20,6 +22,20 @@ from tools.verify_il_bodies import verify_assembly
 
 TOOLS = Path(__file__).resolve().parent
 DEFINES = "defines.json"
+GRADES = "characterGrade.json"
+EVENT_COEF = "eventCoef.json"
+ITEM_NAMES = "item01message.json"
+EVENT_COST = "grade_up_cost_coef"
+# Japanese Capcom notices establish these tier labels. See character-evolution-evidence.md.
+OFFERING_TIERS = {
+    "ITEM_MSG_01_0134101_NAME": "壹",
+    "ITEM_MSG_01_0207101_NAME": "四",
+    "ITEM_MSG_01_0207201_NAME": "伍",
+    "ITEM_MSG_01_0207301_NAME": "六",
+    "ITEM_MSG_01_0207401_NAME": "七",
+    "ITEM_MSG_01_0207501_NAME": "八",
+    "ITEM_MSG_01_0207601_NAME": "九",
+}
 
 
 def checked_bytes(path: Path, expected: str) -> bytes:
@@ -29,38 +45,72 @@ def checked_bytes(path: Path, expected: str) -> bytes:
     return data
 
 
-def build_tables(source: bytes, server_tables: Path) -> bytes:
+def build_tables(source: bytes, server_tables: Path, coefficient: float = 1) -> tuple[bytes, bytes]:
     import UnityPy
 
     before = UnityPy.load(source).container
-    for name in ("characterGrade", "characterLevel", "eventCoef"):
-        filename = name + ".json"
-        downlink = bytes(before[filename.lower()].read().m_Script)
-        if parse_json_document(downlink) != parse_json_document((server_tables / filename).read_bytes()):
-            raise ValueError(f"{filename}: PC and server records differ")
+    def table(name: str) -> dict:
+        return parse_json_document(bytes(before[name.lower()].read().m_Script))
 
-    obj = before[DEFINES].get_obj()
-    if obj.type.name != "TextAsset":
-        raise ValueError("expected defines.json TextAsset")
-    document = parse_json_document(bytes(obj.read().m_Script))
-    row = document["defines"]["character_grade_limit"]
-    if row.get("id") != "character_grade_limit" or row.get("value") != 4:
-        raise ValueError("expected the original G4 defines row")
+    def server_table(name: str) -> dict:
+        return parse_json_document((server_tables / name).read_bytes())
+
+    event = server_table(EVENT_COEF)
+    event_cost = event["eventCoef"][EVENT_COST]
+    evolution_gold_cost(0, event_cost["value"])
+    event_cost["value"] = 1
+    if table(EVENT_COEF) != event or table("characterLevel.json") != server_table("characterLevel.json"):
+        raise ValueError("eventCoef or characterLevel: PC and server records differ")
+    event_cost["value"] = coefficient
+
+    base_grades = server_table(GRADES)
+    preview = table(GRADES)
+    for key, row in preview["characterGrade"].items():
+        full_cost = base_grades["characterGrade"][key]["cost"]
+        if row["cost"] not in (full_cost, evolution_gold_cost(full_cost, EVOLUTION_COST_EVENT_COEFFICIENT)):
+            raise ValueError(f"{GRADES}: unexpected PC cost for G{key}")
+        row["cost"] = full_cost
+    if preview != base_grades:
+        raise ValueError(f"{GRADES}: PC and server records differ")
+    # The PC reads characterGrade.cost directly. Apply the coefficient to its
+    # preview rows, while the server keeps the original amounts as its base.
+    for row in preview["characterGrade"].values():
+        row["cost"] = evolution_gold_cost(row["cost"], coefficient)
+
+    defines = table(DEFINES)
+    row = defines["defines"]["character_grade_limit"]
+    if row.get("id") != "character_grade_limit" or row.get("value") not in (4, MAX_EVOLUTION_GRADE):
+        raise ValueError("unexpected character grade limit")
     row["value"] = MAX_EVOLUTION_GRADE
-    tree = obj.read_typetree()
-    tree["m_Script"] = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+
+    item_names = table(ITEM_NAMES)
+    for key, tier in OFFERING_TIERS.items():
+        name = item_names["message"][key]
+        label = f"万能进化祭品【{tier}】"
+        if name["tw"] not in ("万能进化祭品", label):
+            raise ValueError(f"{key}: unexpected offering name")
+        name["tw"] = label
+
+    edited = {DEFINES: defines, GRADES.lower(): preview, ITEM_NAMES: item_names}
+    expected = {}
+    replacements = {}
+    for name, document in edited.items():
+        obj = before[name].get_obj()
+        tree = obj.read_typetree()
+        tree["m_Script"] = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+        expected[name] = tree["m_Script"].encode("utf-8")
+        replacements[obj.path_id] = obj.save_typetree(tree)
     header, _, original_node = legacy_pc.unpack(source)
-    body = legacy_pc.repack_serialized(original_node, obj.assets_file,
-                                      {obj.path_id: obj.save_typetree(tree)})
+    body = legacy_pc.repack_serialized(original_node, before[DEFINES].get_obj().assets_file, replacements)
     candidate = legacy_pc.pack_pc(header, "CustomAssetBundle-" + hashlib.md5(body).hexdigest(), body)
     after = UnityPy.load(candidate).container
     if before.keys() != after.keys():
         raise ValueError("tableAssets container bindings changed")
     for name, pointer in after.items():
-        expected = tree["m_Script"].encode("utf-8") if name == DEFINES else bytes(before[name].read().m_Script)
-        if bytes(pointer.read().m_Script) != expected:
+        script = expected[name] if name in expected else bytes(before[name].read().m_Script)
+        if bytes(pointer.read().m_Script) != script:
             raise ValueError(f"{name}: round-trip TextAsset mismatch")
-    return candidate
+    return candidate, json.dumps(event, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
 
 def build_app(source: bytes, cecil: Path, webplayer: Path, csc: Path) -> tuple[bytes, int, int]:
@@ -98,22 +148,31 @@ def build_app(source: bytes, cecil: Path, webplayer: Path, csc: Path) -> tuple[b
 
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
-    for name in ("app", "table", "server-tables", "cecil", "webplayer", "csc", "output"):
+    for name in ("table", "server-tables", "output"):
         cli.add_argument("--" + name, type=Path, required=True)
-    cli.add_argument("--app-sha256", required=True)
+    for name in ("app", "cecil", "webplayer", "csc"):
+        cli.add_argument("--" + name, type=Path)
+    cli.add_argument("--app-sha256")
     cli.add_argument("--table-sha256", required=True)
+    cli.add_argument("--table-only", action="store_true", help="keep an already installed G7 app bundle")
+    cli.add_argument("--evolution-campaign", action="store_true", help="build matching one-tenth evolution prices")
     args = cli.parse_args()
+    if not args.table_only and not all((args.app, args.app_sha256, args.cecil, args.webplayer, args.csc)):
+        cli.error("full release requires --app, --app-sha256, --cecil, --webplayer and --csc")
     output = offline_output(args.output)
-    app = checked_bytes(args.app, args.app_sha256)
     table = checked_bytes(args.table, args.table_sha256)
-    table_candidate = build_tables(table, args.server_tables)
-    app_candidate, jit_methods, preserved_entries = build_app(app, args.cecil, args.webplayer, args.csc)
+    coefficient = EVOLUTION_COST_EVENT_COEFFICIENT if args.evolution_campaign else 1
+    table_candidate, server_event = build_tables(table, args.server_tables, coefficient)
+    files = [(legacy_pc.request_file("tableAssets"), table_candidate, args.table_sha256),
+             (EVENT_COEF, server_event, hashlib.sha256((args.server_tables / EVENT_COEF).read_bytes()).hexdigest())]
+    proof = {"evolution_grade": MAX_EVOLUTION_GRADE, "evolution_cost_coefficient": coefficient, "files": {}}
+    if not args.table_only:
+        app = checked_bytes(args.app, args.app_sha256)
+        app_candidate, jit_methods, preserved_entries = build_app(app, args.cecil, args.webplayer, args.csc)
+        proof.update(mono_jit_methods=jit_methods, preserved_app_entries=preserved_entries)
+        files.append(("app.unity3d", app_candidate, args.app_sha256))
     output.mkdir()
-    paths = (("app.unity3d", app_candidate, args.app_sha256),
-             (legacy_pc.request_file("tableAssets"), table_candidate, args.table_sha256))
-    proof = {"evolution_grade": MAX_EVOLUTION_GRADE, "mono_jit_methods": jit_methods,
-             "preserved_app_entries": preserved_entries, "files": {}}
-    for filename, data, baseline in paths:
+    for filename, data, baseline in files:
         (output / filename).write_bytes(data)
         proof["files"][filename] = {"source_sha256": baseline.lower(), "sha256": hashlib.sha256(data).hexdigest(),
                                     "bytes": len(data)}

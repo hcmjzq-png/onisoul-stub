@@ -19,6 +19,15 @@ from app.business.growth_rules import auxiliary
 
 API = "deck/gradeUpCharacter"
 MAX_EVOLUTION_GRADE = 7
+EVOLUTION_COST_EVENT_COEFFICIENT = 0.1
+
+
+def evolution_gold_cost(base_cost: int, coefficient: object) -> int:
+    cost = integer(base_cost)
+    if type(coefficient) not in (int, float) or coefficient not in (1, EVOLUTION_COST_EVENT_COEFFICIENT):
+        raise ValueError("武将进化费用倍率无效，仅支持原价或活动一折。")
+    # Keep the whole-gold settlement and the PC preview on the same integer rule.
+    return cost if coefficient == 1 else cost // 10
 
 
 class CharacterEvolution(CharacterPowerUp):
@@ -87,15 +96,14 @@ class CharacterEvolution(CharacterPowerUp):
             raise ValueError("进化材料须为同种武将或万能进化祭品。")
         if wild:
             food_grade = integer(65536 - integer(food.get("characterCode")) + 1, 1, 10)
-        for key in ("grade_up_cost_coef", "grade_up_success_coef"):
-            if (self.table("eventCoef").get(key) or {}).get("value") != 1:
-                raise ValueError("活动进化倍率尚未接入，当前只支持普通进化。")
+        if self.row("eventCoef", "grade_up_success_coef").get("value") != 1:
+            raise ValueError("活动进化成功率倍率尚未接入。")
         row = self.row("characterGrade", str(grade))
         odds = integer(row.get(f"gradeMin{food_grade}"), 0, 100)
         if integer(row.get(f"gradeMax{food_grade}"), 0, 100) != odds:
             raise ValueError("no stub response: variable evolution odds require verified rules")
         odds = min(100, odds + bonus)
-        cost = integer(row.get("cost"))
+        cost = evolution_gold_cost(row.get("cost"), self.row("eventCoef", "grade_up_cost_coef").get("value"))
         balance = integer(player["resources"]["gold"].get("amount"))
         if balance < cost:
             raise ValueError("金钱不足，未消耗进化材料。")
