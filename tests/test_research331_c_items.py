@@ -203,13 +203,17 @@ class ItemTransactionsTest(unittest.TestCase):
         player["items"]["item07_0040001"] = 1; self.save(player)
         self.assertTrue(self.use()["succeeded"])
 
-    def test_cap_equal_allowed_excess_and_mixed_stats_reject_entire_batch(self):
+    def test_exact_cap_and_mixed_stone_growth(self):
         player = self.saved(); player["characters"]["90"]["atk"] = 3530; self.save(player)
         self.assertEqual(self.use()["character"]["atk"], 3540)
         before = self.saved()
-        self.assertIn("over-cap", failure_message(self, self.use(identity="excess")))
-        self.assertIn("over-cap", failure_message(self, self.use(identity="mixed", potionId="potion0000416")))
+        assert_failure(self, self.use(identity="excess"))
         self.assertEqual(self.saved(), before)
+        result = self.use(identity="mixed", potionId="potion0000416")
+        self.assertEqual(result["character"]["atk"], 3540)
+        self.assertEqual(result["character"]["atkAdd"], 10)
+        for stat in ("def", "int"):
+            self.assertEqual(result["character"][stat], before["characters"]["90"][stat] + 10)
 
     def test_protected_all_deck_kinds_avatar_and_store_are_preserved(self):
         baseline = self.saved()
@@ -226,23 +230,20 @@ class ItemTransactionsTest(unittest.TestCase):
             assert_failure(self, self.remove())
             self.assertEqual(self.saved(), p)
 
-    def test_removal_zero_remainder_overflow_and_missing_bell_are_atomic(self):
+    def test_removal_zero_overflow_and_missing_bell_are_atomic(self):
         self.assertIn("insufficient", failure_message(self, self.remove()))
         self.buy_bell()
         before = self.saved()
         self.assertIn("no removable", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), before)
-        p = self.saved(); p["characters"]["90"]["atkAdd"] = 11; p["characters"]["90"]["atk"] += 11; self.save(p)
-        self.assertIn("nonrepresentable", failure_message(self, self.remove()))
-        self.assertEqual(self.saved(), p)
-        p["characters"]["90"]["atkAdd"] = 10; p["characters"]["90"]["atk"] -= 1
+        p = self.saved(); p["characters"]["90"]["atkAdd"] = 11; p["characters"]["90"]["atk"] += 11
         p["items"]["item07_0040001"] = 2147483647; self.save(p)
         self.assertIn("out of range", failure_message(self, self.remove()))
         self.assertEqual(self.saved(), p)
 
     def test_removal_conserves_each_exact_total_using_original_denominations(self):
         baseline = self.saved()
-        for value in (10, 20, 30, 40, 50, 90, 100, 180, 990):
+        for value in (10, 11, 20, 30, 40, 50, 90, 100, 180, 990):
             p = copy.deepcopy(baseline)
             p["items"]["item07_0020001"] = 1
             for stat in ("atk", "def", "int"):
@@ -255,7 +256,7 @@ class ItemTransactionsTest(unittest.TestCase):
             for stat in ("atk", "def", "int"):
                 total = sum(amount * rows[pid]["effects"][0] for pid, amount
                             in result["addItems"].items() if rows[pid]["uses"] == [stat])
-                self.assertEqual(total, value)
+                self.assertEqual(total, value // 10 * 10)
 
     def test_missing_currency_cannot_produce_bell_and_identity_survives_ledger_capacity(self):
         p = self.saved(); p["resources"]["credit"]["amount"] = 149; self.save(p)

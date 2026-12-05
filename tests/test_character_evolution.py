@@ -12,10 +12,12 @@ from unittest.mock import patch
 from app import state
 from app.business import character_collection
 from app.business.character_evolution import API
+from app.business.character_items import USE
 from app.business.decks import CHARACTER_DEBUG_HIGH_WATER, KINDS, character_wire
 from app.business.gameplay import GameplayService
 from app.business.registry import Registry
 from tests.test_character_powerup import BASE, SMALL, PowerUpCatalog
+from tests.test_research331_c_items import ItemCatalog
 from tools.gameplay_smoke import MemorySessions, MemoryState
 
 SKILL = "skill1_04001_01"
@@ -119,6 +121,40 @@ class CharacterEvolutionTests(unittest.TestCase):
                 self.assertEqual(result["grade"], 3.0)
                 self.assertEqual(result["characterData"]["level"], 1.0)
                 self.assertEqual(self.saved()[character_collection.HISTORY][BASE], 3)
+
+    def test_evolution_keeps_stone_bonuses_and_opens_the_new_cap(self):
+        self.catalog.samples["potion"] = ItemCatalog().load("potion")
+        stone = "potion0000420"
+        item = self.catalog.load("potion")[stone]["itemID"]
+        levels = self.catalog.load("characterLevel")
+        old_cap, new_cap = levels["1_50"]["cap"], levels["2_1"]["cap"]
+        player = self.saved()
+        bonuses = {"atk": 5, "def": 10, "int": 15}
+        for stat, bonus in bonuses.items():
+            player["characters"]["80"][stat] = old_cap
+            player["characters"]["80"][stat + "Add"] = bonus
+        player["items"][item] = 5
+        self.save(player)
+
+        params = {"characterId": 80, "potionId": stone, "count": 5}
+        before = self.saved()
+        _, refused = self.registry.dispatch(USE, params, self.session)
+        assert_failure(self, refused)
+        self.assertEqual(self.saved(), before)
+
+        evolved = self.call()
+        self.assertEqual(evolved["result"], "succeeded")
+        for stat, bonus in bonuses.items():
+            self.assertEqual((evolved["characterData"][stat], evolved["characterData"][stat + "Add"]),
+                             (old_cap, bonus))
+
+        status, result = self.registry.dispatch(USE, params, self.session)
+        self.assertEqual(status, 200)
+        self.assertEqual(result["potion"], {stone: {"amount": 1.0}})
+        for stat, bonus in bonuses.items():
+            self.assertEqual((result["character"][stat], result["character"][stat + "Add"]),
+                             (new_cap, bonus + new_cap - old_cap))
+        self.assertEqual(result["character"], character_wire(self.saved()["characters"]["80"]))
 
     def test_campaign_charges_one_tenth_on_success_and_failure(self):
         for draw, outcome in ((74, "succeeded"), (75, "failed")):
