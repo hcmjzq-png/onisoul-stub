@@ -162,7 +162,7 @@ class EvolutionClosureTests(unittest.TestCase):
         self.assertEqual(set(player["characters"]["1"]["skills"]), {"2"})
         self.assertEqual(set(result["learningSkills"]), {"2"})
 
-    def test_existing_legacy_thresholds_including_g8_are_preserved(self):
+    def test_existing_legacy_thresholds_are_preserved_at_g7(self):
         legacy_red = "skill1_03009_01"
         self.catalog.samples["skill"][legacy_red] = dict(self.catalog.samples["skill"][CODES[1]], id=legacy_red, rarity=2)
         skills = {"0": {"id": CODES[0], "learning": 1, "level": 3, "exp": 5, "visible": True},
@@ -170,9 +170,12 @@ class EvolutionClosureTests(unittest.TestCase):
                   "2": {"id": CODES[2], "learning": 8, "level": 1, "exp": 0, "visible": True}}
         player = player_for(self.catalog, skills)
         self.assertEqual(evolve_once(self.engine, player, 1)["learningSkills"], {"1": skills["1"]})
-        # No G8 pool is invented: only an existing saved G8 preset is awakened.
+        # A saved G8 skill remains in the card and stays locked at the new cap.
         player["resources"]["gold"]["amount"] = 10000000
-        self.assertEqual(evolve_once(self.engine, player, 7)["learningSkills"], {"2": skills["2"]})
+        result = evolve_once(self.engine, player, 6)
+        self.assertEqual(result["grade"], 7)
+        self.assertEqual(result["learningSkills"], {})
+        self.assertEqual(result["characterData"]["skills"]["2"]["learning"], 8)
         self.assertEqual(player["characters"]["1"]["skills"], skills)
 
     def test_failed_evolution_neither_selects_nor_saves_awakening(self):
