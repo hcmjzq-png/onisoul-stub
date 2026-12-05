@@ -120,6 +120,38 @@ class CharacterEvolutionTests(unittest.TestCase):
                 self.assertEqual(result["characterData"]["level"], 1.0)
                 self.assertEqual(self.saved()[character_collection.HISTORY][BASE], 3)
 
+    def test_campaign_charges_one_tenth_on_success_and_failure(self):
+        for draw, outcome in ((74, "succeeded"), (75, "failed")):
+            with self.subTest(outcome=outcome):
+                self.setUp()
+                self.grade_two()
+                self.catalog.samples["eventCoef"]["grade_up_cost_coef"]["value"] = 0.1
+                self.catalog.samples["characterGrade"]["2"]["cost"] = 30_009
+                player = self.saved()
+                player["resources"]["gold"]["amount"] = 2_999
+                self.save(player)
+                with patch("app.business.character_evolution.randbelow", return_value=draw) as rng:
+                    self.reject()
+                    rng.assert_not_called()
+                    player["resources"]["gold"]["amount"] = 3_000
+                    self.save(player)
+                    result = self.call()
+                    rng.assert_called_once_with(100)
+                self.assertEqual(result["result"], outcome)
+                self.assertEqual(result["usedResources"], {"gold": 3_000.0})
+                self.assertEqual(self.saved()["resources"]["gold"]["amount"], 0)
+                self.assertNotIn("90", self.saved()["characters"])
+                self.reject()
+
+    def test_campaign_cost_rejects_unsupported_coefficients_before_draw(self):
+        self.grade_two()
+        event_cost = self.catalog.samples["eventCoef"]["grade_up_cost_coef"]
+        for value in (0.5, 0, True, "0.1", None):
+            with self.subTest(value=value), patch("app.business.character_evolution.randbelow") as rng:
+                event_cost["value"] = value
+                self.reject()
+                rng.assert_not_called()
+
     def test_failed_outcome_cannot_be_rerolled_after_restart(self):
         self.grade_two()
         with patch("app.business.character_evolution.randbelow", return_value=99):
