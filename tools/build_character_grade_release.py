@@ -79,8 +79,8 @@ def build_app(source: bytes, cecil: Path, webplayer: Path, csc: Path) -> tuple[b
         tokens = run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                       "-File", TOOLS / "patch_character_grade_client.ps1", "-Original", original,
                       "-Output", patched, "-CecilPath", cecil, "-OpenGrade", str(MAX_EVOLUTION_GRADE)]).splitlines()
-        if len(tokens) != 4 or any(len(token) != 8 or not token.startswith("06") for token in tokens):
-            raise ValueError("expected four patched method tokens")
+        if len(tokens) != 5 or any(len(token) != 8 or not token.startswith("06") for token in tokens):
+            raise ValueError("expected five patched method tokens")
         replaced, offset = replace_entry(body, ASSEMBLY, patched.read_bytes())
         candidate = pack_app(source, replaced, offset)
         proof = compare(source, candidate)

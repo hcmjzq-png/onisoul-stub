@@ -36,6 +36,26 @@ public static class PatchCharacterGradeClient
         limit.Operand = (sbyte)10;
     }
 
+    private static void SetWildcardPreview(MethodDefinition method, MethodDefinition characterCode)
+    {
+        var check = method.Body.Instructions.Single(i => i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName == "System.Boolean DeckScene::checkWildCard(CharacterStatus)");
+        var loadFood = check.Next.Next;
+        var readGrade = loadFood.Next;
+        var getter = readGrade.Operand as MethodReference;
+        if (check.Next.OpCode != OpCodes.Brfalse || loadFood.OpCode != OpCodes.Ldarg_2 ||
+            readGrade.OpCode != OpCodes.Callvirt || getter == null ||
+            getter.FullName != "System.Int32 CharacterStatus::get_Grade()" || readGrade.Next.OpCode != OpCodes.Stloc_0)
+            throw new InvalidDataException("Unexpected wildcard preview branch");
+
+        // The stub uses the numbered offering's tier even if the old save
+        // stores the offering itself as G1. Use the same tier for the preview.
+        var il = method.Body.GetILProcessor();
+        il.InsertBefore(loadFood, il.Create(OpCodes.Ldc_I4, 65537));
+        readGrade.Operand = characterCode;
+        il.InsertAfter(readGrade, il.Create(OpCodes.Sub));
+    }
+
     public static string[] Run(string original, string output, int openGrade)
     {
         if (File.Exists(output)) throw new IOException("Refusing to overwrite output");
@@ -50,7 +70,9 @@ public static class PatchCharacterGradeClient
             var check = library.Methods.Single(m => m.Name == "checkGrade" && m.Parameters.Count == 2);
             var click = library.Methods.Single(m => m.Name == "onPushGrade" && m.Parameters.Count == 1);
             var selected = library.Fields.Single(f => f.Name == "charaId_");
-            var changed = new[] {create, settings, check, click};
+            var odds = assembly.MainModule.GetType("DeckConflate_Evo").Methods.Single(m => m.Name == "getSuccessOdds");
+            var characterCode = assembly.MainModule.GetType("CharacterStatus").Methods.Single(m => m.Name == "get_CharacterCode");
+            var changed = new[] {create, settings, check, click, odds};
             var preserved = assembly.MainModule.Types.SelectMany(Types).SelectMany(t => t.Methods)
                 .Where(m => !changed.Contains(m)).ToDictionary(m => m.FullName, ClientIlSupport.Fingerprint);
 
@@ -62,6 +84,7 @@ public static class PatchCharacterGradeClient
                 throw new InvalidDataException("Unexpected original grade button layout or callbacks");
             SetButtonCount(create);
             SetButtonCount(settings);
+            SetWildcardPreview(odds, characterCode);
 
             // Keep the original history predicate for available grades. Old
             // saves can legitimately contain grades above the current opening.

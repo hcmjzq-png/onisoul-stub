@@ -252,6 +252,20 @@ class CharacterEvolutionTests(unittest.TestCase):
         _, album = self.registry.dispatch(character_collection.API, {}, self.session)
         self.assertEqual(album["101"], 6)
 
+    def test_g4_numbered_wildcard_uses_its_tier_even_in_a_g1_save(self):
+        player = self.saved()
+        player["characters"]["80"].update(grade=4.0, level=80.0)
+        wildcard = next(key for key, row in self.catalog.load("character").items()
+                        if row.get("characterCode") == 65535)
+        player["characters"]["90"].update(baseId=wildcard, grade=1.0)
+        player["resources"]["gold"]["amount"] = 300_000
+        self.save(player)
+        # Original item message marks this offering as tier II, whose odds are 50% at G4.
+        with patch("app.business.character_evolution.randbelow", return_value=49):
+            result = self.call()
+        self.assertEqual((result["result"], result["grade"]), ("succeeded", 5))
+        self.assertNotIn("90", self.saved()["characters"])
+
     def test_protection_avatar_and_all_deck_pages_block_material_only(self):
         original = self.saved()
         for kind in KINDS:
