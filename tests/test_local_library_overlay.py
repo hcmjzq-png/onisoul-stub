@@ -56,6 +56,8 @@ class LibraryOverlayTest(TestCase):
             resource = files.resolve(f"/client/pc/jp/{prefix}/scene/catalogue.unity3d?r=25")
             self.assertEqual(resource.path.read_bytes(), b"catalogue")
             self.assertEqual(resource.cache_control, OVERLAY_CACHE)
+        self.assertEqual(files.resolve("/client/pc/jp/assets/scene/catalogue.unity3d?rootRevision=25.0").cache_control,
+                         "public, max-age=30, must-revalidate")
         self.assertEqual(files.resolve("/client/pc/jp/assets/scene/catalogue.unity3d").cache_control, NO_STORE)
         self.write(self.directory / "scene/not-published.unity3d", b"private")
         self.assertIsNone(files.resolve("/client/pc/jp/assets/scene/not-published.unity3d"))
