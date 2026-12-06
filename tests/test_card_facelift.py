@@ -207,6 +207,106 @@ def card_pixels() -> dict:
     return images
 
 
+def test_friend_v3_native_exports_and_unretouched_portrait():
+    from tools.card_facelift.friend_v3 import avatar, pack_card
+
+    logical = "chara1_00481_07"
+    images = card_pixels()
+    images["_1_01"] = avatar(images["_1_03"], {"face_box": [60, 45, 153, 105]})
+    original = Image.new("RGBA", (1024, 1024))
+    original.putpixel((511, 748), (91, 172, 32, 178))
+    images["_3_01"] = original
+    payload, pixels = pack_card(synthetic_card(pair=True), "chara1_00474_01", logical, images)
+    assert pixels["_3_01"] == bundles.sha(original.tobytes())
+    textures = bundles.inspect_bundle(payload, logical, tuple(images))["textures"]
+    assert {key: tex["size"] for key, tex in textures.items()} == {
+        "_1_01": [128, 128], "_1_02": [128, 256], "_1_03": [256, 256], "_3_01": [1024, 1024],
+    }
+
+
+def test_friend_evidence_requires_grade_and_matching_faction():
+    from tools.card_facelift.friend_audit import match_record
+
+    card = "chara1_00481_01"
+    grade_match = dict(grade=3, viewerImage=531, inliers=40, rosterFactionAgrees=True)
+    catalogue = {"art": {card: {"recordId": 123}},
+                 "publicArtEvidence": {card: {"cardId": card, "recordId": 123, "evidence": [grade_match]}}}
+    ref = {"file": "3DMTEX (531).png"}
+    assert match_record(catalogue, card, 3, ref) == ("publicArtEvidence", grade_match)
+    assert match_record(catalogue, card, 5, ref) is None
+    grade_match["rosterFactionAgrees"] = False
+    assert match_record(catalogue, card, 3, ref) is None
+
+
+def test_friend_table_restores_only_proven_image_key_with_available_g1():
+    from tools.card_facelift.friend_table import restore_images
+
+    card = "chara1_00481_01"
+    row = dict(card=card, number=481, faction="oni")
+    character = dict(id=card, characterNum=481, attribute="oni", images="chara1_99999", atk=65)
+    document = {"character": {card: character, "other": {"images": "chara1_99999"}}}
+    with pytest.raises(ValueError, match="verified G1"):
+        restore_images(document, [row], set())
+    with pytest.raises(ValueError, match="identity differs"):
+        restore_images(document, [row | {"faction": "evil"}], {card})
+    assert restore_images(document, [row, row], {card}) == {card: "chara1_00481"}
+    assert character == dict(id=card, characterNum=481, attribute="oni", images="chara1_00481", atk=65)
+    assert document["character"]["other"] == {"images": "chara1_99999"}
+
+
+def test_friend_publish_backs_up_only_replaced_files_and_clears_only_target_slot(tmp_path, monkeypatch):
+    from tools.card_facelift import friend_publish
+
+    runtime = tmp_path / "runtime"
+    (runtime / "server/app").mkdir(parents=True)
+    assets = runtime / "assets/pc"
+    release = "local-library-captured-r45-20261204"
+    active = assets / release / "active.json"
+    active.parent.mkdir(parents=True)
+    table = active.parent / friend_publish.TABLE_RELATIVE
+    table.parent.mkdir()
+    table.write_bytes(b"original table")
+    original = json.dumps(dict(rootRevision=45, tableRevision=45, bundles={
+        "item/keep.unity3d": "keep", friend_publish.TABLE_RELATIVE: bundles.sha(b"original table"),
+    })).encode()
+    active.write_bytes(original)
+    logical = "chara1_00481_03"
+    filename = bundles.request_file(logical)
+    cache = assets / "derived-character-bundles/v1/chara"
+    stale = cache / Path(filename).stem / ("a" * 32 + ".unity3d")
+    unrelated = cache / ("b" * 32) / ("c" * 32 + ".unity3d")
+    for path in (stale, unrelated):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"derived")
+    stage = tmp_path / "staging"
+    payload = stage / "payload" / filename
+    payload.parent.mkdir(parents=True)
+    payload.write_bytes(b"v3")
+    (payload.parent / table.name).write_bytes(b"patched table")
+    row = dict(logical=logical, filename=filename, status="built", sha256=bundles.sha(b"v3"))
+    batch.write_json(stage / "manifest.json", dict(schema=friend_publish.SCHEMA, rows=[row],
+                     release=release, active_before_sha256=bundles.sha(original),
+                     table=dict(relative=friend_publish.TABLE_RELATIVE, before_sha256=bundles.sha(b"original table"),
+                                sha256=bundles.sha(b"patched table"), edits={"card": "image"})))
+    monkeypatch.setenv("ONI_ENVIRONMENT", "local-test")
+    monkeypatch.setenv("ONI_INSTANCE_ID", "synthetic")
+    monkeypatch.setenv("ONI_BUILD_ID", "review")
+    monkeypatch.setattr(friend_publish, "health", lambda *_: None)
+    backup = tmp_path / "backup"
+    installed = friend_publish.install(stage, runtime, backup, "synthetic")
+    published = assets / release / "chara" / filename
+    assert installed == dict(installed=1, overwritten=2, cleared_cache_files=1, root_revision=46, table_revision=46)
+    assert published.read_bytes() == b"v3"
+    assert table.read_bytes() == b"patched table"
+    assert not stale.exists() and unrelated.read_bytes() == b"derived"
+    saved = {p.relative_to(backup / "files" / release).as_posix()
+             for p in (backup / "files" / release).rglob("*") if p.is_file()}
+    assert saved == {"active.json", friend_publish.TABLE_RELATIVE}
+    assert rollback.rollback(backup)["restored"] == 1
+    assert not published.exists() and active.read_bytes() == original
+    assert table.read_bytes() == b"original table"
+
+
 @pytest.mark.parametrize("pair", [False, True])
 def test_v9_insertion_and_replacement_preserve_art_and_metadata(pair):
     source = synthetic_card(pair=pair)
