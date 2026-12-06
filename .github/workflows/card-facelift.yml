@@ -13,6 +13,7 @@ on:
       - 'tools/equip_bundle_art.py'
       - 'tools/manage_equip_bundles.py'
       - 'tests/test_card_facelift.py'
+      - 'tests/test_friend_art_v12.py'
       - 'tests/test_dynamic_character_assets.py'
       - 'tests/test_equip_bundles.py'
       - 'requirements-character-assets.txt'
@@ -32,6 +33,7 @@ on:
       - 'tools/equip_bundle_art.py'
       - 'tools/manage_equip_bundles.py'
       - 'tests/test_card_facelift.py'
+      - 'tests/test_friend_art_v12.py'
       - 'tests/test_dynamic_character_assets.py'
       - 'tests/test_equip_bundles.py'
       - 'requirements-character-assets.txt'
@@ -52,4 +54,4 @@ jobs:
       - run: >-
           python -m pytest -q tests/test_dynamic_character_assets.py tests/test_card_facelift.py
           tests/test_perf_tier2_media.py tests/test_port_legacy_media.py tests/test_local_library_overlay.py tests/test_static.py
-          tests/test_equip_bundles.py
+          tests/test_equip_bundles.py tests/test_friend_art_v12.py

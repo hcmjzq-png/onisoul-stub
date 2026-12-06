@@ -44,11 +44,13 @@ def rollback(backup: Path) -> dict:
     if not (root/"server/app").is_dir() or backup.is_relative_to(root):
         raise ValueError("existing runtime and external backup required")
     assets = root/"assets/pc"
+    table = "scene/" + hashlib.md5("tableAssets".encode("utf-16le")).hexdigest() + ".unity3d"
     plan = []
     seen = set()
     for row in state["files"]:
         name = row["file"]
-        if name in seen or not re.fullmatch(r"local-library-captured-r\d+-\d{8}/(?:active\.json|chara/[a-f0-9]{32}\.unity3d)", name):
+        valid = r"local-library-captured-r\d+-\d{8}/(?:active\.json|chara/[a-f0-9]{32}\.unity3d|" + re.escape(table) + ")"
+        if name in seen or not re.fullmatch(valid, name):
             raise ValueError("rollback allowlist differs")
         seen.add(name)
         target = under(assets, name)
@@ -56,20 +58,25 @@ def rollback(backup: Path) -> dict:
         # Already-restored files allow an interrupted rollback to resume.
         if current not in (row["applied_sha256"], row["before_sha256"]):
             raise ValueError("file changed after install; refusing to overwrite: "+name)
-        content = None
-        if row["existed"]:
-            content = under(backup/"files", name).read_bytes()
-            if digest(content) != row["before_sha256"]:
-                raise ValueError("backup digest differs")
-        plan.append((target, content))
-    if len(plan) != 20:
-        raise ValueError("expected 19 bundles and one activation manifest")
-    for target, content in reversed(plan):
-        if content is None:
+        saved = under(backup/"files", name) if row["existed"] else None
+        if saved is not None and digest(saved.read_bytes()) != row["before_sha256"]:
+            raise ValueError("backup digest differs")
+        plan.append((target, saved, current != row["before_sha256"]))
+    count = state.get("bundle_count", 19)
+    table_replaced = state.get("table_replaced", False)
+    if (type(count) is not int or count < 1 or type(table_replaced) is not bool
+            or sum(path.parent.name == "chara" for path, _, _ in plan) != count
+            or sum(path.name == "active.json" for path, _, _ in plan) != 1
+            or sum(path.parent.name == "scene" for path, _, _ in plan) != table_replaced):
+        raise ValueError("unexpected bundle or activation manifest count")
+    for target, saved, changed in reversed(plan):
+        if not changed:
+            continue
+        if saved is None:
             target.unlink(missing_ok=True)
         else:
-            write(target, content)
-    return dict(restored=19, restart="Restart only the existing local stub and client.")
+            write(target, saved.read_bytes())
+    return dict(restored=count, restart="Restart only the existing local stub and client.")
 
 
 if __name__ == "__main__":
