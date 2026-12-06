@@ -62,14 +62,16 @@ def rollback(backup: Path) -> dict:
             if digest(content) != row["before_sha256"]:
                 raise ValueError("backup digest differs")
         plan.append((target, content))
-    if len(plan) != 20:
-        raise ValueError("expected 19 bundles and one activation manifest")
+    count = state.get("bundle_count", 19)
+    if (type(count) is not int or count < 1 or len(plan) != count + 1
+            or sum(path.name == "active.json" for path, _ in plan) != 1):
+        raise ValueError("unexpected bundle or activation manifest count")
     for target, content in reversed(plan):
         if content is None:
             target.unlink(missing_ok=True)
         else:
             write(target, content)
-    return dict(restored=19, restart="Restart only the existing local stub and client.")
+    return dict(restored=count, restart="Restart only the existing local stub and client.")
 
 
 if __name__ == "__main__":
