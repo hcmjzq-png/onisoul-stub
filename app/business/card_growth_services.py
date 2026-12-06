@@ -385,7 +385,7 @@ class CardGrowthServices(PlayerServices):
         return row
 
     def use_doping(self, player: dict, params: dict) -> dict:
-        """Original 20 stones, full batches only: no clipping or guessed refunds."""
+        """Apply each useful stone, clipping its effect at the saved grade/level cap."""
         _key, target = self.doping_target(player, params, remove=False)
         potion_id = params.get("potionId")
         row = self.doping_row(potion_id)
@@ -397,17 +397,21 @@ class CardGrowthServices(PlayerServices):
         if not isinstance(level_row, dict) or "cap" not in level_row:
             raise ValueError("no stub response: character level cap row missing")
         cap = integer(level_row["cap"], 1)
+        effects = [(stat, integer(effect, 1), max(0, cap - integer(target[stat])))
+                   for stat, effect in zip(row["uses"], row["effects"])]
+        # An all-stat stone is useful as long as one affected stat still has room.
+        used = min(count, max((room + effect - 1) // effect for _, effect, room in effects))
+        if not used:
+            raise ValueError("强化石对应属性已达到上限。")
         items = player.get("items")
         if not isinstance(items, dict):
             raise ValueError("no stub response: invalid item inventory")
-        remaining = integer(items.get(row["itemID"], 0)) - count
+        remaining = integer(items.get(row["itemID"], 0)) - used
         if remaining < 0:
             raise ValueError("insufficient doping items")
         changed = copy.deepcopy(target)
-        for stat, effect in zip(row["uses"], row["effects"]):
-            delta = count * integer(effect, 1)
-            if integer(target[stat]) + delta > cap:
-                raise ValueError("no stub response: partial or over-cap doping unsupported")
+        for stat, effect, room in effects:
+            delta = min(used * effect, room)
             changed[stat] = target[stat] + delta
             changed[stat + "Add"] = target[stat + "Add"] + delta
         items[row["itemID"]] = remaining
@@ -416,7 +420,7 @@ class CardGrowthServices(PlayerServices):
                 "character": character_wire(target)}
 
     def remove_doping(self, player: dict, params: dict) -> dict:
-        """Preview's descending-effect conversion, only exactly representable adds."""
+        """Clear stone bonuses and return whole stones as in the PC preview."""
         _key, target = self.doping_target(player, params, remove=True)
         potion_id = params.get("potionId")
         bell = self.doping_row(potion_id, remove=True)
@@ -426,6 +430,8 @@ class CardGrowthServices(PlayerServices):
         bell_left = integer(items.get(bell["itemID"], 0)) - 1
         if bell_left < 0:
             raise ValueError("insufficient removal items")
+        if not any(target[stat + "Add"] for stat in ("atk", "def", "int")):
+            raise ValueError("character has no removable doping")
         refunds, balances, changed = {}, {potion_id: {"amount": float(bell_left)}}, copy.deepcopy(target)
         item_balances = {bell["itemID"]: bell_left}
         for stat, first in (("atk", 1), ("def", 6), ("int", 11)):
@@ -445,12 +451,9 @@ class CardGrowthServices(PlayerServices):
                 integer(total)  # Reject overflow atomically; never route to an invented inbox.
                 refunds[pid], balances[pid] = float(amount), {"amount": float(total)}
                 item_balances[item_id] = total
-            if remaining:
-                raise ValueError("no stub response: nonrepresentable doping remainder")
+            # The PC removal preview lists only whole denominations.
             changed[stat] = target[stat] - target[stat + "Add"]
             changed[stat + "Add"] = 0
-        if not refunds:
-            raise ValueError("character has no removable doping")
         items.update(item_balances)
         target.update(changed)
         return {"addItems": refunds, "changeItems": balances, "character": character_wire(target)}
