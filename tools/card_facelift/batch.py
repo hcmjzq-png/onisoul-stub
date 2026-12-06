@@ -26,7 +26,7 @@ def write_json(path: Path, value) -> None:
     tmp.replace(path)
 
 
-def guard(output: Path, inputs: list[Path]) -> Path:
+def guard(output: Path, inputs: list[Path], *, schema: str = SCHEMA) -> Path:
     output = output.resolve()
     repo = Path(__file__).resolve().parents[2]
     for path in [repo, *inputs]:
@@ -38,10 +38,10 @@ def guard(output: Path, inputs: list[Path]) -> Path:
             raise ValueError("staging inside runtime is forbidden")
     if output.exists() and any(output.iterdir()):
         marker = output/"batch-marker.json"
-        if not marker.is_file() or read_json(marker).get("schema") != SCHEMA:
+        if not marker.is_file() or read_json(marker).get("schema") != schema:
             raise ValueError("refuse unrelated existing staging")
     output.mkdir(parents=True, exist_ok=True)
-    write_json(output/"batch-marker.json", dict(schema=SCHEMA))
+    write_json(output/"batch-marker.json", dict(schema=schema))
     return output
 
 
