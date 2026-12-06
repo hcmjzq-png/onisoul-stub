@@ -50,6 +50,26 @@ def empty_deck() -> dict[str, dict]:
     return {"ids": {}, "tactics": {}, "equip": {}}
 
 
+def equipment_grade_warning(value: dict, player: dict, load_table) -> dict:
+    """Bundle: DeckMake.deckSave reads the first native equipment warning."""
+    posts = [(deck["ids"][slot], equip_id)
+             for kind in KINDS for deck in value[kind].values()
+             for slot, equip_id in deck["equip"].items() if equip_id != "empty"]
+    if not posts:
+        return {}
+    from app.business.player_services import integer
+
+    definitions = load_table("equip")
+    for member_id, equip_id in posts:
+        equipment = player["equips"][equip_id]
+        definition = definitions.get(equipment["baseId"])
+        if definition is not None:
+            grade = integer(player["characters"][character_id(member_id)]["grade"], 1, 10)
+            if grade < integer(definition["equipGrade"], 1, 10):
+                return {"equipDeckWarning": {"0": "failedCharacterGrade"}}
+    return {}
+
+
 def equipped_cards(player: dict, deck: dict, definitions: dict) -> dict[str, dict]:
     """Owned, unique equipment on occupied posts, subject to equipGrade.
 

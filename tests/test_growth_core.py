@@ -105,6 +105,28 @@ class GrowthCoreTests(unittest.TestCase):
         player["characters"]["80"].update(grade=float(grade), level=1.0)
         self.save(player)
 
+    def test_native_equip_preview_grade_warning_persists_the_assignment(self):
+        player = self.saved()
+        definition = next(row for row in self.catalog.load("equip").values()
+                          if row["equipGrade"] > 1 and type(row["atkMin"]) in (int, float))
+        original_equip = self.equip(definition["id"])
+        player["equips"]["80"] = original_equip
+        threshold = definition["equipGrade"]
+        player["characters"]["80"]["grade"] = threshold - 1
+        self.save(player)
+        proposed = deepcopy(player["decks"])
+        proposed["attack"]["0"].update(ids={"4": 80.0}, equip={"4": "80"})
+        self.assertEqual(self.call("deck/setDecks", decks=proposed),
+                         {"equipDeckWarning": {"0": "failedCharacterGrade"}})
+        self.assertEqual(self.call("deck/getDecks")["attack"]["0"], proposed["attack"]["0"])
+        self.assertEqual(self.call("common/getEquips")["80"], original_equip)
+        self.assertEqual(self.saved()["equips"]["80"], original_equip)
+
+        player = self.saved()
+        player["characters"]["80"]["grade"] = threshold
+        self.save(player)
+        self.assertEqual(self.call("deck/setDecks", decks=proposed), {})
+
     def test_rank_boundaries_and_complete_config(self):
         self.assertEqual(POWER_UP_RANKS, ((1, 80, 1.0), (2, 15, 1.5), (3, 5, 2.0)))
         for ticket, expected in ((0, (1, 1.0)), (79, (1, 1.0)), (80, (2, 1.5)),

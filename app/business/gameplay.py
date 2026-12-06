@@ -1037,12 +1037,12 @@ class GameplayService:
         try:
             value = decks.validate(params.get("decks"), player,
                                    self._level_row(int(player["entity"].get("level") or 1)))
-        except ValueError as exc:
+            warning = decks.equipment_grade_warning(value, player, self.catalog.load)
+        except (ValueError, TableError) as exc:
             return self._failure(api, str(exc))
         player["decks"] = value
         self._save(player, player_id)
-        # DeckMake.deckSave explicitly tests Hashtable.Count == 0.
-        return {}
+        return warning
 
     def get_mission_states(
         self, params: dict[str, Any], session: dict[str, Any] | None

@@ -246,7 +246,7 @@ ILSpy 8.2.0.7535 的本次输出。指纹链见 `analysis/static-review-20261115
 | `attack/defense/politic/quest/strategy/siege.<deck>.ids/tactics/equip` | bundle | `DeckMake.cs:80-104,847-892`、`DeckPostPanel.cs:452-540`。数字字符串键，ids 的值为数值实例 ID 或字符串 `empty`；战术/装备 ID 为字符串。保存全部六组，拒绝未拥有的卡和同组重复武将。国战/城战这里只储存编队结构，不实现争议玩法。 |
 | 编队数量及位置 | bundle / 待验证 | attack 数量来自 `playerLevel.attackDeckCount`；politic 数量由 `DeckMake.cs:214-222` 的地图解锁控制；strategy/siege 各两组，defense/quest 各一组。武将位置 0..4 见 `DeckPostPanel.cs:9-21`；attack/defense/quest 末位是主将（相应子类 settingPostObject）。装备/战术仅有空库存，非空槽位会拒绝；它们的完整槽数和玩法仍待验收。 |
 | `inheritPoint/skillCoins/possessionLimits` | bundle / 待验证 | `DeckScene.OnEnable` 直接读取这些字段。容量沿用 `playerLevel.maxCharacter/maxEquip/maxBuilding`；点数从玩家存档读，缺失返回 0，是当前模拟服默认策略，原版初始赠送值待验证。 |
-| `deck/setDecks` 成功 `{}` | bundle | `DeckMake.cs:908-916` 通过 Hashtable.Count==0 判成功；禁止加入 succeeded/now。失败沿用裸映射错误策略，并保证不写存档。 |
+| `deck/setDecks` 成功 `{}` 或 `equipDeckWarning.0` | bundle | `DeckMake.cs:908-967` 读取裸映射。正常保存回空表，武将未达 `equip.equipGrade` 时保存并返回 `equipDeckWarning.0 = failedCharacterGrade`，原生窗口显示装着品阶提示。失败沿用裸映射错误策略，存档保持原状态。 |
 | `deck/getAvatarCharacters` | bundle | `Politic.cs:301-307` 遍历全部返回值并逐一覆盖头像；`QuestDataCache.cs:606-624` 同样覆盖主角。因此自身请求只返回选中的一位，避免把全武将表的最后一位当主角。其他玩家的查询未实现，会明确失败。 |
 
 `WebApiClient.cs:300-318` 按响应 Content-Type 选择解码，缺省是 JSON；即使
