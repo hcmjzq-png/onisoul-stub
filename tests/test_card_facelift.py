@@ -238,7 +238,23 @@ def test_friend_evidence_requires_grade_and_matching_faction():
     assert match_record(catalogue, card, 3, ref) is None
 
 
-def test_friend_publish_backs_up_only_activation_and_clears_only_target_slot(tmp_path, monkeypatch):
+def test_friend_table_restores_only_proven_image_key_with_available_g1():
+    from tools.card_facelift.friend_table import restore_images
+
+    card = "chara1_00481_01"
+    row = dict(card=card, number=481, faction="oni")
+    character = dict(id=card, characterNum=481, attribute="oni", images="chara1_99999", atk=65)
+    document = {"character": {card: character, "other": {"images": "chara1_99999"}}}
+    with pytest.raises(ValueError, match="verified G1"):
+        restore_images(document, [row], set())
+    with pytest.raises(ValueError, match="identity differs"):
+        restore_images(document, [row | {"faction": "evil"}], {card})
+    assert restore_images(document, [row, row], {card}) == {card: "chara1_00481"}
+    assert character == dict(id=card, characterNum=481, attribute="oni", images="chara1_00481", atk=65)
+    assert document["character"]["other"] == {"images": "chara1_99999"}
+
+
+def test_friend_publish_backs_up_only_replaced_files_and_clears_only_target_slot(tmp_path, monkeypatch):
     from tools.card_facelift import friend_publish
 
     runtime = tmp_path / "runtime"
@@ -247,7 +263,12 @@ def test_friend_publish_backs_up_only_activation_and_clears_only_target_slot(tmp
     release = "local-library-captured-r45-20261204"
     active = assets / release / "active.json"
     active.parent.mkdir(parents=True)
-    original = b'{"rootRevision":45,"tableRevision":45,"bundles":{"item/keep.unity3d":"keep"}}'
+    table = active.parent / friend_publish.TABLE_RELATIVE
+    table.parent.mkdir()
+    table.write_bytes(b"original table")
+    original = json.dumps(dict(rootRevision=45, tableRevision=45, bundles={
+        "item/keep.unity3d": "keep", friend_publish.TABLE_RELATIVE: bundles.sha(b"original table"),
+    })).encode()
     active.write_bytes(original)
     logical = "chara1_00481_03"
     filename = bundles.request_file(logical)
@@ -261,9 +282,12 @@ def test_friend_publish_backs_up_only_activation_and_clears_only_target_slot(tmp
     payload = stage / "payload" / filename
     payload.parent.mkdir(parents=True)
     payload.write_bytes(b"v3")
+    (payload.parent / table.name).write_bytes(b"patched table")
     row = dict(logical=logical, filename=filename, status="built", sha256=bundles.sha(b"v3"))
     batch.write_json(stage / "manifest.json", dict(schema=friend_publish.SCHEMA, rows=[row],
-                     release=release, active_before_sha256=bundles.sha(original)))
+                     release=release, active_before_sha256=bundles.sha(original),
+                     table=dict(relative=friend_publish.TABLE_RELATIVE, before_sha256=bundles.sha(b"original table"),
+                                sha256=bundles.sha(b"patched table"), edits={"card": "image"})))
     monkeypatch.setenv("ONI_ENVIRONMENT", "local-test")
     monkeypatch.setenv("ONI_INSTANCE_ID", "synthetic")
     monkeypatch.setenv("ONI_BUILD_ID", "review")
@@ -271,12 +295,16 @@ def test_friend_publish_backs_up_only_activation_and_clears_only_target_slot(tmp
     backup = tmp_path / "backup"
     installed = friend_publish.install(stage, runtime, backup, "synthetic")
     published = assets / release / "chara" / filename
-    assert installed == dict(installed=1, overwritten=1, cleared_cache_files=1, root_revision=46)
+    assert installed == dict(installed=1, overwritten=2, cleared_cache_files=1, root_revision=46, table_revision=46)
     assert published.read_bytes() == b"v3"
+    assert table.read_bytes() == b"patched table"
     assert not stale.exists() and unrelated.read_bytes() == b"derived"
-    assert list((backup / "files").rglob("*.json")) == [backup / "files" / release / "active.json"]
+    saved = {p.relative_to(backup / "files" / release).as_posix()
+             for p in (backup / "files" / release).rglob("*") if p.is_file()}
+    assert saved == {"active.json", friend_publish.TABLE_RELATIVE}
     assert rollback.rollback(backup)["restored"] == 1
     assert not published.exists() and active.read_bytes() == original
+    assert table.read_bytes() == b"original table"
 
 
 @pytest.mark.parametrize("pair", [False, True])

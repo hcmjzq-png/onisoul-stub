@@ -19,6 +19,7 @@ from tools.card_facelift.batch import guard, write_json
 from tools.card_facelift.batch_render import anchors
 from tools.card_facelift.bundles import inspect_bundle, sha
 from tools.card_facelift.friend_audit import EXPECTED, audit, load_portrait, read_json
+from tools.card_facelift.friend_table import stage_table
 from tools.card_facelift.pilot import image_check
 from tools.card_facelift.render import compose
 from tools.card_facelift.templates import native_templates
@@ -110,7 +111,7 @@ def run_build(friend: Path, assets: Path, release: str, stage: Path,
         raise ValueError(f"candidate cohort differs from 565-slot audit: {dict(counts)}")
     active = assets / release / "active.json"
     previous_active = sha(active.read_bytes())
-    rows = source["rows"]
+    rows = source["rows"] + source["supplemental"]
     if any((assets / root / "chara" / request_file(row["logical"])).exists()
            for root in (release, "bundles") for row in rows):
         raise ValueError("audit baseline changed: a target is already present")
@@ -125,21 +126,25 @@ def run_build(friend: Path, assets: Path, release: str, stage: Path,
             results.append(result)
             if len(results) % 50 == 0:
                 print(f"{len(results)}/{len(rows)}", flush=True)
-    result = dict(schema=SCHEMA, release=release, active_before_sha256=previous_active, rows=results)
+    table = stage_table(assets, release, stage, [row for row in results if row["status"] == "built"])
+    result = dict(schema=SCHEMA, release=release, active_before_sha256=previous_active,
+                  rows=results, table=table)
     write_json(stage / "manifest.json", result)
     return result
 
 
 def public_manifest(manifest: dict, destination: Path) -> None:
-    columns = ("logical", "number", "name", "faction", "grade", "status", "evidence", "viewer",
+    columns = ("logical", "number", "name", "faction", "grade", "cohort", "status", "evidence", "viewer",
                "inliers", "source_sha256", "reference_sha256", "nearest_local", "g1_distance",
-               "filename", "sha256", "large_rgba_sha256", "small_rgba_sha256")
+               "filename", "sha256", "large_rgba_sha256", "small_rgba_sha256", "published_image_key")
+    edits = (manifest.get("table") or {}).get("edits", {})
     with destination.open("w", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=columns, delimiter="\t", lineterminator="\n")
         writer.writeheader()
         for row in manifest["rows"]:
             pixels = row.get("pixel_sha256", {})
             values = row | dict(large_rgba_sha256=pixels.get("_1_03"), small_rgba_sha256=pixels.get("_1_02"))
+            values.update(cohort=row.get("cohort", "audit"), published_image_key=edits.get(row["card"]))
             writer.writerow({key: values.get(key) if values.get(key) is not None else "-"
                              for key in columns})
 

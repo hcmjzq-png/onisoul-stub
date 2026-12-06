@@ -15,6 +15,7 @@ from tools.card_facelift.batch import write_json
 from tools.card_facelift.bundles import sha
 from tools.card_facelift.deploy import disjoint_backup, merge_activation, require_runtime
 from tools.card_facelift.friend_audit import read_json
+from tools.card_facelift.friend_table import TABLE_FILE, TABLE_RELATIVE
 from tools.card_facelift.friend_v3 import SCHEMA
 from tools.card_facelift.rollback import rollback, under, write
 
@@ -101,7 +102,20 @@ def install(stage: Path, root: Path, backup: Path, instance: str) -> dict:
     additions = {f"chara/{row['filename']}": row["sha256"] for row in rows}
     if additions.keys() & set(publication["bundles"]):
         raise ValueError("an audited missing slot is now in the catalogue")
+    table = manifest.get("table")
+    saved_files = {active_path: active}
+    if table:
+        if table["relative"] != TABLE_RELATIVE or TABLE_RELATIVE not in publication["bundles"]:
+            raise ValueError("invalid published tableAssets target")
+        table_path = f"{release}/{TABLE_RELATIVE}"
+        original_table = under(assets, table_path).read_bytes()
+        if sha(original_table) != table["before_sha256"]:
+            raise ValueError("published tableAssets changed after build")
+        saved_files[table_path] = original_table
+        additions[TABLE_RELATIVE] = table["sha256"]
     updated = merge_activation(publication, additions, release)
+    if table:
+        updated["tableRevision"] += 1
     activation = (json.dumps(updated, ensure_ascii=False, indent=2) + "\n").encode()
     plan = []
     for row in rows:
@@ -112,10 +126,19 @@ def install(stage: Path, root: Path, backup: Path, instance: str) -> dict:
         if sha(path.read_bytes()) != row["sha256"]:
             raise ValueError("staged payload digest differs: " + row["logical"])
         plan.append((relative, path, row["sha256"]))
+    if table:
+        path = under(stage, f"payload/{TABLE_FILE}")
+        if sha(path.read_bytes()) != table["sha256"]:
+            raise ValueError("staged tableAssets digest differs")
+        plan.append((table_path, path, table["sha256"]))
     backup.mkdir(parents=True, exist_ok=False)
-    write(under(backup, f"files/{active_path}"), active)
+    for relative, original in saved_files.items():
+        write(under(backup, f"files/{relative}"), original)
     state = dict(schema="card-facelift-rollback-v1", runtime_root=str(root), bundle_count=len(rows),
-                 files=[dict(file=name, existed=False, before_sha256=None, applied_sha256=digest)
+                 table_replaced=bool(table),
+                 files=[dict(file=name, existed=name in saved_files,
+                             before_sha256=sha(saved_files[name]) if name in saved_files else None,
+                             applied_sha256=digest)
                         for name, _, digest in plan])
     state["files"].append(dict(file=active_path, existed=True, before_sha256=sha(active),
                                applied_sha256=sha(activation)))
@@ -125,7 +148,8 @@ def install(stage: Path, root: Path, backup: Path, instance: str) -> dict:
         for relative, source, expected in plan:
             blob = source.read_bytes()
             target = under(assets, relative)
-            if sha(blob) != expected or target.exists():
+            current = target.read_bytes() if target.is_file() else None
+            if sha(blob) != expected or current != saved_files.get(relative):
                 raise ValueError("source or target changed during publication: " + relative)
             write(target, blob)
         if under(assets, active_path).read_bytes() != active:
@@ -136,8 +160,8 @@ def install(stage: Path, root: Path, backup: Path, instance: str) -> dict:
         rollback(backup)
         raise
     removed = clear_cache(assets, [row["filename"] for row in rows])
-    return dict(installed=len(rows), overwritten=1, cleared_cache_files=removed,
-                root_revision=updated["rootRevision"])
+    return dict(installed=len(rows), overwritten=len(saved_files), cleared_cache_files=removed,
+                root_revision=updated["rootRevision"], table_revision=updated["tableRevision"])
 
 
 def replay_row(row: dict) -> dict:
@@ -150,10 +174,17 @@ def replay_row(row: dict) -> dict:
 
 def replay(stage: Path, instance: str, workers: int) -> dict:
     status = health(instance)
-    _, rows = payload_rows(stage)
+    manifest, rows = payload_rows(stage)
+    table = manifest.get("table")
+    table_requests = 0
+    if table:
+        for route in ("assets", "assets2"):
+            if sha(get(80, f"/client/pc/jp/{route}/{TABLE_RELATIVE}")) != table["sha256"]:
+                raise ValueError(f"{route} returned different bytes from the verified tableAssets")
+            table_requests += 1
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(replay_row, rows))
-    return dict(health=status, resource_requests=2 * len(results), rows=results)
+    return dict(health=status, resource_requests=2 * len(results), table_requests=table_requests, rows=results)
 
 
 def main() -> None:

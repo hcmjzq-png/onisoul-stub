@@ -1,6 +1,6 @@
 # 2026-12-06 朋友包原画与 v3 武将卡
 
-S12.2、S12.4。565 个审计卡位逐项核对，558 个通过离线编包与读回。**客户端待批次回归**。各卡位的武将编号、阵营、阶位、原图指纹、证据类型、处置和包 SHA-256 见[批次清单](friend-art-v3-20261206.tsv)。
+S12.2、S12.4。565 个审计卡位逐项核对，558 个通过离线编包与读回。另配对补齐千于银 `01553` G1，总计 559 包。**客户端待批次回归**。各卡位的武将编号、阵营、阶位、原图指纹、证据类型、处置和包 SHA-256 见[批次清单](friend-art-v3-20261206.tsv)。
 
 | 阶位 | 审计卡位 | v3 包 | 暂缓 |
 | --- | ---: | ---: | ---: |
@@ -22,11 +22,13 @@ S12.2、S12.4。565 个审计卡位逐项核对，558 个通过离线编包与�
 
 以原 PC 的实际导出契约为准。`_1_01` 是 128×128 头像，`_1_02` 是 128×256 小卡，`_1_03` 是 256×256 大卡，`_3_01` 保留 1024×1024 原画 RGBA 像素。大卡与小卡写在同一阶位的 UnityWeb3 / Unity 3.5.6f4 / v9 / platform 7 包内，HTTP 请求以阶位逻辑名取散列。编包后逐对象核对名称、容器绑定、RGBA32 像素及采样配置。
 
+当前 r45 供表有 23 行武将使用占位图键，涉及 30 个审计卡位。逐行比对编号和阵营后，只修供表 `character.json` 的 `images` 字段。千于银的 G3／G5 位需要同时恢复 G1 图位，补入图鉴独立验证的 G1。编包读回核对供表其余对象的字节。
+
 ## 复现与本地交接
 
 1. 从现有 v3 私盘配置提供原厂模板用的 inventory、native_large_dir、crests，以及 brush_bundle、fonts、digit_font。在仓库外配置 donor 为有四个原生尺寸纹理的既有 G1 包，donor_logical 为该包逻辑名。
-2. 使用 `python -m tools.card_facelift.friend_v3 --friend "<friend-pkg>/evidence/pc-derived" --assets "<local-server>/assets/pc" --release local-library-captured-r45-20261204 --stage "<staging>" --recipe "<private-config>" --public-manifest "<public-tsv>"`。复现原批候选使用安装前基线或保留的私盘 `audit.json`。仅核验可用 `--audit-only`，接续同次私盘审计可用 `--from-audit`。
-3. 在既有 local-test 操作配置运行 `python -m tools.card_facelift.friend_publish install --stage "<staging>" --runtime "<local-server>" --backup "<local-backups>/friend-art-v3-20261206" --instance "<local-instance>"`。输出只发布到当前 r45 武将覆盖层，备份被覆盖的 `active.json`，精准清理目标阶位的派生包文件。回退用 `python "<local-backups>/friend-art-v3-20261206/rollback.py" --backup-dir "<local-backups>/friend-art-v3-20261206"`。
-4. `python -m tools.card_facelift.friend_publish replay --stage "<staging>" --instance "<local-instance>"` 检查三端口健康、从 80 重放 `assets` 与 `assets2` 两种原路径，并比较 HTTP 响应 SHA-256 与已验 v3 包。
+2. 使用 `python -m tools.card_facelift.friend_v3 --friend "<friend-pkg>/evidence/pc-derived" --assets "<local-server>/assets/pc" --release local-library-captured-r45-20261204 --stage "<staging>" --recipe "<private-config>" --public-manifest "<public-tsv>"`。基线使用安装前既有资产。仅核验可用 `--audit-only`，在同一基线接续私盘审计可用 `--from-audit`。
+3. 在既有 local-test 操作配置运行 `python -m tools.card_facelift.friend_publish install --stage "<staging>" --runtime "<local-server>" --backup "<local-backups>/friend-art-v3-20261206" --instance "<local-instance>"`。发布到当前 r45 覆盖层，备份被覆盖的供表和 `active.json`，精准清理目标阶位的派生包文件。重启既有本地 stub，加载新的表与资源 revision。回退用 `python "<local-backups>/friend-art-v3-20261206/rollback.py" --backup-dir "<local-backups>/friend-art-v3-20261206"`，之后重启既有本地 stub。
+4. `python -m tools.card_facelift.friend_publish replay --stage "<staging>" --instance "<local-instance>"` 检查三端口健康、从 80 重放 `assets` 与 `assets2` 两种原路径，并比较 HTTP 响应 SHA-256 与已验 v3 包及供表。
 
-发布记录在 CI 通过并同步本地后补记。原 PC 验收从本地武将资料馆进入，点开武田信玄 `01444` G1、伊达政宗 `00055` G1 的小卡与预览，以及今川寿桂尼 `00481` 的 G1／G3／G5／G7 对照。
+本地发布与回放记录见对应 PR。原 PC 验收从本地武将资料馆进入，点开武田信玄 `01444` G1、伊达政宗 `00055` G1 的小卡与预览，以及今川寿桂尼 `00481` 的 G1／G3／G5／G7 对照。

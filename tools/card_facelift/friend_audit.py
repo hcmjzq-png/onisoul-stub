@@ -14,6 +14,7 @@ import UnityPy
 
 from app.assets.legacy_pc import request_file, unpack
 from tools.card_facelift.bundles import sha
+from tools.card_facelift.friend_table import DUMMY, active_table, character_document, existing_g1
 
 GRADES = (1, 3, 5, 7)
 EXPECTED = {1: 74, 3: 286, 5: 147, 7: 58}
@@ -180,6 +181,24 @@ def qualify(rows: list[dict], catalogue: dict, local: dict, other: dict, names: 
                    inliers=match["inliers"], reference_sha256=match["image"]["sha256"])
 
 
+def paired_g1(rows: list[dict], friend: Path, catalogue: dict, assets: Path, release: str) -> list[dict]:
+    live = character_document(active_table(assets, release).read_bytes())["character"]
+    occupied = {row["card"] for row in rows if row["grade"] == 1}
+    needs = {row["card"] for row in rows if row["status"] == "verified"
+             and live[row["card"]]["images"] == DUMMY} - occupied
+    paired = []
+    for card in sorted(needs):
+        if existing_g1(assets, release, card):
+            continue
+        art = catalogue["art"][card]
+        ref = art["grades"]["1"]["portrait"]
+        if not original_ref(art, ref) or fingerprint(load_portrait(friend, ref["sha256"])) is None:
+            raise ValueError(f"missing verified G1 prerequisite: {card}")
+        paired.append(dict(card=card, logical=card, grade=1, cohort="paired_g1",
+                           source_sha256=ref["sha256"], source_ref=ref["file"]))
+    return paired
+
+
 def select(friend: Path, catalogue: dict, local_names: set[str], matrix: np.ndarray,
            workers: int) -> tuple[list[dict], Counter]:
     refs = {}
@@ -242,7 +261,10 @@ def audit(friend: Path, assets: Path, release: str, workers: int) -> dict:
     other = read_json(friend / "quest-source-tables-v1/character.json")["character"]
     names, matrix, bundles = local_baseline(assets, release, workers)
     rows, rejected = select(friend, catalogue, names, matrix, workers)
-    qualify(rows, catalogue, local, other, roster_names(assets / "tables"))
-    return dict(rows=rows, counts=dict(Counter(row["grade"] for row in rows)),
+    card_names = roster_names(assets / "tables")
+    qualify(rows, catalogue, local, other, card_names)
+    extra = paired_g1(rows, friend, catalogue, assets, release)
+    qualify(extra, catalogue, local, other, card_names)
+    return dict(rows=rows, supplemental=extra, counts=dict(Counter(row["grade"] for row in rows)),
                 comparison_bundles=bundles, comparison_portraits=len(matrix),
                 upstream_rejections={f"G{g}:{k}": n for (g, k), n in sorted(rejected.items())})

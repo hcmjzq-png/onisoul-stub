@@ -44,11 +44,13 @@ def rollback(backup: Path) -> dict:
     if not (root/"server/app").is_dir() or backup.is_relative_to(root):
         raise ValueError("existing runtime and external backup required")
     assets = root/"assets/pc"
+    table = "scene/" + hashlib.md5("tableAssets".encode("utf-16le")).hexdigest() + ".unity3d"
     plan = []
     seen = set()
     for row in state["files"]:
         name = row["file"]
-        if name in seen or not re.fullmatch(r"local-library-captured-r\d+-\d{8}/(?:active\.json|chara/[a-f0-9]{32}\.unity3d)", name):
+        valid = r"local-library-captured-r\d+-\d{8}/(?:active\.json|chara/[a-f0-9]{32}\.unity3d|" + re.escape(table) + ")"
+        if name in seen or not re.fullmatch(valid, name):
             raise ValueError("rollback allowlist differs")
         seen.add(name)
         target = under(assets, name)
@@ -63,8 +65,11 @@ def rollback(backup: Path) -> dict:
                 raise ValueError("backup digest differs")
         plan.append((target, content))
     count = state.get("bundle_count", 19)
-    if (type(count) is not int or count < 1 or len(plan) != count + 1
-            or sum(path.name == "active.json" for path, _ in plan) != 1):
+    table_replaced = state.get("table_replaced", False)
+    if (type(count) is not int or count < 1 or type(table_replaced) is not bool
+            or sum(path.parent.name == "chara" for path, _ in plan) != count
+            or sum(path.name == "active.json" for path, _ in plan) != 1
+            or sum(path.parent.name == "scene" for path, _ in plan) != table_replaced):
         raise ValueError("unexpected bundle or activation manifest count")
     for target, content in reversed(plan):
         if content is None:
